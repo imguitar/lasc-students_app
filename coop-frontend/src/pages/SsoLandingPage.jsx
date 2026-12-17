@@ -32,26 +32,44 @@ const SsoLandingPage = () => {
     exchanged.current = true;
 
     const ticket = searchParams.get('ticket');
+    const lineTicket = searchParams.get('line_ticket');
     const token = searchParams.get('token');
+    const nextParam = searchParams.get('next');
 
     // เอา ticket / token ออกจาก URL เพื่อความปลอดภัย
     window.history.replaceState({}, '', `${window.location.pathname}`);
 
-    const handleSuccessLogin = (user, authToken) => {
+    const getDashboardByRole = (role) => {
+      const r = String(role || '').toLowerCase();
+      if (r === 'admin') return '/admin-dashboard';
+      if (r === 'advisor' || r === 'teacher') return '/advisor-dashboard';
+      return '/dashboard';
+    };
+
+    const handleSuccessLogin = (user, authToken, destination = '/') => {
       const userData = { ...user, token: authToken };
       localStorage.setItem('user', JSON.stringify(userData));
-
-      // เข้าจากระบบ Profile → ลงหน้า Home ก่อนเสมอ ให้ผู้ใช้เลือกเข้า dashboard เองจากเมนู
-      navigate('/', { replace: true });
+      navigate(destination, { replace: true });
     };
 
     const exchangeTicket = (ssoTicket) => api.post('/auth/sso', { ticket: ssoTicket })
       .then((res) => {
         const { token: receivedToken, user } = res.data;
-        handleSuccessLogin(user, receivedToken);
+        const dest = nextParam && nextParam.startsWith('/') ? nextParam : '/';
+        handleSuccessLogin(user, receivedToken, dest);
       });
 
-    if (ticket) {
+    if (lineTicket) {
+      api.post('/auth/line/exchange', { ticket: lineTicket })
+        .then((res) => {
+          const { token: receivedToken, user, next } = res.data;
+          const dest = (next && next.startsWith('/')) ? next : getDashboardByRole(user?.role);
+          handleSuccessLogin(user, receivedToken, dest);
+        })
+        .catch((err) => {
+          setError(err.response?.data?.message || 'ไม่สามารถเข้าสู่ระบบด้วย LINE ได้');
+        });
+    } else if (ticket) {
       // แลกตั๋วอายุสั้นเป็น token ผ่าน backend
       exchangeTicket(ticket)
         .catch((err) => {
