@@ -9,6 +9,7 @@ import {
   FileText,
   CalendarCheck,
   KeyRound,
+  Settings,
 } from 'lucide-react';
 import { logout } from '../utils/sso';
 
@@ -139,8 +140,15 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
 
   const getProfileLink = () => {
     if (user?.role === 'admin') return '/admin-dashboard/profile';
+    if (user?.role === 'advisor' || user?.role === 'teacher') return '/advisor-dashboard/profile';
     if (user?.role === 'student') return '/dashboard/profile';
     return null;
+  };
+
+  const getSettingsLink = () => {
+    if (user?.role === 'admin') return '/admin-dashboard/settings';
+    if (user?.role === 'advisor' || user?.role === 'teacher') return '/advisor-dashboard/settings';
+    return '/dashboard/settings';
   };
 
   const profileLink = getProfileLink();
@@ -185,6 +193,8 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
     } else if (action === 'password') {
       if (profileLink) navigate(`${profileLink}?action=password`);
       else navigate('/dashboard/profile?action=password');
+    } else if (action === 'settings') {
+      navigate(getSettingsLink());
     }
   };
 
@@ -307,6 +317,16 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
             >
               <User className="w-4 h-4 text-slate-500 shrink-0" />
               <span>โปรไฟล์ส่วนตัว</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleMenuClick('settings')}
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
+              style={{ border: 'none', background: 'transparent' }}
+            >
+              <Settings className="w-4 h-4 text-slate-500 shrink-0" />
+              <span>ตั้งค่าการแจ้งเตือน</span>
             </button>
 
             <button

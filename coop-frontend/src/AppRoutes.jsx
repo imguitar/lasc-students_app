@@ -18,6 +18,7 @@ import AdminReportsPage from './pages/Admin/Dashboard/AdminReportsPage';
 import AdminHomeEditorPage from './pages/Admin/Dashboard/AdminHomeEditorPage';
 import AdminSchedulesPage from './pages/Admin/Dashboard/AdminSchedulesPage';
 import AdminProfilePage from './pages/Admin/Dashboard/AdminProfilePage';
+import SettingsPage from './pages/Shared/SettingsPage';
 import AdminCompanyManagementPage from './pages/Admin/Dashboard/AdminCompanyManagementPage';
 import AdvisorStudentListPage from './pages/Advisor/AdvisorStudentListPage';
 import AdvisorSupervisionPage from './pages/Advisor/AdvisorSupervisionPage';
@@ -70,6 +71,7 @@ const AppRoutes = () => {
         <Route path="/dashboard/check-in" element={<StudentCheckInPage />} />
         <Route path="/dashboard/daily-reports" element={<StudentCheckInPage />} />
         <Route path="/dashboard/notifications" element={<StudentNotificationsPage />} />
+        <Route path="/dashboard/settings" element={<SettingsPage />} />
 
         {/* Admin */}
         <Route path="/admin-dashboard" element={<AdminDashboardPage />} />
@@ -88,6 +90,7 @@ const AppRoutes = () => {
         <Route path="/admin-dashboard/banners" element={<Navigate to="/admin-dashboard/home-editor" replace />} />
         <Route path="/admin-dashboard/home-editor" element={<AdminHomeEditorPage />} />
         <Route path="/admin-dashboard/schedules" element={<AdminSchedulesPage />} />
+        <Route path="/admin-dashboard/settings" element={<SettingsPage />} />
 
         {/* Advisor */}
         <Route path="/advisor-dashboard" element={<AdvisorDashboardPage />} />
@@ -96,6 +99,7 @@ const AppRoutes = () => {
         <Route path="/advisor-dashboard/relocations" element={<AdvisorRelocationsPage />} />
         <Route path="/advisor-dashboard/progress" element={<AdvisorProgressCheckPage />} />
         <Route path="/advisor-dashboard/profile" element={<AdvisorProfilePage />} />
+        <Route path="/advisor-dashboard/settings" element={<SettingsPage />} />
       </Route>
 
       {/* Public Routes */}
