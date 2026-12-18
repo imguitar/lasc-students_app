@@ -378,9 +378,9 @@ const ProfilePage = () => {
                   <button
                     type="button"
                     onClick={() => setPassModal({ open: true, newPassword: '', confirmPassword: '', showPass: false, submitting: false, error: '' })}
-                    className="inline-flex items-center gap-2 rounded-xl bg-slate-100/80 hover:bg-slate-200/70 px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors !shadow-none border-0 cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 !shadow-none transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 cursor-pointer"
                   >
-                    <KeyIcon className="w-4 h-4" /> เปลี่ยนรหัสผ่าน
+                    <KeyIcon className="w-4 h-4 text-slate-600" /> เปลี่ยนรหัสผ่าน
                   </button>
                   {!editing ? (
                     <button
