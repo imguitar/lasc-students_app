@@ -51,11 +51,6 @@ const SettingsPage = () => {
     email_enabled: true,
     line_enabled: false,
     line_linked: false,
-    line_linked_at: null,
-    line_configured: false,
-    line_oa_add_friend_url: null,
-    link_code: null,
-    link_code_expires_at: null,
   });
 
   const loadSettings = useCallback(async ({ silent = false } = {}) => {
@@ -196,52 +191,41 @@ const SettingsPage = () => {
 
                         {/* Channel 2: LINE Messaging API */}
                         <div
-                          className={`rounded-xl border bg-white p-4 sm:p-5 space-y-4 transition-all ${
+                          className={`rounded-xl border bg-white p-4 sm:p-5 flex items-center justify-between gap-4 transition-all ${
                             settings.line_enabled && settings.line_linked
                               ? 'border-emerald-200/90 shadow-sm shadow-emerald-950/5'
                               : 'border-slate-200/80 hover:border-slate-300'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-4">
-                            <div className="flex items-start gap-3.5 min-w-0">
-                              <span className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                                <MessageCircle className="w-5 h-5" />
-                              </span>
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-sm font-bold text-slate-800">แจ้งเตือนทาง LINE</span>
-                                  {settings.line_linked ? (
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5 shrink-0 whitespace-nowrap">
-                                      <CheckCircle2 className="w-3 h-3" /> เชื่อมต่อแล้ว
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-2 py-0.5 shrink-0 whitespace-nowrap">
-                                      <AlertCircle className="w-3 h-3" /> ยังไม่ได้เชื่อมต่อ
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="m-0 mt-1 text-xs text-slate-500 leading-relaxed">
-                                  รับข้อความแจ้งเตือนผ่าน LINE Official Account แบบเรียลไทม์ (LINE Messaging API)
-                                </p>
+                          <div className="flex items-start gap-3.5 min-w-0">
+                            <span className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                              <MessageCircle className="w-5 h-5" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-bold text-slate-800">แจ้งเตือนทาง LINE</span>
+                                {settings.line_linked ? (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5 shrink-0 whitespace-nowrap">
+                                    <CheckCircle2 className="w-3 h-3" /> เชื่อมต่อแล้ว
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-2 py-0.5 shrink-0 whitespace-nowrap">
+                                    <AlertCircle className="w-3 h-3" /> ยังไม่ได้เชื่อมต่อ
+                                  </span>
+                                )}
                               </div>
+                              <p className="m-0 mt-1 text-xs text-slate-500 leading-relaxed">
+                                รับข้อความแจ้งเตือนผ่าน LINE Official Account แบบเรียลไทม์ (LINE Messaging API)
+                              </p>
                             </div>
-
-                            <ToggleSwitch
-                              checked={settings.line_enabled}
-                              disabled={!settings.line_linked}
-                              onChange={(val) => setSettings((prev) => ({ ...prev, line_enabled: val }))}
-                              label="เปิดหรือปิดการแจ้งเตือนทาง LINE"
-                            />
                           </div>
 
-                          {!settings.line_configured && (
-                            <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-amber-800 flex items-start gap-2.5">
-                              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                              <span className="text-xs sm:text-sm leading-relaxed">
-                                ขณะนี้ระบบยังไม่ได้ตั้งค่า LINE Channel Token ในเซิร์ฟเวอร์ คุณยังสามารถสร้างรหัสหรือจัดการการตั้งค่าได้ตามปกติ และระบบจะส่งแจ้งเตือนผ่านอีเมลแทน
-                              </span>
-                            </div>
-                          )}
+                          <ToggleSwitch
+                            checked={settings.line_enabled}
+                            disabled={!settings.line_linked}
+                            onChange={(val) => setSettings((prev) => ({ ...prev, line_enabled: val }))}
+                            label="เปิดหรือปิดการแจ้งเตือนทาง LINE"
+                          />
                         </div>
                       </div>
                     </div>
