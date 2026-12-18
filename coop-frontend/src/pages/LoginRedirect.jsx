@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, LogIn, MessageCircle, ShieldCheck } from 'lucide-react';
-import { API_BASE } from '../api/axios';
+import { AlertCircle, ArrowLeft, LogIn, ShieldCheck } from 'lucide-react';
 import { redirectToProfileLogin } from '../utils/sso';
 
 const LINE_ERROR_MESSAGES = {
@@ -30,11 +29,6 @@ const LoginRedirect = () => {
       ? `${window.location.origin}/coop/sso-landing?next=${encodeURIComponent(nextPath)}`
       : undefined;
     redirectToProfileLogin(customRedirect);
-  };
-
-  const handleLineLogin = () => {
-    const query = nextPath ? `?next=${encodeURIComponent(nextPath)}` : '';
-    window.location.href = `${API_BASE}/auth/line${query}`;
   };
 
   return (
@@ -74,25 +68,6 @@ const LoginRedirect = () => {
             <LogIn className="w-4 h-4" />
             เข้าสู่ระบบด้วยบัญชีมหาวิทยาลัย (SSO)
           </button>
-
-          <div className="flex items-center gap-3 text-xs text-slate-400">
-            <div className="h-px flex-1 bg-slate-200" />
-            <span>หรือ</span>
-            <div className="h-px flex-1 bg-slate-200" />
-          </div>
-
-          <button
-            type="button"
-            onClick={handleLineLogin}
-            className="w-full min-h-[44px] rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white text-sm font-bold px-4 py-3 flex items-center justify-center gap-2 transition border-0 cursor-pointer shadow-sm"
-          >
-            <MessageCircle className="w-4 h-4" />
-            เข้าสู่ระบบด้วย LINE
-          </button>
-
-          <p className="m-0 text-[11px] text-slate-500 text-center leading-relaxed">
-            การเข้าสู่ระบบด้วย LINE ใช้ได้เฉพาะบัญชีที่เชื่อมต่อ LINE ไว้แล้วในหน้าตั้งค่าเท่านั้น
-          </p>
 
           <div className="pt-2 border-t border-slate-100 text-center">
             <Link
