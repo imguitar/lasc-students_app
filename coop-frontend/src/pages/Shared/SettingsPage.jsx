@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Bell,
   Mail,
   MessageCircle,
   CheckCircle2,
@@ -8,18 +7,9 @@ import {
   Settings,
   Loader2,
 } from 'lucide-react';
-import { Button, Alert } from '@mui/material';
+import { Alert } from '@mui/material';
 import PageHeader from '../../components/PageHeader';
 import api from '../../api/axios';
-
-const SETTINGS_SECTIONS = [
-  {
-    key: 'notifications',
-    label: 'การแจ้งเตือน',
-    description: 'ช่องทางรับข้อมูลและสถานะคำร้อง',
-    Icon: Bell,
-  },
-];
 
 const ToggleSwitch = ({ checked, disabled, onChange, label }) => (
   <button
@@ -42,7 +32,6 @@ const ToggleSwitch = ({ checked, disabled, onChange, label }) => (
 );
 
 const SettingsPage = () => {
-  const [activeSection, setActiveSection] = useState('notifications');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
@@ -108,152 +97,106 @@ const SettingsPage = () => {
         />
 
         <div className="content-wrapper">
-          <div className="w-full max-w-4xl mx-auto space-y-5">
-            {/* Compact Horizontal Underline Tabs */}
-            <div className="border-b border-slate-200 flex items-center gap-6 overflow-x-auto">
-              {SETTINGS_SECTIONS.map((sec) => {
-                const IconComp = sec.Icon;
-                const active = activeSection === sec.key;
-                return (
-                  <button
-                    key={sec.key}
-                    type="button"
-                    onClick={() => setActiveSection(sec.key)}
-                    className={`inline-flex items-center gap-2 bg-transparent border-0 border-b-2 -mb-px pb-3 px-1 text-sm shadow-none rounded-none transition-colors cursor-pointer whitespace-nowrap hover:text-violet-700 ${
-                      active
-                        ? 'text-violet-700 font-semibold border-violet-600'
-                        : 'text-slate-500 font-medium border-transparent'
-                    }`}
-                  >
-                    <IconComp className={`w-4 h-4 ${active ? 'text-violet-700' : 'text-slate-400'}`} />
-                    <span>{sec.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="w-full max-w-3xl mx-auto space-y-5">
+            {feedback.message && (
+              <Alert
+                severity={feedback.type === 'error' ? 'error' : 'success'}
+                onClose={() => setFeedback({ type: '', message: '' })}
+                sx={{ borderRadius: '12px', fontSize: '0.875rem' }}
+              >
+                {feedback.message}
+              </Alert>
+            )}
 
-            {/* Main Content */}
-            <section className="space-y-5 min-w-0">
-              {feedback.message && (
-                <Alert
-                  severity={feedback.type === 'error' ? 'error' : 'success'}
-                  onClose={() => setFeedback({ type: '', message: '' })}
-                  sx={{ borderRadius: '12px', fontSize: '0.875rem' }}
-                >
-                  {feedback.message}
-                </Alert>
-              )}
-
-              {loading ? (
-                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-8 flex flex-col items-center justify-center gap-3">
-                  <Loader2 className="w-7 h-7 text-violet-600 animate-spin" />
-                  <p className="text-xs text-slate-500 m-0">กำลังโหลดการตั้งค่า...</p>
+            {loading ? (
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-10 flex flex-col items-center justify-center gap-3">
+                <Loader2 className="w-7 h-7 text-violet-600 animate-spin" />
+                <p className="text-xs text-slate-500 m-0">กำลังโหลดการตั้งค่า...</p>
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                {/* Card Header */}
+                <div className="px-6 py-5 border-b border-slate-100">
+                  <h2 className="m-0 text-lg font-semibold text-slate-900">
+                    การแจ้งเตือน (Notifications)
+                  </h2>
+                  <p className="m-0 mt-1 text-sm text-slate-500">
+                    เลือกช่องทางที่ต้องการรับการแจ้งเตือนเมื่อมีความคืบหน้าของคำร้องหรือการประเมิน
+                  </p>
                 </div>
-              ) : (
-                activeSection === 'notifications' && (
-                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                    <div className="p-5 sm:p-6 space-y-5">
-                      <div className="border-b border-slate-100 pb-4">
-                        <h2 className="m-0 text-base sm:text-lg font-extrabold text-slate-800">
-                          การแจ้งเตือน (Notifications)
-                        </h2>
-                        <p className="m-0 mt-1 text-xs text-slate-500">
-                          เลือกช่องทางที่ต้องการรับการแจ้งเตือนเมื่อมีความคืบหน้าของคำร้องหรือการประเมิน
+
+                {/* Clean Rows */}
+                <div className="divide-y divide-slate-100">
+                  {/* Channel 1: Email */}
+                  <div className="px-6 py-5 flex items-center justify-between gap-4 hover:bg-slate-50/50 transition-colors">
+                    <div className="flex items-start gap-4 min-w-0">
+                      <span className="h-10 w-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                        <Mail className="w-5 h-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-medium text-slate-900 text-sm sm:text-base">
+                          แจ้งเตือนทางอีเมล
+                        </div>
+                        <p className="m-0 mt-0.5 text-sm text-slate-500 leading-relaxed">
+                          รับอีเมลแจ้งสถานะคำร้อง การนัดนิเทศ และผลการประเมินเข้าสู่อีเมลของคุณโดยอัตโนมัติ
                         </p>
                       </div>
+                    </div>
+                    <ToggleSwitch
+                      checked={settings.email_enabled}
+                      onChange={(val) => setSettings((prev) => ({ ...prev, email_enabled: val }))}
+                      label="เปิดหรือปิดการแจ้งเตือนทางอีเมล"
+                    />
+                  </div>
 
-                      <div className="space-y-4">
-                        {/* Channel 1: Email */}
-                        <div
-                          className={`rounded-xl border bg-white p-4 sm:p-5 flex items-center justify-between gap-4 transition-all ${
-                            settings.email_enabled
-                              ? 'border-violet-200/90 shadow-sm shadow-violet-950/5'
-                              : 'border-slate-200/80 hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="flex items-start gap-3.5 min-w-0">
-                            <span className="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0">
-                              <Mail className="w-5 h-5" />
+                  {/* Channel 2: LINE Messaging API */}
+                  <div className="px-6 py-5 flex items-center justify-between gap-4 hover:bg-slate-50/50 transition-colors">
+                    <div className="flex items-start gap-4 min-w-0">
+                      <span className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <MessageCircle className="w-5 h-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-slate-900 text-sm sm:text-base">
+                            แจ้งเตือนทาง LINE
+                          </span>
+                          {settings.line_linked ? (
+                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0 whitespace-nowrap">
+                              <CheckCircle2 className="w-3 h-3" /> เชื่อมต่อแล้ว
                             </span>
-                            <div className="min-w-0">
-                              <div className="text-sm font-bold text-slate-800">แจ้งเตือนทางอีเมล</div>
-                              <p className="m-0 mt-1 text-xs text-slate-500 leading-relaxed">
-                                รับอีเมลแจ้งสถานะคำร้อง การนัดนิเทศ และผลการประเมินเข้าสู่อีเมลของคุณโดยอัตโนมัติ
-                              </p>
-                            </div>
-                          </div>
-                          <ToggleSwitch
-                            checked={settings.email_enabled}
-                            onChange={(val) => setSettings((prev) => ({ ...prev, email_enabled: val }))}
-                            label="เปิดหรือปิดการแจ้งเตือนทางอีเมล"
-                          />
-                        </div>
-
-                        {/* Channel 2: LINE Messaging API */}
-                        <div
-                          className={`rounded-xl border bg-white p-4 sm:p-5 flex items-center justify-between gap-4 transition-all ${
-                            settings.line_enabled && settings.line_linked
-                              ? 'border-emerald-200/90 shadow-sm shadow-emerald-950/5'
-                              : 'border-slate-200/80 hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="flex items-start gap-3.5 min-w-0">
-                            <span className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                              <MessageCircle className="w-5 h-5" />
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/80 shrink-0 whitespace-nowrap">
+                              <AlertCircle className="w-3 h-3" /> ยังไม่ได้เชื่อมต่อ
                             </span>
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-bold text-slate-800">แจ้งเตือนทาง LINE</span>
-                                {settings.line_linked ? (
-                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5 shrink-0 whitespace-nowrap">
-                                    <CheckCircle2 className="w-3 h-3" /> เชื่อมต่อแล้ว
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-2 py-0.5 shrink-0 whitespace-nowrap">
-                                    <AlertCircle className="w-3 h-3" /> ยังไม่ได้เชื่อมต่อ
-                                  </span>
-                                )}
-                              </div>
-                              <p className="m-0 mt-1 text-xs text-slate-500 leading-relaxed">
-                                รับข้อความแจ้งเตือนผ่าน LINE Official Account แบบเรียลไทม์ (LINE Messaging API)
-                              </p>
-                            </div>
-                          </div>
-
-                          <ToggleSwitch
-                            checked={settings.line_enabled}
-                            disabled={!settings.line_linked}
-                            onChange={(val) => setSettings((prev) => ({ ...prev, line_enabled: val }))}
-                            label="เปิดหรือปิดการแจ้งเตือนทาง LINE"
-                          />
+                          )}
                         </div>
+                        <p className="m-0 mt-0.5 text-sm text-slate-500 leading-relaxed">
+                          รับข้อความแจ้งเตือนผ่าน LINE Official Account แบบเรียลไทม์ (LINE Messaging API)
+                        </p>
                       </div>
                     </div>
-
-                    {/* Save Button Footer Bar */}
-                    <div className="border-t border-slate-100 bg-slate-50/60 px-5 sm:px-6 py-4 rounded-b-2xl flex justify-end">
-                      <Button
-                        variant="contained"
-                        onClick={handleSave}
-                        disabled={saving}
-                        sx={{
-                          minHeight: '44px',
-                          px: 3,
-                          borderRadius: '12px',
-                          textTransform: 'none',
-                          fontWeight: 700,
-                          bgcolor: '#7C3AED',
-                          boxShadow: 'none',
-                          '&:hover': { bgcolor: '#6D28D9', boxShadow: 'none' },
-                        }}
-                      >
-                        {saving ? 'กำลังบันทึก...' : 'บันทึกการตั้งค่า'}
-                      </Button>
-                    </div>
+                    <ToggleSwitch
+                      checked={settings.line_enabled}
+                      disabled={!settings.line_linked}
+                      onChange={(val) => setSettings((prev) => ({ ...prev, line_enabled: val }))}
+                      label="เปิดหรือปิดการแจ้งเตือนทาง LINE"
+                    />
                   </div>
-                )
-              )}
-            </section>
+                </div>
+
+                {/* Card Footer Bar */}
+                <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end">
+                  <button
+                    type="button"
+                    onClick={handleSave}
+                    disabled={saving}
+                    className="min-h-[44px] bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-sm px-5 py-2.5 rounded-xl border-0 shadow-none transition-colors cursor-pointer"
+                  >
+                    {saving ? 'กำลังบันทึก...' : 'บันทึกการตั้งค่า'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
