@@ -189,7 +189,7 @@ const PublicRelocationDeanPage = () => {
 
               <div className="px-5 sm:px-6 py-4 border-t border-slate-100">
                 <button type="button" onClick={submit} disabled={!canSubmit}
-                  className={`w-full py-3 rounded-xl text-white text-xs font-bold transition cursor-pointer border-none disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${decision === 'allow' ? 'bg-emerald-600 hover:bg-emerald-700 shadow-[0_4px_14px_rgba(5,150,105,0.25)]' : 'bg-red-600 hover:bg-red-700 shadow-[0_4px_14px_rgba(220,38,38,0.25)]'}`}>
+                  className={`w-full py-3 rounded-xl text-white text-xs font-bold transition cursor-pointer border-0 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm ${decision === 'allow' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'}`}>
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {decision === 'allow' ? 'ลงนามอนุญาตให้เปลี่ยนสถานที่ฝึกงาน' : 'ลงนามไม่อนุญาต'}
                 </button>

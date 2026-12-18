@@ -10,18 +10,18 @@ import React from 'react';
  */
 const VARIANTS = {
   primary:
-    'bg-gradient-to-r from-purple-900 to-indigo-800 text-white border-0 shadow-md shadow-purple-900/25 hover:shadow-lg hover:shadow-purple-900/35',
+    'bg-violet-600 text-white border-0 shadow-sm hover:bg-violet-700 active:bg-violet-800',
   success:
-    'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-0 shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/30',
+    'bg-emerald-600 text-white border-0 shadow-sm hover:bg-emerald-700 active:bg-emerald-800',
   secondary:
-    'bg-[#F8FAFC] border border-slate-200 text-slate-600 hover:bg-purple-50 hover:border-purple-200 hover:text-purple-700',
+    'border border-solid border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100',
   danger:
-    'bg-gradient-to-r from-rose-600 to-red-600 text-white border-0 shadow-md shadow-rose-500/20',
+    'bg-rose-600 text-white border-0 shadow-sm hover:bg-rose-700 active:bg-rose-800',
 };
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-sm font-semibold cursor-pointer ' +
-  'transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100';
+  'inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-sm font-medium cursor-pointer ' +
+  'transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed';
 
 const Button = ({
   variant = 'primary',

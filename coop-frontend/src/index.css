@@ -219,6 +219,13 @@ code {
 }
 
 @tailwind base;
+@layer base {
+  button,
+  [role="button"] {
+    border-style: solid;
+    border-width: 0;
+  }
+}
 @tailwind components;
 @tailwind utilities;
 
@@ -953,7 +960,7 @@ footer.footer p, footer.footer { color: var(--lav) !important; }
 :is(button, a, label).bg-violet-700,
 :is(button, a, label).bg-\[\#7C3AED\] {
   background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%) !important;
-  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   border-color: transparent;
 }
 :is(button, a, label).bg-violet-600:hover,
@@ -968,7 +975,7 @@ footer.footer p, footer.footer { color: var(--lav) !important; }
 :is(button, a, label).bg-purple-700:active,
 :is(button, a, label).bg-violet-700:active,
 :is(button, a, label).bg-\[\#7C3AED\]:active {
-  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35), 0 0 0 2px rgba(234, 179, 8, 0.55);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05), 0 0 0 2px rgba(234, 179, 8, 0.55);
 }
 .MuiToggleButton-root.Mui-selected,
 .MuiToggleButton-root.Mui-selected:hover {

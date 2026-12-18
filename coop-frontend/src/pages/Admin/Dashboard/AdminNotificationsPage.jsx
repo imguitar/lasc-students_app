@@ -334,7 +334,7 @@ const AdminNotificationsPage = () => {
               type="button"
               onClick={handleMarkAllRead}
               disabled={markingAll || unreadCount === 0}
-              className="h-10 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-[0_4px_14px_rgba(124,58,237,0.25)] transition cursor-pointer border-none flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-10 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer border-0 flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <CheckCheck className="w-4 h-4" />
               อ่านทั้งหมดแล้ว
@@ -580,7 +580,7 @@ const AdminNotificationsPage = () => {
                             <button
                               type="button"
                               onClick={() => handleViewRequest(selectedNotice)}
-                              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-[0_4px_14px_rgba(124,58,237,0.25)] transition cursor-pointer border-none"
+                              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer border-0"
                             >
                               <Eye className="w-4 h-4" />
                               ดูคำร้องฉบับเต็ม
