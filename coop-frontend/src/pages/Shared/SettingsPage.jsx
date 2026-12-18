@@ -109,8 +109,8 @@ const SettingsPage = () => {
 
         <div className="content-wrapper">
           <div className="w-full max-w-4xl mx-auto space-y-5">
-            {/* Compact Horizontal Tabs */}
-            <div className="flex items-center gap-2 border-b border-slate-200/80 pb-3 overflow-x-auto">
+            {/* Compact Horizontal Underline Tabs */}
+            <div className="border-b border-slate-200 flex items-center gap-6 overflow-x-auto">
               {SETTINGS_SECTIONS.map((sec) => {
                 const IconComp = sec.Icon;
                 const active = activeSection === sec.key;
@@ -119,13 +119,13 @@ const SettingsPage = () => {
                     key={sec.key}
                     type="button"
                     onClick={() => setActiveSection(sec.key)}
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition cursor-pointer border whitespace-nowrap ${
+                    className={`inline-flex items-center gap-2 bg-transparent border-0 border-b-2 -mb-px pb-3 px-1 text-sm shadow-none rounded-none transition-colors cursor-pointer whitespace-nowrap hover:text-violet-700 ${
                       active
-                        ? 'bg-violet-50 border-violet-200 text-violet-700 shadow-xs'
-                        : 'bg-white border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-800'
+                        ? 'text-violet-700 font-semibold border-violet-600'
+                        : 'text-slate-500 font-medium border-transparent'
                     }`}
                   >
-                    <IconComp className={`w-4 h-4 ${active ? 'text-violet-600' : 'text-slate-400'}`} />
+                    <IconComp className={`w-4 h-4 ${active ? 'text-violet-700' : 'text-slate-400'}`} />
                     <span>{sec.label}</span>
                   </button>
                 );
