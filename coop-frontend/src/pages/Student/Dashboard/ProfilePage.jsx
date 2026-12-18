@@ -378,16 +378,16 @@ const ProfilePage = () => {
                   <button
                     type="button"
                     onClick={() => setPassModal({ open: true, newPassword: '', confirmPassword: '', showPass: false, submitting: false, error: '' })}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 !shadow-none transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl border border-solid border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 !shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
                   >
-                    <KeyIcon className="w-4 h-4 text-slate-600" /> เปลี่ยนรหัสผ่าน
+                    <KeyIcon className="w-4 h-4 text-slate-500" /> เปลี่ยนรหัสผ่าน
                   </button>
                   {!editing ? (
                     <button
                       type="button"
                       onClick={() => setEditing(true)}
                       disabled={!ready}
-                      className="inline-flex items-center gap-2 rounded-xl bg-violet-600 hover:bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors !shadow-none border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="inline-flex items-center gap-2 rounded-xl border-0 bg-violet-600 px-4 py-2 text-sm font-medium text-white !shadow-sm transition-colors hover:bg-violet-700 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <PencilSquareIcon className="w-4 h-4" /> แก้ไขข้อมูล
                     </button>
