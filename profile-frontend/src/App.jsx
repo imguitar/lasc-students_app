@@ -5,7 +5,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { Toaster } from './components/ui/use-toast';
 import PrivateRoute from './components/PrivateRoute';
-import './components/CentralLoginRedirect.css';
+import CentralLoginRedirect from './components/CentralLoginRedirect';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -27,21 +27,7 @@ function RootGate() {
   const isHomePath = pathname === '/' || pathname === '';
 
   if (loading) {
-    return (
-      <main className="central-login-redirect">
-        <div className="central-login-bg" aria-hidden="true">
-          <span className="central-login-glow central-login-glow-a" />
-          <span className="central-login-glow central-login-glow-b" />
-        </div>
-        <div className="central-login-content">
-          <div className="central-login-emblem" aria-hidden="true">
-            <span className="central-login-halo" />
-            <img className="central-login-logo" src={`${BASE_PATH}/LASC-SSKRU-1.png`} width="48" height="48" alt="" />
-          </div>
-          <p role="status" className="central-login-text">กำลังโหลด...</p>
-        </div>
-      </main>
-    );
+    return <CentralLoginRedirect statusText="กำลังโหลดระบบฐานข้อมูลนักศึกษา..." />;
   }
 
   if (isHomePath) return <Home sessionError={error} onRetry={reload} />;

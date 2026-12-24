@@ -1,0 +1,183 @@
+/* Self-contained Redirect / Splash Screen for coop-frontend (Light & Dark via html[data-theme]). */
+.coop-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 24px 16px;
+  background: radial-gradient(420px 420px at 50% 46%, rgba(139, 92, 246, 0.24), transparent 70%), linear-gradient(160deg, #0f071f 0%, #160b30 55%, #24114a 100%);
+  color: #f8fafc;
+}
+html[data-theme="light"] .coop-splash {
+  background: radial-gradient(420px 420px at 50% 46%, rgba(167, 139, 250, 0.2), transparent 70%), linear-gradient(160deg, #ffffff 0%, #f5f1fc 100%);
+  color: #0f172a;
+}
+.coop-splash-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+}
+.coop-splash-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 168px;
+}
+@media (min-width: 640px) {
+  .coop-splash-emblem {
+    width: 196px;
+    height: 196px;
+  }
+}
+.coop-splash-orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.coop-splash-orbit-outer {
+  animation: coop-orbit-cw 6s linear infinite;
+}
+.coop-splash-orbit-inner {
+  animation: coop-orbit-ccw 4s linear infinite;
+}
+.coop-splash-track {
+  fill: none;
+  stroke: rgba(216, 180, 254, 0.16);
+  stroke-width: 1;
+}
+.coop-splash-arc {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px rgba(192, 132, 252, 0.7));
+}
+.coop-splash-stop-a { stop-color: #e9d5ff; }
+.coop-splash-stop-b { stop-color: #c084fc; }
+.coop-splash-stop-c { stop-color: #a855f7; }
+html[data-theme="light"] .coop-splash-track { stroke: rgba(76, 40, 137, 0.14); }
+html[data-theme="light"] .coop-splash-arc { filter: none; }
+html[data-theme="light"] .coop-splash-stop-a { stop-color: #a855f7; }
+html[data-theme="light"] .coop-splash-stop-b { stop-color: #6d28d9; }
+html[data-theme="light"] .coop-splash-stop-c { stop-color: #4c1d95; }
+.coop-splash-aura {
+  position: absolute;
+  width: 62%;
+  height: 62%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.55), rgba(168, 85, 247, 0) 70%);
+  animation: coop-aura-pulse 2.4s ease-in-out infinite;
+}
+html[data-theme="light"] .coop-splash-aura {
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.25), rgba(124, 58, 237, 0) 70%);
+}
+.coop-splash-logo {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  filter: brightness(0) invert(1) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
+}
+html[data-theme="light"] .coop-splash-logo {
+  filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.9);
+}
+.coop-splash-title {
+  display: grid;
+  gap: 4px;
+}
+.coop-splash-wordmark {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+.coop-splash-subtitle {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(233, 213, 255, 0.78);
+}
+html[data-theme="light"] .coop-splash-subtitle {
+  color: #5b4c7a;
+}
+.coop-splash-status {
+  margin: 0;
+  min-height: 1.7em;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #ddd2f2;
+  max-width: 320px;
+}
+html[data-theme="light"] .coop-splash-status {
+  color: #475569;
+}
+.coop-splash-progress {
+  position: relative;
+  width: 12rem;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+@media (min-width: 640px) {
+  .coop-splash-progress { width: 14rem; }
+}
+html[data-theme="light"] .coop-splash-progress {
+  background: rgba(76, 40, 137, 0.14);
+}
+.coop-splash-progress span {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #a855f7 40%, #e9d5ff 65%, transparent);
+  animation: coop-progress-sweep 1.25s ease-in-out infinite;
+}
+html[data-theme="light"] .coop-splash-progress span {
+  background: linear-gradient(90deg, transparent, #7c3aed 40%, #4c1d95 65%, transparent);
+}
+.coop-splash-btn {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 180, 254, 0.35);
+  background: rgba(124, 58, 237, 0.25);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html[data-theme="light"] .coop-splash-btn {
+  border-color: rgba(124, 58, 237, 0.3);
+  background: #6d28d9;
+  color: #ffffff;
+}
+@keyframes coop-orbit-cw { to { transform: rotate(360deg); } }
+@keyframes coop-orbit-ccw { to { transform: rotate(-360deg); } }
+@keyframes coop-aura-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes coop-progress-sweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coop-splash-orbit-outer,
+  .coop-splash-orbit-inner,
+  .coop-splash-aura,
+  .coop-splash-progress span { animation: none; }
+  .coop-splash-progress span { width: 100%; transform: none; opacity: 0.65; }
+}

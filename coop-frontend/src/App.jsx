@@ -3,6 +3,7 @@ import { BrowserRouter as Router } from 'react-router-dom';
 import AppRoutes from './AppRoutes';
 import { loadHolidaysFromServer } from './utils/thaiHolidays';
 import { loadSessionUser } from './utils/sso';
+import { CoopSplashScreen } from './components/CoopSplashScreen';
 import './App.css';
 
 // หน้าสำหรับสถานประกอบการใช้ลิงก์เฉพาะ ไม่ต้องมีบัญชี
@@ -31,7 +32,7 @@ function App() {
       </main>
     );
   }
-  if (!ready) return <p role="status" className="min-h-screen m-0 flex items-center justify-center text-sm text-slate-500">กำลังโหลด...</p>;
+  if (!ready) return <CoopSplashScreen statusText="กำลังโหลดระบบฝึกประสบการณ์วิชาชีพ..." />;
 
   return (
     <Router basename="/coop">
