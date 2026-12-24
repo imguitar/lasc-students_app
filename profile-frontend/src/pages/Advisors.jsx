@@ -57,7 +57,7 @@ const Advisors = () => {
         if (search) {
           data = data.filter(adv => 
             adv.name.toLowerCase().includes(search.toLowerCase()) ||
-            adv.advisor_id.includes(search) ||
+            (adv.advisor_code || adv.advisor_id || '').toLowerCase().includes(search.toLowerCase()) ||
             adv.specialization?.some(s => s.toLowerCase().includes(search.toLowerCase()))
           );
         }
@@ -464,7 +464,7 @@ const Advisors = () => {
 
                         {/* Advisor Info */}
                         <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full mb-1">
-                          {adv.advisor_id}
+                          {adv.advisor_code || adv.advisor_id || '-'}
                         </span>
                         <h4 className="font-bold text-gray-900 text-sm line-clamp-1 group-hover:text-purple-700 transition-colors">
                           {adv.name}
@@ -630,7 +630,7 @@ const Advisors = () => {
 
                       return (
                         <tr key={adv.id} className="hover:bg-purple-50/10 transition-colors">
-                          <td className="py-4 px-6 font-semibold text-gray-900">{adv.advisor_id}</td>
+                          <td className="py-4 px-6 font-semibold text-gray-900">{adv.advisor_code || adv.advisor_id || '-'}</td>
                           <td className="py-4 px-6 font-medium">
                             <div className="flex items-center gap-3">
                               {avatarUrl ? (

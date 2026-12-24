@@ -201,7 +201,7 @@ const Profile = () => {
 
   const studentIdentifier = user?.student_id || user?.username;
   const rawDisplayId = isStaff
-    ? (user?.staff_code || user?.employee_code || user?.username)
+    ? (user?.advisor_code || user?.staff_code || user?.employee_code || user?.username)
     : (user?.student_id || user?.username);
   const displayIdentifier = rawDisplayId && !isUuid(rawDisplayId) ? rawDisplayId : '-';
 
@@ -1094,7 +1094,7 @@ const Profile = () => {
               )}
 
               <div className="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs text-purple-200/90 mt-2">
-                <span>{isStaff ? 'รหัสบุคลากร' : 'รหัส'}: <strong>{displayIdentifier}</strong></span>
+                <span>รหัส: <strong>{displayIdentifier}</strong></span>
                 {displayDepartment && (
                   <span>สาขาวิชา: <strong>{displayDepartment}</strong></span>
                 )}

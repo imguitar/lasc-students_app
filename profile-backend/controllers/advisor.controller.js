@@ -38,13 +38,34 @@ exports.getAllAdvisors = async (req, res) => {
     const userMap = {};
     users.forEach(u => { userMap[u.username] = u; });
 
+    // ดึงรหัสอาจารย์รูปแบบ ADxxxx (สร้างให้อัตโนมัติหากยังไม่มี)
+    const codeRows = await prisma.$queryRawUnsafe(
+      'SELECT account_id, advisor_code FROM core.advisor_codes'
+    );
+    const advisorCodeMap = {};
+    for (const row of codeRows) {
+      advisorCodeMap[row.account_id] = row.advisor_code;
+    }
+    for (const u of users) {
+      if (!advisorCodeMap[u.id]) {
+        const ensured = await prisma.$queryRawUnsafe(
+          'SELECT core.ensure_advisor_code($1, $2::uuid) AS advisor_code',
+          u.id,
+          u.person_id || null
+        );
+        if (ensured?.[0]?.advisor_code) advisorCodeMap[u.id] = ensured[0].advisor_code;
+      }
+    }
+
     let advisors = profiles.map(p => {
       const user = userMap[p.profile_id];
       if (!user) return null;
+      const advisorCode = advisorCodeMap[user.id] || null;
 
       return {
         id: p.id,
-        advisor_id: p.profile_id,
+        advisor_id: advisorCode || '',
+        advisor_code: advisorCode,
         prefix: p.prefix || '',
         name: `${p.prefix ? p.prefix + ' ' : ''}${p.firstname} ${p.lastname}`.trim(),
         first_name: p.firstname,
