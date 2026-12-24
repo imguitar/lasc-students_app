@@ -74,7 +74,8 @@ DB_PORT=3306
 DB_USER=lascstudent
 DB_PASSWORD=lascstudent!
 DB_NAME=lascstudent
-JWT_SECRET=your_jwt_secret_key
+# บังคับตั้ง — เซิร์ฟเวอร์ไม่เริ่มทำงานถ้าว่างหรือเป็นค่าตัวอย่าง; สร้างด้วย: openssl rand -hex 32
+COOP_JWT_SECRET=
 JWT_EXPIRES_IN=7d
 ```
 
@@ -127,13 +128,13 @@ npm start
 - `DELETE /api/users/:id` — ลบผู้ใช้พร้อมข้อมูลที่เกี่ยวข้องทั้งหมด (Cascade)
 
 ### 📝 Requests (คำร้องขอฝึกงาน)
-- `GET /api/requests` — ดึงรายการคำร้องทั้งหมด (กรองตาม studentId / status / dept)
+- `GET /api/requests` — ดึงรายการคำร้อง นักศึกษาเห็นเฉพาะของตัวเอง (กรองตาม studentId / status / dept)
 - `GET /api/requests/:id` — ดึงรายละเอียดคำร้อง
 - `POST /api/requests` — ยื่นคำร้องใหม่
-- `PUT /api/requests/:id` — แก้ไขคำร้อง
-- `PATCH /api/requests/:id/status` — อัปเดตสถานะคำร้องและคอมเมนต์
+- `PUT /api/requests/:id` — แก้ไขคำร้อง (นักศึกษาเจ้าของคำร้องในสถานะที่ยังแก้ได้ / อาจารย์ / Admin)
+- `PATCH /api/requests/:id/status` — อัปเดตสถานะคำร้องและคอมเมนต์ (อาจารย์ / Admin)
 - `PATCH /api/requests/:id/appointment` — กำหนดวันนัดหมายนิเทศงาน
-- `DELETE /api/requests/:id` — ลบคำร้อง
+- `DELETE /api/requests/:id` — ลบคำร้อง (Admin)
 
 ### 🕒 Daily Check-ins (การเช็คชื่อ)
 - `GET /api/checkins` — ดึงประวัติการเช็คชื่อ

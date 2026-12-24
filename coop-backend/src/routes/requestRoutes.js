@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { isDeepStrictEqual } = require('util');
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
@@ -65,6 +66,116 @@ const serializeRequestRow = (row) => {
   return parsed;
 };
 
+// ============ สิทธิ์ของนักศึกษาต่อคำร้อง ============
+const INITIAL_STATUS = 'รออาจารย์ที่ปรึกษาอนุมัติ';
+// ตรงกับ isStudentEditableStatus ใน coop-frontend (MyRequestsPage.jsx)
+const REJECTED_STATUSES = ['REJECTED', 'ไม่อนุมัติ', 'ไม่อนุมัติ (อาจารย์)', 'ไม่อนุมัติ (Admin)', 'ส่งกลับแก้ไข', 'ปฏิเสธ'];
+const STUDENT_EDITABLE_STATUSES = [
+  'DRAFT', 'PENDING', 'ฉบับร่าง', 'รอตรวจสอบ', 'รออนุมัติ', INITIAL_STATUS,
+  'รอผู้ดูแลระบบตรวจสอบ', 'รอผู้ดูแลระบบอนุมัติ', ...REJECTED_STATUSES,
+];
+const STUDENT_FORBIDDEN_KEYS = [
+  'dispatchLetter', 'internship_start_date', 'internship_end_date', 'supervisionAppointment',
+  'evaluator_email', 'evaluatorEmail', 'company_email', 'companyEmail',
+  'admin_comment', 'advisor_comment', 'company_comment',
+];
+// โทเค็นลิงก์ตอบรับออกโดยเซิร์ฟเวอร์เท่านั้น — ถ้ารับจาก client ผู้ยื่นจะตอบรับแทนบริษัทเองได้
+const TOKEN_DETAIL_KEYS = ['companyResponseToken', 'companyResponseTokenExpiresAt', 'companyResponseTokenUsedAt'];
+const STAFF_DETAIL_KEYS = [
+  'companyResponse', 'acceptanceDocument', 'signature', 'signerName', 'signerPosition',
+  'evaluatorEmail', 'evaluatorName', 'evaluatorPosition', 'studentPreparation', 'internshipDateNote',
+];
+const OFFICIAL_DETAIL_KEYS = ['startDate', 'endDate', 'companyEmail'];
+
+const isStudentRole = (role) => role === 'student' || role === 'alumni';
+
+const parseDetails = (details) => {
+  if (details && typeof details === 'object') return { ...details };
+  try { return { ...JSON.parse(details || '{}') }; } catch (_) { return {}; }
+};
+
+// คืนค่าเดิมของคีย์ที่ผู้เรียกไม่มีสิทธิ์กำหนด (ไม่มีค่าเดิม = ตัดทิ้ง)
+const restoreDetailKeys = (incoming, existing, keys) => {
+  const result = { ...incoming };
+  for (const key of keys) {
+    if (existing[key] !== undefined) result[key] = existing[key];
+    else delete result[key];
+  }
+  return result;
+};
+
+// อ่าน role และรหัสนักศึกษาจากฐานข้อมูลทุกครั้ง ไม่เชื่อ body หรือ role ใน JWT
+const loadActor = async (req) => {
+  const [rows] = await pool.query(`${USER_SELECT_SQL} WHERE u.id = ? GROUP BY u.id`, [req.user.id]);
+  const user = rows[0];
+  if (!user || !user.isActive) return null;
+  const studentIds = [user.username, user.profile_id, user.studentId].filter(Boolean).map((v) => String(v).trim());
+  return { role: user.role, studentIds, owns: (studentId) => studentIds.includes(String(studentId ?? '').trim()) };
+};
+
+const requireActor = async (req, res, next) => {
+  try {
+    req.actor = await loadActor(req);
+    if (!req.actor) return res.status(401).json({ success: false, message: 'บัญชีนี้ไม่พร้อมใช้งาน' });
+    if (!['student', 'alumni', 'advisor', 'admin'].includes(req.actor.role)) {
+      return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์เข้าถึง' });
+    }
+    req.user = { ...req.user, role: req.actor.role }; // handler ถัดไปเห็น role ปัจจุบัน ไม่ใช่ role เก่าใน JWT
+    next();
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+const requireActorRole = (...roles) => [requireActor, (req, res, next) => (roles.includes(req.actor.role)
+  ? next()
+  : res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์เข้าถึง' }))];
+
+const CONTACT_FIELDS = ['phone', 'email'];
+const withoutContact = (details) => {
+  const { studentPhone, student_info: info, ...rest } = restoreDetailKeys(details, {}, TOKEN_DETAIL_KEYS);
+  const { phone, email, ...infoRest } = info || {};
+  return { ...rest, student_info: infoRest };
+};
+
+// ตรวจคำขอแก้ไขของนักศึกษา คืน { error } หรือ { body } ที่เหลือเฉพาะฟิลด์ที่แก้ได้
+const sanitizeStudentUpdate = (body, row) => {
+  const forbidden = STUDENT_FORBIDDEN_KEYS.filter((key) => body[key] !== undefined);
+  if (forbidden.length > 0) return { error: `คุณไม่มีสิทธิ์แก้ไข ${forbidden.join(', ')}` };
+  if (body.studentId !== undefined && String(body.studentId).trim() !== String(row.studentId).trim()) {
+    return { error: 'ไม่สามารถเปลี่ยนเจ้าของคำร้องได้' };
+  }
+
+  const current = String(row.status || '').trim();
+  const existing = parseDetails(row.details);
+  if (!STUDENT_EDITABLE_STATUSES.includes(current)) {
+    // คำร้องที่ล็อกแล้ว: หน้าโปรไฟล์ยังซิงก์เบอร์โทร/อีเมลของนักศึกษาได้ อย่างอื่นห้ามเปลี่ยน
+    const incoming = parseDetails(body.details);
+    const onlyContact = Object.keys(body).every((key) => key === 'details') && body.details !== undefined
+      && isDeepStrictEqual(withoutContact(incoming), withoutContact(existing));
+    if (!onlyContact) return { error: 'คำร้องนี้อยู่ในขั้นตอนที่แก้ไขไม่ได้แล้ว' };
+    const info = { ...existing.student_info };
+    for (const key of CONTACT_FIELDS) if (incoming.student_info?.[key] !== undefined) info[key] = incoming.student_info[key];
+    return { body: { details: { ...existing, studentPhone: incoming.studentPhone ?? existing.studentPhone, student_info: info } } };
+  }
+
+  // เปลี่ยน status ได้ทางเดียว: ยื่นคำร้องที่ถูกส่งกลับ/ปฏิเสธใหม่ → กลับไปขั้นแรก
+  const resubmits = body.status === INITIAL_STATUS && REJECTED_STATUSES.includes(current);
+  if (body.status !== undefined && body.status !== current && !resubmits) {
+    return { error: 'คุณไม่มีสิทธิ์เปลี่ยนสถานะคำร้อง' };
+  }
+  const { studentName, department, company, position } = body;
+  return {
+    body: {
+      studentName, department, company, position,
+      status: resubmits ? INITIAL_STATUS : undefined,
+      details: body.details === undefined
+        ? undefined
+        : restoreDetailKeys(parseDetails(body.details), existing, [...STAFF_DETAIL_KEYS, ...OFFICIAL_DETAIL_KEYS]),
+    },
+  };
+};
+
 // Helper to handle single request fetching
 const handleGetSingleRequest = async (req, res) => {
   try {
@@ -82,6 +193,9 @@ const handleGetSingleRequest = async (req, res) => {
     if (isPublic && !isCompanyResponseTokenUsable(rows[0].details, req.query.responseToken)) {
       return res.status(403).json({ success: false, message: 'ลิงก์ตอบรับไม่ถูกต้อง หมดอายุ หรือถูกใช้งานไปแล้ว' });
     }
+    if (!isPublic && isStudentRole(req.actor?.role) && !req.actor.owns(rows[0].studentId)) {
+      return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์ดูคำร้องของผู้อื่น' });
+    }
     res.json({ success: true, data: serializeRequestRow(rows[0]) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -89,7 +203,7 @@ const handleGetSingleRequest = async (req, res) => {
 };
 
 // GET /api/requests — ดึงรายการคำร้องทั้งหมด (Authenticated)
-router.get('/', authenticate, async (req, res) => {
+router.get('/', authenticate, requireActor, async (req, res) => {
   try {
     // Auto-update request statuses
     try {
@@ -126,6 +240,11 @@ router.get('/', authenticate, async (req, res) => {
     `;
     const params = [];
 
+    // นักศึกษาเห็นเฉพาะคำร้องของตัวเอง ไม่ว่าจะส่ง filter ใดมา
+    if (isStudentRole(req.actor.role)) {
+      sql += ' AND r.studentId IN (?)';
+      params.push(req.actor.studentIds);
+    }
     if (studentId) {
       sql += ' AND r.studentId = ?';
       params.push(studentId);
@@ -204,10 +323,10 @@ router.post('/:id/response-qr', authenticate, authorize('admin'), async (req, re
 });
 
 // GET /api/requests/:id — Private เท่านั้น (public แยกไปที่ publicRequestRoutes)
-router.get('/:id', authenticate, (req, res) => handleGetSingleRequest(req, res));
+router.get('/:id', authenticate, requireActor, (req, res) => handleGetSingleRequest(req, res));
 
 // POST /api/requests — ยื่นคำร้องใหม่
-router.post('/', authenticate, async (req, res) => {
+router.post('/', authenticate, requireActor, async (req, res) => {
   try {
     const {
       studentId, studentName, department, company, position,
@@ -217,6 +336,10 @@ router.post('/', authenticate, async (req, res) => {
     if (!studentId || !company) {
       return res.status(400).json({ success: false, message: 'กรุณากรอกข้อมูลสำคัญให้ครบถ้วน' });
     }
+    const isStudent = isStudentRole(req.actor.role);
+    if (isStudent && !req.actor.owns(studentId)) {
+      return res.status(403).json({ success: false, message: 'ยื่นคำร้องแทนผู้อื่นไม่ได้' });
+    }
 
     let initialCompanyEmail = (company_email !== undefined ? company_email : companyEmail) || null;
     let detailsObj = null;
@@ -224,6 +347,9 @@ router.post('/', authenticate, async (req, res) => {
       detailsObj = { ...details };
     } else if (typeof details === 'string') {
       try { detailsObj = JSON.parse(details); } catch (_) {}
+    }
+    if (detailsObj && typeof detailsObj === 'object') {
+      detailsObj = restoreDetailKeys(detailsObj, {}, [...TOKEN_DETAIL_KEYS, ...(isStudent ? STAFF_DETAIL_KEYS : [])]);
     }
     if (!initialCompanyEmail && detailsObj?.contactEmail) {
       initialCompanyEmail = detailsObj.contactEmail;
@@ -234,9 +360,9 @@ router.post('/', authenticate, async (req, res) => {
     const detailsStr = detailsObj ? JSON.stringify(detailsObj) : (typeof details === 'string' ? details : null);
     // สถานะเริ่มต้น Hardcode — นักศึกษาไม่สามารถกำหนดสถานะเองได้ (กันคำร้องเด้งข้าม flow)
     // internship_start_date / dispatchLetter เริ่มต้น NULL ตาม schema — เขียนได้เฉพาะแอดมินรอบที่ 2
-    const initialStatus = req.user?.role === 'admin'
+    const initialStatus = req.actor.role === 'admin'
       ? (status || 'รอผู้ดูแลระบบตรวจสอบ')
-      : 'รออาจารย์ที่ปรึกษาอนุมัติ';
+      : INITIAL_STATUS;
 
     const [result] = await pool.query(
       `INSERT INTO requests (studentId, studentName, department, company, position, submittedDate, details, status, company_email)
@@ -596,7 +722,8 @@ const updateStatusHandler = async (req, res) => {
   }
 };
 
-router.patch('/:id/status', authenticate, updateStatusHandler);
+// อาจารย์และแอดมินเท่านั้น — นักศึกษายื่นใหม่ผ่าน PUT /:id
+router.patch('/:id/status', authenticate, requireActorRole('admin', 'advisor'), updateStatusHandler);
 
 // PATCH /api/requests/:id/internship-period — กำหนดวันฝึกงาน (Admin)
 router.patch('/:id/internship-period', authenticate, authorize('admin'), async (req, res) => {
@@ -850,16 +977,27 @@ router.delete('/:id/supervision-documents/:docId', authenticate, async (req, res
   }
 });
 
-// PUT /api/requests/:id
-router.put('/:id', authenticate, async (req, res) => {
+// PUT /api/requests/:id — นักศึกษาเจ้าของคำร้อง (จำกัดฟิลด์และสถานะ), อาจารย์, แอดมิน
+router.put('/:id', authenticate, requireActor, async (req, res) => {
   try {
+    const [rows] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
+    if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
+
+    let input = req.body || {};
+    if (isStudentRole(req.actor.role)) {
+      if (!req.actor.owns(rows[0].studentId)) {
+        return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์แก้ไขคำร้องของผู้อื่น' });
+      }
+      const { error, body } = sanitizeStudentUpdate(input, rows[0]);
+      if (error) return res.status(403).json({ success: false, message: error });
+      input = body;
+    }
+
     const {
       studentId, studentName, department, company, position, status,
       details, dispatchLetter, internship_start_date, internship_end_date,
       evaluator_email, evaluatorEmail, company_email, companyEmail
-    } = req.body;
-    const [rows] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
-    if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
+    } = input;
 
     const updates = [];
     const params = [];
@@ -885,7 +1023,7 @@ router.put('/:id', authenticate, async (req, res) => {
     // ตรวจการมีคีย์แยกจากค่า เพื่อให้ส่งค่าว่างมาเพื่อล้างอีเมลได้
     const hasEvalEmail = evaluator_email !== undefined || evaluatorEmail !== undefined;
     const targetEmail = evaluator_email !== undefined ? evaluator_email : evaluatorEmail;
-    if (hasEvalEmail && req.user?.role !== 'admin') {
+    if (hasEvalEmail && req.actor.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'เฉพาะเจ้าหน้าที่สำนักงานคณบดี (Admin) เท่านั้นที่แก้ไขอีเมลผู้ประเมินได้' });
     }
     if (hasEvalEmail) {
@@ -907,7 +1045,9 @@ router.put('/:id', authenticate, async (req, res) => {
         if (cleanCompEmail) detailsObj.contactEmail = cleanCompEmail;
       }
 
-      if (hasEvalEmail && canEditEvalEmail) {
+      detailsObj = restoreDetailKeys(detailsObj, parseDetails(rows[0].details), TOKEN_DETAIL_KEYS);
+
+      if (hasEvalEmail) {
         detailsObj.evaluatorEmail = targetEmail || null;
       } else {
         // ผู้ที่แก้ไม่ได้ (เช่น นักศึกษา) ต้องไม่ลบอีเมลเดิมทิ้งผ่านการแก้ details
@@ -941,8 +1081,8 @@ router.put('/:id', authenticate, async (req, res) => {
   }
 });
 
-// DELETE /api/requests/:id
-router.delete('/:id', authenticate, async (req, res) => {
+// DELETE /api/requests/:id (Admin)
+router.delete('/:id', authenticate, requireActorRole('admin'), async (req, res) => {
   try {
     await pool.query('DELETE FROM advisor_evaluations WHERE requestId = ?', [req.params.id]);
     await pool.query('DELETE FROM evaluations WHERE requestId = ?', [req.params.id]);

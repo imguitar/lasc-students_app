@@ -10,7 +10,7 @@
     "db:pull": "npm run check-env && prisma db pull",
     "db:generate": "prisma generate",
     "db:push": "npm run check-env && prisma db push",
-    "test": "node --test test/security-authorization.test.js",
+    "test": "node --test test/*.test.js",
     "postinstall": "prisma generate"
   },
   "keywords": [

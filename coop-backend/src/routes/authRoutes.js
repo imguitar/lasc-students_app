@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
 const { authenticate } = require('../middlewares/auth');
 const { toFrontendUser, USER_SELECT_SQL } = require('../utils/helpers');
+const { getJwtSecret } = require('../config/jwt');
 
 // ---------------------------------------------------------------
 // SSO จากระบบฐานข้อมูลนักศึกษา (profile)
@@ -49,7 +50,7 @@ router.post('/login', async (req, res) => {
 
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role },
-      process.env.JWT_SECRET || 'your_jwt_secret_key',
+      getJwtSecret(),
       { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     );
 
@@ -112,7 +113,7 @@ router.post('/sso', async (req, res) => {
 
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role },
-      process.env.JWT_SECRET || 'your_jwt_secret_key',
+      getJwtSecret(),
       { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     );
 

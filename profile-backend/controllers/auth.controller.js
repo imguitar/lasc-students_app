@@ -33,7 +33,8 @@ const generateToken = (userId) => {
 // @access  Public
 exports.register = async (req, res) => {
   try {
-    const { username, email, password, role, firstName, lastName, phone } = req.body;
+    // สมัครสาธารณะได้เฉพาะ student — ไม่อ่าน role/isActive จาก body; บัญชี role อื่นสร้างผ่าน route ของ admin
+    const { username, email, password, firstName, lastName, phone } = req.body;
 
     // Check if user already exists
     const existingUser = await prisma.user.findFirst({
@@ -57,7 +58,7 @@ exports.register = async (req, res) => {
         username,
         email,
         password: hashedPassword,
-        role: role || 'student',
+        role: 'student',
         firstName,
         lastName,
         phone

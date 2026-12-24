@@ -141,13 +141,13 @@
 | ID | Actor | Endpoint / Action | Transition | Guard |
 | :---: | :--- | :--- | :--- | :--- |
 | M1 | นักศึกษา | `POST /api/requests` | — → `รออาจารย์ที่ปรึกษาอนุมัติ` | `authenticate` (student) |
-| M2 | อาจารย์ | `PATCH /api/requests/:id/status` | → `รอผู้ดูแลระบบตรวจสอบ` หรือ `ไม่อนุมัติ (อาจารย์)` | `authenticate` |
-| M3 | แอดมิน | `PATCH /:id/status` + `dispatchLetter` + ออก token | → `รอสถานประกอบการตอบรับ` | `authenticate` |
-| M4 | แอดมิน | `PATCH /:id/status` | → `ไม่อนุมัติ (Admin)` | `authenticate` |
+| M2 | อาจารย์ | `PATCH /api/requests/:id/status` | → `รอผู้ดูแลระบบตรวจสอบ` หรือ `ไม่อนุมัติ (อาจารย์)` | role `admin`/`advisor` (อ่านจาก DB) |
+| M3 | แอดมิน | `PATCH /:id/status` + `dispatchLetter` + ออก token | → `รอสถานประกอบการตอบรับ` | role `admin`/`advisor` (อ่านจาก DB) |
+| M4 | แอดมิน | `PATCH /:id/status` | → `ไม่อนุมัติ (Admin)` | role `admin`/`advisor` (อ่านจาก DB) |
 | M5 | บริษัท | `PATCH /api/public/requests/:id/status?responseToken=…` | → `สถานประกอบการตอบรับแล้ว (…)` หรือ `ปฏิเสธ` | `requireCompanyResponseToken` (ไม่ใช่ login) |
 | M6 | แอดมิน | `PATCH /:id/internship-period` หรือ `PATCH /batch/internship-period` | ตั้ง `internship_start_date`/`end_date` (status ไม่เปลี่ยน) | `authorize('admin')` |
-| M7 | แอดมิน | `PATCH /:id/status` → `ออกฝึกงาน` | → `ออกฝึกงาน` (+auto `internship_start_date=CURDATE()` ถ้าว่าง) | `authenticate` |
-| M8 | แอดมิน | `PATCH /:id/status` → `อนุมัติแล้ว` | → `อนุมัติแล้ว` | `authenticate` |
+| M7 | แอดมิน | `PATCH /:id/status` → `ออกฝึกงาน` | → `ออกฝึกงาน` (+auto `internship_start_date=CURDATE()` ถ้าว่าง) | role `admin`/`advisor` (อ่านจาก DB) |
+| M8 | แอดมิน | `PATCH /:id/status` → `อนุมัติแล้ว` | → `อนุมัติแล้ว` | role `admin`/`advisor` (อ่านจาก DB) |
 | M9 | บริษัท | `POST /api/public/evaluate/:requestId` | → `ประเมินจากสถานประกอบการแล้ว` | public + evaluation round isActive |
 | M10 | อาจารย์ | `POST /api/advisor-evaluations/request/:requestId` | → `ประเมินจากอาจารย์แล้ว` | `authenticate` |
 | M11 | แอดมิน | `PATCH /batch/status` | bulk → status อะไรก็ได้ | `authorize('admin')` ⚠️ ข้าม transition guard |

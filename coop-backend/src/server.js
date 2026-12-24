@@ -1,4 +1,6 @@
 require('dotenv').config();
+// ไม่มีค่าลับ JWT ที่ใช้ได้ → หยุดตั้งแต่เริ่ม ก่อนต่อฐานข้อมูลหรือเปิดพอร์ต
+require('./config/jwt').getJwtSecret();
 const express = require('express');
 const cors = require('cors');
 const pool = require('./config/db');
