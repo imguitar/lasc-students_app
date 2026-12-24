@@ -1,4 +1,5 @@
 import api, { API_BASE } from '../api/axios';
+import { getCurrentTheme } from './themeTransition';
 
 /**
  * เข้าสู่ระบบ/ออกจากระบบกลางของ LASC ERP (บัญชีและเซสชันเดียวกับ ERP และระบบฐานข้อมูลนักศึกษา)
@@ -24,7 +25,7 @@ export const redirectToLogin = (next, { force = false } = {}) => {
   }
   sessionStorage.setItem(ATTEMPT_KEY, String(Date.now()));
   const path = typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : currentPath();
-  window.location.assign(`${API_BASE}/auth/login?next=${encodeURIComponent(path)}`);
+  window.location.assign(`${API_BASE}/auth/login?next=${encodeURIComponent(path)}&from_theme=${getCurrentTheme()}`);
 };
 
 /** ระบบฐานข้อมูลนักศึกษา (Profile) */

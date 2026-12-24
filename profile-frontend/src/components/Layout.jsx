@@ -2,6 +2,7 @@ import React from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { COOP_URL, ERP_URL } from '../services';
+import { withFromTheme } from '../utils/themeTransition';
 import ProfileNavbar from './ProfileNavbar';
 import CentralLoginRedirect from './CentralLoginRedirect';
 import { initialsOf, displayNameOf, roleLabelOf } from './HomeUserMenu';
@@ -32,8 +33,9 @@ const Layout = () => {
 
   const handleOpenCoop = () => {
     setLeavingToCoop(true);
+    const target = withFromTheme(COOP_URL);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.setTimeout(() => window.location.assign(COOP_URL), reduced ? 0 : 2000);
+    window.setTimeout(() => window.location.assign(target), reduced ? 0 : 2000);
   };
 
   const handleLogout = async () => {
@@ -164,9 +166,10 @@ const Layout = () => {
               </button>
               {!['student', 'alumni'].includes(user?.role) && (
                 <a
-                  href={ERP_URL}
+                  href={withFromTheme(ERP_URL)}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => { e.currentTarget.href = withFromTheme(ERP_URL); }}
                   className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 group text-[var(--pf-text-secondary)] hover:text-[var(--pf-primary)] hover:bg-[var(--pf-soft)]"
                 >
                   <ShieldCheck size={18} className="text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)] transition-transform duration-200 group-hover:scale-110" />

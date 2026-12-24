@@ -1,5 +1,6 @@
-/* Self-contained Central Login Redirect Screen for profile-frontend (Light & Dark aware). */
+/* Self-contained Central Login Redirect Screen for profile-frontend (Light & Dark cross-fade aware). */
 .central-login-redirect {
+  --pf-splash-fade: 650ms ease-in-out;
   position: fixed;
   inset: 0;
   z-index: 190;
@@ -8,14 +9,46 @@
   place-items: center;
   overflow: hidden;
   padding: 24px 16px;
-  background: radial-gradient(420px 420px at 50% 46%, rgba(167, 139, 250, 0.2), transparent 70%), linear-gradient(160deg, #ffffff 0%, #f5f1fc 100%);
+  background-color: #ffffff;
   color: #0f172a;
 }
-html[data-theme="dark"] .central-login-redirect {
+.central-login-redirect::before,
+.central-login-redirect::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.central-login-redirect::before {
+  background: radial-gradient(420px 420px at 50% 46%, rgba(167, 139, 250, 0.2), transparent 70%), linear-gradient(160deg, #ffffff 0%, #f5f1fc 100%);
+  opacity: 1;
+}
+.central-login-redirect::after {
   background: radial-gradient(420px 420px at 50% 46%, rgba(139, 92, 246, 0.24), transparent 70%), linear-gradient(160deg, #0f071f 0%, #160b30 55%, #24114a 100%);
+  opacity: 0;
+}
+.central-login-redirect[data-splash-theme="dark"],
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) {
+  background-color: #0f071f;
   color: #f8fafc;
 }
+.central-login-redirect[data-splash-theme="dark"]::before,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"])::before { opacity: 0; }
+.central-login-redirect[data-splash-theme="dark"]::after,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"])::after { opacity: 1; }
+.central-login-redirect[data-splash-theme="light"]::before { opacity: 1; }
+.central-login-redirect[data-splash-theme="light"]::after { opacity: 0; }
+.central-login-redirect[data-splash-fading="true"] {
+  transition: background-color var(--pf-splash-fade), color var(--pf-splash-fade);
+}
+.central-login-redirect[data-splash-fading="true"]::before,
+.central-login-redirect[data-splash-fading="true"]::after {
+  transition: opacity var(--pf-splash-fade);
+}
 .central-login-center {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -48,30 +81,63 @@ html[data-theme="dark"] .central-login-redirect {
   stroke: rgba(76, 40, 137, 0.14);
   stroke-width: 1;
 }
-html[data-theme="dark"] .central-login-track { stroke: rgba(216, 180, 254, 0.16); }
+.central-login-redirect[data-splash-theme="dark"] .central-login-track,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-track {
+  stroke: rgba(216, 180, 254, 0.16);
+}
 .central-login-arc {
   fill: none;
   stroke-width: 2.5;
   stroke-linecap: round;
 }
-html[data-theme="dark"] .central-login-arc { filter: drop-shadow(0 0 4px rgba(192, 132, 252, 0.7)); }
+.central-login-redirect[data-splash-theme="dark"] .central-login-arc,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-arc {
+  filter: drop-shadow(0 0 4px rgba(192, 132, 252, 0.7));
+}
 .central-login-stop-a { stop-color: #a855f7; }
 .central-login-stop-b { stop-color: #6d28d9; }
 .central-login-stop-c { stop-color: #4c1d95; }
-html[data-theme="dark"] .central-login-stop-a { stop-color: #e9d5ff; }
-html[data-theme="dark"] .central-login-stop-b { stop-color: #c084fc; }
-html[data-theme="dark"] .central-login-stop-c { stop-color: #a855f7; }
+.central-login-redirect[data-splash-theme="dark"] .central-login-stop-a,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-stop-a { stop-color: #e9d5ff; }
+.central-login-redirect[data-splash-theme="dark"] .central-login-stop-b,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-stop-b { stop-color: #c084fc; }
+.central-login-redirect[data-splash-theme="dark"] .central-login-stop-c,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-stop-c { stop-color: #a855f7; }
 .central-login-aura {
   position: absolute;
   width: 62%;
   height: 62%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(124, 58, 237, 0.25), rgba(124, 58, 237, 0) 70%);
   animation: pf-aura-pulse 2.4s ease-in-out infinite;
 }
-html[data-theme="dark"] .central-login-aura {
-  background: radial-gradient(circle, rgba(168, 85, 247, 0.55), rgba(168, 85, 247, 0) 70%);
+.central-login-aura::before,
+.central-login-aura::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
+.central-login-aura::before {
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.25), rgba(124, 58, 237, 0) 70%);
+  opacity: 1;
+}
+.central-login-aura::after {
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.55), rgba(168, 85, 247, 0) 70%);
+  opacity: 0;
+}
+.central-login-redirect[data-splash-theme="dark"] .central-login-aura::before,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-aura::before { opacity: 0; }
+.central-login-redirect[data-splash-theme="dark"] .central-login-aura::after,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-aura::after { opacity: 1; }
+.central-login-redirect[data-splash-fading="true"] .central-login-aura::before,
+.central-login-redirect[data-splash-fading="true"] .central-login-aura::after {
+  transition: opacity var(--pf-splash-fade);
+}
+.central-login-redirect[data-splash-fading="true"] .central-login-track { transition: stroke var(--pf-splash-fade); }
+.central-login-redirect[data-splash-fading="true"] .central-login-arc { transition: filter var(--pf-splash-fade); }
+.central-login-redirect[data-splash-fading="true"] .central-login-stop-a,
+.central-login-redirect[data-splash-fading="true"] .central-login-stop-b,
+.central-login-redirect[data-splash-fading="true"] .central-login-stop-c { transition: stop-color var(--pf-splash-fade); }
 .central-login-logo {
   position: relative;
   width: 64px;
@@ -79,9 +145,11 @@ html[data-theme="dark"] .central-login-aura {
   object-fit: contain;
   filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.9);
 }
-html[data-theme="dark"] .central-login-logo {
+.central-login-redirect[data-splash-theme="dark"] .central-login-logo,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-logo {
   filter: brightness(0) invert(1) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
 }
+.central-login-redirect[data-splash-fading="true"] .central-login-logo { transition: filter var(--pf-splash-fade); }
 .central-login-title { display: grid; gap: 4px; }
 .central-login-wordmark {
   margin: 0;
@@ -98,7 +166,8 @@ html[data-theme="dark"] .central-login-logo {
   text-transform: uppercase;
   color: #5b4c7a;
 }
-html[data-theme="dark"] .central-login-subtitle { color: rgba(233, 213, 255, 0.78); }
+.central-login-redirect[data-splash-theme="dark"] .central-login-subtitle,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-subtitle { color: rgba(233, 213, 255, 0.78); }
 .central-login-text {
   margin: 0;
   min-height: 1.7em;
@@ -107,7 +176,11 @@ html[data-theme="dark"] .central-login-subtitle { color: rgba(233, 213, 255, 0.7
   color: #475569;
   max-width: 320px;
 }
-html[data-theme="dark"] .central-login-text { color: #ddd2f2; }
+.central-login-redirect[data-splash-theme="dark"] .central-login-text,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-text { color: #ddd2f2; }
+.central-login-redirect[data-splash-fading="true"] .central-login-wordmark,
+.central-login-redirect[data-splash-fading="true"] .central-login-subtitle,
+.central-login-redirect[data-splash-fading="true"] .central-login-text { transition: color var(--pf-splash-fade); }
 .central-login-progress {
   position: relative;
   width: 12rem;
@@ -117,7 +190,9 @@ html[data-theme="dark"] .central-login-text { color: #ddd2f2; }
   background: rgba(76, 40, 137, 0.14);
 }
 @media (min-width: 640px) { .central-login-progress { width: 14rem; } }
-html[data-theme="dark"] .central-login-progress { background: rgba(255, 255, 255, 0.14); }
+.central-login-redirect[data-splash-theme="dark"] .central-login-progress,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-progress { background: rgba(255, 255, 255, 0.14); }
+.central-login-redirect[data-splash-fading="true"] .central-login-progress { transition: background-color var(--pf-splash-fade); }
 .central-login-progress span {
   position: absolute;
   inset: 0;
@@ -126,9 +201,12 @@ html[data-theme="dark"] .central-login-progress { background: rgba(255, 255, 255
   background: linear-gradient(90deg, transparent, #7c3aed 40%, #4c1d95 65%, transparent);
   animation: pf-progress-sweep 1.25s ease-in-out infinite;
 }
-html[data-theme="dark"] .central-login-progress span {
+.central-login-redirect[data-splash-theme="dark"] .central-login-progress span,
+html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-progress span {
   background: linear-gradient(90deg, transparent, #a855f7 40%, #e9d5ff 65%, transparent);
 }
+html[data-from-theme="dark"] body { background: #0f071f; }
+html[data-from-theme="light"] body { background: #ffffff; }
 @keyframes pf-orbit-cw { to { transform: rotate(360deg); } }
 @keyframes pf-orbit-ccw { to { transform: rotate(-360deg); } }
 @keyframes pf-aura-pulse {
@@ -145,4 +223,19 @@ html[data-theme="dark"] .central-login-progress span {
   .central-login-aura,
   .central-login-progress span { animation: none; }
   .central-login-progress span { width: 100%; transform: none; opacity: 0.65; }
+  .central-login-redirect,
+  .central-login-redirect::before,
+  .central-login-redirect::after,
+  .central-login-aura::before,
+  .central-login-aura::after,
+  .central-login-track,
+  .central-login-arc,
+  .central-login-stop-a,
+  .central-login-stop-b,
+  .central-login-stop-c,
+  .central-login-logo,
+  .central-login-wordmark,
+  .central-login-subtitle,
+  .central-login-text,
+  .central-login-progress { transition: none !important; }
 }

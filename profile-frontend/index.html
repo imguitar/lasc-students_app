@@ -15,6 +15,10 @@
         root.dataset.theme = 'light';
         root.classList.remove('dark');
         root.style.colorScheme = 'light';
+        try {
+          var ft = new URLSearchParams(location.search).get('from_theme');
+          if (ft === 'light' || ft === 'dark') root.dataset.fromTheme = ft;
+        } catch (e) {}
       })();
     </script>
   </head>

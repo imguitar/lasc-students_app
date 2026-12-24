@@ -6,7 +6,7 @@ const { sendError } = require('../utils/registry');
 // @desc    ไปหน้าเข้าสู่ระบบกลางของ lasc-erp แล้วกลับมาที่หน้าเดิม
 // @route   GET /api/auth/login?to=/path
 // @access  Public
-exports.login = (req, res) => res.redirect(loginUrl(req.query.to));
+exports.login = (req, res) => res.redirect(loginUrl(req.query.to, req.query.from_theme));
 
 // @desc    ออกจากระบบทุกระบบ (เซสชันเดียวกัน)
 // @route   POST /api/auth/logout

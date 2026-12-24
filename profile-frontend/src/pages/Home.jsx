@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { redirectToLogin } from '../services/api';
 import { COOP_URL, newsEventService } from '../services';
+import { withFromTheme } from '../utils/themeTransition';
 import { useAuth } from '../context/AuthContext';
 import ProfileNavbar, { mainPageOf } from '../components/ProfileNavbar';
 import { displayNameOf } from '../components/HomeUserMenu';
@@ -208,7 +209,7 @@ export default function Home({ sessionError = '', onRetry }) {
                   <span>ข่าวสารและกิจกรรม</span>
                 </Link>
               ) : (
-                <a href={COOP_URL} className="profile-home-btn-secondary">
+                <a href={withFromTheme(COOP_URL)} onClick={(e) => { e.currentTarget.href = withFromTheme(COOP_URL); }} className="profile-home-btn-secondary">
                   <Briefcase className="w-4 h-4" aria-hidden="true" />
                   <span>ระบบสหกิจศึกษา</span>
                   <ExternalLink className="w-3.5 h-3.5 opacity-75" aria-hidden="true" />
@@ -373,7 +374,7 @@ export default function Home({ sessionError = '', onRetry }) {
                     <p>ใช้งานได้ต่อเนื่องทั้งระบบฐานข้อมูลนักศึกษา ระบบสหกิจศึกษา และ LASC ERP</p>
                   </div>
                 </div>
-                <a href={COOP_URL} className="profile-home-news-all">
+                <a href={withFromTheme(COOP_URL)} onClick={(e) => { e.currentTarget.href = withFromTheme(COOP_URL); }} className="profile-home-news-all">
                   <span>ไประบบสหกิจศึกษา</span>
                   <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                 </a>

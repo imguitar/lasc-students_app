@@ -1,10 +1,43 @@
+import { useEffect, useState } from 'react';
 import lascLogo from '../assets/LASC-SSKRU-1.png';
+import { clearFromThemeFromUrl, getCurrentTheme, readInitialFromTheme } from '../utils/themeTransition';
 import '../pages/LoginRedirect.css';
 
-/** Self-contained minimalist Splash / Redirect Screen for coop-frontend (Light & Dark via html[data-theme]). */
+/** Self-contained minimalist Splash / Redirect Screen for coop-frontend (cross-fades when from_theme differs). */
 export function CoopSplashScreen({ statusText = 'กำลังโหลดระบบฝึกประสบการณ์วิชาชีพ...', children }) {
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const [plan] = useState(() => {
+    const destTheme = getCurrentTheme();
+    const fromTheme = readInitialFromTheme();
+    return { destTheme, fromTheme, mismatch: Boolean(fromTheme && fromTheme !== destTheme) };
+  });
+  const [splashTheme, setSplashTheme] = useState(() => (plan.mismatch && !reduced && plan.fromTheme ? plan.fromTheme : plan.destTheme));
+  const [fading, setFading] = useState(false);
+
+  useEffect(() => {
+    if (plan.fromTheme) clearFromThemeFromUrl();
+    if (!plan.mismatch || reduced) return undefined;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setFading(true);
+        setSplashTheme(plan.destTheme);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [plan, reduced]);
+
   return (
-    <main className="coop-splash" aria-busy={!children}>
+    <main
+      className="coop-splash"
+      data-splash-theme={splashTheme}
+      data-splash-fading={fading ? 'true' : 'false'}
+      aria-busy={!children}
+    >
       <div className="coop-splash-center">
         <div className="coop-splash-emblem" aria-hidden="true">
           <span className="coop-splash-aura" />

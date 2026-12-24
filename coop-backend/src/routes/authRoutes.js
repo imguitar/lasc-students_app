@@ -8,7 +8,7 @@ const { toFrontendUser, USER_SELECT_SQL, sendError } = require('../utils/helpers
 // บัญชี รหัสผ่าน Google และ LINE Login อยู่ที่ lasc-erp ที่เดียว ระบบนี้ใช้เซสชันเดียวกัน (ดู middlewares/auth.js)
 
 // GET /api/auth/login?next=/dashboard — ไปหน้าเข้าสู่ระบบกลาง แล้วกลับมาที่หน้าเดิมของ coop
-router.get('/login', (req, res) => res.redirect(302, loginUrl(req.query.next)));
+router.get('/login', (req, res) => res.redirect(302, loginUrl(req.query.next, req.query.from_theme)));
 
 // GET /api/auth/me
 router.get('/me', authenticate, async (req, res) => {

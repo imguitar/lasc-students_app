@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getCurrentTheme } from '../utils/themeTransition';
 
 /** path ที่หน้าเว็บนี้อยู่ (base ใน vite.config.js) ไม่มี / ปิดท้าย */
 export const BASE_PATH = import.meta.env.BASE_URL.replace(/\/+$/, '');
@@ -42,7 +43,7 @@ export const redirectToLogin = (to = currentPath(), { force = false } = {}) => {
     return;
   }
   sessionStorage.setItem(ATTEMPT_KEY, String(Date.now()));
-  window.location.assign(`${API_URL}/auth/login?to=${encodeURIComponent(to)}`);
+  window.location.assign(`${API_URL}/auth/login?to=${encodeURIComponent(to)}&from_theme=${getCurrentTheme()}`);
 };
 
 api.interceptors.response.use(

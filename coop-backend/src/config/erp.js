@@ -5,9 +5,10 @@ const COOP_WEB_URL = (process.env.COOP_PUBLIC_URL || process.env.FRONTEND_URL ||
 const erpUrl = (path = '/') => `${ERP_WEB_URL}${path}`;
 
 // lasc-erp ตรวจปลายทางกับ COOP_PUBLIC_URL ของตัวเองอีกชั้น; ที่นี่รับเฉพาะ path ภายใน coop (ไม่รวม /coop)
-const loginUrl = (path) => {
+const loginUrl = (path, fromTheme) => {
   const safe = typeof path === 'string' && /^\/(?![/\\])/.test(path) ? path : '/';
-  return erpUrl(`/api/student-apps/open?to=${encodeURIComponent(COOP_WEB_URL + safe)}`);
+  const themeParam = fromTheme === 'light' || fromTheme === 'dark' ? `&from_theme=${fromTheme}` : '';
+  return erpUrl(`/api/student-apps/open?to=${encodeURIComponent(COOP_WEB_URL + safe)}${themeParam}`);
 };
 
 /**

@@ -20,6 +20,8 @@
           root.dataset.theme = theme;
           root.classList.toggle('dark', theme === 'dark');
           root.style.colorScheme = theme;
+          var ft = new URLSearchParams(location.search).get('from_theme');
+          if (ft === 'light' || ft === 'dark') root.dataset.fromTheme = ft;
         } catch (e) {
           document.documentElement.dataset.theme = 'light';
         }

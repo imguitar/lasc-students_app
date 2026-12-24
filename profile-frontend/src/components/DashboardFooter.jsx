@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { MapPin, Mail, Clock, Globe } from 'lucide-react';
 import { COOP_URL, dashboardService } from '../services';
 import { BASE_PATH } from '../services/api';
+import { withFromTheme } from '../utils/themeTransition';
 
 const FacebookIcon = ({ className = 'w-4 h-4' }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -84,7 +85,7 @@ const DashboardFooter = () => {
             <h4 className="text-xs font-bold m-0 mb-2.5 text-white tracking-wide">ลิงก์ด่วน</h4>
             <ul className="m-0 p-0 list-none flex flex-col gap-1.5 text-[11px]">
               <li>
-                <a href={COOP_URL} target="_blank" rel="noopener noreferrer" className="text-purple-200/80 hover:text-white transition-colors no-underline">
+                <a href={withFromTheme(COOP_URL)} onClick={(e) => { e.currentTarget.href = withFromTheme(COOP_URL); }} target="_blank" rel="noopener noreferrer" className="text-purple-200/80 hover:text-white transition-colors no-underline">
                   หน้าแรกระบบฝึกงาน
                 </a>
               </li>

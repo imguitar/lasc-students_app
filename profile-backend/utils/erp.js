@@ -5,9 +5,10 @@ const PROFILE_WEB_URL = (process.env.PROFILE_PUBLIC_URL || process.env.FRONTEND_
 const erpUrl = (path = '/') => `${ERP_WEB_URL}${path}`;
 
 // lasc-erp ตรวจปลายทางกับ PROFILE_PUBLIC_URL ของตัวเองอีกชั้น; ที่นี่รับเฉพาะ path ภายใน profile
-const loginUrl = (path) => {
+const loginUrl = (path, fromTheme) => {
   const safe = typeof path === 'string' && /^\/(?![/\\])/.test(path) ? path : '/';
-  return erpUrl(`/api/student-apps/open?to=${encodeURIComponent(PROFILE_WEB_URL + safe)}`);
+  const themeParam = fromTheme === 'light' || fromTheme === 'dark' ? `&from_theme=${fromTheme}` : '';
+  return erpUrl(`/api/student-apps/open?to=${encodeURIComponent(PROFILE_WEB_URL + safe)}${themeParam}`);
 };
 
 // ข้อมูลบุคลากร สาขา และบัญชีเจ้าหน้าที่มีที่แก้ที่เดียวคือ lasc-erp
