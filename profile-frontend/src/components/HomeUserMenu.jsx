@@ -114,7 +114,7 @@ export default function HomeUserMenu({ user, onLogout }) {
           <Link to="/" onClick={() => setOpen(false)}><Home aria-hidden="true" />หน้าแรก</Link>
           <Link to="/dashboard" onClick={() => setOpen(false)}><LayoutDashboard aria-hidden="true" />แดชบอร์ด</Link>
           <Link to="/profile" onClick={() => setOpen(false)}><UserCircle aria-hidden="true" />โปรไฟล์ของฉัน</Link>
-          {user.account_url && <a href={user.account_url}><Settings aria-hidden="true" />ตั้งค่าบัญชี</a>}
+          {user.account_url && !['student', 'alumni'].includes(user.role) && <a href={user.account_url}><Settings aria-hidden="true" />ตั้งค่าบัญชี</a>}
           <button type="button" className="pf-user-logout" onClick={handleLogout} disabled={busy}>
             <LogOut aria-hidden="true" />{busy ? 'กำลังออกจากระบบ...' : 'ออกจากระบบ'}
           </button>

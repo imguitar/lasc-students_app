@@ -1364,9 +1364,11 @@ const Profile = () => {
                 <Button type="button" disabled={!contact} onClick={() => setIsPasswordOpen(true)} className="h-11 px-5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white">
                   <KeyRound className="w-4 h-4 mr-2" aria-hidden="true" /> {contact?.hasPassword === false ? 'ตั้งรหัสผ่าน' : 'เปลี่ยนรหัสผ่าน'}
                 </Button>
-                <a href={user?.account_url} className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl border border-purple-200 text-purple-700 hover:bg-purple-50 text-sm font-medium">
-                  <ExternalLink className="w-4 h-4" aria-hidden="true" /> จัดการบัญชีใน LASC ERP
-                </a>
+                {!['student', 'alumni'].includes(user?.role) && user?.account_url && (
+                  <a href={user.account_url} className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl border border-purple-200 text-purple-700 hover:bg-purple-50 text-sm font-medium">
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" /> จัดการบัญชีใน LASC ERP
+                  </a>
+                )}
               </div>
             </div>
           </div>

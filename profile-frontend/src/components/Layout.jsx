@@ -152,18 +152,20 @@ const Layout = () => {
                 </span>
                 <ExternalLink size={14} className="text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)]" />
               </button>
-              <a
-                href={ERP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 group text-[var(--pf-text-secondary)] hover:text-[var(--pf-primary)] hover:bg-[var(--pf-soft)]"
-              >
-                <ShieldCheck size={18} className="text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)] transition-transform duration-200 group-hover:scale-110" />
-                <span className="text-sm text-left flex-1">
-                  ระบบส่วนกลาง (LASC ERP)
-                </span>
-                <ExternalLink size={14} className="text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)]" />
-              </a>
+              {!['student', 'alumni'].includes(user?.role) && (
+                <a
+                  href={ERP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 group text-[var(--pf-text-secondary)] hover:text-[var(--pf-primary)] hover:bg-[var(--pf-soft)]"
+                >
+                  <ShieldCheck size={18} className="text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)] transition-transform duration-200 group-hover:scale-110" />
+                  <span className="text-sm text-left flex-1">
+                    ระบบส่วนกลาง (LASC ERP)
+                  </span>
+                  <ExternalLink size={14} className="text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)]" />
+                </a>
+              )}
               {logoutError && (
                 <p className="px-4 pt-1 text-xs text-rose-600">{logoutError}</p>
               )}

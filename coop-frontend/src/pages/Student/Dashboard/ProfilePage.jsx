@@ -401,9 +401,6 @@ const ProfilePage = () => {
                   <LockClosedIcon className="w-4 h-4 text-[var(--coop-primary)]" />
                   เชื่อมต่ออย่างปลอดภัยผ่านระบบ SSO มหาวิทยาลัย
                 </span>
-                <a href={user.account_url} className="inline-flex items-center min-h-[44px] text-xs font-semibold text-[var(--coop-primary)] underline sm:ml-auto">
-                  จัดการ LINE และบัญชีขั้นสูงใน LASC ERP
-                </a>
               </div>
             </div>
           </div>
