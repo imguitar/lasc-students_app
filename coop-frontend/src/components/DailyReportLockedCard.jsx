@@ -11,22 +11,22 @@ export default function DailyReportLockedCard({
   return (
     <div className="w-full max-w-7xl mx-auto">
       {/* การ์ดสีขาวมาตรฐาน (หัวหน้าอยู่ด้านนอกการ์ดแล้ว) */}
-      <div className="w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8">
+      <div className="w-full bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] shadow-sm p-6 md:p-8">
         {/* โซนแจ้งสถานะและข้อความชี้แจง (Status & Explanation State) */}
         <div className="flex flex-col items-center text-center max-w-md mx-auto py-4">
-          <div className="w-16 h-16 rounded-full bg-purple-50 text-purple-700 flex items-center justify-center mb-4 ring-8 ring-purple-50/50">
+          <div className="w-16 h-16 rounded-full bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center mb-4 ring-8 ring-purple-50/50">
             {isCompleted ? (
-              <CheckCircle2 className="w-9 h-9 text-purple-700" />
+              <CheckCircle2 className="w-9 h-9 text-[var(--coop-primary)]" />
             ) : (
-              <CalendarClock className="w-9 h-9 text-purple-700" />
+              <CalendarClock className="w-9 h-9 text-[var(--coop-primary)]" />
             )}
           </div>
 
-          <h2 className="text-base md:text-lg font-bold text-slate-800 mb-2">
+          <h2 className="text-base md:text-lg font-bold text-[var(--coop-text)] mb-2">
             {isCompleted ? 'การฝึกงานเสร็จสิ้นแล้ว' : 'ยังไม่สามารถรายงานประจำวันได้'}
           </h2>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 mb-4">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)] mb-4">
             <span
               className={`w-2 h-2 rounded-full shrink-0 ${
                 isCompleted ? 'bg-emerald-500' : 'bg-slate-400'
@@ -35,7 +35,7 @@ export default function DailyReportLockedCard({
             <span>สถานะคำร้องปัจจุบัน: {requestStatus || 'ยังไม่มีคำร้อง'}</span>
           </div>
 
-          <p className="text-xs md:text-sm text-slate-600 leading-relaxed max-w-sm mb-6">
+          <p className="text-xs md:text-sm text-[var(--coop-text-secondary)] leading-relaxed max-w-sm mb-6">
             {isCompleted
               ? 'คุณได้ผ่านการฝึกงานเรียบร้อยแล้ว ไม่จำเป็นต้องบันทึกรายงานประจำวันอีกต่อไป'
               : 'ระบบจะเปิดให้เริ่มบันทึกเวลาปฏิบัติงานและรายงานประจำวัน เมื่อคำร้องขอฝึกงานได้รับการอนุมัติและผู้ดูแลระบบเปิดรอบการฝึกงานเรียบร้อยแล้ว'}

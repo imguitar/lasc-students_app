@@ -21,10 +21,10 @@ const ToggleSwitch = ({ checked, disabled, onChange, label }) => (
     onClick={() => !disabled && onChange(!checked)}
     className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 ${
       disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-    } ${checked ? 'bg-violet-600' : 'bg-slate-300'}`}
+    } ${checked ? 'bg-violet-600' : 'bg-[var(--coop-border-strong)]'}`}
   >
     <span
-      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ${
+      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-[#ffffff] shadow-sm transition duration-200 ${
         checked ? 'translate-x-5' : 'translate-x-0.5'
       }`}
     />

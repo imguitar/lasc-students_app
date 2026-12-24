@@ -5,6 +5,8 @@ import * as am5 from '@amcharts/amcharts5';
 import * as am5xy from '@amcharts/amcharts5/xy';
 import * as am5percent from '@amcharts/amcharts5/percent';
 import am5themes_Animated from '@amcharts/amcharts5/themes/Animated';
+import { useTheme } from '../../../context/ThemeContext';
+import { getChartColors } from '../../../utils/chartColors';
 import {
   Box,
   Button,
@@ -46,6 +48,7 @@ const AdminReportsPage = () => {
   const activeFilterCount = [startDate, endDate, departmentFilter !== 'all' && departmentFilter, companyFilter !== 'all' && companyFilter].filter(Boolean).length;
   const [successDeptFilter, setSuccessDeptFilter] = useState('all');
   const [successYear, setSuccessYear] = useState('');
+  const { isDark } = useTheme();
   const statusPieRef = useRef(null);
   const departmentBarRef = useRef(null);
 
@@ -237,6 +240,7 @@ const AdminReportsPage = () => {
   useLayoutEffect(() => {
     if (!statusPieRef.current) return undefined;
 
+    const chartColors = getChartColors(isDark);
     const root = am5.Root.new(statusPieRef.current);
     if (root._logo) root._logo.dispose();
     root.setThemes([am5themes_Animated.new(root)]);
@@ -263,7 +267,7 @@ const AdminReportsPage = () => {
       value: item.total,
       sliceSettings: {
         fill: am5.color(item.color),
-        stroke: am5.color('#ffffff'),
+        stroke: am5.color(chartColors.surface),
         strokeWidth: 2,
       },
     }));
@@ -280,11 +284,11 @@ const AdminReportsPage = () => {
       inside: false,
       radius: 12,
       fontSize: 11,
-      fill: am5.color('#374151'),
+      fill: am5.color(chartColors.text),
     });
     series.ticks.template.setAll({
       visible: true,
-      stroke: am5.color('#d1d5db'),
+      stroke: am5.color(chartColors.border),
       strokeWidth: 1,
     });
 
@@ -301,13 +305,12 @@ const AdminReportsPage = () => {
     return () => {
       root.dispose();
     };
-  }, [statusDistribution]);
-
-  
+  }, [statusDistribution, isDark]);
 
   useLayoutEffect(() => {
     if (!departmentBarRef.current) return undefined;
 
+    const chartColors = getChartColors(isDark);
     const root = am5.Root.new(departmentBarRef.current);
     if (root._logo) root._logo.dispose();
     root.setThemes([am5themes_Animated.new(root)]);
@@ -334,7 +337,7 @@ const AdminReportsPage = () => {
       oversizedBehavior: 'truncate',
       maxWidth: 140,
       fontSize: 12,
-      fill: am5.color('#475569'),
+      fill: am5.color(chartColors.text),
     });
     yRenderer.grid.template.setAll({ strokeOpacity: 0 });
 
@@ -348,8 +351,8 @@ const AdminReportsPage = () => {
     );
 
     const xRenderer = xAxis.get('renderer');
-    xRenderer.grid.template.setAll({ stroke: am5.color('#f1f5f9'), strokeOpacity: 1 });
-    xRenderer.labels.template.setAll({ fontSize: 11, fill: am5.color('#94a3b8') });
+    xRenderer.grid.template.setAll({ stroke: am5.color(chartColors.border), strokeOpacity: 1 });
+    xRenderer.labels.template.setAll({ fontSize: 11, fill: am5.color(chartColors.muted) });
 
     const series = chart.series.push(
       am5xy.ColumnSeries.new(root, {
@@ -365,7 +368,7 @@ const AdminReportsPage = () => {
     const barGradient = am5.LinearGradient.new(root, {
       rotation: 0,
       stops: [
-        { color: am5.color('#7c3aed') },
+        { color: am5.color(chartColors.primary) },
         { color: am5.color('#6366f1') },
       ],
     });
@@ -395,7 +398,7 @@ const AdminReportsPage = () => {
     return () => {
       root.dispose();
     };
-  }, [departmentStats]);
+  }, [departmentStats, isDark]);
 
   return (
     <>
@@ -432,7 +435,7 @@ const AdminReportsPage = () => {
               {activeFilterCount > 0 && (
                 <Chip size="small" color="primary" label={`ใช้งาน ${activeFilterCount} ตัวกรอง`} sx={{ height: 22, fontSize: '0.7rem', fontWeight: 700 }} />
               )}
-              {mobileFilterOpen ? <ChevronUp style={{ width: 18, height: 18, color: '#64748b' }} /> : <ChevronDown style={{ width: 18, height: 18, color: '#64748b' }} />}
+              {mobileFilterOpen ? <ChevronUp style={{ width: 18, height: 18, color: 'var(--coop-muted)' }} /> : <ChevronDown style={{ width: 18, height: 18, color: 'var(--coop-muted)' }} />}
             </Box>
           </Box>
           <Box
@@ -517,8 +520,8 @@ const AdminReportsPage = () => {
           {[
             { label: 'คำร้องทั้งหมด', value: summary.total, color: '#6366f1', icon: STAT_ICON.TOTAL },
             { label: 'รอตรวจสอบ', value: summary.pending, color: '#8b5cf6', icon: STAT_ICON.PENDING },
-            { label: 'อนุมัติแล้ว', value: summary.approved, color: '#10b981', icon: STAT_ICON.APPROVED },
-            { label: 'ไม่อนุมัติ', value: summary.rejected, color: '#f43f5e', icon: STAT_ICON.REJECTED },
+            { label: 'อนุมัติแล้ว', value: summary.approved, color: 'var(--coop-success)', icon: STAT_ICON.APPROVED },
+            { label: 'ไม่อนุมัติ', value: summary.rejected, color: 'var(--coop-danger)', icon: STAT_ICON.REJECTED },
           ].map((card) => (
             <StatCard
               key={card.label}
@@ -630,7 +633,7 @@ const AdminReportsPage = () => {
         </Box>
 
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', xl: '1fr 1fr' }, gap: 2, mb: 2 }}>
-          <Paper elevation={0} sx={{ border: '1px solid #e5e7eb', borderRadius: 2, p: 2 }}>
+          <Paper elevation={0} sx={{ border: '1px solid var(--coop-border)', borderRadius: 2, p: 2 }}>
             <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>สถิติรายเดือน</Typography>
             <TableContainer>
               <Table size="small">
@@ -657,7 +660,7 @@ const AdminReportsPage = () => {
             </TableContainer>
           </Paper>
 
-          <Paper elevation={0} sx={{ border: '1px solid #e5e7eb', borderRadius: 2, p: 2 }}>
+          <Paper elevation={0} sx={{ border: '1px solid var(--coop-border)', borderRadius: 2, p: 2 }}>
             <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>สถิติรายปี</Typography>
             <TableContainer>
               <Table size="small">
@@ -685,7 +688,7 @@ const AdminReportsPage = () => {
           </Paper>
         </Box>
 
-        <Paper elevation={0} sx={{ border: '1px solid #e5e7eb', borderRadius: 2, p: 2, mt: 3, mb: 3 }}>
+        <Paper elevation={0} sx={{ border: '1px solid var(--coop-border)', borderRadius: 2, p: 2, mt: 3, mb: 3 }}>
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, mb: 2, gap: 2 }}>
             <Typography variant="h6" sx={{ fontWeight: 700 }}>
               สรุปผลนักศึกษาที่ฝึกงานสำเร็จ

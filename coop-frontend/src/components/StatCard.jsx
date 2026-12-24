@@ -6,21 +6,21 @@ const getBadgeClasses = (title) => {
 
   // หมวดสำเร็จการศึกษา / ศิษย์เก่า / สถานประกอบการ
   if (t.includes('สำเร็จ') || t.includes('ศิษย์เก่า') || t.includes('บริษัท') || t.includes('สถานประกอบการ')) {
-    return 'bg-blue-50 text-blue-600 border border-blue-100/80 rounded-xl p-2.5';
+    return 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border border-[var(--coop-info-border)] rounded-xl p-2.5';
   }
 
   // หมวดโครงการ / ปริญญานิพนธ์ / ไม่อนุมัติ / แจ้งเตือน
   if (t.includes('โครง') || t.includes('นิพนธ์') || t.includes('ไม่อนุมัติ') || t.includes('ปฏิเสธ') || t.includes('ขาด') || t.includes('สาย')) {
-    return 'bg-rose-50 text-rose-600 border border-rose-100/80 rounded-xl p-2.5';
+    return 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)] rounded-xl p-2.5';
   }
 
   // หมวดฝึกงาน / สหกิจ / แหล่งฝึก / อนุมัติ / เริ่มฝึก
   if (t.includes('ฝึกงาน') || t.includes('สหกิจ') || t.includes('แหล่งฝึก') || t.includes('อนุมัติ') || t.includes('ผ่าน') || t.includes('เสร็จ')) {
-    return 'bg-emerald-50 text-emerald-600 border border-emerald-100/80 rounded-xl p-2.5';
+    return 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)] rounded-xl p-2.5';
   }
 
   // หมวดนักศึกษา / ข้อมูลหลัก / ทั่วไป
-  return 'bg-purple-50 text-purple-600 border border-purple-100/80 rounded-xl p-2.5';
+  return 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] rounded-xl p-2.5';
 };
 
 const StatCard = ({

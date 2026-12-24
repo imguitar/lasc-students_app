@@ -80,9 +80,9 @@ const ScorePicker = ({ name, value, onSelect, accent, disabled }) => (
           className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-sm transition-all duration-200 border ${disabled ? 'cursor-default' : 'cursor-pointer'} ${
             active
               ? accent === 'emerald'
-                ? 'bg-emerald-600 border-emerald-600 text-white font-semibold shadow-sm'
+                ? 'bg-[var(--coop-success-solid)] border-emerald-600 text-white font-semibold shadow-sm'
                 : 'bg-violet-600 border-violet-600 text-white font-semibold shadow-sm'
-              : 'bg-white border-slate-200 text-slate-600 font-medium hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600'
+              : 'bg-[var(--coop-surface)] border-[var(--coop-border)] text-[var(--coop-text-secondary)] font-medium hover:border-[var(--coop-primary-soft-border)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)]'
           }`}
         >
           {opt.value === '-' ? '–' : opt.value}
@@ -94,8 +94,8 @@ const ScorePicker = ({ name, value, onSelect, accent, disabled }) => (
 
 // แถวคำถาม: จอกว้าง = คำถามซ้าย + คะแนนขวาแถวเดียว, จอแคบ = คำถามบน คะแนนล่างชิดขวา
 const QuestionRow = ({ q, value, onSelect, accent, disabled }) => (
-  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-6 py-3.5 px-4 sm:px-6 transition-colors hover:bg-violet-50/40">
-    <p className="text-sm sm:text-base font-normal text-slate-700 leading-relaxed m-0 sm:flex-1 min-w-0 sm:pr-2">
+  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-6 py-3.5 px-4 sm:px-6 transition-colors hover:bg-[var(--coop-primary-soft)]">
+    <p className="text-sm sm:text-base font-normal text-[var(--coop-text-secondary)] leading-relaxed m-0 sm:flex-1 min-w-0 sm:pr-2">
       {q.label}
     </p>
     <div className="flex justify-end sm:justify-start pt-1 sm:pt-0">
@@ -242,22 +242,22 @@ const AdvisorEvaluationPage = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-8 h-8 text-violet-600 animate-spin stroke-[2.2]" />
-        <p className="text-xs font-medium text-slate-400">กำลังโหลดแบบฟอร์มนิเทศ...</p>
+      <div className="min-h-screen bg-[var(--coop-surface-nested)] flex flex-col items-center justify-center gap-3">
+        <Loader2 className="w-8 h-8 text-[var(--coop-primary)] animate-spin stroke-[2.2]" />
+        <p className="text-xs font-medium text-[var(--coop-muted)]">กำลังโหลดแบบฟอร์มนิเทศ...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl border border-rose-100 p-8 max-w-md w-full text-center shadow-sm">
-          <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-7 h-7 text-rose-500" />
+      <div className="min-h-screen bg-[var(--coop-surface-nested)] flex items-center justify-center p-4">
+        <div className="bg-[var(--coop-surface)] rounded-3xl border border-[var(--coop-danger-border)] p-8 max-w-md w-full text-center shadow-sm">
+          <div className="w-14 h-14 rounded-2xl bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] flex items-center justify-center mx-auto mb-4">
+            <AlertCircle className="w-7 h-7 text-[var(--coop-danger)]" />
           </div>
-          <h2 className="text-base font-bold text-slate-800 m-0 mb-1">โหลดข้อมูลไม่สำเร็จ</h2>
-          <p className="text-xs text-slate-500 m-0 mb-5">{error}</p>
+          <h2 className="text-base font-bold text-[var(--coop-text)] m-0 mb-1">โหลดข้อมูลไม่สำเร็จ</h2>
+          <p className="text-xs text-[var(--coop-muted)] m-0 mb-5">{error}</p>
           <button
             type="button"
             onClick={() => navigate('/advisor-dashboard/supervision')}
@@ -277,17 +277,17 @@ const AdvisorEvaluationPage = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50/80 pb-28">
+    <div className="min-h-screen bg-[var(--coop-surface-nested)] pb-28">
       {/* Top bar */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-100">
+      <header className="sticky top-0 z-40 bg-[var(--coop-surface)] backdrop-blur-md border-b border-[var(--coop-border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
           <BackButton onClick={() => navigate('/advisor-dashboard/supervision')} />
           <Link to="/" className="flex items-center shrink-0" aria-label="LASC Home">
             <img src={lascLogo} alt="LASC Logo" style={{ height: '34px', width: 'auto', objectFit: 'contain' }} />
           </Link>
           <div className="ml-auto flex items-center gap-2">
-            <span className="text-[11px] font-semibold text-slate-400 hidden sm:inline">ตอบแล้ว</span>
-            <span className="text-xs font-bold text-violet-700 bg-violet-50 border border-violet-100 rounded-full px-2.5 py-1">
+            <span className="text-[11px] font-semibold text-[var(--coop-muted)] hidden sm:inline">ตอบแล้ว</span>
+            <span className="text-xs font-bold text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-full px-2.5 py-1">
               {answeredCount}/{totalQuestions}
             </span>
           </div>
@@ -302,9 +302,9 @@ const AdvisorEvaluationPage = () => {
         />
 
         {isCompleted && (
-          <div className="mb-5 rounded-2xl bg-emerald-50 border border-emerald-100 px-4 py-3.5 flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-            <p className="text-xs text-emerald-700 font-medium m-0 leading-relaxed">
+          <div className="mb-5 rounded-2xl bg-[var(--coop-success-bg)] border border-[var(--coop-success-border)] px-4 py-3.5 flex items-start gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-[var(--coop-success)] shrink-0 mt-0.5" />
+            <p className="text-xs text-[var(--coop-success)] font-medium m-0 leading-relaxed">
               บันทึกผลการนิเทศเรียบร้อยแล้ว — ดูได้อย่างเดียว ไม่สามารถแก้ไขคะแนนหรือเปลี่ยนนัดหมายได้อีก
             </p>
           </div>
@@ -336,18 +336,18 @@ const AdvisorEvaluationPage = () => {
         )}
 
         {/* Info card */}
-        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5 sm:p-6 mb-4">
-          <h2 className="text-sm font-bold text-slate-800 m-0 mb-4">ข้อมูลการนิเทศ</h2>
+        <div className="bg-[var(--coop-surface)] rounded-3xl border border-[var(--coop-border)] shadow-sm p-5 sm:p-6 mb-4">
+          <h2 className="text-sm font-bold text-[var(--coop-text)] m-0 mb-4">ข้อมูลการนิเทศ</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {infoFields.map((f) => (
-              <div key={f.label} className="rounded-2xl bg-slate-50/70 border border-slate-100 px-4 py-3">
-                <div className="text-[10px] font-medium text-slate-400 mb-0.5">{f.label}</div>
-                <div className="text-xs font-bold text-slate-800 break-words">{f.value}</div>
+              <div key={f.label} className="rounded-2xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] px-4 py-3">
+                <div className="text-[10px] font-medium text-[var(--coop-muted)] mb-0.5">{f.label}</div>
+                <div className="text-xs font-bold text-[var(--coop-text)] break-words">{f.value}</div>
               </div>
             ))}
             <div>
-              <label className="text-[10px] font-medium text-slate-400 mb-1.5 block px-1">
-                ผู้ประเมิน / อาจารย์นิเทศ <span className="text-rose-500">*</span>
+              <label className="text-[10px] font-medium text-[var(--coop-muted)] mb-1.5 block px-1">
+                ผู้ประเมิน / อาจารย์นิเทศ <span className="text-[var(--coop-danger)]">*</span>
               </label>
               <input
                 type="text"
@@ -355,41 +355,41 @@ const AdvisorEvaluationPage = () => {
                 value={formData.advisorName}
                 onChange={handleChange}
                 disabled={isCompleted}
-                className="w-full box-border h-11 px-3.5 text-xs text-slate-700 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-400 transition"
+                className="w-full box-border h-11 px-3.5 text-xs text-[var(--coop-text-secondary)] bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-400 transition"
               />
             </div>
           </div>
         </div>
 
         {/* Score legend */}
-        <div className="bg-violet-50/50 rounded-2xl border border-violet-100/70 px-4 py-3 mb-6 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <span className="text-[11px] font-bold text-violet-700">เกณฑ์คะแนน:</span>
+        <div className="bg-[var(--coop-primary-soft)] rounded-2xl border border-[var(--coop-primary-soft-border)] px-4 py-3 mb-6 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <span className="text-[11px] font-bold text-[var(--coop-primary)]">เกณฑ์คะแนน:</span>
           {SCORE_OPTIONS.map((opt) => (
-            <span key={opt.value} className="text-[11px] text-slate-600">
-              <span className="font-bold text-violet-700">{opt.value === '-' ? '–' : opt.value}</span> = {opt.label}
+            <span key={opt.value} className="text-[11px] text-[var(--coop-text-secondary)]">
+              <span className="font-bold text-[var(--coop-primary)]">{opt.value === '-' ? '–' : opt.value}</span> = {opt.label}
             </span>
           ))}
         </div>
 
         <form id="advisor-eval-form" onSubmit={handleSubmit}>
           {/* Section 1: Company */}
-          <section className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden mb-5">
-            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center shrink-0">
-                <Building2 className="w-5 h-5 text-violet-600" />
+          <section className="bg-[var(--coop-surface)] rounded-3xl border border-[var(--coop-border)] shadow-sm overflow-hidden mb-5">
+            <div className="px-5 sm:px-6 py-4 border-b border-[var(--coop-border)] flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5 text-[var(--coop-primary)]" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-slate-800 m-0">ส่วนที่ 1: คุณภาพสถานประกอบการ</h2>
-                <p className="text-[11px] text-slate-400 m-0 mt-0.5">{companyQuestions.length} ข้อ</p>
+                <h2 className="text-sm font-bold text-[var(--coop-text)] m-0">ส่วนที่ 1: คุณภาพสถานประกอบการ</h2>
+                <p className="text-[11px] text-[var(--coop-muted)] m-0 mt-0.5">{companyQuestions.length} ข้อ</p>
               </div>
             </div>
-            <div className="divide-y divide-slate-50">
+            <div className="divide-y divide-[var(--coop-divider)]">
               {companyQuestions.map((q) => (
                 <QuestionRow key={q.id} q={q} value={formData[q.id]} onSelect={selectScore} accent="violet" disabled={isCompleted} />
               ))}
             </div>
-            <div className="px-5 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/40">
-              <label className="text-xs font-semibold text-slate-600 mb-1.5 block">
+            <div className="px-5 sm:px-6 py-4 border-t border-[var(--coop-border)] bg-[var(--coop-surface-nested)]">
+              <label className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5 block">
                 ความคิดเห็นเพิ่มเติม (คุณภาพสถานประกอบการ)
               </label>
               <textarea
@@ -398,29 +398,29 @@ const AdvisorEvaluationPage = () => {
                 onChange={handleChange}
                 disabled={isCompleted}
                 placeholder="ข้อเสนอแนะหรือความเห็นเพิ่มเติมเกี่ยวกับสถานประกอบการ..."
-                className="w-full box-border rounded-xl border border-slate-200 p-3 text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-400 resize-none h-24 text-slate-700 bg-white transition"
+                className="w-full box-border rounded-xl border border-[var(--coop-border)] p-3 text-xs placeholder:text-[var(--coop-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-400 resize-none h-24 text-[var(--coop-text-secondary)] bg-[var(--coop-surface)] transition"
               />
             </div>
           </section>
 
           {/* Section 2: Student */}
-          <section className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden mb-5">
-            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
-                <UserRound className="w-5 h-5 text-emerald-600" />
+          <section className="bg-[var(--coop-surface)] rounded-3xl border border-[var(--coop-border)] shadow-sm overflow-hidden mb-5">
+            <div className="px-5 sm:px-6 py-4 border-b border-[var(--coop-border)] flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[var(--coop-success-bg)] border border-[var(--coop-success-border)] flex items-center justify-center shrink-0">
+                <UserRound className="w-5 h-5 text-[var(--coop-success)]" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-slate-800 m-0">ส่วนที่ 2: คุณภาพนักศึกษา</h2>
-                <p className="text-[11px] text-slate-400 m-0 mt-0.5">{studentQuestions.length} ข้อ</p>
+                <h2 className="text-sm font-bold text-[var(--coop-text)] m-0">ส่วนที่ 2: คุณภาพนักศึกษา</h2>
+                <p className="text-[11px] text-[var(--coop-muted)] m-0 mt-0.5">{studentQuestions.length} ข้อ</p>
               </div>
             </div>
-            <div className="divide-y divide-slate-50">
+            <div className="divide-y divide-[var(--coop-divider)]">
               {studentQuestions.map((q) => (
                 <QuestionRow key={q.id} q={q} value={formData[q.id]} onSelect={selectScore} accent="emerald" disabled={isCompleted} />
               ))}
             </div>
-            <div className="px-5 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/40">
-              <label className="text-xs font-semibold text-slate-600 mb-1.5 block">
+            <div className="px-5 sm:px-6 py-4 border-t border-[var(--coop-border)] bg-[var(--coop-surface-nested)]">
+              <label className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5 block">
                 ความคิดเห็นเพิ่มเติม (สรุปคุณภาพโดยรวมของนักศึกษา)
               </label>
               <textarea
@@ -429,43 +429,43 @@ const AdvisorEvaluationPage = () => {
                 onChange={handleChange}
                 disabled={isCompleted}
                 placeholder="สรุปจุดเด่น จุดที่ควรปรับปรุง และความเห็นโดยรวม..."
-                className="w-full box-border rounded-xl border border-slate-200 p-3 text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-400 resize-none h-24 text-slate-700 bg-white transition"
+                className="w-full box-border rounded-xl border border-[var(--coop-border)] p-3 text-xs placeholder:text-[var(--coop-muted)] focus:outline-none focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-400 resize-none h-24 text-[var(--coop-text-secondary)] bg-[var(--coop-surface)] transition"
               />
             </div>
           </section>
 
           {formError && (
-            <div className="mb-5 rounded-2xl bg-rose-50 border border-rose-100 px-4 py-3.5 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-              <p className="text-xs text-rose-600 font-medium m-0 leading-relaxed">{formError}</p>
+            <div className="mb-5 rounded-2xl bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] px-4 py-3.5 flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-[var(--coop-danger)] shrink-0 mt-0.5" />
+              <p className="text-xs text-[var(--coop-danger)] font-medium m-0 leading-relaxed">{formError}</p>
             </div>
           )}
         </form>
       </main>
 
       {/* Sticky submit bar */}
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-100">
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-[var(--coop-surface)] backdrop-blur-md border-t border-[var(--coop-border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
           <div className="flex items-center gap-3">
             <div className="hidden sm:flex items-center gap-2.5 min-w-0 flex-1">
               {answeredCount === totalQuestions ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[var(--coop-success)] shrink-0" />
               ) : (
-                <div className="w-24 h-1.5 rounded-full bg-slate-100 overflow-hidden shrink-0">
+                <div className="w-24 h-1.5 rounded-full bg-[var(--coop-surface-nested)] overflow-hidden shrink-0">
                   <div
                     className="h-full bg-violet-500 rounded-full transition-all duration-300"
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
               )}
-              <span className="text-[11px] font-medium text-slate-400 truncate">
+              <span className="text-[11px] font-medium text-[var(--coop-muted)] truncate">
                 {answeredCount === totalQuestions
                   ? 'ตอบครบทุกข้อแล้ว พร้อมบันทึก'
                   : `ตอบแล้ว ${answeredCount}/${totalQuestions} ข้อ`}
               </span>
             </div>
             {isCompleted ? (
-              <span className="w-full sm:w-auto sm:ml-auto flex items-center justify-center gap-2 px-8 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-bold">
+              <span className="w-full sm:w-auto sm:ml-auto flex items-center justify-center gap-2 px-8 py-3 rounded-2xl bg-[var(--coop-success-bg)] border border-[var(--coop-success-border)] text-[var(--coop-success)] text-sm font-bold">
                 <CheckCircle2 className="w-4 h-4" />
                 บันทึกผลนิเทศแล้ว
               </span>

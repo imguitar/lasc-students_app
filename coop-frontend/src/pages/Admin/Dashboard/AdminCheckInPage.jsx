@@ -315,9 +315,9 @@ const AdminCheckInPage = () => {
     const pct = st.total > 0 ? Math.min(100, Math.round((st.submitted / st.total) * 100)) : 0;
     return (
       <div style={{ minWidth: 140 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#64748b', marginBottom: 4 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--coop-muted)', marginBottom: 4 }}>
           <span>ส่งแล้ว {st.submitted}/{st.total || '?'} วัน</span>
-          <span style={{ fontWeight: 700, color: pct >= 80 ? '#10b981' : pct >= 40 ? '#f59e0b' : '#64748b' }}>{st.total ? `${pct}%` : '-'}</span>
+          <span style={{ fontWeight: 700, color: pct >= 80 ? 'var(--coop-success)' : pct >= 40 ? 'var(--coop-warning)' : 'var(--coop-muted)' }}>{st.total ? `${pct}%` : '-'}</span>
         </div>
         <LinearProgress
           variant="determinate"
@@ -328,13 +328,13 @@ const AdminCheckInPage = () => {
           }}
         />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: 6, fontSize: '0.68rem', fontWeight: 600 }}>
-          <span style={{ color: '#059669' }}>มา {st.present}</span>
-          <span style={{ color: '#d97706' }}>สาย {st.late}</span>
-          <span style={{ color: '#dc2626' }}>ขาด {st.absent}</span>
-          {st.sick > 0 && <span style={{ color: '#db2777' }}>ลาป่วย {st.sick}</span>}
-          {st.personal > 0 && <span style={{ color: '#ea580c' }}>ลากิจ {st.personal}</span>}
-          {st.holiday > 0 && <span style={{ color: '#0284c7' }}>วันหยุด {st.holiday}</span>}
-          <span style={{ color: '#94a3b8' }}>ไม่ได้เช็ค {st.unchecked}</span>
+          <span style={{ color: 'var(--coop-success)' }}>มา {st.present}</span>
+          <span style={{ color: 'var(--coop-warning)' }}>สาย {st.late}</span>
+          <span style={{ color: 'var(--coop-danger)' }}>ขาด {st.absent}</span>
+          {st.sick > 0 && <span style={{ color: 'var(--coop-danger)' }}>ลาป่วย {st.sick}</span>}
+          {st.personal > 0 && <span style={{ color: 'var(--coop-danger)' }}>ลากิจ {st.personal}</span>}
+          {st.holiday > 0 && <span style={{ color: 'var(--coop-info)' }}>วันหยุด {st.holiday}</span>}
+          <span style={{ color: 'var(--coop-muted)' }}>ไม่ได้เช็ค {st.unchecked}</span>
         </div>
       </div>
     );
@@ -361,13 +361,13 @@ const AdminCheckInPage = () => {
           }}
         >
           <Box onClick={() => setStatFilter('all')} sx={{ cursor: 'pointer', borderRadius: 3, transition: 'transform 0.2s', '&:hover': { transform: 'translateY(-2px)' } }}>
-            <StatCard title="นักศึกษาทั้งหมด" value={globalStats.students} icon={<AcademicCapIcon style={{ width: 24, height: 24 }} />} color="#3b82f6" />
+            <StatCard title="นักศึกษาทั้งหมด" value={globalStats.students} icon={<AcademicCapIcon style={{ width: 24, height: 24 }} />} color="var(--coop-info)" />
           </Box>
           <Box onClick={() => setStatFilter(statFilter === 'submitted' ? 'all' : 'submitted')} sx={{ cursor: 'pointer', borderRadius: 3, transition: 'transform 0.2s', '&:hover': { transform: 'translateY(-2px)' } }}>
             <StatCard title="ส่งรายงานแล้ว" value={globalStats.submitted} icon={<DocumentTextIcon style={{ width: 24, height: 24 }} />} color="#8b5cf6" />
           </Box>
           <Box onClick={() => setStatFilter(statFilter === 'warning' ? 'all' : 'warning')} sx={{ cursor: 'pointer', borderRadius: 3, transition: 'transform 0.2s', '&:hover': { transform: 'translateY(-2px)' } }}>
-            <StatCard title="ขาด / ไม่ส่งรายงาน (ต้องติดตาม)" value={globalStats.needFollowUp} icon={<ExclamationTriangleIcon style={{ width: 24, height: 24 }} />} color="#ef4444" />
+            <StatCard title="ขาด / ไม่ส่งรายงาน (ต้องติดตาม)" value={globalStats.needFollowUp} icon={<ExclamationTriangleIcon style={{ width: 24, height: 24 }} />} color="var(--coop-danger)" />
           </Box>
           <Box onClick={() => setStatFilter('all')} sx={{ cursor: 'pointer', borderRadius: 3, transition: 'transform 0.2s', '&:hover': { transform: 'translateY(-2px)' } }}>
             <StatCard title="อัตราส่งรายงานภาพรวม" value={`${globalStats.rate}%`} icon={<CheckCircleIcon style={{ width: 24, height: 24 }} />} color="#8b5cf6" />
@@ -376,13 +376,13 @@ const AdminCheckInPage = () => {
 
         <div className="content-section">
           {statFilter !== 'all' && (
-            <Box sx={{ mb: 2, p: 1.5, px: 2, borderRadius: 2, bgcolor: statFilter === 'warning' ? '#fef2f2' : '#f5f3ff', border: statFilter === 'warning' ? '1px solid #fecaca' : '1px solid #ddd6fe', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: statFilter === 'warning' ? '#991b1b' : '#4c1d95' }}>
+            <Box sx={{ mb: 2, p: 1.5, px: 2, borderRadius: 2, bgcolor: statFilter === 'warning' ? 'var(--coop-danger-bg)' : 'var(--coop-primary-soft)', border: statFilter === 'warning' ? '1px solid var(--coop-danger-border)' : '1px solid var(--coop-primary-soft-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: statFilter === 'warning' ? 'var(--coop-danger)' : 'var(--coop-primary)' }}>
                 {statFilter === 'warning'
                   ? `แสดงเฉพาะนักศึกษาที่ต้องติดตาม (ขาด/ไม่ส่ง หรืออัตรา < 80%) จำนวน ${filteredStudents.length} คน`
                   : `แสดงเฉพาะนักศึกษาที่ส่งรายงานแล้ว จำนวน ${filteredStudents.length} คน`}
               </span>
-              <Button size="small" variant="outlined" color={statFilter === 'warning' ? 'error' : 'inherit'} sx={statFilter === 'warning' ? undefined : { color: '#6d28d9', borderColor: '#c4b5fd', '&:hover': { borderColor: '#7c3aed', bgcolor: '#ede9fe' } }} onClick={() => setStatFilter('all')}>แสดงทั้งหมด</Button>
+              <Button size="small" variant="outlined" color={statFilter === 'warning' ? 'error' : 'inherit'} sx={statFilter === 'warning' ? undefined : { color: 'var(--coop-primary)', borderColor: 'var(--coop-primary-soft-border)', '&:hover': { borderColor: 'var(--coop-primary-bright)', bgcolor: 'var(--coop-primary-soft)' } }} onClick={() => setStatFilter('all')}>แสดงทั้งหมด</Button>
             </Box>
           )}
 
@@ -416,29 +416,29 @@ const AdminCheckInPage = () => {
           </div>
 
           {/* Desktop: ตาราง */}
-          <div className="hidden sm:block bg-white border border-slate-100 rounded-2xl overflow-hidden">
+          <div className="hidden sm:block bg-[var(--coop-surface)] border border-[var(--coop-border)] rounded-2xl overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-100 text-left">
-                  <th className="px-4 py-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wide">นักศึกษา</th>
-                  <th className="px-4 py-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wide">สถานประกอบการ</th>
-                  <th className="px-4 py-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wide">ความคืบหน้าการส่งงาน</th>
-                  <th className="px-4 py-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wide">ส่งล่าสุด</th>
-                  <th className="px-3 py-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wide text-center w-12">จัดการ</th>
+                <tr className="bg-[var(--coop-surface-nested)] border-b border-[var(--coop-border)] text-left">
+                  <th className="px-4 py-3 text-[11px] font-semibold text-[var(--coop-muted)] uppercase tracking-wide">นักศึกษา</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold text-[var(--coop-muted)] uppercase tracking-wide">สถานประกอบการ</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold text-[var(--coop-muted)] uppercase tracking-wide">ความคืบหน้าการส่งงาน</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold text-[var(--coop-muted)] uppercase tracking-wide">ส่งล่าสุด</th>
+                  <th className="px-3 py-3 text-[11px] font-semibold text-[var(--coop-muted)] uppercase tracking-wide text-center w-12">จัดการ</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredStudents.length === 0 ? (
-                  <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400">ไม่พบนักศึกษาที่กำลังฝึกงาน</td></tr>
+                  <tr><td colSpan={5} className="px-4 py-10 text-center text-[var(--coop-muted)]">ไม่พบนักศึกษาที่กำลังฝึกงาน</td></tr>
                 ) : filteredStudents.map((s) => (
-                  <tr key={s.requestId} onClick={() => openDiary(s)} className="border-b border-slate-50 hover:bg-slate-50/80 transition-colors cursor-pointer">
+                  <tr key={s.requestId} onClick={() => openDiary(s)} className="border-b border-[var(--coop-border)] hover:bg-[var(--coop-surface-hover)] transition-colors cursor-pointer">
                     <td className="px-4 py-3">
-                      <div className="font-semibold text-slate-800 text-[13px]">{s.studentName}</div>
-                      <div className="text-[11px] text-slate-400">{s.studentId} · {s.department || '-'}</div>
+                      <div className="font-semibold text-[var(--coop-text)] text-[13px]">{s.studentName}</div>
+                      <div className="text-[11px] text-[var(--coop-muted)]">{s.studentId} · {s.department || '-'}</div>
                     </td>
-                    <td className="px-4 py-3 text-[13px] text-slate-600">{s.active_company_name || s.company || '-'}</td>
+                    <td className="px-4 py-3 text-[13px] text-[var(--coop-text-secondary)]">{s.active_company_name || s.company || '-'}</td>
                     <td className="px-4 py-3"><ProgressCell s={s} /></td>
-                    <td className="px-4 py-3 text-[12px] text-slate-500">{formatThaiDate(s.lastCheckinDate)}</td>
+                    <td className="px-4 py-3 text-[12px] text-[var(--coop-muted)]">{formatThaiDate(s.lastCheckinDate)}</td>
                     <td className="px-3 py-2 text-center">
                       <IconButton
                         size="small"
@@ -446,7 +446,7 @@ const AdminCheckInPage = () => {
                         className="action-menu-trigger"
                         title="จัดการ"
                         aria-label={`จัดการสมุดบันทึกของ ${s.studentName}`}
-                        sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                        sx={{ p: 0.75, color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
                       >
                         <MoreVertical className="w-4 h-4" />
                       </IconButton>
@@ -460,18 +460,18 @@ const AdminCheckInPage = () => {
           {/* Mobile: Card List */}
           <div className="sm:hidden flex flex-col gap-3">
             {filteredStudents.length === 0 ? (
-              <div className="text-center py-10 text-slate-400 text-sm bg-white rounded-2xl border border-slate-100">ไม่พบนักศึกษาที่กำลังฝึกงาน</div>
+              <div className="text-center py-10 text-[var(--coop-muted)] text-sm bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)]">ไม่พบนักศึกษาที่กำลังฝึกงาน</div>
             ) : filteredStudents.map((s) => (
-              <div key={s.requestId} className="bg-white border border-slate-100 rounded-2xl p-4 space-y-3">
+              <div key={s.requestId} className="bg-[var(--coop-surface)] border border-[var(--coop-border)] rounded-2xl p-4 space-y-3">
                 <div className="flex justify-between items-start gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-slate-800 m-0">{s.studentName}</p>
-                    <p className="text-[11px] text-slate-400 m-0 mt-0.5">{s.studentId} · {s.department || '-'}</p>
-                    <p className="text-xs text-slate-500 m-0 mt-1 truncate">{s.active_company_name || s.company || '-'}</p>
+                    <p className="text-sm font-bold text-[var(--coop-text)] m-0">{s.studentName}</p>
+                    <p className="text-[11px] text-[var(--coop-muted)] m-0 mt-0.5">{s.studentId} · {s.department || '-'}</p>
+                    <p className="text-xs text-[var(--coop-muted)] m-0 mt-1 truncate">{s.active_company_name || s.company || '-'}</p>
                   </div>
                 </div>
                 <ProgressCell s={s} />
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <div className="flex items-center justify-between text-[11px] text-[var(--coop-muted)]">
                   <span>ส่งล่าสุด: {formatThaiDate(s.lastCheckinDate)}</span>
                 </div>
                 <Button
@@ -486,19 +486,19 @@ const AdminCheckInPage = () => {
                     fontWeight: 600,
                     textTransform: 'none',
                     justifyContent: 'space-between',
-                    color: '#6d28d9',
-                    bgcolor: 'rgba(245,243,255,0.8)',
-                    borderColor: 'rgba(221,214,254,0.8)',
+                    color: 'var(--coop-primary)',
+                    bgcolor: 'var(--coop-primary-soft)',
+                    borderColor: 'var(--coop-primary-soft-border)',
                     boxShadow: 'none',
-                    '&:hover': { bgcolor: '#ede9fe', borderColor: '#c4b5fd' },
-                    '&:active': { bgcolor: 'rgba(221,214,254,0.7)' },
+                    '&:hover': { bgcolor: 'var(--coop-primary-soft)', borderColor: 'var(--coop-primary-soft-border)' },
+                    '&:active': { bgcolor: 'var(--coop-primary-soft)' },
                   }}
                 >
                   <span className="inline-flex items-center gap-2">
-                    <BookOpenText className="w-4 h-4 text-violet-600" style={{ strokeWidth: 2.2 }} />
+                    <BookOpenText className="w-4 h-4 text-[var(--coop-primary)]" style={{ strokeWidth: 2.2 }} />
                     ดูสมุดบันทึกการฝึกงาน
                   </span>
-                  <ChevronRight className="w-4 h-4 text-violet-400" />
+                  <ChevronRight className="w-4 h-4 text-[var(--coop-primary)]" />
                 </Button>
               </div>
             ))}
@@ -510,7 +510,7 @@ const AdminCheckInPage = () => {
       {actionMenuStudent && createPortal(
         <div
           ref={menuPanelRef}
-          className="fixed z-[1300] w-[200px] rounded-2xl border border-violet-100 bg-white p-1.5 shadow-[0_12px_32px_rgba(124,58,237,0.12)]"
+          className="fixed z-[1300] w-[200px] rounded-2xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-surface)] p-1.5 shadow-[0_12px_32px_rgba(124,58,237,0.12)]"
           style={{ top: actionMenu.top, left: actionMenu.left }}
         >
           <button
@@ -519,9 +519,9 @@ const AdminCheckInPage = () => {
               setActionMenu({ id: null, top: 0, left: 0 });
               openDiary(actionMenuStudent);
             }}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition cursor-pointer border-none bg-transparent text-left"
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)] rounded-xl transition cursor-pointer border-none bg-transparent text-left"
           >
-            <BookOpenText className="w-4 h-4 text-slate-400" />
+            <BookOpenText className="w-4 h-4 text-[var(--coop-muted)]" />
             <span>ดูสมุดบันทึกประจำวัน</span>
           </button>
         </div>,
@@ -581,7 +581,7 @@ const AdminCheckInPage = () => {
                   fontSize: '0.75rem', fontWeight: 700, textTransform: 'none',
                   borderRadius: '8px', color: 'var(--coop-text-secondary)', zIndex: 1,
                 },
-                '& .MuiTab-root.Mui-selected': { bgcolor: 'var(--coop-primary-bright)', color: '#ffffff', boxShadow: '0 2px 8px rgba(124,58,237,0.28)' },
+                '& .MuiTab-root.Mui-selected': { bgcolor: 'var(--coop-primary-solid)', color: '#ffffff', boxShadow: '0 2px 8px rgba(124,58,237,0.28)' },
               }}
             >
               <Tab value="calendar" label="ปฏิทิน" />
@@ -592,9 +592,9 @@ const AdminCheckInPage = () => {
 
         <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 space-y-3">
           {diary.loading ? (
-            <div className="text-center py-16 text-slate-400 text-sm">กำลังโหลดสมุดบันทึก...</div>
+            <div className="text-center py-16 text-[var(--coop-muted)] text-sm">กำลังโหลดสมุดบันทึก...</div>
           ) : diary.entries.length === 0 ? (
-            <div className="text-center py-16 bg-white rounded-2xl border border-slate-100 text-slate-400 text-sm">
+            <div className="text-center py-16 bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] text-[var(--coop-muted)] text-sm">
               นักศึกษายังไม่ได้ส่งรายงานประจำวัน
             </div>
           ) : diaryView === 'calendar' ? (
@@ -609,44 +609,44 @@ const AdminCheckInPage = () => {
               />
             </div>
           ) : diary.entries.map((entry, idx) => (
-            <div key={entry.id} className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-5">
+            <div key={entry.id} className="bg-[var(--coop-surface)] border border-[var(--coop-border)] rounded-2xl p-4 sm:p-5">
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <CalendarCheck size={16} className="text-violet-500 shrink-0" />
-                  <span className="text-sm font-bold text-slate-800">วันที่ {idx + 1} — {formatThaiDate(entry.date)}</span>
+                  <CalendarCheck size={16} className="text-[var(--coop-primary)] shrink-0" />
+                  <span className="text-sm font-bold text-[var(--coop-text)]">วันที่ {idx + 1} — {formatThaiDate(entry.date)}</span>
                   <span
                     className="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                    style={{ backgroundColor: `${STATUS_COLOR[entry.status] || '#94a3b8'}1a`, color: STATUS_COLOR[entry.status] || '#94a3b8' }}
+                    style={{ backgroundColor: `${STATUS_COLOR[entry.status] || '#94a3b8'}1a`, color: STATUS_COLOR[entry.status] || 'var(--coop-muted)' }}
                   >
                     {STATUS_LABEL[entry.status] || entry.status}
                   </span>
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <IconButton size="small" onClick={() => handleOpenEdit(entry)} title="แก้ไข" aria-label="แก้ไข" sx={{ color: '#94a3b8', '&:hover': { color: '#7c3aed', bgcolor: '#f5f3ff' } }}><Pencil size={14} /></IconButton>
-                  <IconButton size="small" onClick={() => handleDelete(entry)} title="ลบ" aria-label="ลบ" sx={{ color: '#94a3b8', '&:hover': { color: '#ef4444', bgcolor: '#fef2f2' } }}><Trash2 size={14} /></IconButton>
+                  <IconButton size="small" onClick={() => handleOpenEdit(entry)} title="แก้ไข" aria-label="แก้ไข" sx={{ color: 'var(--coop-muted)', '&:hover': { color: 'var(--coop-primary)', bgcolor: 'var(--coop-primary-soft)' } }}><Pencil size={14} /></IconButton>
+                  <IconButton size="small" onClick={() => handleDelete(entry)} title="ลบ" aria-label="ลบ" sx={{ color: 'var(--coop-muted)', '&:hover': { color: 'var(--coop-danger)', bgcolor: 'var(--coop-danger-bg)' } }}><Trash2 size={14} /></IconButton>
                 </div>
               </div>
 
               {entry.note && (
-                <p className="text-[13px] text-slate-600 m-0 mb-2 whitespace-pre-wrap leading-relaxed">{entry.note}</p>
+                <p className="text-[13px] text-[var(--coop-text-secondary)] m-0 mb-2 whitespace-pre-wrap leading-relaxed">{entry.note}</p>
               )}
               {entry.work_experience && (
-                <p className="text-[12px] text-slate-500 m-0 mb-2 whitespace-pre-wrap">งานที่ได้ทำ: {entry.work_experience}</p>
+                <p className="text-[12px] text-[var(--coop-muted)] m-0 mb-2 whitespace-pre-wrap">งานที่ได้ทำ: {entry.work_experience}</p>
               )}
 
               {entry.supervisor_signature ? (
-                <div className="mt-2 pt-3 border-t border-slate-50 flex flex-wrap items-center gap-3">
-                  <PenLine size={14} className="text-emerald-500 shrink-0" />
+                <div className="mt-2 pt-3 border-t border-[var(--coop-border)] flex flex-wrap items-center gap-3">
+                  <PenLine size={14} className="text-[var(--coop-success)] shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold text-emerald-600 m-0">รับรองโดยพี่เลี้ยง: {entry.supervisor_name || '-'}</p>
-                    {entry.supervisor_comment && <p className="text-[11px] text-slate-400 m-0">"{entry.supervisor_comment}"</p>}
+                    <p className="text-[11px] font-semibold text-[var(--coop-success)] m-0">รับรองโดยพี่เลี้ยง: {entry.supervisor_name || '-'}</p>
+                    {entry.supervisor_comment && <p className="text-[11px] text-[var(--coop-muted)] m-0">"{entry.supervisor_comment}"</p>}
                   </div>
                   {String(entry.supervisor_signature).startsWith('data:image') && (
-                    <img src={entry.supervisor_signature} alt="ลายเซ็นพี่เลี้ยง" className="h-10 rounded border border-slate-200 bg-white object-contain" />
+                    <img src={entry.supervisor_signature} alt="ลายเซ็นพี่เลี้ยง" className="coop-signature-ink h-10 rounded border border-[var(--coop-border)] bg-transparent object-contain" />
                   )}
                 </div>
               ) : (
-                <div className="mt-2 pt-3 border-t border-slate-50 text-[11px] text-amber-600 font-medium">ยังไม่มีลายเซ็นพี่เลี้ยงรับรอง</div>
+                <div className="mt-2 pt-3 border-t border-[var(--coop-border)] text-[11px] text-[var(--coop-warning)] font-medium">ยังไม่มีลายเซ็นพี่เลี้ยงรับรอง</div>
               )}
             </div>
           ))}

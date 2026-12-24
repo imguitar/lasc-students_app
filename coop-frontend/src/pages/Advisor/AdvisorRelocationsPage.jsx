@@ -90,9 +90,9 @@ const AdvisorRelocationsPage = () => {
     const isReviewable = ['company_approved_waiting_advisor', 'submitted_waiting_advisor'].includes(reviewDialog.item?.status);
 
     const statusColor = (status) =>
-        status === 'rejected' ? 'bg-red-50 text-red-600 border-red-200/60'
-        : ['company_approved_waiting_advisor', 'submitted_waiting_advisor'].includes(status) ? 'bg-amber-50 text-amber-600 border-amber-200/60'
-        : 'bg-violet-50 text-violet-600 border-violet-200/60';
+        status === 'rejected' ? 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border-[var(--coop-danger-border)]'
+        : ['company_approved_waiting_advisor', 'submitted_waiting_advisor'].includes(status) ? 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]'
+        : 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border-[var(--coop-primary-soft-border)]';
 
     // แท็บทำงาน: คำร้องที่จบแล้ว (completed/rejected) ย้ายไปประวัติ — active เหลือคำร้องล่าสุด 1 รายการต่อคำร้องฝึกงาน กันแถวซ้ำ
     const RELOC_TERMINAL = ['completed', 'rejected'];
@@ -148,7 +148,7 @@ const AdvisorRelocationsPage = () => {
                                         <span>{tab.label}</span>
                                         <Box component="span" sx={{
                                             px: 0.75, py: 0.125, borderRadius: '999px', fontSize: '10px', fontWeight: 700,
-                                            bgcolor: viewTab === tab.key ? 'rgba(255,255,255,0.22)' : 'var(--coop-tab-badge-bg)',
+                                            bgcolor: viewTab === tab.key ? 'rgba(0,0,0,0.25)' : 'var(--coop-tab-badge-bg)',
                                             color: viewTab === tab.key ? '#ffffff' : 'var(--coop-text-secondary)',
                                         }}>
                                             {tab.count}
@@ -159,7 +159,7 @@ const AdvisorRelocationsPage = () => {
                                     minHeight: 0, py: 0.75, px: 1.5, borderRadius: 2,
                                     textTransform: 'none', fontSize: '0.75rem', fontWeight: 600, color: 'var(--coop-text-secondary)',
                                     '&:hover': { bgcolor: 'rgba(168,85,247,0.12)' },
-                                    '&.Mui-selected': { bgcolor: 'var(--coop-primary-bright)', color: '#ffffff', boxShadow: '0 2px 8px rgba(124,58,237,0.28)' },
+                                    '&.Mui-selected': { bgcolor: 'var(--coop-primary-solid)', color: '#ffffff', boxShadow: '0 2px 8px rgba(124,58,237,0.28)' },
                                 }}
                             />
                         ))}
@@ -189,23 +189,23 @@ const AdvisorRelocationsPage = () => {
                                 {displayRows.length > 0 ? displayRows.map((r) => (
                                     <TableRow key={r.id} hover>
                                         <TableCell>
-                                            <div className="font-semibold text-slate-800">{r.studentName || r.student_id}</div>
-                                            <div className="text-[11px] text-slate-400">{r.student_id}</div>
+                                            <div className="font-semibold text-[var(--coop-text)]">{r.studentName || r.student_id}</div>
+                                            <div className="text-[11px] text-[var(--coop-muted)]">{r.student_id}</div>
                                         </TableCell>
                                         <TableCell>
-                                            <div className="text-xs text-slate-600">{r.old_company || '-'}</div>
-                                            <div className="text-xs font-semibold text-violet-700">→ {r.new_company_name}</div>
-                                            <div className="text-[11px] text-slate-400">ฝึกแล้ว {r.days_trained} วัน / เหลือ {r.days_remaining} วัน</div>
+                                            <div className="text-xs text-[var(--coop-text-secondary)]">{r.old_company || '-'}</div>
+                                            <div className="text-xs font-semibold text-[var(--coop-primary)]">→ {r.new_company_name}</div>
+                                            <div className="text-[11px] text-[var(--coop-muted)]">ฝึกแล้ว {r.days_trained} วัน / เหลือ {r.days_remaining} วัน</div>
                                         </TableCell>
                                         <TableCell sx={{ maxWidth: 220 }}>
-                                            <div className="text-xs text-slate-600" style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.reason}</div>
+                                            <div className="text-xs text-[var(--coop-text-secondary)]" style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.reason}</div>
                                         </TableCell>
                                         <TableCell>
                                             {r.return_letter_file ? (
-                                                <a href={fileUrl(r.return_letter_file)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-600 no-underline hover:text-violet-800">
+                                                <a href={fileUrl(r.return_letter_file)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--coop-primary)] no-underline hover:text-[var(--coop-primary)]">
                                                     <FileText style={{ width: 13, height: 13 }} /> หนังสือส่งตัวกลับ
                                                 </a>
-                                            ) : <span className="text-[11px] text-slate-400">-</span>}
+                                            ) : <span className="text-[11px] text-[var(--coop-muted)]">-</span>}
                                         </TableCell>
                                         <TableCell>
                                             <span className={`text-[10px] font-bold px-2 py-1 rounded-full border ${statusColor(r.status)}`}>
@@ -224,12 +224,12 @@ const AdvisorRelocationsPage = () => {
                                                     <Button size="small" variant="outlined" color="error"
                                                         startIcon={<XCircle size={14} />}
                                                         onClick={() => setReviewDialog({ open: true, item: r, approve: false, comment: '', signature: '' })}
-                                                        sx={{ borderRadius: 2, px: 1.75, py: 0.6, fontSize: '0.75rem', whiteSpace: 'nowrap', borderColor: '#fecdd3', '&:hover': { borderColor: '#fb7185', bgcolor: '#fff1f2' } }}>
+                                                        sx={{ borderRadius: 2, px: 1.75, py: 0.6, fontSize: '0.75rem', whiteSpace: 'nowrap', borderColor: 'var(--coop-danger-border)', '&:hover': { borderColor: 'var(--coop-danger)', bgcolor: 'var(--coop-danger-bg)' } }}>
                                                         ไม่อนุญาต
                                                     </Button>
                                                 </Box>
                                             ) : (
-                                                <span className="text-[11px] text-slate-400">
+                                                <span className="text-[11px] text-[var(--coop-muted)]">
                                                     {r.advisor_comment ? `เห็น: ${r.advisor_comment}` : '—'}
                                                 </span>
                                             )}
@@ -237,8 +237,8 @@ const AdvisorRelocationsPage = () => {
                                     </TableRow>
                                 )) : (
                                     <TableRow><TableCell colSpan={6} align="center" sx={{ py: 4 }}>
-                                        <Inbox className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                                        <div className="text-sm text-slate-400">
+                                        <Inbox className="w-10 h-10 text-[var(--coop-muted)] mx-auto mb-2" />
+                                        <div className="text-sm text-[var(--coop-muted)]">
                                             {viewTab === 'active' ? 'ไม่มีคำร้องขอย้ายที่รอดำเนินการในขณะนี้' : 'ยังไม่มีประวัติคำร้องที่เสร็จสิ้น'}
                                         </div>
                                     </TableCell></TableRow>
@@ -253,12 +253,12 @@ const AdvisorRelocationsPage = () => {
                         {displayRows.length > 0 ? displayRows.map((r) => {
                             const isPending = ['company_approved_waiting_advisor', 'submitted_waiting_advisor'].includes(r.status);
                             return (
-                                <div key={r.id} className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3 mb-3.5">
+                                <div key={r.id} className="bg-[var(--coop-surface)] rounded-2xl p-4 border border-[var(--coop-border)] shadow-sm space-y-3 mb-3.5">
                                     {/* Header: ชื่อ + badge สถานะ */}
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
-                                            <p className="text-slate-900 font-semibold text-base m-0 truncate">{r.studentName || r.student_id}</p>
-                                            <p className="text-slate-500 text-xs font-normal m-0 mt-0.5">({r.student_id})</p>
+                                            <p className="text-[var(--coop-text)] font-semibold text-base m-0 truncate">{r.studentName || r.student_id}</p>
+                                            <p className="text-[var(--coop-muted)] text-xs font-normal m-0 mt-0.5">({r.student_id})</p>
                                         </div>
                                         <span className={`text-[10px] font-bold px-2 py-1 rounded-full border shrink-0 ${statusColor(r.status)}`}>
                                             {RELOCATION_STATUS_LABEL[r.status] || r.status}
@@ -266,16 +266,16 @@ const AdvisorRelocationsPage = () => {
                                     </div>
 
                                     {/* เส้นทางการย้าย */}
-                                    <div className="bg-slate-50 p-3 rounded-xl space-y-1.5 text-xs">
-                                        <p className="m-0 text-slate-600"><span className="font-semibold text-slate-500">ย้ายจาก:</span> {r.old_company || '-'}</p>
-                                        <p className="m-0"><span className="font-semibold text-slate-500">ย้ายไป:</span> <span className="text-violet-600 font-semibold">{r.new_company_name}</span></p>
-                                        <p className="m-0 text-slate-500">ระยะเวลา: ฝึกแล้ว {r.days_trained} วัน / คงเหลือ {r.days_remaining} วัน</p>
-                                        {r.reason && <p className="m-0 text-slate-500 pt-1 border-t border-slate-200/70"><span className="font-semibold">เหตุผล:</span> {r.reason}</p>}
+                                    <div className="bg-[var(--coop-surface-nested)] p-3 rounded-xl space-y-1.5 text-xs">
+                                        <p className="m-0 text-[var(--coop-text-secondary)]"><span className="font-semibold text-[var(--coop-muted)]">ย้ายจาก:</span> {r.old_company || '-'}</p>
+                                        <p className="m-0"><span className="font-semibold text-[var(--coop-muted)]">ย้ายไป:</span> <span className="text-[var(--coop-primary)] font-semibold">{r.new_company_name}</span></p>
+                                        <p className="m-0 text-[var(--coop-muted)]">ระยะเวลา: ฝึกแล้ว {r.days_trained} วัน / คงเหลือ {r.days_remaining} วัน</p>
+                                        {r.reason && <p className="m-0 text-[var(--coop-muted)] pt-1 border-t border-[var(--coop-border)]"><span className="font-semibold">เหตุผล:</span> {r.reason}</p>}
                                     </div>
 
                                     {r.return_letter_file && (
                                         <a href={fileUrl(r.return_letter_file)} target="_blank" rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-violet-600 no-underline">
+                                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--coop-primary)] no-underline">
                                             <FileText style={{ width: 13, height: 13 }} /> หนังสือส่งตัวกลับ
                                         </a>
                                     )}
@@ -292,7 +292,7 @@ const AdvisorRelocationsPage = () => {
                                             <Button fullWidth variant="outlined" color="error"
                                                 startIcon={<XCircle size={14} />}
                                                 onClick={() => setReviewDialog({ open: true, item: r, approve: false, comment: '', signature: '' })}
-                                                sx={{ borderRadius: 2, py: 1, fontSize: '0.8rem', borderColor: '#fecdd3', '&:hover': { borderColor: '#fb7185', bgcolor: '#fff1f2' } }}>
+                                                sx={{ borderRadius: 2, py: 1, fontSize: '0.8rem', borderColor: 'var(--coop-danger-border)', '&:hover': { borderColor: 'var(--coop-danger)', bgcolor: 'var(--coop-danger-bg)' } }}>
                                                 ไม่อนุญาต
                                             </Button>
                                         </Box>
@@ -306,8 +306,8 @@ const AdvisorRelocationsPage = () => {
                                 </div>
                             );
                         }) : (
-                            <div className="text-center text-slate-400 text-sm py-8 bg-white rounded-2xl border border-slate-200/80">
-                                <Inbox className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                            <div className="text-center text-[var(--coop-muted)] text-sm py-8 bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)]">
+                                <Inbox className="w-10 h-10 text-[var(--coop-muted)] mx-auto mb-2" />
                                 {viewTab === 'active' ? 'ไม่มีคำร้องขอย้ายที่รอดำเนินการในขณะนี้' : 'ยังไม่มีประวัติคำร้องที่เสร็จสิ้น'}
                             </div>
                         )}
@@ -319,27 +319,27 @@ const AdvisorRelocationsPage = () => {
 
             <Dialog open={reviewDialog.open} onClose={() => setReviewDialog((p) => ({ ...p, open: false }))} fullWidth maxWidth="sm" PaperProps={{ className: '!rounded-3xl' }}>
                 <DialogContent sx={{ px: 3, py: 3 }}>
-                    <h3 className="text-base font-bold text-slate-800 mt-0 mb-1">
+                    <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-1">
                         {isReviewable
                             ? (reviewDialog.approve ? 'อนุญาตให้เปลี่ยนสถานที่ฝึกงาน?' : 'ไม่อนุญาต — ระบุเหตุผล')
                             : 'รายละเอียดคำร้องขอย้ายสถานที่ฝึกงาน'}
                     </h3>
-                    <p className="text-xs text-slate-500 mb-3 m-0">
+                    <p className="text-xs text-[var(--coop-muted)] mb-3 m-0">
                         {reviewDialog.item?.studentName} ({reviewDialog.item?.student_id})
                     </p>
 
                     {/* สรุปเส้นทางการย้าย: ที่เดิม → ที่ใหม่ + ระยะเวลา */}
                     {reviewDialog.item && (
-                        <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-1.5 mb-3">
-                            <p className="m-0 text-slate-600">
-                                <span className="font-semibold text-slate-500">สถานที่เดิม:</span>{' '}
+                        <div className="bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl p-3 text-xs space-y-1.5 mb-3">
+                            <p className="m-0 text-[var(--coop-text-secondary)]">
+                                <span className="font-semibold text-[var(--coop-muted)]">สถานที่เดิม:</span>{' '}
                                 {reviewDialog.item.old_company || '-'}{reviewDialog.item.old_position ? ` (${reviewDialog.item.old_position})` : ''}
                             </p>
-                            <p className="m-0 text-violet-700 font-semibold">
-                                <span className="font-semibold text-slate-500">สถานที่ใหม่:</span>{' '}
+                            <p className="m-0 text-[var(--coop-primary)] font-semibold">
+                                <span className="font-semibold text-[var(--coop-muted)]">สถานที่ใหม่:</span>{' '}
                                 {reviewDialog.item.new_company_name}
                             </p>
-                            <p className="m-0 text-slate-500">
+                            <p className="m-0 text-[var(--coop-muted)]">
                                 ระยะเวลา: ฝึกแล้ว {reviewDialog.item.days_trained ?? 0} วัน / คงเหลือ {reviewDialog.item.days_remaining ?? 0} วัน
                             </p>
                         </div>
@@ -347,14 +347,14 @@ const AdvisorRelocationsPage = () => {
 
                     {/* เหตุผลที่ขอย้าย */}
                     {reviewDialog.item && (
-                        <div className="bg-amber-50/60 border border-amber-200/60 rounded-xl p-3 text-xs text-slate-800 leading-relaxed mb-3">
-                            <p className="m-0 font-medium text-slate-700 text-xs mb-1 flex items-center gap-1.5"><MessageSquareText className="w-3.5 h-3.5 text-amber-600" /> เหตุผลความจำเป็นในการขอย้าย:</p>
+                        <div className="bg-[var(--coop-warning-bg)] border border-[var(--coop-warning-border)] rounded-xl p-3 text-xs text-[var(--coop-text)] leading-relaxed mb-3">
+                            <p className="m-0 font-medium text-[var(--coop-text-secondary)] text-xs mb-1 flex items-center gap-1.5"><MessageSquareText className="w-3.5 h-3.5 text-[var(--coop-warning)]" /> เหตุผลความจำเป็นในการขอย้าย:</p>
                             <p className="m-0">{reviewDialog.item.reason?.trim() || 'ไม่ได้ระบุเหตุผล'}</p>
                         </div>
                     )}
 
                     {!isReviewable && reviewDialog.item && (
-                        <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 mb-3 space-y-1.5 text-xs text-slate-600">
+                        <div className="rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-3 mb-3 space-y-1.5 text-xs text-[var(--coop-text-secondary)]">
                             <p className="m-0"><span className="font-semibold">ย้ายจาก:</span> {reviewDialog.item.old_company || '-'}</p>
                             <p className="m-0"><span className="font-semibold">เหตุผล:</span> {reviewDialog.item.reason || '-'}</p>
                             <p className="m-0"><span className="font-semibold">สถานะ:</span> {RELOCATION_STATUS_LABEL[reviewDialog.item.status] || reviewDialog.item.status}</p>
@@ -365,19 +365,19 @@ const AdvisorRelocationsPage = () => {
                     )}
                     {/* ลายเซ็นที่ผ่านมา */}
                     {(reviewDialog.item?.student_signature || reviewDialog.item?.company_signature) && (
-                        <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 mb-3 grid grid-cols-2 gap-2">
+                        <div className="rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-3 mb-3 grid grid-cols-2 gap-2">
                             {reviewDialog.item?.student_signature && (
                                 <div>
-                                    <p className="text-[10px] font-semibold text-slate-500 mb-1">ลายเซ็นนักศึกษา</p>
-                                    <img src={reviewDialog.item.student_signature} alt="ลายเซ็นนักศึกษา" className="w-full h-14 object-contain bg-white rounded-lg border border-slate-100" />
+                                    <p className="text-[10px] font-semibold text-[var(--coop-muted)] mb-1">ลายเซ็นนักศึกษา</p>
+                                    <img src={reviewDialog.item.student_signature} alt="ลายเซ็นนักศึกษา" className="coop-signature-ink w-full h-14 object-contain bg-transparent rounded-lg border border-[var(--coop-border)]" />
                                 </div>
                             )}
                             {reviewDialog.item?.company_signature && (
                                 <div>
-                                    <p className="text-[10px] font-semibold text-slate-500 mb-1">
+                                    <p className="text-[10px] font-semibold text-[var(--coop-muted)] mb-1">
                                         ลายเซ็นบริษัท{reviewDialog.item.company_signer_name ? ` (${reviewDialog.item.company_signer_name})` : ''}
                                     </p>
-                                    <img src={reviewDialog.item.company_signature} alt="ลายเซ็นบริษัท" className="w-full h-14 object-contain bg-white rounded-lg border border-slate-100" />
+                                    <img src={reviewDialog.item.company_signature} alt="ลายเซ็นบริษัท" className="coop-signature-ink w-full h-14 object-contain bg-transparent rounded-lg border border-[var(--coop-border)]" />
                                 </div>
                             )}
                         </div>
@@ -392,7 +392,7 @@ const AdvisorRelocationsPage = () => {
                     )}
                     {isReviewable && reviewDialog.approve && (
                         <div className="mt-3">
-                            <p className="text-[11px] font-semibold text-slate-600 mb-1">ลายมือชื่ออาจารย์ที่ปรึกษา *</p>
+                            <p className="text-[11px] font-semibold text-[var(--coop-text-secondary)] mb-1">ลายมือชื่ออาจารย์ที่ปรึกษา *</p>
                             <SignaturePad height={120} onChange={(d) => setReviewDialog((p) => ({ ...p, signature: d || '' }))} />
                         </div>
                     )}

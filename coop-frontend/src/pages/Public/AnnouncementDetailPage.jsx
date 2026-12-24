@@ -15,10 +15,10 @@ import {
 } from '@heroicons/react/24/outline';
 
 const categoryPill = {
-  'รับสมัคร': 'bg-emerald-50 text-emerald-700 border border-emerald-200/60',
-  'ประกาศ': 'bg-purple-100 text-purple-700 border border-purple-200/60',
-  'กิจกรรม': 'bg-indigo-50 text-indigo-700 border border-indigo-200/60',
-  'ทั่วไป': 'bg-slate-100 text-slate-600 border border-slate-200/60',
+  'รับสมัคร': 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)]',
+  'ประกาศ': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]',
+  'กิจกรรม': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]',
+  'ทั่วไป': 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)]',
 };
 
 const AnnouncementDetailPage = () => {
@@ -60,18 +60,18 @@ const AnnouncementDetailPage = () => {
   };
 
   if (loading) return (
-    <div className="min-h-screen bg-slate-50/50 flex items-center justify-center">
-      <div className="w-10 h-10 rounded-full border-4 border-purple-200 border-t-purple-600 animate-spin" />
+    <div className="min-h-screen bg-[var(--coop-surface-nested)] flex items-center justify-center">
+      <div className="w-10 h-10 rounded-full border-4 border-[var(--coop-primary-soft-border)] border-t-purple-600 animate-spin" />
     </div>
   );
 
   if (error || !news) return (
-    <div className="min-h-screen bg-slate-50/50 flex flex-col items-center justify-center gap-4 px-4">
-      <div className="w-16 h-16 rounded-full bg-purple-50 text-purple-400 flex items-center justify-center">
+    <div className="min-h-screen bg-[var(--coop-surface-nested)] flex flex-col items-center justify-center gap-4 px-4">
+      <div className="w-16 h-16 rounded-full bg-[var(--coop-primary-soft)] text-purple-400 flex items-center justify-center">
         <MegaphoneIcon className="w-8 h-8" />
       </div>
-      <p className="text-slate-500 font-medium">{error || 'ไม่พบข่าว'}</p>
-      <Link to="/" className="text-sm font-semibold text-purple-600 hover:text-purple-800 no-underline">
+      <p className="text-[var(--coop-muted)] font-medium">{error || 'ไม่พบข่าว'}</p>
+      <Link to="/" className="text-sm font-semibold text-[var(--coop-primary)] hover:text-[var(--coop-primary)] no-underline">
         ← กลับหน้าแรก
       </Link>
     </div>
@@ -90,27 +90,27 @@ const AnnouncementDetailPage = () => {
   const attachment = news.attachment_url || news.attachment || null;
 
   return (
-    <div className="min-h-screen bg-slate-50/50">
+    <div className="min-h-screen bg-[var(--coop-surface-nested)]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
 
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-slate-400 mb-4">
-          <Link to="/" className="hover:text-purple-600 no-underline text-slate-400 transition-colors">หน้าแรก</Link>
+        <nav className="flex items-center gap-1.5 text-xs text-[var(--coop-muted)] mb-4">
+          <Link to="/" className="hover:text-[var(--coop-primary)] no-underline text-[var(--coop-muted)] transition-colors">หน้าแรก</Link>
           <ChevronRightIcon className="w-3.5 h-3.5" />
-          <Link to="/news" className="hover:text-purple-600 no-underline text-slate-400 transition-colors">ข่าวสารและประกาศ</Link>
+          <Link to="/news" className="hover:text-[var(--coop-primary)] no-underline text-[var(--coop-muted)] transition-colors">ข่าวสารและประกาศ</Link>
           <ChevronRightIcon className="w-3.5 h-3.5" />
-          <span className="text-purple-600 font-medium">รายละเอียดข่าว</span>
+          <span className="text-[var(--coop-primary)] font-medium">รายละเอียดข่าว</span>
         </nav>
 
         <Link
           to="/news"
-          className="text-purple-600 hover:text-purple-800 font-medium inline-flex items-center gap-2 transition-colors text-sm no-underline mb-6"
+          className="text-[var(--coop-primary)] hover:text-[var(--coop-primary)] font-medium inline-flex items-center gap-2 transition-colors text-sm no-underline mb-6"
         >
           <ArrowLeftIcon className="w-4 h-4" /> ย้อนกลับไปหน้ารวมข่าว
         </Link>
 
         {/* Article Card */}
-        <article className="bg-white rounded-3xl shadow-xl shadow-purple-950/5 border border-purple-50/80 overflow-hidden">
+        <article className="bg-[var(--coop-surface)] rounded-3xl shadow-xl shadow-purple-950/5 border border-[var(--coop-primary-soft-border)] overflow-hidden">
           {/* Cover / Placeholder Banner */}
           {news.coverImage ? (
             <div className="rounded-none overflow-hidden">
@@ -136,25 +136,25 @@ const AnnouncementDetailPage = () => {
                 {news.category}
               </span>
               {news.is_pinned ? (
-                <span className="bg-amber-50 text-amber-700 border border-amber-200/60 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                <span className="bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border border-[var(--coop-warning-border)] px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
                   <MapPinIcon className="w-3.5 h-3.5" /> ปักหมุด
                 </span>
               ) : null}
             </div>
 
             {/* Title */}
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight mt-3 mb-4">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--coop-text)] tracking-tight leading-tight mt-3 mb-4">
               {news.title}
             </h1>
 
             {/* Author & Timestamp Bar */}
-            <div className="flex items-center gap-3 pb-6 mb-2 border-b border-purple-50">
+            <div className="flex items-center gap-3 pb-6 mb-2 border-b border-[var(--coop-primary-soft-border)]">
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-md shadow-purple-500/20">
                 {authorName.charAt(0)}
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-slate-800">{authorName}</div>
-                <div className="flex items-center gap-3 text-xs text-gray-500 mt-0.5">
+                <div className="text-sm font-semibold text-[var(--coop-text)]">{authorName}</div>
+                <div className="flex items-center gap-3 text-xs text-[var(--coop-muted)] mt-0.5">
                   <span className="inline-flex items-center gap-1">
                     <CalendarIcon className="w-3.5 h-3.5" /> {dateStr}
                   </span>
@@ -166,10 +166,10 @@ const AnnouncementDetailPage = () => {
             </div>
 
             {/* Body */}
-            <div className="text-gray-700 text-base sm:text-lg leading-relaxed font-normal min-h-[160px] py-4 whitespace-pre-wrap">
+            <div className="text-[var(--coop-text-secondary)] text-base sm:text-lg leading-relaxed font-normal min-h-[160px] py-4 whitespace-pre-wrap">
               {news.content ? news.content.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
                 part.match(/(https?:\/\/[^\s]+)/g)
-                  ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-purple-600 hover:text-purple-800 underline underline-offset-2 break-all">{part}</a>
+                  ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-[var(--coop-primary)] hover:text-[var(--coop-primary)] underline underline-offset-2 break-all">{part}</a>
                   : part
               ) : null}
             </div>
@@ -180,35 +180,35 @@ const AnnouncementDetailPage = () => {
                 href={attachment}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-4 rounded-2xl border border-purple-100 bg-purple-50/50 hover:bg-purple-50 p-5 mt-4 no-underline transition-all"
+                className="group flex items-center gap-4 rounded-2xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] p-5 mt-4 no-underline transition-all"
               >
-                <div className="w-12 h-12 rounded-xl bg-white border border-purple-100 text-purple-600 flex items-center justify-center shrink-0 shadow-sm">
+                <div className="w-12 h-12 rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-primary-soft-border)] text-[var(--coop-primary)] flex items-center justify-center shrink-0 shadow-sm">
                   <DocumentArrowDownIcon className="w-6 h-6" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold text-slate-800 group-hover:text-purple-800 transition-colors">
+                  <div className="text-sm font-bold text-[var(--coop-text)] group-hover:text-[var(--coop-primary)] transition-colors">
                     เอกสารแนบประกอบประกาศ
                   </div>
-                  <div className="text-xs text-slate-400 mt-0.5 truncate">{attachment.split('/').pop()}</div>
+                  <div className="text-xs text-[var(--coop-muted)] mt-0.5 truncate">{attachment.split('/').pop()}</div>
                 </div>
-                <span className="shrink-0 text-xs font-bold text-purple-700 bg-white border border-purple-200 group-hover:bg-purple-600 group-hover:text-white group-hover:border-purple-600 px-4 py-2 rounded-xl transition-all">
+                <span className="shrink-0 text-xs font-bold text-[var(--coop-primary)] bg-[var(--coop-surface)] border border-[var(--coop-primary-soft-border)] group-hover:bg-purple-600 group-hover:text-white group-hover:border-purple-600 px-4 py-2 rounded-xl transition-all">
                   ดาวน์โหลดเอกสาร (PDF)
                 </span>
               </a>
             )}
 
             {/* Footer Actions */}
-            <div className="border-t border-purple-50 mt-8 pt-6 flex flex-wrap items-center gap-3">
+            <div className="border-t border-[var(--coop-primary-soft-border)] mt-8 pt-6 flex flex-wrap items-center gap-3">
               <button
                 onClick={handleCopyLink}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 bg-white border border-gray-200 hover:border-purple-300 hover:text-purple-700 px-4 py-2.5 rounded-xl transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--coop-text-secondary)] bg-[var(--coop-surface)] border border-[var(--coop-border)] hover:border-[var(--coop-primary-soft-border)] hover:text-[var(--coop-primary)] px-4 py-2.5 rounded-xl transition-all cursor-pointer"
               >
-                {copied ? <CheckIcon className="w-4 h-4 text-emerald-500" /> : <LinkIcon className="w-4 h-4" />}
+                {copied ? <CheckIcon className="w-4 h-4 text-[var(--coop-success)]" /> : <LinkIcon className="w-4 h-4" />}
                 {copied ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกลิงก์ประกาศ'}
               </button>
               <button
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 bg-white border border-gray-200 hover:border-purple-300 hover:text-purple-700 px-4 py-2.5 rounded-xl transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--coop-text-secondary)] bg-[var(--coop-surface)] border border-[var(--coop-border)] hover:border-[var(--coop-primary-soft-border)] hover:text-[var(--coop-primary)] px-4 py-2.5 rounded-xl transition-all cursor-pointer"
               >
                 <PrinterIcon className="w-4 h-4" /> พิมพ์เอกสาร
               </button>
@@ -220,7 +220,7 @@ const AnnouncementDetailPage = () => {
         {related.length > 0 && (
           <section className="mt-10">
             <div className="mb-5">
-              <h2 className="text-xl font-bold text-gray-900 m-0">ข่าวสารอื่นที่น่าสนใจ</h2>
+              <h2 className="text-xl font-bold text-[var(--coop-text)] m-0">ข่าวสารอื่นที่น่าสนใจ</h2>
               <div className="h-1 w-12 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full mt-2" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -228,12 +228,12 @@ const AnnouncementDetailPage = () => {
                 <div
                   key={item.id}
                   onClick={() => navigate(`/news/${item.id}`)}
-                  className="group rounded-2xl border border-gray-100 bg-white hover:border-purple-200 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer"
+                  className="group rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface)] hover:border-[var(--coop-primary-soft-border)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer"
                 >
                   {item.coverImage ? (
                     <img src={item.coverImage} alt={item.title} referrerPolicy="no-referrer" className="w-full h-32 object-cover" />
                   ) : (
-                    <div className="w-full h-32 bg-gradient-to-br from-purple-100 via-indigo-50 to-purple-50 flex items-center justify-center text-purple-400">
+                    <div className="w-full h-32 bg-gradient-to-br from-[var(--coop-primary-soft)] via-[var(--coop-primary-soft)] to-[var(--coop-primary-soft)] flex items-center justify-center text-purple-400">
                       <MegaphoneIcon className="w-8 h-8" />
                     </div>
                   )}
@@ -242,11 +242,11 @@ const AnnouncementDetailPage = () => {
                       <span className={`font-semibold px-2.5 py-0.5 rounded-full text-[10px] ${categoryPill[item.category] || categoryPill['ทั่วไป']}`}>
                         {item.category}
                       </span>
-                      <span className="text-[11px] text-gray-400">
+                      <span className="text-[11px] text-[var(--coop-muted)]">
                         {new Date(item.created_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </span>
                     </div>
-                    <h3 className="m-0 text-sm font-bold text-gray-800 group-hover:text-purple-700 line-clamp-2 leading-snug transition-colors">
+                    <h3 className="m-0 text-sm font-bold text-[var(--coop-text)] group-hover:text-[var(--coop-primary)] line-clamp-2 leading-snug transition-colors">
                       {item.title}
                     </h3>
                   </div>

@@ -462,10 +462,10 @@ const AdminCompanyManagementPage = () => {
           {/* Header Actions */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
             <div>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--coop-text)', margin: 0 }}>
                 สถานประกอบการทั้งหมด ({filteredCompanies.length})
               </h2>
-              <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+              <span style={{ fontSize: '0.85rem', color: 'var(--coop-muted)' }}>
                 รวมสถานประกอบการทางการและสถานที่ฝึกงานจากรุ่นพี่
               </span>
             </div>
@@ -477,7 +477,7 @@ const AdminCompanyManagementPage = () => {
                 color="secondary"
                 onClick={() => setImportModal({ open: true, file: null, fileName: '', parsedRows: [], submitting: false })}
                 startIcon={<UploadCloud className="w-4 h-4" />}
-                sx={{ height: 40, px: 1.75, fontSize: '0.75rem', borderColor: '#e2e8f0' }}
+                sx={{ height: 40, px: 1.75, fontSize: '0.75rem', borderColor: 'var(--coop-border)' }}
               >
                 Import CSV สถานประกอบการ
               </Button>
@@ -523,7 +523,7 @@ const AdminCompanyManagementPage = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               InputProps={{
-                startAdornment: <MagnifyingGlassIcon style={{ width: 18, height: 18, color: '#94a3b8', marginRight: 8 }} />
+                startAdornment: <MagnifyingGlassIcon style={{ width: 18, height: 18, color: 'var(--coop-muted)', marginRight: 8 }} />
               }}
               sx={{ minWidth: { xs: '100%', sm: 260 }, flex: 1 }}
             />
@@ -598,7 +598,7 @@ const AdminCompanyManagementPage = () => {
                                 sx={{ p: 0.5, '& svg': { width: 18, height: 18, flexShrink: 0 } }}
                               />
                             ) : (
-                              <Typography variant="caption" sx={{ color: '#cbd5e1' }}>-</Typography>
+                              <Typography variant="caption" sx={{ color: 'var(--coop-muted)' }}>-</Typography>
                             )}
                           </TableCell>
                           )}
@@ -607,11 +607,11 @@ const AdminCompanyManagementPage = () => {
                               <Typography
                                 variant="body2"
                                 onClick={() => handleOpenStudentsModal(comp)}
-                                sx={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b', cursor: 'pointer', wordBreak: 'break-word', '&:hover': { color: '#7c3aed', textDecoration: 'underline' } }}
+                                sx={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--coop-text)', cursor: 'pointer', wordBreak: 'break-word', '&:hover': { color: 'var(--coop-primary)', textDecoration: 'underline' } }}
                               >
                                 {comp.name}
                               </Typography>
-                              <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.75rem', mt: 0.5, display: 'block' }}>
+                              <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontSize: '0.75rem', mt: 0.5, display: 'block' }}>
                                 {comp.businessType || 'ทั่วไป'}{comp.isOfficial ? '' : ' · จากรุ่นพี่'}
                               </Typography>
                               {comp.website && (
@@ -619,7 +619,7 @@ const AdminCompanyManagementPage = () => {
                                   href={comp.website.startsWith('http') ? comp.website : `https://${comp.website}`} 
                                   target="_blank" 
                                   rel="noreferrer"
-                                  style={{ fontSize: '0.75rem', color: '#0284c7', textDecoration: 'none', display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                                  style={{ fontSize: '0.75rem', color: 'var(--coop-info)', textDecoration: 'none', display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                                 >
                                   {comp.website}
                                 </a>
@@ -638,7 +638,7 @@ const AdminCompanyManagementPage = () => {
                                   {deptList.slice(0, 2).map((d, dIdx) => (
                                     <span
                                       key={dIdx}
-                                      className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/60"
+                                      className="text-[11px] px-2 py-0.5 rounded-md bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)]"
                                       style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                                     >
                                       {d}
@@ -646,7 +646,7 @@ const AdminCompanyManagementPage = () => {
                                   ))}
                                   {overflow.length > 0 && (
                                     <Tooltip title={overflow.join(', ')} arrow placement="top">
-                                      <span className="text-[11px] px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-200/70 font-semibold cursor-default">
+                                      <span className="text-[11px] px-2 py-0.5 rounded-md bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] font-semibold cursor-default">
                                         +{overflow.length} สาขา
                                       </span>
                                     </Tooltip>
@@ -654,13 +654,13 @@ const AdminCompanyManagementPage = () => {
                                 </Box>
                               );
                             })() : (
-                              <Typography variant="caption" sx={{ color: '#94a3b8' }}>ทุกสาขาวิชา</Typography>
+                              <Typography variant="caption" sx={{ color: 'var(--coop-muted)' }}>ทุกสาขาวิชา</Typography>
                             )}
                           </TableCell>
                           <TableCell>
-                            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5, color: '#475569' }}>
-                              <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
-                              <Typography variant="caption" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word', color: '#475569', fontSize: '0.75rem', lineHeight: 1.6 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5, color: 'var(--coop-text-secondary)' }}>
+                              <MapPin className="w-3.5 h-3.5 text-[var(--coop-danger)] shrink-0 mt-0.5" />
+                              <Typography variant="caption" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word', color: 'var(--coop-text-secondary)', fontSize: '0.75rem', lineHeight: 1.6 }}>
                                 {comp.province || (!comp.address ? '-' : '')}
                                 {comp.address && ` — ${comp.address}`}
                               </Typography>
@@ -675,13 +675,13 @@ const AdminCompanyManagementPage = () => {
                                 aria-haspopup="menu"
                                 title="จัดการ"
                                 onClick={(e) => { e.stopPropagation(); setActionMenu({ anchor: e.currentTarget, comp }); }}
-                                sx={{ p: 1, borderRadius: '10px', color: '#64748b', '&:hover': { bgcolor: 'rgba(241,245,249,0.9)', color: '#1e293b' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                                sx={{ p: 1, borderRadius: '10px', color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
                               >
                                 <MoreVertical className="w-5 h-5" />
                               </IconButton>
                             ) : (
                               <Tooltip title="ระบบบันทึกอัตโนมัติ" arrow placement="left">
-                                <Info className="w-5 h-5 text-slate-300" style={{ margin: '0 auto' }} />
+                                <Info className="w-5 h-5 text-[var(--coop-muted)]" style={{ margin: '0 auto' }} />
                               </Tooltip>
                             )}
                           </TableCell>
@@ -691,7 +691,7 @@ const AdminCompanyManagementPage = () => {
                     })
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 5 : 3} align="center" sx={{ py: 4, color: '#94a3b8' }}>
+                      <TableCell colSpan={isAdmin ? 5 : 3} align="center" sx={{ py: 4, color: 'var(--coop-muted)' }}>
                         ไม่พบข้อมูลสถานประกอบการ
                       </TableCell>
                     </TableRow>
@@ -704,9 +704,9 @@ const AdminCompanyManagementPage = () => {
           {/* มุมมองการ์ด — เฉพาะหน้าจอมือถือ (<768px) กันตารางล้นจอ */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5 }}>
             {loading ? (
-              <Typography sx={{ py: 4, textAlign: 'center', color: '#94a3b8' }}>กำลังโหลดข้อมูลสถานประกอบการ...</Typography>
+              <Typography sx={{ py: 4, textAlign: 'center', color: 'var(--coop-muted)' }}>กำลังโหลดข้อมูลสถานประกอบการ...</Typography>
             ) : filteredCompanies.length === 0 ? (
-              <Typography sx={{ py: 4, textAlign: 'center', color: '#94a3b8' }}>ไม่พบข้อมูลสถานประกอบการ</Typography>
+              <Typography sx={{ py: 4, textAlign: 'center', color: 'var(--coop-muted)' }}>ไม่พบข้อมูลสถานประกอบการ</Typography>
             ) : filteredCompanies.map((comp, idx) => (
               <Box key={comp.id || idx} sx={{ p: 2, border: '1px solid var(--coop-border)', borderRadius: 2, bgcolor: 'var(--coop-surface-nested)' }}>
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
@@ -729,14 +729,14 @@ const AdminCompanyManagementPage = () => {
                       aria-haspopup="menu"
                       title="จัดการ"
                       onClick={(e) => { e.stopPropagation(); setActionMenu({ anchor: e.currentTarget, comp }); }}
-                      sx={{ p: 1, flexShrink: 0, borderRadius: '10px', color: '#64748b', '&:hover': { bgcolor: 'rgba(241,245,249,0.9)', color: '#1e293b' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                      sx={{ p: 1, flexShrink: 0, borderRadius: '10px', color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
                     >
                       <MoreVertical className="w-5 h-5" />
                     </IconButton>
                   )}
                 </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1, color: '#64748b', fontSize: '0.75rem' }}>
-                  <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1, color: 'var(--coop-muted)', fontSize: '0.75rem' }}>
+                  <MapPin className="w-3.5 h-3.5 text-[var(--coop-danger)] shrink-0" />
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {comp.province || '-'}{comp.address ? ` — ${comp.address}` : ''}
                   </span>
@@ -746,13 +746,13 @@ const AdminCompanyManagementPage = () => {
                     href={comp.website.startsWith('http') ? comp.website : `https://${comp.website}`}
                     target="_blank"
                     rel="noreferrer"
-                    style={{ fontSize: '0.72rem', color: '#0284c7', textDecoration: 'none', display: 'block', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                    style={{ fontSize: '0.72rem', color: 'var(--coop-info)', textDecoration: 'none', display: 'block', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                   >
                     {comp.website}
                   </a>
                 )}
                 {comp.positions && (
-                  <Typography variant="caption" sx={{ display: 'block', mt: 0.5, fontWeight: 600, color: '#0284c7' }}>
+                  <Typography variant="caption" sx={{ display: 'block', mt: 0.5, fontWeight: 600, color: 'var(--coop-info)' }}>
                     ตำแหน่ง: {comp.positions}
                   </Typography>
                 )}
@@ -772,7 +772,7 @@ const AdminCompanyManagementPage = () => {
                   </Box>
                 )}
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1.25, pt: 1.25, borderTop: '1px solid var(--coop-divider)' }}>
-                  <Typography variant="caption" sx={{ color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--coop-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {comp.contactPerson ? `ผู้ติดต่อ: ${comp.contactPerson}` : comp.phone || comp.email || ''}
                   </Typography>
                   <Chip
@@ -781,7 +781,7 @@ const AdminCompanyManagementPage = () => {
                     size="small"
                     clickable
                     onClick={() => handleOpenStudentsModal(comp)}
-                    sx={{ fontSize: '0.68rem', fontWeight: 700, bgcolor: (comp.studentCount || 0) > 0 ? '#f5f3ff' : '#f8fafc', color: (comp.studentCount || 0) > 0 ? '#6d28d9' : '#94a3b8', cursor: 'pointer', flexShrink: 0 }}
+                    sx={{ fontSize: '0.68rem', fontWeight: 700, bgcolor: (comp.studentCount || 0) > 0 ? 'var(--coop-primary-soft)' : 'var(--coop-surface-nested)', color: (comp.studentCount || 0) > 0 ? 'var(--coop-primary)' : 'var(--coop-muted)', cursor: 'pointer', flexShrink: 0 }}
                   />
                 </Box>
               </Box>
@@ -798,13 +798,13 @@ const AdminCompanyManagementPage = () => {
           transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         >
           <MenuItem onClick={() => { handleOpenStudentsModal(actionMenu.comp); setActionMenu({ anchor: null, comp: null }); }}>
-            <Eye className="w-4 h-4 text-slate-500" style={{ marginRight: 10 }} /> ดูรายละเอียดสถานประกอบการ
+            <Eye className="w-4 h-4 text-[var(--coop-muted)]" style={{ marginRight: 10 }} /> ดูรายละเอียดสถานประกอบการ
           </MenuItem>
           <MenuItem onClick={() => { handleOpenEdit(actionMenu.comp); setActionMenu({ anchor: null, comp: null }); }}>
-            <Pencil className="w-4 h-4 text-violet-600" style={{ marginRight: 10 }} /> แก้ไขข้อมูล
+            <Pencil className="w-4 h-4 text-[var(--coop-primary)]" style={{ marginRight: 10 }} /> แก้ไขข้อมูล
           </MenuItem>
-          <MenuItem onClick={() => { handleOpenDeleteSingle(actionMenu.comp); setActionMenu({ anchor: null, comp: null }); }} sx={{ color: '#e11d48' }}>
-            <Trash2 className="w-4 h-4 text-rose-500" style={{ marginRight: 10 }} /> ลบรายการ
+          <MenuItem onClick={() => { handleOpenDeleteSingle(actionMenu.comp); setActionMenu({ anchor: null, comp: null }); }} sx={{ color: 'var(--coop-danger)' }}>
+            <Trash2 className="w-4 h-4 text-[var(--coop-danger)]" style={{ marginRight: 10 }} /> ลบรายการ
           </MenuItem>
         </Menu>
 
@@ -816,14 +816,14 @@ const AdminCompanyManagementPage = () => {
           fullWidth
           PaperProps={{ sx: { borderRadius: 3, height: 460, maxHeight: '85vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' } }}
         >
-          <DialogTitle sx={{ fontWeight: 800, borderBottom: '1px solid #f1f5f9', pb: 2, flexShrink: 0 }}>
+          <DialogTitle sx={{ fontWeight: 800, borderBottom: '1px solid var(--coop-border)', pb: 2, flexShrink: 0 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-              <BuildingOffice2Icon style={{ width: 24, height: 24, color: '#7c3aed' }} />
+              <BuildingOffice2Icon style={{ width: 24, height: 24, color: 'var(--coop-primary)' }} />
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--coop-text)', lineHeight: 1.3 }}>
                   {studentsModal.company?.name}
                 </Typography>
-                <Typography variant="caption" sx={{ color: '#64748b' }}>
+                <Typography variant="caption" sx={{ color: 'var(--coop-muted)' }}>
                   นักศึกษาที่เคยฝึกงาน {studentsModal.students.length} คน
                 </Typography>
               </Box>
@@ -855,7 +855,7 @@ const AdminCompanyManagementPage = () => {
                   color: 'var(--coop-text-secondary)',
                   '&:hover': { bgcolor: 'rgba(168,85,247,0.12)' },
                   '&.Mui-selected': {
-                    bgcolor: 'var(--coop-primary-bright)',
+                    bgcolor: 'var(--coop-primary-solid)',
                     color: '#ffffff',
                     fontWeight: 600,
                     boxShadow: '0 2px 8px rgba(124,58,237,0.28)',
@@ -911,15 +911,15 @@ const AdminCompanyManagementPage = () => {
                         <TableRow key={stu.requestId} hover>
                           <TableCell>
                             <Typography variant="body2" sx={{ fontWeight: 600, wordBreak: 'break-word' }}>{stu.studentName}</Typography>
-                            <Typography variant="caption" sx={{ color: '#94a3b8' }}>{stu.studentId}</Typography>
+                            <Typography variant="caption" sx={{ color: 'var(--coop-muted)' }}>{stu.studentId}</Typography>
                             {stu.relocated && stu.relocatedTo && (
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, color: '#64748b', fontSize: '0.75rem' }}>
-                                <ArrowRight className="w-3 h-3 text-violet-500" style={{ flexShrink: 0 }} />
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, color: 'var(--coop-muted)', fontSize: '0.75rem' }}>
+                                <ArrowRight className="w-3 h-3 text-[var(--coop-primary)]" style={{ flexShrink: 0 }} />
                                 <span>ย้ายไป: {stu.relocatedTo}</span>
                               </Box>
                             )}
                             {stu.is_relocated_in && stu.previous_company_name && (
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, color: '#7c3aed', fontSize: '0.75rem' }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, color: 'var(--coop-primary)', fontSize: '0.75rem' }}>
                                 <ArrowDownLeft className="w-3 h-3" style={{ flexShrink: 0 }} />
                                 <span>ย้ายมาจาก: {stu.previous_company_name}</span>
                               </Box>
@@ -944,7 +944,7 @@ const AdminCompanyManagementPage = () => {
                                 size="small"
                                 sx={{
                                   fontSize: '0.68rem', fontWeight: 700, borderRadius: '8px',
-                                  bgcolor: '#fef3c7', color: '#92400e', border: '1px solid #fde68a',
+                                  bgcolor: 'var(--coop-warning-bg)', color: 'var(--coop-warning)', border: '1px solid var(--coop-warning-border)',
                                   maxWidth: '100%', '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' }
                                 }}
                               />
@@ -958,7 +958,7 @@ const AdminCompanyManagementPage = () => {
                   </Table>
                 </TableContainer>
               ) : (
-                <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', textAlign: 'center', border: '1px dashed #e2e8f0', borderRadius: 2 }}>
+                <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--coop-muted)', textAlign: 'center', border: '1px dashed var(--coop-border)', borderRadius: 2 }}>
                   {studentsModal.students.length === 0
                     ? 'ยังไม่มีนักศึกษาฝึกงานที่สถานประกอบการนี้'
                     : studentsModal.tab === 'active'
@@ -983,10 +983,10 @@ const AdminCompanyManagementPage = () => {
           fullWidth
           PaperProps={{ sx: { borderRadius: 3 } }}
         >
-          <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', pb: 2 }}>
+          <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--coop-border)', pb: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-              <DocumentArrowUpIcon style={{ width: 24, height: 24, color: '#0284c7' }} />
-              <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
+              <DocumentArrowUpIcon style={{ width: 24, height: 24, color: 'var(--coop-info)' }} />
+              <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--coop-text)' }}>
                 นำเข้าข้อมูลสถานประกอบการผ่านไฟล์ CSV
               </Typography>
             </Box>
@@ -995,7 +995,7 @@ const AdminCompanyManagementPage = () => {
               size="small" 
               onClick={handleDownloadSampleCSV}
               startIcon={<ArrowDownTrayIcon style={{ width: 16, height: 16 }} />}
-              sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 700, borderColor: '#0284c7', color: '#0284c7' }}
+              sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 700, borderColor: 'var(--coop-info)', color: 'var(--coop-info)' }}
             >
               ดาวน์โหลดตัวอย่างไฟล์ CSV (Template)
             </Button>
@@ -1024,11 +1024,11 @@ const AdminCompanyManagementPage = () => {
                 style={{ display: 'none' }} 
                 onChange={handleFileChange} 
               />
-              <ArrowUpTrayIcon style={{ width: 44, height: 44, color: '#0284c7', margin: '0 auto 12px auto' }} />
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+              <ArrowUpTrayIcon style={{ width: 44, height: 44, color: 'var(--coop-info)', margin: '0 auto 12px auto' }} />
+              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'var(--coop-text)' }}>
                 {importModal.fileName ? `เลือกไฟล์แล้ว: ${importModal.fileName}` : 'คลิกเพื่อเลือกไฟล์ CSV หรือลากไฟล์มาวางที่นี่'}
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mt: 0.5 }}>
+              <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block', mt: 0.5 }}>
                 รองรับไฟล์นามสกุล .csv (เข้ารหัส UTF-8)
               </Typography>
             </Box>
@@ -1036,10 +1036,10 @@ const AdminCompanyManagementPage = () => {
             {/* Preview Table */}
             {importModal.parsedRows.length > 0 && (
               <Box sx={{ mt: 2 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1, color: '#0f172a' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1, color: 'var(--coop-text)' }}>
                   ตัวอย่างข้อมูลที่จะนำเข้า ({importModal.parsedRows.length} รายการ):
                 </Typography>
-                <TableContainer component={Paper} elevation={0} sx={{ maxHeight: 240, border: '1px solid #e2e8f0', borderRadius: 2 }}>
+                <TableContainer component={Paper} elevation={0} sx={{ maxHeight: 240, border: '1px solid var(--coop-border)', borderRadius: 2 }}>
                   <Table size="small" stickyHeader>
                     <TableHead>
                       <TableRow>
@@ -1057,7 +1057,7 @@ const AdminCompanyManagementPage = () => {
                         <TableRow key={i}>
                           <TableCell>{i + 1}</TableCell>
                           <TableCell sx={{ fontWeight: 600 }}>{row.name}</TableCell>
-                          <TableCell sx={{ color: '#0284c7' }}>{row.department || '-'}</TableCell>
+                          <TableCell sx={{ color: 'var(--coop-info)' }}>{row.department || '-'}</TableCell>
                           <TableCell>{row.businessType || '-'}</TableCell>
                           <TableCell>{row.province || '-'}</TableCell>
                           <TableCell>{row.positions || '-'}</TableCell>
@@ -1094,7 +1094,7 @@ const AdminCompanyManagementPage = () => {
           fullWidth
           PaperProps={{ sx: { borderRadius: 3 } }}
         >
-          <DialogTitle sx={{ fontWeight: 800, borderBottom: '1px solid #f1f5f9', pb: 2 }}>
+          <DialogTitle sx={{ fontWeight: 800, borderBottom: '1px solid var(--coop-border)', pb: 2 }}>
             {formModal.isEdit ? 'แก้ไขข้อมูลสถานประกอบการ' : 'เพิ่มสถานประกอบการใหม่'}
           </DialogTitle>
           <DialogContent sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
@@ -1199,7 +1199,7 @@ const AdminCompanyManagementPage = () => {
               onChange={(e) => setFormModal(prev => ({ ...prev, form: { ...prev.form, note: e.target.value } }))}
             />
           </DialogContent>
-          <DialogActions sx={{ p: 2.5, px: 3, borderTop: '1px solid #f1f5f9', justifyContent: 'space-between' }}>
+          <DialogActions sx={{ p: 2.5, px: 3, borderTop: '1px solid var(--coop-border)', justifyContent: 'space-between' }}>
             <Button onClick={() => setFormModal(prev => ({ ...prev, open: false }))} color="inherit">
               ยกเลิก
             </Button>
@@ -1222,11 +1222,11 @@ const AdminCompanyManagementPage = () => {
           fullWidth
           PaperProps={{ sx: { borderRadius: 3 } }}
         >
-          <DialogTitle sx={{ fontWeight: 800, color: '#ef4444' }}>
+          <DialogTitle sx={{ fontWeight: 800, color: 'var(--coop-danger)' }}>
             ยืนยันการลบสถานประกอบการ
           </DialogTitle>
           <DialogContent>
-            <Typography variant="body2" sx={{ color: '#475569' }}>
+            <Typography variant="body2" sx={{ color: 'var(--coop-text-secondary)' }}>
               คุณต้องการลบสถานประกอบการจำนวน <strong>{deleteModal.targetIds.length}</strong> รายการใช่หรือไม่?
             </Typography>
           </DialogContent>

@@ -45,8 +45,8 @@ const AttendanceCalendar = ({
   // Accent palette: violet (advisor view / default theme) or rose
   const theme = accentTheme || (readOnly ? 'violet' : 'rose');
   const accent = theme === 'violet'
-    ? { main: '#7c3aed', dark: '#6d28d9', bg: '#ede9fe', bgSoft: '#f5f3ff', border: '#ddd6fe', borderMid: '#a78bfa', text: '#5b21b6' }
-    : { main: '#be185d', dark: '#9d174d', bg: '#ffe4e6', bgSoft: '#fff1f2', border: '#fecdd3', borderMid: '#f43f5e', text: '#881337' };
+    ? { main: '#7c3aed', dark: '#6d28d9', bg: 'var(--coop-primary-soft)', bgSoft: 'var(--coop-primary-soft)', border: 'var(--coop-primary-soft-border)', borderMid: 'var(--coop-primary-soft-border)', text: 'var(--coop-primary)' }
+    : { main: '#be185d', dark: '#9d174d', bg: 'var(--coop-danger-bg)', bgSoft: 'var(--coop-danger-bg)', border: 'var(--coop-danger-border)', borderMid: 'var(--coop-danger)', text: 'var(--coop-danger)' };
   const sigCanvas = useRef(null);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState(null);
@@ -308,7 +308,7 @@ const AttendanceCalendar = ({
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
           <Box sx={{ minWidth: 0, flex: '1 1 auto' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Box sx={{ p: 0.75, borderRadius: 2, bgcolor: accent.bg, color: accent.main, display: 'flex', flexShrink: 0 }}>
+              <Box sx={{ p: 0.75, borderRadius: 2, bgcolor: accent.bg, color: accent.text, display: 'flex', flexShrink: 0 }}>
                 <CalendarIcon style={{ width: 18, height: 18 }} />
               </Box>
               <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '0.9rem', sm: '1.15rem' }, color: 'var(--coop-text)', whiteSpace: 'nowrap' }}>
@@ -317,8 +317,8 @@ const AttendanceCalendar = ({
             </Box>
             {effectiveStartDate && (
               <Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.5, color: 'var(--coop-muted)', mt: 0.5, fontWeight: 600, pl: 0.5, fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
-                <FlagIcon style={{ width: 13, height: 13, color: accent.main, flexShrink: 0 }} />
-                เริ่มฝึกงานเมื่อ: <strong style={{ color: accent.main }}>{formatDateThai(effectiveStartDate)}</strong>
+                <FlagIcon style={{ width: 13, height: 13, color: accent.text, flexShrink: 0 }} />
+                เริ่มฝึกงานเมื่อ: <strong style={{ color: accent.text }}>{formatDateThai(effectiveStartDate)}</strong>
               </Typography>
             )}
           </Box>
@@ -382,9 +382,9 @@ const AttendanceCalendar = ({
                 fontWeight: 700,
                 fontSize: '0.8rem',
                 textTransform: 'none',
-                bgcolor: isBatchMode ? accent.main : '#fff',
-                borderColor: accent.main,
-                color: isBatchMode ? '#fff' : accent.main,
+                bgcolor: isBatchMode ? accent.main : 'var(--coop-surface)',
+                borderColor: accent.text,
+                color: isBatchMode ? '#fff' : accent.text,
                 '&:hover': {
                   bgcolor: isBatchMode ? accent.dark : accent.bgSoft,
                   borderColor: accent.dark,
@@ -439,7 +439,7 @@ const AttendanceCalendar = ({
               <Button
                 size="small"
                 onClick={clearSelection}
-                sx={{ py: 0.25, px: 1, fontSize: '0.75rem', fontWeight: 700, color: '#64748b' }}
+                sx={{ py: 0.25, px: 1, fontSize: '0.75rem', fontWeight: 700, color: 'var(--coop-muted)' }}
               >
                 ล้างที่เลือก ({selectedDates.length})
               </Button>
@@ -447,7 +447,7 @@ const AttendanceCalendar = ({
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant="body2" sx={{ fontWeight: 700, color: accent.main, fontSize: '0.85rem' }}>
+            <Typography variant="body2" sx={{ fontWeight: 700, color: accent.text, fontSize: '0.85rem' }}>
               เลือกไว้ <strong>{selectedDates.length}</strong> วัน
             </Typography>
             <Button
@@ -485,7 +485,7 @@ const AttendanceCalendar = ({
           px: 0.5,
           justifyContent: { xs: 'center', sm: 'flex-start' },
           fontSize: { xs: '0.625rem', sm: '0.825rem' },
-          color: '#475569',
+          color: 'var(--coop-text-secondary)',
           fontWeight: 600
         }}
       >
@@ -514,19 +514,19 @@ const AttendanceCalendar = ({
           <span>วันหยุด</span>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          <Box sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: '#faf5ff', border: '1px solid #e9d5ff' }} />
-          <span style={{ color: '#7e22ce' }}>วันหยุดนักขัตฤกษ์</span>
+          <Box sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: 'var(--coop-primary-soft)', border: '1px solid var(--coop-primary-soft-border)' }} />
+          <span style={{ color: 'var(--coop-primary)' }}>วันหยุดนักขัตฤกษ์</span>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: '#94a3b8' }} />
+          <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: 'var(--coop-muted)' }} />
           <span>ไม่ได้เช็คชื่อ</span>
         </Box>
         <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.5 }}>
-          <PencilSquareIcon style={{ width: 14, height: 14, color: accent.main }} />
-          <span style={{ color: accent.main }}>มีลายเซ็นพี่เลี้ยง</span>
+          <PencilSquareIcon style={{ width: 14, height: 14, color: accent.text }} />
+          <span style={{ color: accent.text }}>มีลายเซ็นพี่เลี้ยง</span>
         </Box>
         <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.5, ml: { sm: 'auto' } }}>
-          <Box sx={{ width: 10, height: 10, borderRadius: '3px', border: '1.5px dashed #cbd5e1' }} />
+          <Box sx={{ width: 10, height: 10, borderRadius: '3px', border: '1.5px dashed var(--coop-border)' }} />
           <span>ก่อนเริ่มฝึก / อนาคต</span>
         </Box>
       </Box>
@@ -545,17 +545,17 @@ const AttendanceCalendar = ({
           textAlign: 'center',
           fontWeight: 800,
           fontSize: { xs: '0.75rem', sm: '0.85rem' },
-          color: '#64748b',
+          color: 'var(--coop-muted)',
           mb: 1
         }}
       >
-        <Box sx={{ color: '#ef4444' }}>อา.</Box>
+        <Box sx={{ color: 'var(--coop-danger)' }}>อา.</Box>
         <Box>จ.</Box>
         <Box>อ.</Box>
         <Box>พ.</Box>
         <Box>พฤ.</Box>
         <Box>ศ.</Box>
-        <Box sx={{ color: '#ef4444' }}>ส.</Box>
+        <Box sx={{ color: 'var(--coop-danger)' }}>ส.</Box>
       </Box>
 
       {/* Calendar Grid */}
@@ -591,65 +591,65 @@ const AttendanceCalendar = ({
           let badgeText = '';
 
           if (item.status === 'present') {
-            bgColor = '#ecfdf5';
-            textColor = '#065f46';
-            borderColor = '#a7f3d0';
-            chipBg = '#dcfce7';
-            chipColor = '#15803d';
+            bgColor = 'var(--coop-success-bg)';
+            textColor = 'var(--coop-success)';
+            borderColor = 'var(--coop-success-border)';
+            chipBg = 'var(--coop-success-solid)';
+            chipColor = '#ffffff';
             badgeText = 'มา';
           } else if (item.status === 'late') {
-            bgColor = '#fffbeb';
-            textColor = '#92400e';
-            borderColor = '#fde68a';
-            chipBg = '#fef3c7';
-            chipColor = '#b45309';
+            bgColor = 'var(--coop-warning-bg)';
+            textColor = 'var(--coop-warning)';
+            borderColor = 'var(--coop-warning-border)';
+            chipBg = 'var(--coop-warning-solid)';
+            chipColor = '#ffffff';
             badgeText = 'สาย';
           } else if (item.status === 'absent') {
-            bgColor = '#fef2f2';
-            textColor = '#991b1b';
-            borderColor = '#fecaca';
-            chipBg = '#fee2e2';
-            chipColor = '#b91c1c';
+            bgColor = 'var(--coop-danger-bg)';
+            textColor = 'var(--coop-danger)';
+            borderColor = 'var(--coop-danger-border)';
+            chipBg = 'var(--coop-danger-solid)';
+            chipColor = '#ffffff';
             badgeText = 'ขาด';
           } else if (item.status === 'sick') {
-            bgColor = '#fdf2f8';
-            textColor = '#9d174d';
-            borderColor = '#fbcfe8';
-            chipBg = '#fce7f3';
-            chipColor = '#be185d';
+            bgColor = 'var(--coop-danger-bg)';
+            textColor = 'var(--coop-danger)';
+            borderColor = 'var(--coop-danger-border)';
+            chipBg = 'var(--coop-danger-solid)';
+            chipColor = '#ffffff';
             badgeText = 'ป่วย';
           } else if (item.status === 'personal') {
-            bgColor = '#fff7ed';
-            textColor = '#9a3412';
-            borderColor = '#fed7aa';
-            chipBg = '#ffedd5';
-            chipColor = '#c2410c';
+            bgColor = 'var(--coop-warning-bg)';
+            textColor = 'var(--coop-warning)';
+            borderColor = 'var(--coop-warning-border)';
+            chipBg = 'var(--coop-warning-solid)';
+            chipColor = '#ffffff';
             badgeText = 'กิจ';
           } else if (item.status === 'holiday') {
-            bgColor = '#f0f9ff';
-            textColor = '#075985';
-            borderColor = '#bae6fd';
-            chipBg = '#e0f2fe';
-            chipColor = '#0369a1';
+            bgColor = 'var(--coop-info-bg)';
+            textColor = 'var(--coop-info)';
+            borderColor = 'var(--coop-info-border)';
+            chipBg = 'var(--coop-info-solid)';
+            chipColor = '#ffffff';
             badgeText = 'หยุด';
           } else if (item.status === 'un-checked') {
-            bgColor = '#f8fafc';
-            textColor = '#64748b';
-            borderColor = '#cbd5e1';
-            chipBg = '#e2e8f0';
-            chipColor = '#475569';
+            bgColor = 'var(--coop-surface-nested)';
+            textColor = 'var(--coop-muted)';
+            borderColor = 'var(--coop-border)';
+            chipBg = 'var(--coop-border)';
+            chipColor = 'var(--coop-text-secondary)';
             badgeText = 'ไม่ได้เช็ค';
           } else if (item.status === 'pre-internship' || item.isBeforeStart) {
-            bgColor = '#f8fafc';
-            textColor = '#94a3b8';
-            borderColor = '#f1f5f9';
+            bgColor = 'var(--coop-surface-nested)';
+            textColor = 'var(--coop-muted)';
+            borderColor = 'var(--coop-border)';
           }
 
           // วันหยุดนักขัตฤกษ์ — tint ม่วงอ่อนถ้ายังไม่มีบันทึก
           if (item.publicHolidayName && !item.entry) {
-            bgColor = '#faf5ff';
-            textColor = '#7e22ce';
-            borderColor = '#e9d5ff';
+            bgColor = 'var(--coop-primary-soft)';
+            textColor = 'var(--coop-primary)';
+            borderColor = 'var(--coop-primary-soft-border)';
           }
 
           const isSelectedInBatch = selectedDates.includes(item.dateKey);
@@ -732,8 +732,8 @@ const AttendanceCalendar = ({
                       width: 16,
                       height: 16,
                       borderRadius: '4px',
-                      bgcolor: isSelectedInBatch ? accent.main : '#ffffff',
-                      border: `1.5px solid ${isSelectedInBatch ? accent.main : '#cbd5e1'}`,
+                      bgcolor: isSelectedInBatch ? accent.main : 'var(--coop-surface-input)',
+                      border: `1.5px solid ${isSelectedInBatch ? accent.main : 'var(--coop-border-strong)'}`,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -756,7 +756,7 @@ const AttendanceCalendar = ({
                       height: 15,
                       borderRadius: '50%',
                       bgcolor: accent.main,
-                      border: '2px solid #ffffff',
+                      border: '2px solid var(--coop-surface)',
                       boxShadow: `0 1px 4px ${accent.main}55`,
                       color: '#ffffff',
                       display: 'flex',
@@ -796,7 +796,7 @@ const AttendanceCalendar = ({
                       height: item.isToday ? { xs: 22, sm: 24 } : 'auto',
                       borderRadius: item.isToday ? '50%' : 0,
                       bgcolor: item.isToday ? '#2563eb' : 'transparent',
-                      color: item.isToday ? '#ffffff' : (item.isStartDate ? accent.main : 'inherit'),
+                      color: item.isToday ? '#ffffff' : (item.isStartDate ? accent.text : 'inherit'),
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -820,7 +820,7 @@ const AttendanceCalendar = ({
                           py: 0.25,
                         }}
                       >
-                        <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: chipColor }} />
+                        <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: chipColor === '#ffffff' ? chipBg : chipColor }} />
                       </Box>
                       <Box
                         sx={{
@@ -843,7 +843,7 @@ const AttendanceCalendar = ({
                           gap: 0.35,
                         }}
                       >
-                        {hasSignature && <PencilSquareIcon style={{ width: 10, height: 10, color: accent.main, flexShrink: 0 }} />}
+                        {hasSignature && <PencilSquareIcon style={{ width: 10, height: 10, color: 'currentColor', flexShrink: 0 }} />}
                         {badgeText}
                       </Box>
                     </>
@@ -892,7 +892,7 @@ const AttendanceCalendar = ({
               <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--coop-text)', fontSize: '1rem' }}>
                 รายละเอียดวันที่ {formatDateThai(selectedDay.dateKey)}
               </Typography>
-              {selectedDay.isStartDate && <Chip label="วันเริ่มต้นฝึกงาน" size="small" sx={{ bgcolor: accent.bg, color: accent.main, fontWeight: 800 }} />}
+              {selectedDay.isStartDate && <Chip label="วันเริ่มต้นฝึกงาน" size="small" sx={{ bgcolor: accent.bg, color: accent.text, fontWeight: 800 }} />}
               {selectedDay.status === 'present' && <Chip label="มา" color="success" size="small" sx={{ fontWeight: 700 }} />}
               {selectedDay.status === 'late' && <Chip label="สาย" color="warning" size="small" sx={{ fontWeight: 700 }} />}
               {selectedDay.status === 'absent' && <Chip label="ขาด" color="error" size="small" sx={{ fontWeight: 700 }} />}
@@ -925,7 +925,7 @@ const AttendanceCalendar = ({
           </Box>
 
           {selectedEntryInfo ? (
-            <Box sx={{ fontSize: '0.875rem', color: '#334155', display: 'grid', gap: 1, flex: 1, alignContent: 'start' }}>
+            <Box sx={{ fontSize: '0.875rem', color: 'var(--coop-text-secondary)', display: 'grid', gap: 1, flex: 1, alignContent: 'start' }}>
               <div>
                 <strong>ประสบการณ์ / กิจกรรมที่ทำ:</strong>{' '}
                 {selectedEntryInfo.work_experience || selectedEntryInfo.workExperience || '-'}
@@ -944,7 +944,7 @@ const AttendanceCalendar = ({
                 </div>
               )}
               {selectedEntryInfo.createdAt && (
-                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--coop-muted)', marginTop: '4px' }}>
                   เวลาเช็คชื่อ: {new Date(selectedEntryInfo.createdAt).toLocaleString('th-TH')}
                 </div>
               )}
@@ -969,10 +969,10 @@ const AttendanceCalendar = ({
                 sx={{
                   mt: 2,
                   pt: 1.5,
-                  borderTop: '1px dashed #e2e8f0',
+                  borderTop: '1px dashed var(--coop-border)',
                 }}
               >
-                <Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontWeight: 800, color: signature ? accent.main : '#94a3b8', mb: 1 }}>
+                <Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontWeight: 800, color: signature ? accent.text : 'var(--coop-muted)', mb: 1 }}>
                   <CheckBadgeIcon style={{ width: 16, height: 16 }} />
                   ลายเซ็นรับรองโดยพี่เลี้ยง / ผู้ดูแลสถานประกอบการ
                 </Typography>
@@ -981,7 +981,7 @@ const AttendanceCalendar = ({
                     sx={{
                       p: 1.5,
                       borderRadius: 2,
-                      bgcolor: '#ffffff',
+                      bgcolor: 'var(--coop-surface)',
                       border: `1px solid ${accent.border}`,
                       display: 'flex',
                       alignItems: 'center',
@@ -989,13 +989,13 @@ const AttendanceCalendar = ({
                       maxWidth: 420,
                     }}
                   >
-                    <img
+                    <img className="coop-signature-ink"
                       src={signature}
                       alt="Supervisor Signature"
                       style={{ maxHeight: 90, maxWidth: 260, objectFit: 'contain' }}
                     />
                     {selectedEntryInfo?.supervisor_name && (
-                      <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
+                      <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontWeight: 600 }}>
                         {selectedEntryInfo.supervisor_name}
                       </Typography>
                     )}
@@ -1093,7 +1093,7 @@ const AttendanceCalendar = ({
                 height: 34,
                 borderRadius: '8px',
                 bgcolor: accent.bg,
-                color: accent.main,
+                color: accent.text,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -1120,7 +1120,7 @@ const AttendanceCalendar = ({
           {/* Selected Dates Summary */}
           <Box sx={{ mb: 2.5, p: 1.75, borderRadius: 2, bgcolor: 'var(--coop-surface)', border: '1px solid var(--coop-border)' }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--coop-text)', mb: 1, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <CalendarIcon style={{ width: 18, height: 18, color: accent.main }} />
+              <CalendarIcon style={{ width: 18, height: 18, color: accent.text }} />
               วันที่เลือกเซ็นรับรอง ({selectedDates.length} วัน):
             </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, maxHeight: 110, overflowY: 'auto' }}>
@@ -1129,7 +1129,7 @@ const AttendanceCalendar = ({
                   key={dateKey}
                   label={formatDateThai(dateKey)}
                   size="small"
-                  sx={{ bgcolor: accent.bg, color: accent.main, fontWeight: 700, fontSize: '0.75rem' }}
+                  sx={{ bgcolor: accent.bg, color: accent.text, fontWeight: 700, fontSize: '0.75rem' }}
                 />
               ))}
             </Box>
@@ -1161,7 +1161,7 @@ const AttendanceCalendar = ({
           <Box sx={{ p: 2, border: `1.5px dashed ${accent.main}`, borderRadius: 2.5, bgcolor: 'var(--coop-surface)' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 800, color: accent.text, fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                <PencilSquareIcon style={{ width: 18, height: 18, color: accent.main }} />
+                <PencilSquareIcon style={{ width: 18, height: 18, color: accent.text }} />
                 ลายเซ็นพี่เลี้ยง (ใช้นิ้วมือหรือเมาส์วาดลายเซ็น)
               </Typography>
               <Button
@@ -1176,14 +1176,14 @@ const AttendanceCalendar = ({
               </Button>
             </Box>
 
-            <Box sx={{ border: '1px solid #cbd5e1', borderRadius: 2, bgcolor: '#ffffff', height: 160, overflow: 'hidden' }}>
+            <Box sx={{ border: '1px solid var(--coop-border)', borderRadius: 2, bgcolor: 'var(--coop-surface)', height: 160, overflow: 'hidden' }}>
               <SignatureCanvas
                 ref={sigCanvas}
                 penColor="#0f172a"
-                canvasProps={{ className: 'sigCanvas', style: { width: '100%', height: '100%' } }}
+                canvasProps={{ className: 'sigCanvas coop-signature-ink', style: { width: '100%', height: '100%' } }}
               />
             </Box>
-            <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mt: 0.75, textAlign: 'center' }}>
+            <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block', mt: 0.75, textAlign: 'center' }}>
               * ลายเซ็นนี้จะถูกบันทึกรับรองลงในรายงานประจำวันของทั้ง {selectedDates.length} วันที่เลือก
             </Typography>
           </Box>

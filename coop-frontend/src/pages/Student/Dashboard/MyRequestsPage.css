@@ -7,10 +7,10 @@
     display: flex;
     gap: 1rem;
     margin-bottom: 2rem;
-    background: #ffffff;
+    background: var(--coop-surface);
     padding: 1.25rem 1.5rem;
     border-radius: 1rem;
-    border: 1px solid #f1f5f9;
+    border: 1px solid var(--coop-border);
     box-shadow: 0 2px 15px -3px rgba(0,0,0,0.04);
 }
 
@@ -21,27 +21,27 @@
 .search-box input {
     width: 100%;
     padding: 0.625rem 1rem;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--coop-border);
     border-radius: 0.75rem;
     font-size: 0.8125rem;
-    background-color: #f8fafc;
-    color: #334155;
+    background-color: var(--coop-surface-nested);
+    color: var(--coop-text-secondary);
     outline: none;
     transition: all 0.2s;
 }
 
 .search-box input:focus {
-    background-color: #ffffff;
-    border-color: #7c3aed;
+    background-color: var(--coop-surface);
+    border-color: var(--coop-primary-bright);
 }
 
 .status-filter select {
     padding: 0.625rem 2rem 0.625rem 1rem;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--coop-border);
     border-radius: 0.75rem;
     font-size: 0.8125rem;
-    background-color: #f8fafc;
-    color: #334155;
+    background-color: var(--coop-surface-nested);
+    color: var(--coop-text-secondary);
     cursor: pointer;
     min-width: 150px;
     outline: none;
@@ -49,15 +49,15 @@
 }
 
 .status-filter select:focus {
-    background-color: #ffffff;
-    border-color: #7c3aed;
+    background-color: var(--coop-surface);
+    border-color: var(--coop-primary-bright);
 }
 
 /* Table Styles */
 .table-container {
-    background: #ffffff;
+    background: var(--coop-surface);
     border-radius: 1rem;
-    border: 1px solid #f1f5f9;
+    border: 1px solid var(--coop-border);
     box-shadow: 0 2px 15px -3px rgba(0,0,0,0.04);
     overflow: hidden;
     overflow-x: auto;
@@ -72,32 +72,32 @@
 }
 
 .requests-table th {
-    background: rgba(248, 250, 252, 0.8) !important;
+    background: var(--coop-surface-nested) !important;
     text-align: left;
     padding: 0.875rem 1.25rem;
     font-weight: 600;
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #94a3b8;
-    border-bottom: 1px solid #f1f5f9;
+    color: var(--coop-muted);
+    border-bottom: 1px solid var(--coop-border);
 }
 
 .requests-table td {
     padding: 1rem 1.25rem;
-    border-bottom: 1px solid #f1f5f9;
-    color: #334155;
+    border-bottom: 1px solid var(--coop-border);
+    color: var(--coop-text-secondary);
     font-size: 0.8125rem;
     vertical-align: middle;
 }
 
 .requests-table tr:hover {
-    background-color: rgba(248, 250, 252, 0.6);
+    background-color: var(--coop-surface-nested);
 }
 
 .company-name {
     font-weight: 600;
-    color: #0f172a;
+    color: var(--coop-text);
 }
 
 .btn-view {
@@ -106,7 +106,7 @@
     justify-content: center;
     padding: 0.45rem 0.9rem;
     background-color: #7c3aed;
-    border: 1px solid #7c3aed;
+    border: 1px solid var(--coop-primary-bright);
     color: #ffffff;
     border-radius: 0.75rem;
     cursor: pointer;
@@ -120,23 +120,23 @@
 
 .btn-view:hover {
     background-color: #6d28d9;
-    border-color: #6d28d9;
+    border-color: var(--coop-primary-bright);
 }
 
 .btn-download {
     background-color: #be185d;
-    border-color: #be185d;
+    border-color: var(--coop-danger);
 }
 
 .btn-download:hover {
     background-color: #9d174d;
-    border-color: #9d174d;
+    border-color: var(--coop-danger);
 }
 
 .no-data {
     text-align: center;
     padding: 3rem;
-    color: #6b7280;
+    color: var(--coop-muted);
 }
 
 /* Responsive adjustments */

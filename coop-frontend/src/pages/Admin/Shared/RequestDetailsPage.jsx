@@ -455,27 +455,27 @@ const RequestDetailsPage = () => {
 
   const getStatusBadge = (status) => {
     const statusStyles = {
-      'รออาจารย์ที่ปรึกษาอนุมัติ': { bg: '#fff3cd', color: '#856404' },
-      'รอผู้ดูแลระบบตรวจสอบ': { bg: '#c3dafe', color: '#434190' },
-      'รอสถานประกอบการตอบรับ': { bg: '#e2e8f0', color: '#2d3748' },
-      'สถานประกอบการตอบรับแล้ว (รอผู้ดูแลระบบกำหนดวัน)': { bg: '#e0e7ff', color: '#4338ca', label: 'รอแอดมินออกใบส่งตัว' },
-      'COMPANY_ACCEPTED': { bg: '#e0e7ff', color: '#4338ca', label: 'รอแอดมินออกใบส่งตัว' },
-      'รอแอดมินออกใบส่งตัว': { bg: '#e0e7ff', color: '#4338ca', label: 'รอแอดมินออกใบส่งตัว' },
-      'ตอบรับแล้ว': { bg: '#e0e7ff', color: '#4338ca', label: 'รอแอดมินออกใบส่งตัว' },
-      'รออาจารย์อนุมัติเริ่มฝึกงาน': { bg: '#d1fae5', color: '#065f46', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
-      'รอแอดมินอนุมัติเริ่มฝึกงาน': { bg: '#d1fae5', color: '#065f46', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
-      'อนุมัติแล้ว': { bg: '#d1fae5', color: '#065f46', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
-      'ออกฝึกงาน': { bg: '#c4f1f9', color: '#0c4a6e' },
-      'กำลังออกฝึกงาน': { bg: '#c4f1f9', color: '#0c4a6e' },
-      'อนุมัติแล้ว (รอออกฝึกงาน)': { bg: '#d1fae5', color: '#065f46' },
-      'สิ้นสุดการฝึกงาน (รอประเมิน)': { bg: '#ddd6fe', color: '#4c1d95' },
-      'ประเมินเสร็จแล้ว': { bg: '#ddd6fe', color: '#4c1d95' },
-      'ฝึกงานเสร็จแล้ว': { bg: '#fbcfe8', color: '#9d174d' },
-      'ไม่อนุมัติ (อาจารย์)': { bg: '#f8d7da', color: '#721c24' },
-      'ไม่อนุมัติ (Admin)': { bg: '#f8d7da', color: '#721c24' },
-      'ปฏิเสธ': { bg: '#f8d7da', color: '#721c24' }
+      'รออาจารย์ที่ปรึกษาอนุมัติ': { bg: 'var(--coop-warning-bg)', color: 'var(--coop-warning)' },
+      'รอผู้ดูแลระบบตรวจสอบ': { bg: 'var(--coop-info-bg)', color: 'var(--coop-primary)' },
+      'รอสถานประกอบการตอบรับ': { bg: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' },
+      'สถานประกอบการตอบรับแล้ว (รอผู้ดูแลระบบกำหนดวัน)': { bg: 'var(--coop-info-bg)', color: 'var(--coop-primary)', label: 'รอแอดมินออกใบส่งตัว' },
+      'COMPANY_ACCEPTED': { bg: 'var(--coop-info-bg)', color: 'var(--coop-primary)', label: 'รอแอดมินออกใบส่งตัว' },
+      'รอแอดมินออกใบส่งตัว': { bg: 'var(--coop-info-bg)', color: 'var(--coop-primary)', label: 'รอแอดมินออกใบส่งตัว' },
+      'ตอบรับแล้ว': { bg: 'var(--coop-info-bg)', color: 'var(--coop-primary)', label: 'รอแอดมินออกใบส่งตัว' },
+      'รออาจารย์อนุมัติเริ่มฝึกงาน': { bg: 'var(--coop-success-bg)', color: 'var(--coop-success)', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
+      'รอแอดมินอนุมัติเริ่มฝึกงาน': { bg: 'var(--coop-success-bg)', color: 'var(--coop-success)', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
+      'อนุมัติแล้ว': { bg: 'var(--coop-success-bg)', color: 'var(--coop-success)', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
+      'ออกฝึกงาน': { bg: 'var(--coop-info-bg)', color: 'var(--coop-info)' },
+      'กำลังออกฝึกงาน': { bg: 'var(--coop-info-bg)', color: 'var(--coop-info)' },
+      'อนุมัติแล้ว (รอออกฝึกงาน)': { bg: 'var(--coop-success-bg)', color: 'var(--coop-success)' },
+      'สิ้นสุดการฝึกงาน (รอประเมิน)': { bg: 'var(--coop-primary-soft)', color: 'var(--coop-primary)' },
+      'ประเมินเสร็จแล้ว': { bg: 'var(--coop-primary-soft)', color: 'var(--coop-primary)' },
+      'ฝึกงานเสร็จแล้ว': { bg: 'var(--coop-danger-bg)', color: 'var(--coop-danger)' },
+      'ไม่อนุมัติ (อาจารย์)': { bg: 'var(--coop-danger-bg)', color: 'var(--coop-danger)' },
+      'ไม่อนุมัติ (Admin)': { bg: 'var(--coop-danger-bg)', color: 'var(--coop-danger)' },
+      'ปฏิเสธ': { bg: 'var(--coop-danger-bg)', color: 'var(--coop-danger)' }
     };
-    const style = statusStyles[status] || { bg: '#e2e3e5', color: '#383d41' };
+    const style = statusStyles[status] || { bg: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' };
     return { ...style, label: style.label || status };
   };
 
@@ -522,7 +522,7 @@ const RequestDetailsPage = () => {
               <img
                 src={studentPhotoSrc}
                 alt="รูปนักศึกษา"
-                className="w-24 h-32 object-cover rounded-2xl border border-slate-200"
+                className="w-24 h-32 object-cover rounded-2xl border border-solid border-[var(--coop-border)] bg-[var(--coop-primary-soft)]"
               />
             </div>
           )}
@@ -572,7 +572,7 @@ const RequestDetailsPage = () => {
 
         {(request.supervisionAppointment || isPostApproval) && (
           <section className="detail-section">
-            <h3 style={{ color: '#0ea5e9' }}>อาจารย์นิเทศก์และกำหนดการนิเทศ</h3>
+            <h3 style={{ color: 'var(--coop-info)' }}>อาจารย์นิเทศก์และกำหนดการนิเทศ</h3>
             <div className="detail-grid">
               <div className="detail-item" style={{ gridColumn: '1 / -1' }}>
                 <span className="detail-label">อาจารย์นิเทศก์</span>
@@ -582,7 +582,7 @@ const RequestDetailsPage = () => {
                     {request.supervisionAppointment.advisorPhone ? ` — ${request.supervisionAppointment.advisorPhone}` : ''}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-50 text-amber-600 border border-amber-200">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border border-[var(--coop-warning-border)]">
                     รอประธานสาขามอบหมายอาจารย์นิเทศก์
                   </span>
                 )}
@@ -601,7 +601,7 @@ const RequestDetailsPage = () => {
                 <span className="detail-label">สถานะการประเมิน</span>
                 <span className="detail-value" style={{ 
                   fontWeight: 'bold', 
-                  color: (request.supervisionReport || request.hasAdvisorEval) ? '#10b981' : '#f59e0b' 
+                  color: (request.supervisionReport || request.hasAdvisorEval) ? 'var(--coop-success)' : 'var(--coop-warning)' 
                 }}>
                   {(request.supervisionReport || request.hasAdvisorEval) ? 'นิเทศเสร็จแล้ว' : 'รอนิเทศงาน'}
                 </span>
@@ -622,7 +622,7 @@ const RequestDetailsPage = () => {
                         href={getUploadUrl(doc.url)}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100 transition no-underline"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] hover:bg-[var(--coop-primary-soft)] transition no-underline"
                       >
                         <FileText style={{ width: 14, height: 14 }} />
                         <span>{doc.name || 'เอกสารนิเทศ'}</span>
@@ -638,9 +638,9 @@ const RequestDetailsPage = () => {
         )}
 
         {request.rejectReason && (
-             <section className="detail-section" style={{ backgroundColor: '#fff5f5', padding: '15px', borderRadius: '8px', border: '1px solid #fed7d7' }}>
-               <h3 style={{ color: '#c53030', borderLeftColor: '#c53030' }}>เหตุผลที่ไม่อนุมัติ</h3>
-                <p className="detail-value" style={{ color: '#c53030' }}>{request.rejectReason}</p>
+             <section className="detail-section" style={{ backgroundColor: 'var(--coop-danger-bg)', padding: '15px', borderRadius: '8px', border: '1px solid var(--coop-danger-border)' }}>
+               <h3 style={{ color: 'var(--coop-danger)', borderLeftColor: 'var(--coop-danger)' }}>เหตุผลที่ไม่อนุมัติ</h3>
+                <p className="detail-value" style={{ color: 'var(--coop-danger)' }}>{request.rejectReason}</p>
          </section>
         )}
 
@@ -669,7 +669,7 @@ const RequestDetailsPage = () => {
               {details.signature && (
                 <div className="detail-item">
                   <span className="detail-label">ลายมือชื่อ</span>
-                  <img src={details.signature} alt="ลายมือชื่อผู้ลงนาม" style={{ maxHeight: 72, display: 'block', marginTop: 6, background: '#fff', borderRadius: 8, border: '1px solid #e9d5ff', padding: 6 }} />
+                  <img className="coop-signature-ink" src={details.signature} alt="ลายมือชื่อผู้ลงนาม" style={{ maxHeight: 72, display: 'block', marginTop: 6, borderRadius: 8, border: '1px solid var(--coop-primary-soft-border)', padding: 6 }} />
                 </div>
               )}
               {details.acceptanceDocument?.url && (
@@ -843,7 +843,7 @@ const RequestDetailsPage = () => {
 
         {Boolean(evaluation || request?.hasCompanyEval) && userRole === 'student' && (
           <section className="detail-section">
-            <h3 style={{ color: '#10b981' }}>การประเมินผลจากสถานประกอบการ</h3>
+            <h3 style={{ color: 'var(--coop-success)' }}>การประเมินผลจากสถานประกอบการ</h3>
             <div className="detail-grid">
               <div className="detail-item">
                 <span className="detail-label">สถานประกอบการ</span>
@@ -863,9 +863,9 @@ const RequestDetailsPage = () => {
                     gap: '6px',
                     padding: '6px 14px',
                     borderRadius: '12px',
-                    backgroundColor: '#ecfdf5',
-                    border: '1px solid #a7f3d0',
-                    color: '#047857',
+                    backgroundColor: 'var(--coop-success-bg)',
+                    border: '1px solid var(--coop-success-border)',
+                    color: 'var(--coop-success)',
                     fontWeight: 600,
                     fontSize: '0.9rem',
                   }}
@@ -886,7 +886,7 @@ const RequestDetailsPage = () => {
             <Button
               variant="contained"
               startIcon={<QrCodeIcon style={{ width: 19, height: 19 }} />}
-              sx={{ bgcolor: '#111827', '&:hover': { bgcolor: '#000' }, color: 'white' }}
+              sx={{ bgcolor: '#7c3aed', '&:hover': { bgcolor: '#6d28d9' }, color: 'white' }}
               onClick={() => handleOpenResponseQr(false)}
             >
               ดู QR Code ตอบรับล่วงหน้า
@@ -924,8 +924,8 @@ const RequestDetailsPage = () => {
               variant="outlined"
               disabled
               sx={{
-                borderColor: '#cbd5e1 !important',
-                color: '#64748b !important',
+                borderColor: 'var(--coop-border) !important',
+                color: 'var(--coop-muted) !important',
                 borderRadius: 2,
                 px: 2.5
               }}
@@ -1019,69 +1019,69 @@ const RequestDetailsPage = () => {
         PaperProps={{
           sx: {
             borderRadius: '28px',
-            border: '1px solid rgba(237, 233, 254, 0.8)',
+            border: '1px solid var(--coop-primary-soft-border)',
             boxShadow: '0 20px 60px rgba(124,58,237,0.12)',
             m: 2,
           },
         }}
       >
-        <div className="bg-white rounded-[28px] p-6 sm:p-7 w-full">
+        <div className="bg-[var(--coop-surface)] rounded-[28px] p-6 sm:p-7 w-full">
           {/* Header */}
           <div className="flex items-start gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-violet-50 border border-violet-100/80 flex items-center justify-center shrink-0">
-              <FileText className="w-5 h-5 text-violet-600" />
+            <div className="w-10 h-10 rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center shrink-0">
+              <FileText className="w-5 h-5 text-[var(--coop-primary)]" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-slate-800 m-0">
+              <h3 className="text-base font-bold text-[var(--coop-text)] m-0">
                 {['รออาจารย์อนุมัติเริ่มฝึกงาน', 'รอแอดมินอนุมัติเริ่มฝึกงาน', 'อนุมัติแล้ว'].includes(request?.status)
                   ? 'หนังสือส่งตัวนักศึกษาฝึกงาน'
                   : 'หนังสือขอความอนุเคราะห์ขอฝึกประสบการณ์'}
               </h3>
-              <p className="text-[11px] text-slate-400 mt-1 leading-relaxed m-0">
+              <p className="text-[11px] text-[var(--coop-muted)] mt-1 leading-relaxed m-0">
                 กรุณาอัปโหลดไฟล์หนังสือขอความอนุเคราะห์ (PDF, JPG หรือ PNG) และสามารถระบุข้อความ/หมายเหตุเพิ่มเติมถึงนักศึกษาได้
               </p>
             </div>
           </div>
 
           {/* หมายเหตุ */}
-          <label className="text-xs font-medium text-slate-600 mb-1.5 block">
+          <label className="text-xs font-medium text-[var(--coop-text-secondary)] mb-1.5 block">
             ข้อความเพิ่มเติม / หมายเหตุถึงนักศึกษา (ถ้ามี)
           </label>
           <textarea
             value={dispatchModal.comment || ''}
             onChange={(e) => setDispatchModal((prev) => ({ ...prev, comment: e.target.value }))}
             placeholder="เช่น ให้นักศึกษานำรูปถ่าย 2 นิ้ว 2 ใบมาเพิ่ม หรือรายละเอียดวันเวลารับเอกสารเพิ่มเติม"
-            className="w-full box-border rounded-2xl border border-slate-200 p-3 text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500 resize-none h-20 text-slate-800 bg-white mb-4"
+            className="w-full box-border rounded-2xl border border-[var(--coop-border)] p-3 text-xs placeholder:text-[var(--coop-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500 resize-none h-20 text-[var(--coop-text)] bg-[var(--coop-surface)] mb-4"
           />
 
           {/* กำหนดวันฝึกงานจริง (เฉพาะเคสเริ่มฝึกงาน) */}
           {['รออาจารย์อนุมัติเริ่มฝึกงาน', 'รอแอดมินอนุมัติเริ่มฝึกงาน', 'อนุมัติแล้ว'].includes(request?.status) && (
-            <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100">
-              <div className="text-xs font-semibold text-emerald-700 mb-2 flex items-center gap-1.5">
+            <div className="mb-4 p-3.5 rounded-2xl bg-[var(--coop-success-bg)] border border-[var(--coop-success-border)]">
+              <div className="text-xs font-semibold text-[var(--coop-success)] mb-2 flex items-center gap-1.5">
                 <CalendarDays size={14} /> ตรวจสอบ / กำหนดวันฝึกงานจริง
               </div>
               {matchingRound && !request?.internship_start_date && (
-                <p className="text-[10px] text-emerald-600 m-0 mb-2">
+                <p className="text-[10px] text-[var(--coop-success)] m-0 mb-2">
                   เติมอัตโนมัติจากรอบ "{matchingRound.title}" — แก้ไขได้
                 </p>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-600 mb-1 block">วันเริ่มต้นฝึกงาน</label>
+                  <label className="text-[11px] font-medium text-[var(--coop-text-secondary)] mb-1 block">วันเริ่มต้นฝึกงาน</label>
                   <input
                     type="date"
                     value={dispatchModal.startDate || ''}
                     onChange={(e) => setDispatchModal(prev => ({ ...prev, startDate: e.target.value }))}
-                    className="w-full box-border rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500"
+                    className="w-full box-border rounded-xl border border-[var(--coop-border)] px-3 py-2 text-xs text-[var(--coop-text)] bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-600 mb-1 block">วันสิ้นสุดฝึกงาน</label>
+                  <label className="text-[11px] font-medium text-[var(--coop-text-secondary)] mb-1 block">วันสิ้นสุดฝึกงาน</label>
                   <input
                     type="date"
                     value={dispatchModal.endDate || ''}
                     onChange={(e) => setDispatchModal(prev => ({ ...prev, endDate: e.target.value }))}
-                    className="w-full box-border rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500"
+                    className="w-full box-border rounded-xl border border-[var(--coop-border)] px-3 py-2 text-xs text-[var(--coop-text)] bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500"
                   />
                 </div>
               </div>
@@ -1100,21 +1100,21 @@ const RequestDetailsPage = () => {
             type="button"
             onClick={() => dispatchFileInputRef.current?.click()}
             disabled={dispatchModal.submitting}
-            className="w-full border-2 border-dashed border-violet-200 hover:border-violet-300 bg-violet-50/20 hover:bg-violet-50/40 rounded-2xl py-4 px-4 flex items-center justify-center gap-2 cursor-pointer transition"
+            className="w-full border-2 border-dashed border-[var(--coop-primary-soft-border)] hover:border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] rounded-2xl py-4 px-4 flex items-center justify-center gap-2 cursor-pointer transition"
           >
-            <UploadCloud className="w-4 h-4 text-violet-600" />
-            <span className="text-xs font-semibold text-violet-700">เลือกไฟล์หนังสือขอความอนุเคราะห์</span>
+            <UploadCloud className="w-4 h-4 text-[var(--coop-primary)]" />
+            <span className="text-xs font-semibold text-[var(--coop-primary)]">เลือกไฟล์หนังสือขอความอนุเคราะห์</span>
           </button>
-          <p className="text-[10px] text-slate-400 mt-1.5 mb-0 text-center">รองรับไฟล์ PDF, JPG หรือ PNG (ขนาดไม่เกิน 20MB)</p>
+          <p className="text-[10px] text-[var(--coop-muted)] mt-1.5 mb-0 text-center">รองรับไฟล์ PDF, JPG หรือ PNG (ขนาดไม่เกิน 20MB)</p>
 
           {dispatchModal.file && (
-            <div className="mt-2.5 text-xs text-emerald-600 font-semibold flex items-center gap-1.5 break-all">
+            <div className="mt-2.5 text-xs text-[var(--coop-success)] font-semibold flex items-center gap-1.5 break-all">
               <Check size={14} className="shrink-0" />
               <span>ไฟล์ที่เลือก: {dispatchModal.file.name}</span>
             </div>
           )}
           {dispatchModal.error && (
-            <div className="mt-2.5 text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">
+            <div className="mt-2.5 text-xs text-[var(--coop-danger)] bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] rounded-xl px-3 py-2">
               {dispatchModal.error}
             </div>
           )}
@@ -1134,7 +1134,7 @@ const RequestDetailsPage = () => {
               type="button"
               onClick={handleDispatchModalClose}
               disabled={dispatchModal.submitting}
-              className="w-full py-2 text-xs font-medium text-slate-400 hover:text-slate-600 transition cursor-pointer text-center mt-1 border-none bg-transparent"
+              className="w-full py-2 text-xs font-medium text-[var(--coop-muted)] hover:text-[var(--coop-text-secondary)] transition cursor-pointer text-center mt-1 border-none bg-transparent"
             >
               ยกเลิก
             </button>
@@ -1163,7 +1163,7 @@ const RequestDetailsPage = () => {
           </Box>
 
           <Box sx={{ mb: 2 }}>
-            <Typography variant="caption" sx={{ color: '#64748b', mb: 1, display: 'block', fontWeight: 600 }}>
+            <Typography variant="caption" sx={{ color: 'var(--coop-muted)', mb: 1, display: 'block', fontWeight: 600 }}>
               ปุ่มลัดเลือกช่วงเวลา (Presets):
             </Typography>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -1302,7 +1302,7 @@ const RequestDetailsPage = () => {
           {!qrModal.loading && !qrModal.error && qrModal.link && (
             <>
               <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
-                <Box sx={{ p: 2, bgcolor: '#fff', border: '1px solid #e2e8f0', borderRadius: 2, boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)' }}>
+                <Box sx={{ p: 2, bgcolor: 'var(--coop-surface)', border: '1px solid var(--coop-border)', borderRadius: 2, boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)' }}>
                   <QRCodeCanvas ref={qrCanvasRef} value={qrModal.link} size={170} level="H" marginSize={1} />
                 </Box>
               </Box>
@@ -1321,7 +1321,7 @@ const RequestDetailsPage = () => {
                         size="small"
                         onClick={handleCopyLink}
                         title="คัดลอกลิงก์"
-                        sx={{ color: qrModal.copied ? '#10b981' : '#7c3aed' }}
+                        sx={{ color: qrModal.copied ? 'var(--coop-success)' : 'var(--coop-primary)' }}
                       >
                         {qrModal.copied ? <Check size={16} /> : <Copy size={16} />}
                       </IconButton>
@@ -1349,7 +1349,7 @@ const RequestDetailsPage = () => {
                   fullWidth
                   startIcon={<ExternalLink size={16} />}
                   onClick={handleTestOpenLink}
-                  sx={{ borderColor: '#cbd5e1', color: '#475569', fontWeight: 600 }}
+                  sx={{ borderColor: 'var(--coop-border)', color: 'var(--coop-text-secondary)', fontWeight: 600 }}
                 >
                   ทดสอบเปิดลิงก์
                 </Button>

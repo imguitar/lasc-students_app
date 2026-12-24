@@ -39,7 +39,7 @@ function App() {
   if (failed) {
     return (
       <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-4">
-        <p role="alert" className="m-0 text-sm text-slate-700">เชื่อมต่อระบบไม่สำเร็จ</p>
+        <p role="alert" className="m-0 text-sm text-[var(--coop-text-secondary)]">เชื่อมต่อระบบไม่สำเร็จ</p>
         <button type="button" onClick={() => window.location.reload()} className="min-h-[44px] px-5 rounded-xl border-0 bg-violet-600 text-white text-sm font-semibold cursor-pointer">ลองใหม่</button>
       </main>
     );

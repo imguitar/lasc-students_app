@@ -17,10 +17,10 @@ import {
 const categories = ['รับสมัคร', 'ประกาศ', 'กิจกรรม', 'ทั่วไป'];
 
 const categoryColors = {
-  'รับสมัคร': { bg: '#dcfce7', color: '#166534' },
-  'ประกาศ': { bg: '#dbeafe', color: '#1e40af' },
-  'กิจกรรม': { bg: '#fef3c7', color: '#92400e' },
-  'ทั่วไป': { bg: '#f3f4f6', color: '#374151' },
+  'รับสมัคร': { bg: 'var(--coop-success-bg)', color: 'var(--coop-success)' },
+  'ประกาศ': { bg: 'var(--coop-info-bg)', color: 'var(--coop-info)' },
+  'กิจกรรม': { bg: 'var(--coop-warning-bg)', color: 'var(--coop-warning)' },
+  'ทั่วไป': { bg: 'var(--coop-surface-nested)', color: 'var(--coop-text-secondary)' },
 };
 
 const emptyForm = { title: '', content: '', category: 'ทั่วไป', coverImage: '', link_url: '', is_pinned: false, is_active: true };
@@ -149,7 +149,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-          <NewspaperIcon style={{ width: 22, height: 22, color: '#7c3aed', flexShrink: 0 }} />
+          <NewspaperIcon style={{ width: 22, height: 22, color: 'var(--coop-primary)', flexShrink: 0 }} />
           <Typography sx={{ fontWeight: 700, fontSize: '1.05rem' }}>{title}</Typography>
         </Box>
         <Button variant="contained" onClick={openCreateDialog} sx={{ bgcolor: '#3B0764', '&:hover': { bgcolor: '#4c1d95' }, fontWeight: 700, borderRadius: 2, textTransform: 'none', whiteSpace: 'nowrap', width: { xs: '100%', sm: 'auto' }, minHeight: 44 }}>
@@ -157,7 +157,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
         </Button>
       </Box>
 
-      <Paper elevation={0} sx={{ border: '1px solid #e5e7eb', borderRadius: 2, overflow: 'hidden' }}>
+      <Paper elevation={0} sx={{ border: '1px solid var(--coop-border)', borderRadius: 2, overflow: 'hidden' }}>
         {/* มุมมองตาราง — เฉพาะหน้าจอ desktop */}
         <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
           <Table size="small">
@@ -175,14 +175,14 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
               {loading ? (
                 <TableRow><TableCell colSpan={6} align="center">กำลังโหลด...</TableCell></TableRow>
               ) : announcements.length === 0 ? (
-                <TableRow><TableCell colSpan={6} align="center" sx={{ py: 4, color: '#94a3b8' }}>ยังไม่มีข่าวประชาสัมพันธ์ กด "+ เพิ่มข่าวสาร/ประกาศ" เพื่อเริ่มต้น</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} align="center" sx={{ py: 4, color: 'var(--coop-muted)' }}>ยังไม่มีข่าวประชาสัมพันธ์ กด "+ เพิ่มข่าวสาร/ประกาศ" เพื่อเริ่มต้น</TableCell></TableRow>
               ) : announcements.map((item) => {
                 const catStyle = categoryColors[item.category] || categoryColors['ทั่วไป'];
                 return (
                   <TableRow key={item.id} hover>
                     <TableCell>
                       {item.coverImage ? (
-                        <Box component="img" src={item.coverImage} referrerPolicy="no-referrer" alt="" sx={{ width: 56, height: 40, borderRadius: 1, objectFit: 'cover', flexShrink: 0, border: '1px solid #e5e7eb' }} />
+                        <Box component="img" src={item.coverImage} referrerPolicy="no-referrer" alt="" sx={{ width: 56, height: 40, borderRadius: 1, objectFit: 'cover', flexShrink: 0, border: '1px solid var(--coop-border)' }} />
                       ) : (
                         <Box sx={{ width: 56, height: 40, borderRadius: 1, bgcolor: 'var(--coop-surface-nested)', border: '1px solid var(--coop-border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <NewspaperIcon style={{ width: 20, height: 20, color: 'var(--coop-muted)' }} />
@@ -193,7 +193,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
                       <Typography variant="body2" sx={{ fontWeight: 600, maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {item.title}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block' }}>
+                      <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block' }}>
                         {formatDate(item.created_at)} · โดย {item.author || 'Admin'}
                       </Typography>
                     </TableCell>
@@ -216,7 +216,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
                           onChange={() => handleToggle(item.id)}
                           color="success"
                         />
-                        <Typography variant="caption" sx={{ color: item.is_active ? '#10b981' : '#94a3b8' }}>
+                        <Typography variant="caption" sx={{ color: item.is_active ? 'var(--coop-success)' : 'var(--coop-muted)' }}>
                           {item.is_active ? 'แสดง' : 'ซ่อน'}
                         </Typography>
                       </Box>
@@ -228,7 +228,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
                         aria-haspopup="menu"
                         title="จัดการ"
                         onClick={(e) => { e.stopPropagation(); setActionMenu({ anchor: e.currentTarget, item }); }}
-                        sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                        sx={{ p: 0.75, color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
                       >
                         <MoreVertical className="w-4 h-4" />
                       </IconButton>
@@ -248,9 +248,9 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
           transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         >
           <MenuItem onClick={() => { openEditDialog(actionMenu.item); setActionMenu({ anchor: null, item: null }); }}>
-            <PencilIcon style={{ width: 16, height: 16, marginRight: 10, color: '#6d28d9' }} /> แก้ไข
+            <PencilIcon style={{ width: 16, height: 16, marginRight: 10, color: 'var(--coop-primary)' }} /> แก้ไข
           </MenuItem>
-          <MenuItem onClick={() => { setDeleteDialog({ open: true, id: actionMenu.item?.id, title: actionMenu.item?.title }); setActionMenu({ anchor: null, item: null }); }} sx={{ color: '#ef4444' }}>
+          <MenuItem onClick={() => { setDeleteDialog({ open: true, id: actionMenu.item?.id, title: actionMenu.item?.title }); setActionMenu({ anchor: null, item: null }); }} sx={{ color: 'var(--coop-danger)' }}>
             <TrashIcon style={{ width: 16, height: 16, marginRight: 10 }} /> ลบ
           </MenuItem>
         </Menu>
@@ -258,16 +258,16 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
         {/* มุมมองการ์ด — เฉพาะหน้าจอมือถือ (กันตารางล้นจอ) */}
         <Box sx={{ display: { xs: 'block', md: 'none' } }}>
           {loading ? (
-            <Typography sx={{ py: 4, textAlign: 'center', color: '#94a3b8' }}>กำลังโหลด...</Typography>
+            <Typography sx={{ py: 4, textAlign: 'center', color: 'var(--coop-muted)' }}>กำลังโหลด...</Typography>
           ) : announcements.length === 0 ? (
-            <Typography sx={{ py: 4, textAlign: 'center', color: '#94a3b8' }}>ยังไม่มีข่าวประชาสัมพันธ์ กด "+ เพิ่มข่าวสาร/ประกาศ" เพื่อเริ่มต้น</Typography>
+            <Typography sx={{ py: 4, textAlign: 'center', color: 'var(--coop-muted)' }}>ยังไม่มีข่าวประชาสัมพันธ์ กด "+ เพิ่มข่าวสาร/ประกาศ" เพื่อเริ่มต้น</Typography>
           ) : announcements.map((item, index) => {
             const catStyle = categoryColors[item.category] || categoryColors['ทั่วไป'];
             return (
-              <Box key={item.id} sx={{ p: 2, borderTop: index === 0 ? 'none' : '1px solid #f3f4f6' }}>
+              <Box key={item.id} sx={{ p: 2, borderTop: index === 0 ? 'none' : '1px solid var(--coop-border)' }}>
                 <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
                   {item.coverImage ? (
-                    <Box component="img" src={item.coverImage} referrerPolicy="no-referrer" alt="" sx={{ width: 64, height: 48, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0, border: '1px solid #e5e7eb' }} />
+                    <Box component="img" src={item.coverImage} referrerPolicy="no-referrer" alt="" sx={{ width: 64, height: 48, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0, border: '1px solid var(--coop-border)' }} />
                   ) : (
                     <Box sx={{ width: 64, height: 48, borderRadius: 1.5, bgcolor: 'var(--coop-surface-nested)', border: '1px solid var(--coop-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <NewspaperIcon style={{ width: 20, height: 20, color: 'var(--coop-muted)' }} />
@@ -277,21 +277,21 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
                     <Typography variant="body2" sx={{ fontWeight: 600, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                       {item.title}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mt: 0.25 }}>
+                    <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block', mt: 0.25 }}>
                       {formatDate(item.created_at)} · โดย {item.author || 'Admin'}
                     </Typography>
                     <Chip label={item.category} size="small" sx={{ mt: 0.5, height: 20, fontSize: '0.7rem', bgcolor: catStyle.bg, color: catStyle.color, fontWeight: 600 }} />
                   </Box>
                 </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1.5, pt: 1.5, borderTop: '1px solid #f3f4f6', flexWrap: 'wrap', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1.5, pt: 1.5, borderTop: '1px solid var(--coop-border)', flexWrap: 'wrap', gap: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center' }}>
                       <Switch size="small" checked={!!item.is_pinned} onChange={() => handlePinToggle(item.id)} color="error" />
-                      <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>ปักหมุด</Typography>
+                      <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontWeight: 600 }}>ปักหมุด</Typography>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center' }}>
                       <Switch size="small" checked={!!item.is_active} onChange={() => handleToggle(item.id)} color="success" />
-                      <Typography variant="caption" sx={{ color: item.is_active ? '#10b981' : '#94a3b8', fontWeight: 600 }}>
+                      <Typography variant="caption" sx={{ color: item.is_active ? 'var(--coop-success)' : 'var(--coop-muted)', fontWeight: 600 }}>
                         {item.is_active ? 'แสดง' : 'ซ่อน'}
                       </Typography>
                     </Box>
@@ -317,7 +317,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
         </DialogTitle>
         <DialogContent sx={{ p: 0, overflowY: 'auto' }}>
           <Box sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Avatar sx={{ width: 44, height: 44, bgcolor: 'var(--coop-primary-bright)', fontWeight: 700 }}>A</Avatar>
+            <Avatar sx={{ width: 44, height: 44, bgcolor: 'var(--coop-primary-solid)', fontWeight: 700 }}>A</Avatar>
             <Box>
               <Typography sx={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--coop-text)' }}>ผู้ดูแลระบบ (Admin)</Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
@@ -372,7 +372,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
               label="ลิงก์แนบเพิ่มเติม (ไม่บังคับ — เช่น Google Drive, PDF ประกาศ, เพจภายนอก)"
               sx={{ mt: 1.5 }}
               InputProps={{
-                startAdornment: <LinkIcon style={{ width: 16, height: 16, color: '#9ca3af', marginRight: 8 }} />
+                startAdornment: <LinkIcon style={{ width: 16, height: 16, color: 'var(--coop-muted)', marginRight: 8 }} />
               }}
             />
           </Box>

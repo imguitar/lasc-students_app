@@ -55,6 +55,17 @@ html[data-theme="light"] {
   --coop-info-bg: #eff6ff;
   --coop-info-border: #bfdbfe;
 
+  /* Solid fills that carry white text (same in both themes, all at least 4.5:1) */
+  --coop-primary-solid: #7c3aed;
+  --coop-success-solid: #047857;
+  --coop-success-solid-hover: #065f46;
+  --coop-warning-solid: #b45309;
+  --coop-warning-solid-hover: #92400e;
+  --coop-danger-solid: #be123c;
+  --coop-danger-solid-hover: #9f1239;
+  --coop-info-solid: #1d4ed8;
+  --coop-info-solid-hover: #1e40af;
+
   /* Radius & elevation */
   --coop-radius-sm: 0.625rem;
   --coop-radius-md: 0.75rem;
@@ -119,8 +130,8 @@ html[data-theme="dark"] {
   --coop-surface-hover: #241849;
   --coop-surface-nested: #0f0824;
   --coop-surface-input: #0f0824;
-  --coop-thead-bg: rgba(255, 255, 255, 0.055);
-  --coop-row-hover: rgba(255, 255, 255, 0.045);
+  --coop-thead-bg: #221742;
+  --coop-row-hover: #21163f;
   --coop-overlay: rgba(4, 1, 14, 0.7);
   --coop-modal-bg: #170e30;
 
@@ -865,6 +876,9 @@ html[data-theme="light"] .coop-theme-switch-row:hover {
     border-image: none !important;
     color: var(--coop-text-secondary) !important;
   }
+  html[data-theme="light"] body footer.footer p {
+    color: var(--coop-text-secondary) !important;
+  }
   html[data-theme="light"] body footer.site-footer :is(h4, .font-bold) {
     color: #3b0764 !important;
   }
@@ -1327,11 +1341,11 @@ html[data-theme="light"] .coop-theme-switch-row:hover {
     color: var(--coop-text-secondary) !important;
   }
 
-  /* High-specificity dashboard cards (beats index.css :is(.admin-main,.dashboard-main) :is(.bg-white.rounded-2xl,...)) */
+  /* High-specificity dashboard cards (beats index.css :is(.admin-main,.dashboard-main) :is(:is(.bg-white, .bg-\[var\(--coop-surface\)\]).rounded-2xl,...)) */
   html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(
-    .bg-white.rounded-2xl,
-    .bg-white.rounded-3xl,
-    .bg-white[class*="rounded-[2"],
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]).rounded-2xl,
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]).rounded-3xl,
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\])[class*="rounded-[2"],
     .stat-card,
     .MuiCard-root,
     .content-section,
@@ -1348,10 +1362,10 @@ html[data-theme="light"] .coop-theme-switch-row:hover {
   html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(
     .stat-card,
     .MuiCard-root,
-    .bg-white:has(> table),
-    .bg-white:has(> .MuiTableContainer-root),
-    .bg-white:has(> .overflow-x-auto > table),
-    .bg-white:has(> div > table),
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]):has(> table),
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]):has(> .MuiTableContainer-root),
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]):has(> .overflow-x-auto > table),
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]):has(> div > table),
     .content-section:has(table),
     .content-section:has(.MuiTableContainer-root),
     .ui-card:has(table),
@@ -1360,7 +1374,7 @@ html[data-theme="light"] .coop-theme-switch-row:hover {
     box-shadow: var(--gold-strip), var(--coop-shadow) !important;
   }
   html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(.stat-card, .MuiCard-root):hover,
-  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(button, a, [role="button"]).bg-white.rounded-2xl:hover {
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(button, a, [role="button"]):is(.bg-white, .bg-\[var\(--coop-surface\)\]).rounded-2xl:hover {
     background-color: var(--coop-surface-hover) !important;
     border-color: var(--coop-border-strong) !important;
     box-shadow: var(--gold-strip), var(--coop-shadow-lg) !important;
@@ -1473,7 +1487,6 @@ html[data-theme="light"] .coop-theme-switch-row:hover {
     box-shadow: 0 0 0 1000px #241347 inset !important;
   }
   html[data-theme="dark"] body :is(input[type="date"], input[type="time"], input[type="datetime-local"])::-webkit-calendar-picker-indicator {
-    filter: invert(0.88) sepia(0.25) saturate(2.5) hue-rotate(225deg);
     cursor: pointer;
     opacity: 0.9;
   }
@@ -1591,6 +1604,9 @@ html[data-theme="light"] .coop-theme-switch-row:hover {
     background-color: var(--coop-surface-nested) !important;
     color: var(--coop-text) !important;
   }
+  html[data-theme="dark"] body .MuiOutlinedInput-root .MuiOutlinedInput-input {
+    background-color: transparent !important;
+  }
   html[data-theme="dark"] body .MuiSelect-select {
     color: var(--coop-text) !important;
   }
@@ -1647,7 +1663,7 @@ html[data-theme="light"] .coop-theme-switch-row:hover {
   }
   html[data-theme="dark"] body .MuiMenuItem-root.Mui-selected,
   html[data-theme="dark"] body .MuiMenuItem-root.Mui-selected:hover {
-    background-color: var(--coop-primary-bright) !important;
+    background-color: var(--coop-primary-solid) !important;
     color: #ffffff !important;
     font-weight: 600 !important;
   }
@@ -1655,7 +1671,7 @@ html[data-theme="light"] .coop-theme-switch-row:hover {
     color: var(--coop-muted) !important;
     opacity: 0.6 !important;
   }
-  html[data-theme="dark"] body .MuiDialog-paper .bg-white {
+  html[data-theme="dark"] body .MuiDialog-paper :is(.bg-white, .bg-\[var\(--coop-surface\)\]) {
     background-color: var(--coop-modal-bg) !important;
   }
   html[data-theme="dark"] body .modal-content .btn-cancel {
@@ -1663,6 +1679,27 @@ html[data-theme="light"] .coop-theme-switch-row:hover {
     border-color: var(--coop-border) !important;
     color: var(--coop-text) !important;
   }
+}
+
+/* MUI contained buttons and switches: white text stays readable in both themes */
+html[data-theme] body .MuiButton-containedPrimary:not(.Mui-disabled) { background-color: #7c3aed; color: #ffffff; }
+html[data-theme] body .MuiButton-containedPrimary:not(.Mui-disabled):hover { background-color: #6d28d9; }
+html[data-theme] body .MuiButton-containedSuccess:not(.Mui-disabled) { background-color: var(--coop-success-solid); color: #ffffff; }
+html[data-theme] body .MuiButton-containedSuccess:not(.Mui-disabled):hover { background-color: var(--coop-success-solid-hover); }
+html[data-theme] body .MuiButton-containedError:not(.Mui-disabled) { background-color: var(--coop-danger-solid); color: #ffffff; }
+html[data-theme] body .MuiButton-containedError:not(.Mui-disabled):hover { background-color: var(--coop-danger-solid-hover); }
+html[data-theme] body .MuiButton-containedWarning:not(.Mui-disabled) { background-color: var(--coop-warning-solid); color: #ffffff; }
+html[data-theme] body .MuiButton-containedWarning:not(.Mui-disabled):hover { background-color: var(--coop-warning-solid-hover); }
+html[data-theme] body .MuiButton-outlinedWarning:not(.Mui-disabled) { color: var(--coop-warning); border-color: var(--coop-warning-border); }
+html[data-theme] body .MuiButton-outlinedPrimary:not(.Mui-disabled),
+html[data-theme] body .MuiButton-textPrimary:not(.Mui-disabled) { color: var(--coop-primary); }
+html[data-theme] body .MuiButton-outlinedPrimary:not(.Mui-disabled) { border-color: var(--coop-primary-soft-border); }
+html[data-theme] body .MuiButton-outlinedError:not(.Mui-disabled) { color: var(--coop-danger); border-color: var(--coop-danger-border); }
+html[data-theme] body button:focus-visible { outline: 2px solid var(--coop-focus) !important; outline-offset: 2px; }
+
+/* Stored signatures are dark ink on a transparent PNG: flip the ink on dark surfaces, on screen only */
+@media screen {
+  html[data-theme="dark"] .coop-signature-ink { filter: invert(1) hue-rotate(180deg); }
 }
 
 /* ==========================================================================

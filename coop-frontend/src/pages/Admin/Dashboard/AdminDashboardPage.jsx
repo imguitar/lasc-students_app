@@ -5,6 +5,8 @@ import api from '../../../api/axios';
 import * as am5 from '@amcharts/amcharts5';
 import * as am5percent from '@amcharts/amcharts5/percent';
 import am5themes_Animated from '@amcharts/amcharts5/themes/Animated';
+import { useTheme } from '../../../context/ThemeContext';
+import { getChartColors } from '../../../utils/chartColors';
 import {
   Box,
   Button,
@@ -47,15 +49,15 @@ import { RELOCATION_STATUS_LABEL } from '../../../components/RelocationStepper';
 
 // โทนสี badge ตามขั้นตอนคำร้องเปลี่ยนสถานที่ฝึกงาน
 const RELOC_BADGE = {
-  submitted_waiting_company: 'bg-amber-50 text-amber-600 border-amber-200',
-  company_approved_waiting_advisor: 'bg-amber-50 text-amber-600 border-amber-200',
-  submitted_waiting_advisor: 'bg-amber-50 text-amber-600 border-amber-200',
-  advisor_approved_waiting_admin: 'bg-sky-50 text-sky-600 border-sky-200',
-  admin_approved_generating_request_letter: 'bg-violet-50 text-violet-600 border-violet-200',
-  waiting_company_acceptance: 'bg-blue-50 text-blue-600 border-blue-200',
-  company_accepted_generating_dispatch_letter: 'bg-indigo-50 text-indigo-600 border-indigo-200',
-  completed: 'bg-emerald-50 text-emerald-600 border-emerald-200',
-  rejected: 'bg-red-50 text-red-500 border-red-200',
+  submitted_waiting_company: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]',
+  company_approved_waiting_advisor: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]',
+  submitted_waiting_advisor: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]',
+  advisor_approved_waiting_admin: 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border-[var(--coop-info-border)]',
+  admin_approved_generating_request_letter: 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border-[var(--coop-primary-soft-border)]',
+  waiting_company_acceptance: 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border-[var(--coop-info-border)]',
+  company_accepted_generating_dispatch_letter: 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border-[var(--coop-primary-soft-border)]',
+  completed: 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border-[var(--coop-success-border)]',
+  rejected: 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border-[var(--coop-danger-border)]',
 };
 const RELOC_BADGE_DOT = {
   submitted_waiting_company: 'bg-amber-400',
@@ -107,7 +109,7 @@ const RequestActionsMenu = ({ request, onView, onEdit, onApprove, onReject, onSc
           event.stopPropagation();
           setAnchorEl(event.currentTarget);
         }}
-        sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+        sx={{ p: 0.75, color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
       >
         <MoreVertical className="w-4 h-4" />
       </IconButton>
@@ -120,13 +122,13 @@ const RequestActionsMenu = ({ request, onView, onEdit, onApprove, onReject, onSc
         sx={{ zIndex: 1500 }}
         slotProps={{
           paper: {
-            className: 'rounded-xl bg-white shadow-lg border border-slate-200',
+            className: 'rounded-xl bg-[var(--coop-surface)] shadow-lg border border-[var(--coop-border)]',
             sx: {
               zIndex: 1500,
               minWidth: 220,
               borderRadius: 3,
               boxShadow: '0 10px 30px rgba(15, 23, 42, 0.12)',
-              border: '1px solid #e2e8f0',
+              border: '1px solid var(--coop-border)',
               p: 0.5,
               '& .MuiMenuItem-root': {
                 borderRadius: '8px',
@@ -138,55 +140,55 @@ const RequestActionsMenu = ({ request, onView, onEdit, onApprove, onReject, onSc
           }
         }}
       >
-        <MenuItem className="transition-colors duration-150 hover:bg-slate-50" onClick={() => runAction(onView)}>
+        <MenuItem className="transition-colors duration-150 hover:bg-[var(--coop-surface-hover)]" onClick={() => runAction(onView)}>
           <EyeIcon style={{ width: 18, height: 18, marginRight: 10 }} /> ดูรายละเอียด
         </MenuItem>
         {isCompAccepted && (
           <MenuItem
             className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-semibold rounded-lg transition"
             onClick={() => runAction(onScheduleAndDispatch)}
-            sx={{ color: '#7c3aed', bgcolor: '#f5f3ff', '&:hover': { bgcolor: '#ede9fe' } }}
+            sx={{ color: 'var(--coop-primary)', bgcolor: 'var(--coop-primary-soft)', '&:hover': { bgcolor: 'var(--coop-primary-soft)' } }}
           >
             <div className="flex items-center gap-1">
-              <Calendar size={16} className="text-violet-600" />
-              <FileUp size={16} className="text-violet-600" />
+              <Calendar size={16} className="text-[var(--coop-primary)]" />
+              <FileUp size={16} className="text-[var(--coop-primary)]" />
             </div>
             <span>กำหนดวันและแนบใบส่งตัว</span>
           </MenuItem>
         )}
         <MenuItem
-          className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-lg transition"
+          className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] rounded-lg transition"
           onClick={() => runAction(onOpenQr)}
         >
-          <QrCode className="w-4 h-4 text-slate-500 stroke-[1.6]" />
+          <QrCode className="w-4 h-4 text-[var(--coop-muted)] stroke-[1.6]" />
           <span>ดู QR ตอบรับล่วงหน้า</span>
         </MenuItem>
         <MenuItem
-          className="transition-colors duration-150 hover:bg-violet-50 text-slate-700 hover:text-violet-700"
+          className="transition-colors duration-150 hover:bg-[var(--coop-primary-soft)] text-[var(--coop-text-secondary)] hover:text-[var(--coop-primary)]"
           onClick={() => runAction(onEdit)}
-          sx={{ color: '#6d28d9', fontWeight: 500 }}
+          sx={{ color: 'var(--coop-primary)', fontWeight: 500 }}
         >
-          <Pencil size={18} style={{ marginRight: 10, color: '#7c3aed' }} /> แก้ไขคำร้อง
+          <Pencil size={18} style={{ marginRight: 10, color: 'var(--coop-primary)' }} /> แก้ไขคำร้อง
         </MenuItem>
         {isAdminPending && (
-          <MenuItem className="transition-colors duration-150 hover:bg-slate-50" onClick={() => runAction(onApprove)} sx={{ color: '#15803d' }}>
+          <MenuItem className="transition-colors duration-150 hover:bg-[var(--coop-surface-hover)]" onClick={() => runAction(onApprove)} sx={{ color: 'var(--coop-success)' }}>
             <CheckIcon style={{ width: 18, height: 18, marginRight: 10 }} /> อนุมัติคำร้อง
           </MenuItem>
         )}
         {isInternshipStartPending && (
-          <MenuItem className="transition-colors duration-150 hover:bg-slate-50" onClick={() => runAction(onApprove)} sx={{ color: '#15803d' }}>
+          <MenuItem className="transition-colors duration-150 hover:bg-[var(--coop-surface-hover)]" onClick={() => runAction(onApprove)} sx={{ color: 'var(--coop-success)' }}>
             <CheckIcon style={{ width: 18, height: 18, marginRight: 10 }} /> อนุมัติออกฝึกงาน
           </MenuItem>
         )}
         {isAdminPending && (
-          <MenuItem className="transition-colors duration-150 hover:bg-slate-50" onClick={() => runAction(onReject)} sx={{ color: '#dc2626' }}>
+          <MenuItem className="transition-colors duration-150 hover:bg-[var(--coop-surface-hover)]" onClick={() => runAction(onReject)} sx={{ color: 'var(--coop-danger)' }}>
             <XMarkIcon style={{ width: 18, height: 18, marginRight: 10 }} /> ปฏิเสธคำร้อง
           </MenuItem>
         )}
-        <MenuItem className="transition-colors duration-150 hover:bg-slate-50" onClick={() => runAction(onSchedule)} sx={{ color: '#4f46e5' }}>
+        <MenuItem className="transition-colors duration-150 hover:bg-[var(--coop-surface-hover)]" onClick={() => runAction(onSchedule)} sx={{ color: 'var(--coop-primary)' }}>
           <CalendarIcon style={{ width: 18, height: 18, marginRight: 10 }} /> กำหนดวันฝึกงาน
         </MenuItem>
-        <MenuItem className="transition-colors duration-150 hover:bg-slate-50" onClick={() => runAction(onDelete)} sx={{ color: '#dc2626' }}>
+        <MenuItem className="transition-colors duration-150 hover:bg-[var(--coop-surface-hover)]" onClick={() => runAction(onDelete)} sx={{ color: 'var(--coop-danger)' }}>
           <TrashIcon style={{ width: 18, height: 18, marginRight: 10 }} /> ลบคำร้อง
         </MenuItem>
       </Menu>
@@ -208,6 +210,7 @@ const AdminDashboardPage = () => {
   const [sortBy, setSortBy] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
   const [qrModal, setQrModal] = useState({ open: false, requestId: null, request: null, link: '', loading: false, error: '', copied: false, expiresAt: '' });
+  const { isDark } = useTheme();
   const qrCanvasRef = useRef(null);
   const [dispatchModal, setDispatchModal] = useState({ open: false, requestId: null, targetStatus: null, file: null, comment: '', startDate: '', endDate: '', submitting: false, error: '' });
   const [scheduleModal, setScheduleModal] = useState({
@@ -379,10 +382,10 @@ const AdminDashboardPage = () => {
   }, [relocations]);
 
   const relocationGroups = useMemo(() => ([
-    { key: 'pending', label: 'รอดำเนินการ', value: relocationStats.pending, color: '#f59e0b' },
+    { key: 'pending', label: 'รอดำเนินการ', value: relocationStats.pending, color: 'var(--coop-warning)' },
     { key: 'inProgress', label: 'กำลังออกเอกสาร / รอตอบรับ', value: relocationStats.inProgress, color: '#8b5cf6' },
-    { key: 'completed', label: 'เสร็จสิ้น', value: relocationStats.completed, color: '#10b981' },
-    { key: 'rejected', label: 'ไม่อนุมัติ', value: relocationStats.rejected, color: '#f43f5e' },
+    { key: 'completed', label: 'เสร็จสิ้น', value: relocationStats.completed, color: 'var(--coop-success)' },
+    { key: 'rejected', label: 'ไม่อนุมัติ', value: relocationStats.rejected, color: 'var(--coop-danger)' },
   ].filter((g) => g.value > 0)), [relocationStats]);
 
   const latestRelocations = useMemo(() =>
@@ -411,9 +414,9 @@ const AdminDashboardPage = () => {
     { key: 'total', label: 'ทั้งหมด', value: statusCounts.total, color: '#6366f1', icon: STAT_ICON.TOTAL },
     { key: 'pendingAdmin', label: 'รอตรวจสอบ', value: statusCounts.pendingAdmin, color: '#8b5cf6', icon: STAT_ICON.PENDING },
     { key: 'waitingCompany', label: 'รอสถานประกอบการ', value: statusCounts.waitingCompany, color: '#6366f1', icon: STAT_ICON.PENDING },
-    { key: 'approved', label: 'อนุมัติแล้ว', value: statusCounts.approved, color: '#10b981', icon: STAT_ICON.APPROVED },
-    { key: 'rejected', label: 'ไม่อนุมัติ', value: statusCounts.rejected, color: '#f43f5e', icon: STAT_ICON.REJECTED },
-    { key: 'relocations', label: 'คำร้องขอย้ายสถานที่', value: relocationStats.total, color: '#0ea5e9', icon: STAT_ICON.INTERNING },
+    { key: 'approved', label: 'อนุมัติแล้ว', value: statusCounts.approved, color: 'var(--coop-success)', icon: STAT_ICON.APPROVED },
+    { key: 'rejected', label: 'ไม่อนุมัติ', value: statusCounts.rejected, color: 'var(--coop-danger)', icon: STAT_ICON.REJECTED },
+    { key: 'relocations', label: 'คำร้องขอย้ายสถานที่', value: relocationStats.total, color: 'var(--coop-info)', icon: STAT_ICON.INTERNING },
   ]), [statusCounts, relocationStats]);
 
   const statusChartData = useMemo(() => ([
@@ -440,6 +443,7 @@ const AdminDashboardPage = () => {
   useLayoutEffect(() => {
     if (!pieChartRef.current || !hasChartData) return undefined;
 
+    const chartColors = getChartColors(isDark);
     const root = am5.Root.new(pieChartRef.current);
     if (root._logo) root._logo.dispose();
     root.setThemes([am5themes_Animated.new(root)]);
@@ -465,7 +469,7 @@ const AdminDashboardPage = () => {
       value: item.value,
       sliceSettings: {
         fill: am5.color(item.color),
-        stroke: am5.color('#ffffff'),
+        stroke: am5.color(chartColors.surface),
         strokeWidth: 2,
       },
     }));
@@ -482,11 +486,11 @@ const AdminDashboardPage = () => {
       inside: false,
       radius: 12,
       fontSize: 11,
-      fill: am5.color('#374151'),
+      fill: am5.color(chartColors.text),
     });
     series.ticks.template.setAll({
       visible: true,
-      stroke: am5.color('#d1d5db'),
+      stroke: am5.color(chartColors.border),
       strokeWidth: 1,
     });
 
@@ -503,7 +507,7 @@ const AdminDashboardPage = () => {
     return () => {
       root.dispose();
     };
-  }, [statusChartData, hasChartData]);
+  }, [statusChartData, hasChartData, isDark]);
 
   const openDeleteModal = (request) => {
     setDeleteModal({
@@ -1596,26 +1600,26 @@ const AdminDashboardPage = () => {
                 to={`/admin-dashboard/relocations/${r.id}`}
                 sx={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5,
-                  p: 1.5, borderRadius: '0.875rem', border: '1px solid #f1f5f9', textDecoration: 'none',
-                  transition: 'background-color 0.15s', '&:hover': { bgcolor: 'rgba(245,243,255,0.5)' },
+                  p: 1.5, borderRadius: '0.875rem', border: '1px solid var(--coop-border)', textDecoration: 'none',
+                  transition: 'background-color 0.15s', '&:hover': { bgcolor: 'var(--coop-primary-soft)' },
                 }}
               >
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {r.studentName} <span style={{ fontWeight: 500, color: '#94a3b8' }}>({r.student_id})</span>
+                  <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--coop-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {r.studentName} <span style={{ fontWeight: 500, color: 'var(--coop-muted)' }}>({r.student_id})</span>
                   </Typography>
-                  <Typography sx={{ fontSize: '0.72rem', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <Typography sx={{ fontSize: '0.72rem', color: 'var(--coop-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {r.old_company || '—'} → {r.new_company_name}
                   </Typography>
                 </Box>
-                <span className={`shrink-0 px-2.5 py-1 text-xs font-semibold rounded-full border inline-flex items-center gap-1.5 ${RELOC_BADGE[r.status] || 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+                <span className={`shrink-0 px-2.5 py-1 text-xs font-semibold rounded-full border inline-flex items-center gap-1.5 ${RELOC_BADGE[r.status] || 'bg-[var(--coop-surface-nested)] text-[var(--coop-muted)] border-[var(--coop-border)]'}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${RELOC_BADGE_DOT[r.status] || 'bg-slate-400'}`} />
                   {RELOCATION_STATUS_LABEL[r.status] || r.status}
                 </span>
               </Box>
             ))}
             {latestRelocations.length === 0 && (
-              <Box sx={{ py: 4, textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem', border: '1px dashed #e2e8f0', borderRadius: '0.875rem' }}>
+              <Box sx={{ py: 4, textAlign: 'center', color: 'var(--coop-muted)', fontSize: '0.85rem', border: '1px dashed var(--coop-border)', borderRadius: '0.875rem' }}>
                 ยังไม่มีคำร้องขอเปลี่ยนสถานที่ฝึกงาน
               </Box>
             )}
@@ -1714,7 +1718,7 @@ const AdminDashboardPage = () => {
 
           {/* Company & Position Info */}
           <Box sx={{ mb: 3 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#334155', mb: 1.5, fontSize: '0.9rem' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'var(--coop-text-secondary)', mb: 1.5, fontSize: '0.9rem' }}>
               ข้อมูลสถานประกอบการและตำแหน่งงาน
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1.5fr 1fr' }, gap: 2, mb: 2 }}>
@@ -1737,7 +1741,7 @@ const AdminDashboardPage = () => {
               />
             </Box>
 
-            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 500, display: 'block', mb: 1 }}>
+            <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontWeight: 500, display: 'block', mb: 1 }}>
               ที่อยู่สถานประกอบการ
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr 1fr' }, gap: 1.5, mb: 1.5 }}>
@@ -1796,7 +1800,7 @@ const AdminDashboardPage = () => {
 
           {/* Supervisor / Coordinator Info */}
           <Box sx={{ mb: 3 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#334155', mb: 1.5, fontSize: '0.9rem' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'var(--coop-text-secondary)', mb: 1.5, fontSize: '0.9rem' }}>
               ข้อมูลผู้ควบคุมงาน / พี่เลี้ยง
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mb: 1.5 }}>
@@ -1869,7 +1873,7 @@ const AdminDashboardPage = () => {
 
           {/* Internship Period */}
           <Box>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#334155', mb: 1.5, fontSize: '0.9rem' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'var(--coop-text-secondary)', mb: 1.5, fontSize: '0.9rem' }}>
               ช่วงเวลาการฝึกงาน
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
@@ -1931,23 +1935,23 @@ const AdminDashboardPage = () => {
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-3.5 custom-scrollbar min-w-0 break-words [overflow-wrap:anywhere]">
           {/* Header */}
           <div className="flex items-center gap-3 mb-1">
-            <div className="w-9 h-9 rounded-xl bg-violet-50 flex items-center justify-center shrink-0 border border-violet-100/60">
-              <FileText className="w-4 h-4 text-violet-600" />
+            <div className="w-9 h-9 rounded-xl bg-[var(--coop-primary-soft)] flex items-center justify-center shrink-0 border border-[var(--coop-primary-soft-border)]">
+              <FileText className="w-4 h-4 text-[var(--coop-primary)]" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-tight m-0 truncate">
+              <h3 className="text-sm sm:text-base font-bold text-[var(--coop-text)] leading-tight m-0 truncate">
                 หนังสือขอความอนุเคราะห์ขอฝึกประสบการณ์
               </h3>
             </div>
           </div>
 
-          <p className="text-[11px] sm:text-xs text-slate-500 font-normal leading-relaxed m-0">
+          <p className="text-[11px] sm:text-xs text-[var(--coop-muted)] font-normal leading-relaxed m-0">
             กรุณาอัปโหลดไฟล์หนังสือขอความอนุเคราะห์ (PDF, JPG หรือ PNG) และสามารถระบุข้อความ/หมายเหตุเพิ่มเติมถึงนักศึกษาได้
           </p>
 
           {/* Textarea */}
           <div className="w-full min-w-0">
-            <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-[11px] sm:text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5">
               ข้อความเพิ่มเติม / หมายเหตุถึงนักศึกษา (ถ้ามี)
             </label>
             <textarea
@@ -1955,33 +1959,33 @@ const AdminDashboardPage = () => {
               placeholder="เช่น ให้นักศึกษานำรูปถ่าย 2 นิ้ว 2 ใบมาเพิ่ม หรือรายละเอียดวันเวลารับเอกสารเพิ่มเติม"
               value={dispatchModal.comment || ''}
               onChange={(e) => setDispatchModal((prev) => ({ ...prev, comment: e.target.value }))}
-              className="w-full box-border rounded-xl text-[11px] sm:text-xs p-2.5 h-14 sm:h-16 resize-none border border-slate-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-300 transition placeholder:text-slate-400 text-slate-800 bg-white"
+              className="w-full box-border rounded-xl text-[11px] sm:text-xs p-2.5 h-14 sm:h-16 resize-none border border-[var(--coop-border)] focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-300 transition placeholder:text-[var(--coop-muted)] text-[var(--coop-text)] bg-[var(--coop-surface)]"
             />
           </div>
 
           {dispatchModal.targetStatus === 'ออกฝึกงาน' && (
-            <div className="p-3 bg-violet-50/50 rounded-xl border border-violet-100 min-w-0">
-              <div className="text-[11px] sm:text-xs font-semibold text-violet-800 mb-2 flex items-center gap-1.5">
+            <div className="p-3 bg-[var(--coop-primary-soft)] rounded-xl border border-[var(--coop-primary-soft-border)] min-w-0">
+              <div className="text-[11px] sm:text-xs font-semibold text-[var(--coop-primary)] mb-2 flex items-center gap-1.5">
                 <CalendarIcon style={{ width: 14, height: 14 }} />
                 <span>ตรวจสอบ / กำหนดวันฝึกงานจริง</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="min-w-0">
-                  <label className="block text-[10px] sm:text-[11px] font-medium text-slate-600 mb-1">วันเริ่มต้นฝึกงาน</label>
+                  <label className="block text-[10px] sm:text-[11px] font-medium text-[var(--coop-text-secondary)] mb-1">วันเริ่มต้นฝึกงาน</label>
                   <input
                     type="date"
                     value={dispatchModal.startDate || ''}
                     onChange={(e) => setDispatchModal(prev => ({ ...prev, startDate: e.target.value }))}
-                    className="w-full box-border h-9 sm:h-10 text-[11px] sm:text-xs rounded-xl border border-slate-200 px-2.5 bg-white text-slate-700 focus:outline-none focus:border-violet-500"
+                    className="w-full box-border h-9 sm:h-10 text-[11px] sm:text-xs rounded-xl border border-[var(--coop-border)] px-2.5 bg-[var(--coop-surface)] text-[var(--coop-text-secondary)] focus:outline-none focus:border-violet-500"
                   />
                 </div>
                 <div className="min-w-0">
-                  <label className="block text-[10px] sm:text-[11px] font-medium text-slate-600 mb-1">วันสิ้นสุดฝึกงาน</label>
+                  <label className="block text-[10px] sm:text-[11px] font-medium text-[var(--coop-text-secondary)] mb-1">วันสิ้นสุดฝึกงาน</label>
                   <input
                     type="date"
                     value={dispatchModal.endDate || ''}
                     onChange={(e) => setDispatchModal(prev => ({ ...prev, endDate: e.target.value }))}
-                    className="w-full box-border h-9 sm:h-10 text-[11px] sm:text-xs rounded-xl border border-slate-200 px-2.5 bg-white text-slate-700 focus:outline-none focus:border-violet-500"
+                    className="w-full box-border h-9 sm:h-10 text-[11px] sm:text-xs rounded-xl border border-[var(--coop-border)] px-2.5 bg-[var(--coop-surface)] text-[var(--coop-text-secondary)] focus:outline-none focus:border-violet-500"
                   />
                 </div>
               </div>
@@ -1990,8 +1994,8 @@ const AdminDashboardPage = () => {
 
           {/* Upload Button */}
           <div className="w-full min-w-0">
-            <label className="border border-dashed border-violet-300 hover:bg-violet-50/50 text-violet-700 rounded-xl py-2.5 px-3 text-[11px] sm:text-xs font-medium flex items-center justify-center gap-2 transition cursor-pointer w-full box-border">
-              <ArrowDownTrayIcon className="w-4 h-4 text-violet-600 shrink-0" style={{ transform: 'rotate(180deg)' }} />
+            <label className="border border-dashed border-[var(--coop-primary-soft-border)] hover:bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] rounded-xl py-2.5 px-3 text-[11px] sm:text-xs font-medium flex items-center justify-center gap-2 transition cursor-pointer w-full box-border">
+              <ArrowDownTrayIcon className="w-4 h-4 text-[var(--coop-primary)] shrink-0" style={{ transform: 'rotate(180deg)' }} />
               <span className="truncate">เลือกไฟล์หนังสือขอความอนุเคราะห์</span>
               <input
                 ref={dispatchFileInputRef}
@@ -2004,26 +2008,26 @@ const AdminDashboardPage = () => {
           </div>
 
           {dispatchModal.file && (
-            <div className="text-[11px] sm:text-xs text-emerald-600 font-semibold flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200 truncate">
+            <div className="text-[11px] sm:text-xs text-[var(--coop-success)] font-semibold flex items-center gap-1.5 bg-[var(--coop-success-bg)] px-2.5 py-1.5 rounded-lg border border-[var(--coop-success-border)] truncate">
               <Check className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">ไฟล์ที่เลือก: <strong>{dispatchModal.file.name}</strong></span>
             </div>
           )}
 
           {dispatchModal.error && (
-            <div className="text-[11px] sm:text-xs text-rose-600 font-medium bg-rose-50 px-2.5 py-1.5 rounded-lg border border-rose-200 break-words">
+            <div className="text-[11px] sm:text-xs text-[var(--coop-danger)] font-medium bg-[var(--coop-danger-bg)] px-2.5 py-1.5 rounded-lg border border-[var(--coop-danger-border)] break-words">
               {dispatchModal.error}
             </div>
           )}
         </div>
 
         {/* Action Buttons */}
-        <div className="pt-2.5 pb-3 px-4 sm:px-6 border-t border-slate-100 bg-white flex flex-col-reverse xs:flex-row items-center justify-end gap-2 shrink-0">
+        <div className="pt-2.5 pb-3 px-4 sm:px-6 border-t border-[var(--coop-border)] bg-[var(--coop-surface)] flex flex-col-reverse xs:flex-row items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={handleDispatchModalClose}
             disabled={dispatchModal.submitting}
-            className="w-full xs:w-auto py-2 px-3 text-[11px] sm:text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer border-none bg-transparent"
+            className="w-full xs:w-auto py-2 px-3 text-[11px] sm:text-xs font-semibold rounded-xl text-[var(--coop-text-secondary)] hover:text-[var(--coop-text)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer border-none bg-transparent"
           >
             ยกเลิก
           </button>
@@ -2047,7 +2051,7 @@ const AdminDashboardPage = () => {
         fullWidth
       >
         <DialogTitle sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Calendar className="w-5 h-5 text-violet-600 stroke-[2.2]" /> กำหนดวันฝึกงาน (สำหรับ Admin)
+          <Calendar className="w-5 h-5 text-[var(--coop-primary)] stroke-[2.2]" /> กำหนดวันฝึกงาน (สำหรับ Admin)
         </DialogTitle>
         <DialogContent sx={{ py: 2 }}>
           <Box sx={{ mb: 2.5, p: 2, bgcolor: 'var(--coop-surface-nested)', borderRadius: 2, border: '1px solid var(--coop-border)' }}>
@@ -2060,7 +2064,7 @@ const AdminDashboardPage = () => {
           </Box>
 
           <Box sx={{ mb: 2 }}>
-            <Typography variant="caption" sx={{ color: '#64748b', mb: 1, display: 'block', fontWeight: 600 }}>
+            <Typography variant="caption" sx={{ color: 'var(--coop-muted)', mb: 1, display: 'block', fontWeight: 600 }}>
               ปุ่มลัดเลือกช่วงเวลา (Presets):
             </Typography>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -2192,25 +2196,25 @@ const AdminDashboardPage = () => {
         PaperProps={{
           sx: {
             borderRadius: '24px',
-            border: '1px solid rgba(237, 233, 254, 0.8)',
+            border: '1px solid var(--coop-primary-soft-border)',
             boxShadow: '0 20px 60px rgba(124,58,237,0.12)',
             m: 2,
           },
         }}
       >
-        <div className="bg-white rounded-[24px] p-6 sm:p-7 w-full">
+        <div className="bg-[var(--coop-surface)] rounded-[24px] p-6 sm:p-7 w-full">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-violet-50 border border-violet-100/80 flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5 text-violet-600 stroke-[2.2]" />
+            <div className="w-10 h-10 rounded-2xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center shrink-0">
+              <Calendar className="w-5 h-5 text-[var(--coop-primary)] stroke-[2.2]" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-slate-800 m-0 flex items-center flex-wrap">
+              <h3 className="text-base font-bold text-[var(--coop-text)] m-0 flex items-center flex-wrap">
                 กำหนดระยะเวลาฝึกงาน
-                <span className="bg-violet-50 text-violet-700 text-xs font-semibold px-2 py-0.5 rounded-lg ml-2">
+                <span className="bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] text-xs font-semibold px-2 py-0.5 rounded-lg ml-2">
                   {selectedIds.length} รายการ
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-400 mt-1 leading-relaxed m-0">
+              <p className="text-[11px] text-[var(--coop-muted)] mt-1 leading-relaxed m-0">
                 วันที่ที่ระบุจะมีผลบังคับใช้กับคำร้องของนักศึกษาที่เลือกไว้ทั้งหมดพร้อมกัน
               </p>
             </div>
@@ -2218,41 +2222,41 @@ const AdminDashboardPage = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
             <div className="min-w-0">
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                วันเริ่มต้นฝึกงาน <span className="text-rose-500">*</span>
+              <label className="block text-xs font-medium text-[var(--coop-text-secondary)] mb-1.5">
+                วันเริ่มต้นฝึกงาน <span className="text-[var(--coop-danger)]">*</span>
               </label>
               <input
                 type="date"
                 value={batchDateModal.startDate || ''}
                 onChange={(e) => setBatchDateModal(prev => ({ ...prev, startDate: e.target.value, error: '' }))}
-                className="w-full box-border h-11 px-3.5 text-xs text-slate-700 bg-slate-50/50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition"
+                className="w-full box-border h-11 px-3.5 text-xs text-[var(--coop-text-secondary)] bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition"
               />
             </div>
             <div className="min-w-0">
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                วันสิ้นสุดการฝึกงาน <span className="text-rose-500">*</span>
+              <label className="block text-xs font-medium text-[var(--coop-text-secondary)] mb-1.5">
+                วันสิ้นสุดการฝึกงาน <span className="text-[var(--coop-danger)]">*</span>
               </label>
               <input
                 type="date"
                 value={batchDateModal.endDate || ''}
                 onChange={(e) => setBatchDateModal(prev => ({ ...prev, endDate: e.target.value, error: '' }))}
-                className="w-full box-border h-11 px-3.5 text-xs text-slate-700 bg-slate-50/50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition"
+                className="w-full box-border h-11 px-3.5 text-xs text-[var(--coop-text-secondary)] bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition"
               />
             </div>
           </div>
 
           {batchDateModal.error && (
-            <div className="mb-3 text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">
+            <div className="mb-3 text-xs text-[var(--coop-danger)] bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] rounded-xl px-3 py-2">
               {batchDateModal.error}
             </div>
           )}
 
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5 flex-wrap">
+          <div className="pt-4 border-t border-[var(--coop-border)] flex items-center justify-end gap-2.5 flex-wrap">
             <button
               type="button"
               onClick={() => setBatchDateModal(prev => ({ ...prev, open: false }))}
               disabled={batchDateModal.submitting}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer bg-transparent disabled:opacity-50"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-[var(--coop-border)] hover:bg-[var(--coop-surface-hover)] text-[var(--coop-text-secondary)] text-xs font-semibold transition cursor-pointer bg-transparent disabled:opacity-50"
             >
               ยกเลิก
             </button>
@@ -2292,24 +2296,24 @@ const AdminDashboardPage = () => {
       >
         <div className="p-6">
           {/* 1. ส่วนหัวเรื่อง */}
-          <div className="w-10 h-10 bg-violet-50 border border-violet-100/80 rounded-xl mx-auto mb-2 flex items-center justify-center">
-            <QrCode className="w-5 h-5 text-violet-600" />
+          <div className="w-10 h-10 bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-xl mx-auto mb-2 flex items-center justify-center">
+            <QrCode className="w-5 h-5 text-[var(--coop-primary)]" />
           </div>
-          <h3 className="text-base font-bold text-slate-900 text-center mb-1 m-0">
+          <h3 className="text-base font-bold text-[var(--coop-text)] text-center mb-1 m-0">
             {qrModal.request?.status === 'รอสถานประกอบการตอบรับ' ? 'คำร้องอนุมัติแล้ว' : 'QR Code ตอบรับล่วงหน้า'}
           </h3>
-          <p className="text-xs text-slate-500 text-center mb-4 mt-0.5">
+          <p className="text-xs text-[var(--coop-muted)] text-center mb-4 mt-0.5">
             ใช้สำหรับให้สถานประกอบการสแกนเพื่อตอบรับนักศึกษา
           </p>
 
           {/* 2. การ์ดข้อมูลนักศึกษา */}
           {qrModal.request && (
-            <div className="bg-violet-50/50 border border-violet-100/80 rounded-2xl p-3 text-center mb-4">
-              <div className="text-xs font-bold text-violet-950">
+            <div className="bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-2xl p-3 text-center mb-4">
+              <div className="text-xs font-bold text-[var(--coop-primary)]">
                 {qrModal.request.studentId ? `${qrModal.request.studentId} ` : ''}{qrModal.request.studentName || ''}
               </div>
               {qrModal.request.company && (
-                <div className="text-xs text-slate-500 mt-0.5 truncate">
+                <div className="text-xs text-[var(--coop-muted)] mt-0.5 truncate">
                   {qrModal.request.company}
                 </div>
               )}
@@ -2319,13 +2323,13 @@ const AdminDashboardPage = () => {
           {/* Loading State */}
           {qrModal.loading && (
             <div className="flex items-center justify-center py-8">
-              <CircularProgress size={32} sx={{ color: '#7c3aed' }} />
+              <CircularProgress size={32} sx={{ color: 'var(--coop-primary)' }} />
             </div>
           )}
 
           {/* Error State */}
           {qrModal.error && (
-            <div className="mb-4 text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl text-center">
+            <div className="mb-4 text-xs text-[var(--coop-danger)] bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] p-2.5 rounded-xl text-center">
               {qrModal.error}
             </div>
           )}
@@ -2333,13 +2337,13 @@ const AdminDashboardPage = () => {
           {!qrModal.loading && !qrModal.error && qrModal.link && (
             <>
               {/* 3. กรอบแสดงภาพ QR Code */}
-              <div className="bg-white p-3 rounded-2xl border border-violet-100 shadow-xs flex items-center justify-center mx-auto mb-4 w-fit">
+              <div className="bg-[var(--coop-surface)] p-3 rounded-2xl border border-[var(--coop-primary-soft-border)] shadow-xs flex items-center justify-center mx-auto mb-4 w-fit">
                 <QRCodeCanvas ref={qrCanvasRef} value={qrModal.link} size={170} level="H" marginSize={1} />
               </div>
 
               {/* 4. ช่องลิงก์แบบ Read-only (แสดง URL แบบสั้น ไม่เปิดเผย Token) + ปุ่มคัดลอก/ทดสอบ */}
               <div className="mb-3 text-left">
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+                <label className="block text-[11px] font-semibold text-[var(--coop-text-secondary)] mb-1.5">
                   ลิงก์ตอบรับสำหรับสถานประกอบการ
                 </label>
                 <div className="relative">
@@ -2348,14 +2352,14 @@ const AdminDashboardPage = () => {
                     readOnly
                     value={`${window.location.origin}/coop/public/response/${qrModal.requestId}`}
                     onFocus={(e) => e.target.select()}
-                    className="w-full box-border text-[11px] text-slate-600 font-mono bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-10 py-2.5 outline-none select-all truncate"
+                    className="w-full box-border text-[11px] text-[var(--coop-text-secondary)] font-mono bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl pl-3 pr-10 py-2.5 outline-none select-all truncate"
                   />
                   <button
                     type="button"
                     onClick={handleCopyLink}
                     title="คัดลอกลิงก์"
                     className={`absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition cursor-pointer border-none bg-transparent ${
-                      qrModal.copied ? 'text-emerald-500' : 'text-violet-600 hover:bg-violet-50'
+                      qrModal.copied ? 'text-[var(--coop-success)]' : 'text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)]'
                     }`}
                   >
                     {qrModal.copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -2379,8 +2383,8 @@ const AdminDashboardPage = () => {
                 <button
                   type="button"
                   onClick={handleTestOpenLink}
-                  className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-2.5 px-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer bg-white"
-                  style={{ borderColor: '#e2e8f0' }}
+                  className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-2.5 px-3 rounded-xl border border-[var(--coop-border)] text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer bg-[var(--coop-surface)]"
+                  style={{ borderColor: 'var(--coop-border)' }}
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>ทดสอบเปิดลิงก์</span>
@@ -2388,13 +2392,13 @@ const AdminDashboardPage = () => {
               </div>
 
               {/* 5. คำเตือนความปลอดภัย */}
-              <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-5 text-left">
-                <TriangleAlert className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 bg-[var(--coop-warning-bg)] border border-[var(--coop-warning-border)] rounded-xl p-3 mb-5 text-left">
+                <TriangleAlert className="w-4 h-4 text-[var(--coop-warning)] shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold text-amber-800 leading-snug m-0">
+                  <p className="text-[11px] font-semibold text-[var(--coop-warning)] leading-snug m-0">
                     ผู้ที่ถือลิงก์นี้สามารถตอบรับคำร้องได้ ส่งให้เฉพาะสถานประกอบการเท่านั้น
                   </p>
-                  <p className="text-[10px] text-amber-600 leading-snug m-0 mt-1">
+                  <p className="text-[10px] text-[var(--coop-warning)] leading-snug m-0 mt-1">
                     ลิงก์ใช้งานได้ครั้งเดียว{qrModal.expiresAt ? ` และหมดอายุ ${new Date(qrModal.expiresAt).toLocaleString('th-TH')}` : ''}
                   </p>
                 </div>
@@ -2417,8 +2421,8 @@ const AdminDashboardPage = () => {
             <button
               type="button"
               onClick={handleCloseQrModal}
-              className="border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium py-2.5 px-4 rounded-xl text-xs transition cursor-pointer bg-white"
-              style={{ borderColor: '#e2e8f0' }}
+              className="border border-[var(--coop-border)] text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] font-medium py-2.5 px-4 rounded-xl text-xs transition cursor-pointer bg-[var(--coop-surface)]"
+              style={{ borderColor: 'var(--coop-border)' }}
             >
               ปิด
             </button>
@@ -2495,10 +2499,10 @@ const AdminDashboardPage = () => {
                     gap: 0.75,
                   }}
                 >
-                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: 'var(--coop-text)' }}>
                     {deleteModal.targetRequest.studentId || deleteModal.targetRequest.student_code || '-'} - {deleteModal.targetRequest.studentName}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.72rem' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontSize: '0.72rem' }}>
                     ({deleteModal.targetRequest.company || deleteModal.targetRequest.department || '-'})
                   </Typography>
                 </Box>
@@ -2518,8 +2522,8 @@ const AdminDashboardPage = () => {
                 borderRadius: 3,
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
-                bgcolor: deleteModal.deleteRequests ? '#ffffff' : '#f8fafc',
-                border: deleteModal.deleteRequests ? '2px solid #ef4444' : '1.5px solid #e2e8f0',
+                bgcolor: deleteModal.deleteRequests ? 'var(--coop-surface)' : 'var(--coop-surface-nested)',
+                border: deleteModal.deleteRequests ? '2px solid var(--coop-danger)' : '1.5px solid var(--coop-border)',
                 boxShadow: deleteModal.deleteRequests ? '0 4px 14px rgba(239, 68, 68, 0.12)' : 'none',
                 display: 'flex',
                 alignItems: 'center',
@@ -2534,28 +2538,28 @@ const AdminDashboardPage = () => {
                     setDeleteModal(prev => ({ ...prev, deleteRequests: e.target.checked }));
                   }}
                   sx={{
-                    color: '#94a3b8',
-                    '&.Mui-checked': { color: '#ef4444' }
+                    color: 'var(--coop-muted)',
+                    '&.Mui-checked': { color: 'var(--coop-danger)' }
                   }}
                 />
                 <Box sx={{
                   width: 40,
                   height: 40,
                   borderRadius: 2.5,
-                  bgcolor: deleteModal.deleteRequests ? '#eff6ff' : '#f1f5f9',
+                  bgcolor: deleteModal.deleteRequests ? 'var(--coop-info-bg)' : 'var(--coop-surface-nested)',
                   display: 'flex',
                   alignItems: 'center',
                   justify: 'center',
-                  color: deleteModal.deleteRequests ? '#2563eb' : '#64748b',
+                  color: deleteModal.deleteRequests ? 'var(--coop-info)' : 'var(--coop-muted)',
                   flexShrink: 0
                 }}>
                   <DocumentTextIcon style={{ width: 22, height: 22 }} />
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--coop-text)' }}>
                     ลบคำร้องขอฝึกงาน
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block' }}>
                     คำร้องขอเข้าฝึกงาน + ผลการประเมินนิเทศงานทั้งหมด
                   </Typography>
                 </Box>
@@ -2572,8 +2576,8 @@ const AdminDashboardPage = () => {
                 borderRadius: 3,
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
-                bgcolor: deleteModal.deleteCheckins ? '#ffffff' : '#f8fafc',
-                border: deleteModal.deleteCheckins ? '2px solid #ef4444' : '1.5px solid #e2e8f0',
+                bgcolor: deleteModal.deleteCheckins ? 'var(--coop-surface)' : 'var(--coop-surface-nested)',
+                border: deleteModal.deleteCheckins ? '2px solid var(--coop-danger)' : '1.5px solid var(--coop-border)',
                 boxShadow: deleteModal.deleteCheckins ? '0 4px 14px rgba(239, 68, 68, 0.12)' : 'none',
                 display: 'flex',
                 alignItems: 'center',
@@ -2588,28 +2592,28 @@ const AdminDashboardPage = () => {
                     setDeleteModal(prev => ({ ...prev, deleteCheckins: e.target.checked }));
                   }}
                   sx={{
-                    color: '#94a3b8',
-                    '&.Mui-checked': { color: '#ef4444' }
+                    color: 'var(--coop-muted)',
+                    '&.Mui-checked': { color: 'var(--coop-danger)' }
                   }}
                 />
                 <Box sx={{
                   width: 40,
                   height: 40,
                   borderRadius: 2.5,
-                  bgcolor: deleteModal.deleteCheckins ? '#ecfdf5' : '#f1f5f9',
+                  bgcolor: deleteModal.deleteCheckins ? 'var(--coop-success-bg)' : 'var(--coop-surface-nested)',
                   display: 'flex',
                   alignItems: 'center',
                   justify: 'center',
-                  color: deleteModal.deleteCheckins ? '#059669' : '#64748b',
+                  color: deleteModal.deleteCheckins ? 'var(--coop-success)' : 'var(--coop-muted)',
                   flexShrink: 0
                 }}>
                   <CalendarIcon style={{ width: 22, height: 22 }} />
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--coop-text)' }}>
                     ลบรายงานประจำวัน
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block' }}>
                     ประวัติการลงเวลาและบันทึกสมุดรายงานประจำวัน
                   </Typography>
                 </Box>
@@ -2626,8 +2630,8 @@ const AdminDashboardPage = () => {
                 borderRadius: 3,
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
-                bgcolor: deleteModal.deletePayments ? '#ffffff' : '#f8fafc',
-                border: deleteModal.deletePayments ? '2px solid #ef4444' : '1.5px solid #e2e8f0',
+                bgcolor: deleteModal.deletePayments ? 'var(--coop-surface)' : 'var(--coop-surface-nested)',
+                border: deleteModal.deletePayments ? '2px solid var(--coop-danger)' : '1.5px solid var(--coop-border)',
                 boxShadow: deleteModal.deletePayments ? '0 4px 14px rgba(239, 68, 68, 0.12)' : 'none',
                 display: 'flex',
                 alignItems: 'center',
@@ -2642,28 +2646,28 @@ const AdminDashboardPage = () => {
                     setDeleteModal(prev => ({ ...prev, deletePayments: e.target.checked }));
                   }}
                   sx={{
-                    color: '#94a3b8',
-                    '&.Mui-checked': { color: '#ef4444' }
+                    color: 'var(--coop-muted)',
+                    '&.Mui-checked': { color: 'var(--coop-danger)' }
                   }}
                 />
                 <Box sx={{
                   width: 40,
                   height: 40,
                   borderRadius: 2.5,
-                  bgcolor: deleteModal.deletePayments ? '#fef3c7' : '#f1f5f9',
+                  bgcolor: deleteModal.deletePayments ? 'var(--coop-warning-bg)' : 'var(--coop-surface-nested)',
                   display: 'flex',
                   alignItems: 'center',
                   justify: 'center',
-                  color: deleteModal.deletePayments ? '#d97706' : '#64748b',
+                  color: deleteModal.deletePayments ? 'var(--coop-warning)' : 'var(--coop-muted)',
                   flexShrink: 0
                 }}>
                   <CreditCardIcon style={{ width: 22, height: 22 }} />
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--coop-text)' }}>
                     ลบหลักฐานการชำระเงิน
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block' }}>
                     สลิปโอนเงินและประวัติการชำระเงินค่าฝึกงาน
                   </Typography>
                 </Box>
@@ -2711,24 +2715,24 @@ const AdminDashboardPage = () => {
       {/* Modal กำหนดวันฝึกงานและแนบใบส่งตัวนักศึกษา (สำหรับ Admin) */}
       {adminScheduleDispatchModal.open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/40 backdrop-blur-xs overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[var(--coop-overlay)] backdrop-blur-xs overflow-y-auto"
           onClick={handleCloseAdminScheduleAndDispatchModal}
         >
           <div
-            className="relative w-full max-w-lg bg-white rounded-[24px] sm:rounded-[28px] shadow-[0_20px_50px_rgba(124,58,237,0.1)] border border-violet-100/80 flex flex-col max-h-[92vh] my-auto overflow-hidden animate-in fade-in zoom-in duration-150"
+            className="relative w-full max-w-lg bg-[var(--coop-surface)] rounded-[24px] sm:rounded-[28px] shadow-[0_20px_50px_rgba(124,58,237,0.1)] border border-[var(--coop-primary-soft-border)] flex flex-col max-h-[92vh] my-auto overflow-hidden animate-in fade-in zoom-in duration-150"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between py-3 px-4 sm:px-6 border-b border-slate-100 bg-white shrink-0">
+            <div className="flex items-center justify-between py-3 px-4 sm:px-6 border-b border-[var(--coop-border)] bg-[var(--coop-surface)] shrink-0">
               <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                <div className="w-9 h-9 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600 shrink-0">
-                  <FileUp className="w-4 h-4 text-violet-600" />
+                <div className="w-9 h-9 rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center text-[var(--coop-primary)] shrink-0">
+                  <FileUp className="w-4 h-4 text-[var(--coop-primary)]" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 m-0 truncate">
+                  <h3 className="text-sm sm:text-base font-bold text-[var(--coop-text)] m-0 truncate">
                     กำหนดวันฝึกงานและแนบใบส่งตัว
                   </h3>
-                  <p className="text-[10px] sm:text-xs text-slate-500 m-0 mt-0.5 truncate">
+                  <p className="text-[10px] sm:text-xs text-[var(--coop-muted)] m-0 mt-0.5 truncate">
                     ออกหนังสือส่งตัวและกำหนดระยะเวลาออกฝึกงานให้นักศึกษา
                   </p>
                 </div>
@@ -2737,7 +2741,7 @@ const AdminDashboardPage = () => {
                 size="small"
                 onClick={handleCloseAdminScheduleAndDispatchModal}
                 disabled={adminScheduleDispatchModal.submitting}
-                className="text-slate-400 hover:text-slate-600 shrink-0"
+                className="text-[var(--coop-muted)] hover:text-[var(--coop-text-secondary)] shrink-0"
                 sx={{ p: 0.5 }}
               >
                 <XMarkIcon style={{ width: 18, height: 18 }} />
@@ -2747,28 +2751,28 @@ const AdminDashboardPage = () => {
             {/* Scrollable Body */}
             <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-3.5 custom-scrollbar">
               {adminScheduleDispatchModal.error && (
-                <div className="text-[11px] sm:text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-medium break-words">
+                <div className="text-[11px] sm:text-xs text-[var(--coop-danger)] bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] p-2.5 rounded-xl font-medium break-words">
                   {adminScheduleDispatchModal.error}
                 </div>
               )}
 
               {/* 1. สรุปสั้น: ชื่อนักศึกษา, บริษัทที่ตอบรับ, สิ่งที่บริษัทให้นักศึกษาเตรียมตัว */}
-              <div className="w-full max-w-full min-w-0 break-words [overflow-wrap:anywhere] bg-violet-50/50 border border-violet-100/80 rounded-2xl p-3 sm:p-3.5 space-y-2">
+              <div className="w-full max-w-full min-w-0 break-words [overflow-wrap:anywhere] bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-2xl p-3 sm:p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
-                  <span className="text-slate-500 shrink-0">นักศึกษา:</span>
-                  <span className="font-bold text-slate-800 text-right truncate">
+                  <span className="text-[var(--coop-muted)] shrink-0">นักศึกษา:</span>
+                  <span className="font-bold text-[var(--coop-text)] text-right truncate">
                     {adminScheduleDispatchModal.studentName} ({adminScheduleDispatchModal.studentId})
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
-                  <span className="text-slate-500 shrink-0">สถานประกอบการ:</span>
-                  <span className="font-semibold text-violet-700 text-right truncate">
+                  <span className="text-[var(--coop-muted)] shrink-0">สถานประกอบการ:</span>
+                  <span className="font-semibold text-[var(--coop-primary)] text-right truncate">
                     {adminScheduleDispatchModal.company}
                   </span>
                 </div>
-                <div className="pt-2 border-t border-violet-100/60 text-[11px] sm:text-xs">
-                  <span className="text-slate-500 block mb-1">สิ่งที่บริษัทให้นักศึกษาเตรียมตัว:</span>
-                  <div className="bg-white/90 rounded-xl p-2 text-slate-700 font-medium border border-violet-100/60 text-[10px] sm:text-[11px] leading-snug line-clamp-2">
+                <div className="pt-2 border-t border-[var(--coop-primary-soft-border)] text-[11px] sm:text-xs">
+                  <span className="text-[var(--coop-muted)] block mb-1">สิ่งที่บริษัทให้นักศึกษาเตรียมตัว:</span>
+                  <div className="bg-[var(--coop-surface)] rounded-xl p-2 text-[var(--coop-text-secondary)] font-medium border border-[var(--coop-primary-soft-border)] text-[10px] sm:text-[11px] leading-snug line-clamp-2">
                     {adminScheduleDispatchModal.studentPreparation || 'ไม่มีการระบุเป็นพิเศษ'}
                   </div>
                 </div>
@@ -2776,33 +2780,33 @@ const AdminDashboardPage = () => {
 
               {/* 2. เลือกวันออกฝึกงาน: Input ประเภท Date 2 ช่อง */}
               <div className="w-full max-w-full min-w-0">
-                <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-violet-600 shrink-0" />
+                <label className="block text-[11px] sm:text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[var(--coop-primary)] shrink-0" />
                   <span>กำหนดระยะเวลาออกฝึกงาน</span>
-                  <span className="text-rose-500">*</span>
+                  <span className="text-[var(--coop-danger)]">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="min-w-0">
-                    <label className="block text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1">
+                    <label className="block text-[10px] sm:text-[11px] font-medium text-[var(--coop-muted)] mb-1">
                       วันเริ่มต้นฝึกงาน
                     </label>
                     <input
                       type="date"
                       value={adminScheduleDispatchModal.startDate}
                       onChange={(e) => setAdminScheduleDispatchModal(prev => ({ ...prev, startDate: e.target.value, error: '' }))}
-                      className="w-full box-border h-9 sm:h-10 text-[11px] sm:text-xs px-2.5 rounded-xl border border-slate-200 focus:ring-1 focus:ring-violet-300 focus:border-violet-500 outline-none text-slate-800 bg-white"
+                      className="w-full box-border h-9 sm:h-10 text-[11px] sm:text-xs px-2.5 rounded-xl border border-[var(--coop-border)] focus:ring-1 focus:ring-violet-300 focus:border-violet-500 outline-none text-[var(--coop-text)] bg-[var(--coop-surface)]"
                       required
                     />
                   </div>
                   <div className="min-w-0">
-                    <label className="block text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1">
+                    <label className="block text-[10px] sm:text-[11px] font-medium text-[var(--coop-muted)] mb-1">
                       วันสิ้นสุดฝึกงาน
                     </label>
                     <input
                       type="date"
                       value={adminScheduleDispatchModal.endDate}
                       onChange={(e) => setAdminScheduleDispatchModal(prev => ({ ...prev, endDate: e.target.value, error: '' }))}
-                      className="w-full box-border h-9 sm:h-10 text-[11px] sm:text-xs px-2.5 rounded-xl border border-slate-200 focus:ring-1 focus:ring-violet-300 focus:border-violet-500 outline-none text-slate-800 bg-white"
+                      className="w-full box-border h-9 sm:h-10 text-[11px] sm:text-xs px-2.5 rounded-xl border border-[var(--coop-border)] focus:ring-1 focus:ring-violet-300 focus:border-violet-500 outline-none text-[var(--coop-text)] bg-[var(--coop-surface)]"
                       required
                     />
                   </div>
@@ -2811,30 +2815,30 @@ const AdminDashboardPage = () => {
 
               {/* 3. แนบไฟล์: "อัปโหลดหนังสือส่งตัวนักศึกษา" */}
               <div className="w-full max-w-full min-w-0">
-                <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between gap-1 flex-wrap">
+                <label className="block text-[11px] sm:text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5 flex items-center justify-between gap-1 flex-wrap">
                   <span className="flex items-center gap-1.5">
-                    <FileUp className="w-3.5 h-3.5 text-violet-600 shrink-0" />
+                    <FileUp className="w-3.5 h-3.5 text-[var(--coop-primary)] shrink-0" />
                     <span>อัปโหลดหนังสือส่งตัวนักศึกษา</span>
-                    <span className="text-rose-500">*</span>
+                    <span className="text-[var(--coop-danger)]">*</span>
                   </span>
-                  <span className="text-[10px] font-normal text-slate-400">PDF, JPG, PNG (สูงสุด 20MB)</span>
+                  <span className="text-[10px] font-normal text-[var(--coop-muted)]">PDF, JPG, PNG (สูงสุด 20MB)</span>
                 </label>
 
-                <label className="w-full box-border border-2 border-dashed border-violet-200 hover:border-violet-400 bg-violet-50/20 hover:bg-violet-50/50 rounded-2xl py-2.5 px-3 text-center cursor-pointer transition flex flex-col items-center justify-center gap-1.5 group block">
+                <label className="w-full box-border border-2 border-dashed border-[var(--coop-primary-soft-border)] hover:border-violet-400 bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] rounded-2xl py-2.5 px-3 text-center cursor-pointer transition flex flex-col items-center justify-center gap-1.5 group block">
                   <input
                     type="file"
                     accept=".pdf,image/png,image/jpeg,image/jpg"
                     className="hidden"
                     onChange={handleAdminScheduleFileChange}
                   />
-                  <div className="w-8 h-8 rounded-full bg-violet-100 group-hover:bg-violet-200 flex items-center justify-center text-violet-600 transition shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-[var(--coop-primary-soft)] group-hover:bg-[var(--coop-primary-soft-border)] flex items-center justify-center text-[var(--coop-primary)] transition shrink-0">
                     <FileUp className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 max-w-full text-center px-1">
-                    <div className="text-[11px] sm:text-xs font-semibold text-violet-700 truncate">
+                    <div className="text-[11px] sm:text-xs font-semibold text-[var(--coop-primary)] truncate">
                       {adminScheduleDispatchModal.file ? adminScheduleDispatchModal.file.name : 'คลิกเพื่อเลือกไฟล์หนังสือส่งตัว'}
                     </div>
-                    <div className="text-[10px] text-slate-400 mt-0.5 truncate">
+                    <div className="text-[10px] text-[var(--coop-muted)] mt-0.5 truncate">
                       {adminScheduleDispatchModal.file 
                         ? `ขนาด ${(adminScheduleDispatchModal.file.size / (1024 * 1024)).toFixed(2)} MB (คลิกเพื่อเปลี่ยนไฟล์)`
                         : 'รองรับไฟล์ PDF หรือรูปภาพเอกสาร'
@@ -2846,25 +2850,25 @@ const AdminDashboardPage = () => {
 
               {/* 4. หมายเหตุเพิ่มเติมถึงนักศึกษา */}
               <div className="w-full max-w-full min-w-0">
-                <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-[11px] sm:text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5">
                   หมายเหตุเพิ่มเติมถึงนักศึกษา (ถ้ามี)
                 </label>
                 <textarea
                   value={adminScheduleDispatchModal.note}
                   onChange={(e) => setAdminScheduleDispatchModal(prev => ({ ...prev, note: e.target.value }))}
                   placeholder="เช่น ให้แต่งกายชุดนักศึกษาถูกระเบียบในวันรายงานตัว และนำหนังสือส่งตัวฉบับจริงยื่นต่อฝ่ายบุคคล"
-                  className="w-full box-border rounded-xl text-[11px] sm:text-xs p-2.5 h-14 sm:h-16 resize-none border border-slate-200 focus:ring-1 focus:ring-violet-300 focus:border-violet-500 outline-none transition placeholder:text-slate-400 text-slate-800 bg-white"
+                  className="w-full box-border rounded-xl text-[11px] sm:text-xs p-2.5 h-14 sm:h-16 resize-none border border-[var(--coop-border)] focus:ring-1 focus:ring-violet-300 focus:border-violet-500 outline-none transition placeholder:text-[var(--coop-muted)] text-[var(--coop-text)] bg-[var(--coop-surface)]"
                 />
               </div>
             </div>
 
             {/* Modal Actions Footer */}
-            <div className="pt-2.5 pb-3 px-4 sm:px-6 border-t border-slate-100 bg-white flex flex-col-reverse xs:flex-row items-center justify-end gap-2 shrink-0">
+            <div className="pt-2.5 pb-3 px-4 sm:px-6 border-t border-[var(--coop-border)] bg-[var(--coop-surface)] flex flex-col-reverse xs:flex-row items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleCloseAdminScheduleAndDispatchModal}
                 disabled={adminScheduleDispatchModal.submitting}
-                className="w-full xs:w-auto py-2 px-3 text-[11px] sm:text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer border-none bg-transparent"
+                className="w-full xs:w-auto py-2 px-3 text-[11px] sm:text-xs font-semibold rounded-xl text-[var(--coop-text-secondary)] hover:text-[var(--coop-text)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer border-none bg-transparent"
               >
                 ยกเลิก
               </button>
@@ -2891,19 +2895,19 @@ const AdminDashboardPage = () => {
         PaperProps={{ className: 'rounded-2xl sm:rounded-3xl mx-3', sx: { borderRadius: '1.25rem' } }}
       >
         <div className="flex flex-col max-h-[90vh]">
-          <div className="px-4 sm:px-6 pt-5 pb-3 border-b border-slate-100 shrink-0">
+          <div className="px-4 sm:px-6 pt-5 pb-3 border-b border-[var(--coop-border)] shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
+              <div className="p-2 rounded-xl bg-[var(--coop-success-bg)] text-[var(--coop-success)] shrink-0">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold text-slate-800 tracking-tight m-0">อนุมัติคำร้องแบบต่อเนื่อง</h3>
-                <p className="text-[11px] sm:text-xs text-slate-500 m-0 mt-0.5">
+                <h3 className="text-sm sm:text-base font-bold text-[var(--coop-text)] tracking-tight m-0">อนุมัติคำร้องแบบต่อเนื่อง</h3>
+                <p className="text-[11px] sm:text-xs text-[var(--coop-muted)] m-0 mt-0.5">
                   กำลังดำเนินการ: คนที่ {approveWizard.index + 1} จาก {approveWizard.queue.length} คน
                 </p>
               </div>
             </div>
-            <div className="mt-3 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div className="mt-3 h-1.5 w-full bg-[var(--coop-surface-nested)] rounded-full overflow-hidden">
               <div
                 className="h-full bg-violet-600 rounded-full transition-all duration-300"
                 style={{ width: `${approveWizard.queue.length > 0 ? (approveWizard.index / approveWizard.queue.length) * 100 : 0}%` }}
@@ -2913,31 +2917,31 @@ const AdminDashboardPage = () => {
 
           <div className="px-4 sm:px-6 py-4 overflow-y-auto grow">
             {wizardCurrentRequest ? (
-              <div className="bg-slate-50/80 border border-slate-100 rounded-2xl p-3.5 sm:p-4">
+              <div className="bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-2xl p-3.5 sm:p-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                   <div>
-                    <div className="text-[11px] font-medium text-slate-500 mb-0.5">ชื่อ-นามสกุล</div>
-                    <div className="text-xs sm:text-sm font-semibold text-slate-800 break-words">{wizardCurrentRequest.studentName || '-'}</div>
+                    <div className="text-[11px] font-medium text-[var(--coop-muted)] mb-0.5">ชื่อ-นามสกุล</div>
+                    <div className="text-xs sm:text-sm font-semibold text-[var(--coop-text)] break-words">{wizardCurrentRequest.studentName || '-'}</div>
                   </div>
                   <div>
-                    <div className="text-[11px] font-medium text-slate-500 mb-0.5">รหัสนักศึกษา</div>
-                    <div className="text-xs sm:text-sm font-semibold text-slate-800">{wizardCurrentRequest.studentId || '-'}</div>
+                    <div className="text-[11px] font-medium text-[var(--coop-muted)] mb-0.5">รหัสนักศึกษา</div>
+                    <div className="text-xs sm:text-sm font-semibold text-[var(--coop-text)]">{wizardCurrentRequest.studentId || '-'}</div>
                   </div>
                   <div className="sm:col-span-2">
-                    <div className="text-[11px] font-medium text-slate-500 mb-0.5">บริษัทที่ยื่นขอฝึกงาน</div>
-                    <div className="text-xs sm:text-sm font-semibold text-slate-800 break-words">{wizardCurrentRequest.company || '-'}</div>
+                    <div className="text-[11px] font-medium text-[var(--coop-muted)] mb-0.5">บริษัทที่ยื่นขอฝึกงาน</div>
+                    <div className="text-xs sm:text-sm font-semibold text-[var(--coop-text)] break-words">{wizardCurrentRequest.company || '-'}</div>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="bg-slate-50/80 border border-slate-100 rounded-2xl p-4 text-xs text-slate-500">
+              <div className="bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-2xl p-4 text-xs text-[var(--coop-muted)]">
                 ไม่พบข้อมูลคำร้องในคิว — อาจถูกลบหรือปรับสถานะไปแล้ว
               </div>
             )}
 
             <div className="mt-4">
-              <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 mb-1.5">
-                ใบขอความอนุเคราะห์ / หนังสือส่งตัว <span className="text-rose-500">*</span>
+              <label className="block text-[11px] sm:text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5">
+                ใบขอความอนุเคราะห์ / หนังสือส่งตัว <span className="text-[var(--coop-danger)]">*</span>
               </label>
               <input
                 ref={wizardFileInputRef}
@@ -2952,38 +2956,38 @@ const AdminDashboardPage = () => {
                 disabled={approveWizard.submitting}
                 className={`w-full flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-5 transition cursor-pointer ${
                   approveWizard.file
-                    ? 'border-violet-300 bg-violet-50/60'
-                    : 'border-slate-200 bg-slate-50/60 hover:border-violet-300 hover:bg-violet-50/40'
+                    ? 'border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)]'
+                    : 'border-[var(--coop-border)] bg-[var(--coop-surface-nested)] hover:border-[var(--coop-primary-soft-border)] hover:bg-[var(--coop-primary-soft)]'
                 }`}
               >
-                <FileUp className={`w-6 h-6 ${approveWizard.file ? 'text-violet-600' : 'text-slate-400'}`} />
+                <FileUp className={`w-6 h-6 ${approveWizard.file ? 'text-[var(--coop-primary)]' : 'text-[var(--coop-muted)]'}`} />
                 {approveWizard.file ? (
                   <>
-                    <span className="text-xs font-semibold text-violet-700 break-all text-center">{approveWizard.file.name}</span>
-                    <span className="text-[11px] text-slate-500">คลิกเพื่อเปลี่ยนไฟล์</span>
+                    <span className="text-xs font-semibold text-[var(--coop-primary)] break-all text-center">{approveWizard.file.name}</span>
+                    <span className="text-[11px] text-[var(--coop-muted)]">คลิกเพื่อเปลี่ยนไฟล์</span>
                   </>
                 ) : (
                   <>
-                    <span className="text-xs font-semibold text-slate-600">คลิกเพื่อเลือกไฟล์สำหรับนักศึกษาคนนี้</span>
-                    <span className="text-[11px] text-slate-400">PDF, JPG หรือ PNG ขนาดไม่เกิน 20MB</span>
+                    <span className="text-xs font-semibold text-[var(--coop-text-secondary)]">คลิกเพื่อเลือกไฟล์สำหรับนักศึกษาคนนี้</span>
+                    <span className="text-[11px] text-[var(--coop-muted)]">PDF, JPG หรือ PNG ขนาดไม่เกิน 20MB</span>
                   </>
                 )}
               </button>
             </div>
 
             {approveWizard.error && (
-              <div className="mt-3 text-[11px] sm:text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">
+              <div className="mt-3 text-[11px] sm:text-xs text-[var(--coop-danger)] bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] rounded-xl px-3 py-2">
                 {approveWizard.error}
               </div>
             )}
           </div>
 
-          <div className="pt-2.5 pb-3 px-4 sm:px-6 border-t border-slate-100 bg-white flex flex-col-reverse sm:flex-row items-center justify-end gap-2 shrink-0">
+          <div className="pt-2.5 pb-3 px-4 sm:px-6 border-t border-[var(--coop-border)] bg-[var(--coop-surface)] flex flex-col-reverse sm:flex-row items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={handleWizardClose}
               disabled={approveWizard.submitting}
-              className="w-full sm:w-auto py-2 px-3 text-[11px] sm:text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer border-none bg-transparent disabled:opacity-50"
+              className="w-full sm:w-auto py-2 px-3 text-[11px] sm:text-xs font-semibold rounded-xl text-[var(--coop-text-secondary)] hover:text-[var(--coop-text)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer border-none bg-transparent disabled:opacity-50"
             >
               ยกเลิก
             </button>
@@ -2991,7 +2995,7 @@ const AdminDashboardPage = () => {
               type="button"
               onClick={handleWizardSubmit}
               disabled={approveWizard.submitting || !wizardCurrentRequest}
-              className="w-full sm:w-auto py-2 px-3.5 text-[11px] sm:text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs whitespace-nowrap transition cursor-pointer border-none flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full sm:w-auto py-2 px-3.5 text-[11px] sm:text-xs font-semibold rounded-xl bg-[var(--coop-success-solid)] hover:bg-[var(--coop-success-solid-hover)] text-white shadow-xs whitespace-nowrap transition cursor-pointer border-none flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ backgroundColor: '#059669', color: '#ffffff' }}
             >
               {approveWizard.submitting
@@ -3013,14 +3017,14 @@ const AdminDashboardPage = () => {
         PaperProps={{ className: 'rounded-2xl sm:rounded-3xl mx-3', sx: { borderRadius: '1.25rem' } }}
       >
         <div className="flex flex-col max-h-[90vh]">
-          <div className="px-4 sm:px-6 pt-5 pb-3 border-b border-slate-100 shrink-0">
+          <div className="px-4 sm:px-6 pt-5 pb-3 border-b border-[var(--coop-border)] shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-orange-50 text-orange-500 shrink-0">
+              <div className="p-2 rounded-xl bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] shrink-0">
                 <XCircle className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold text-slate-800 tracking-tight m-0">ปฏิเสธคำร้องที่เลือก</h3>
-                <p className="text-[11px] sm:text-xs text-slate-500 m-0 mt-0.5">
+                <h3 className="text-sm sm:text-base font-bold text-[var(--coop-text)] tracking-tight m-0">ปฏิเสธคำร้องที่เลือก</h3>
+                <p className="text-[11px] sm:text-xs text-[var(--coop-muted)] m-0 mt-0.5">
                   {selectedIds.length} รายการจะถูกปรับสถานะเป็น "ไม่อนุมัติ (Admin)"
                 </p>
               </div>
@@ -3028,28 +3032,28 @@ const AdminDashboardPage = () => {
           </div>
 
           <div className="px-4 sm:px-6 py-4 overflow-y-auto grow">
-            <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 mb-1.5">
-              เหตุผลการปฏิเสธ <span className="text-rose-500">*</span>
+            <label className="block text-[11px] sm:text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5">
+              เหตุผลการปฏิเสธ <span className="text-[var(--coop-danger)]">*</span>
             </label>
             <textarea
               value={batchRejectModal.reason}
               onChange={(e) => setBatchRejectModal((prev) => ({ ...prev, reason: e.target.value, error: '' }))}
               placeholder="ระบุเหตุผลที่จะแจ้งให้นักศึกษาทราบ เช่น เอกสารไม่ครบถ้วน สถานประกอบการไม่รับนักศึกษา..."
-              className="w-full box-border rounded-xl text-[11px] sm:text-xs p-2.5 h-24 resize-none border border-slate-200 focus:ring-1 focus:ring-orange-300 focus:border-orange-400 outline-none transition placeholder:text-slate-400 text-slate-800 bg-white"
+              className="w-full box-border rounded-xl text-[11px] sm:text-xs p-2.5 h-24 resize-none border border-[var(--coop-border)] focus:ring-1 focus:ring-orange-300 focus:border-orange-400 outline-none transition placeholder:text-[var(--coop-muted)] text-[var(--coop-text)] bg-[var(--coop-surface)]"
             />
             {batchRejectModal.error && (
-              <div className="mt-3 text-[11px] sm:text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">
+              <div className="mt-3 text-[11px] sm:text-xs text-[var(--coop-danger)] bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] rounded-xl px-3 py-2">
                 {batchRejectModal.error}
               </div>
             )}
           </div>
 
-          <div className="pt-2.5 pb-3 px-4 sm:px-6 border-t border-slate-100 bg-white flex flex-col-reverse sm:flex-row items-center justify-end gap-2 shrink-0">
+          <div className="pt-2.5 pb-3 px-4 sm:px-6 border-t border-[var(--coop-border)] bg-[var(--coop-surface)] flex flex-col-reverse sm:flex-row items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setBatchRejectModal({ open: false, reason: '', submitting: false, error: '' })}
               disabled={batchRejectModal.submitting}
-              className="w-full sm:w-auto py-2 px-3 text-[11px] sm:text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer border-none bg-transparent disabled:opacity-50"
+              className="w-full sm:w-auto py-2 px-3 text-[11px] sm:text-xs font-semibold rounded-xl text-[var(--coop-text-secondary)] hover:text-[var(--coop-text)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer border-none bg-transparent disabled:opacity-50"
             >
               ยกเลิก
             </button>
@@ -3057,7 +3061,7 @@ const AdminDashboardPage = () => {
               type="button"
               onClick={handleBatchRejectSubmit}
               disabled={batchRejectModal.submitting}
-              className="w-full sm:w-auto py-2 px-3.5 text-[11px] sm:text-xs font-semibold rounded-xl bg-orange-600 hover:bg-orange-700 text-white shadow-xs whitespace-nowrap transition cursor-pointer border-none flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full sm:w-auto py-2 px-3.5 text-[11px] sm:text-xs font-semibold rounded-xl bg-[var(--coop-warning-solid)] hover:bg-[var(--coop-warning-solid-hover)] text-white shadow-xs whitespace-nowrap transition cursor-pointer border-none flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
             >
               {batchRejectModal.submitting ? 'กำลังปฏิเสธ...' : `ยืนยันปฏิเสธ ${selectedIds.length} รายการ`}
@@ -3075,39 +3079,39 @@ const AdminDashboardPage = () => {
         PaperProps={{ className: 'rounded-2xl sm:rounded-3xl mx-3', sx: { borderRadius: '1.25rem' } }}
       >
         <div className="flex flex-col max-h-[90vh]">
-          <div className="px-4 sm:px-6 pt-5 pb-3 border-b border-slate-100 shrink-0">
+          <div className="px-4 sm:px-6 pt-5 pb-3 border-b border-[var(--coop-border)] shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-rose-50 text-rose-500 shrink-0">
+              <div className="p-2 rounded-xl bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold text-slate-800 tracking-tight m-0">ลบรายการคำร้องที่เลือก</h3>
-                <p className="text-[11px] sm:text-xs text-slate-500 m-0 mt-0.5">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
+                <h3 className="text-sm sm:text-base font-bold text-[var(--coop-text)] tracking-tight m-0">ลบรายการคำร้องที่เลือก</h3>
+                <p className="text-[11px] sm:text-xs text-[var(--coop-muted)] m-0 mt-0.5">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
               </div>
             </div>
           </div>
 
           <div className="px-4 sm:px-6 py-4 overflow-y-auto grow">
-            <div className="flex items-start gap-2.5 bg-rose-50/70 border border-rose-100 rounded-2xl p-3.5">
-              <TriangleAlert className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-              <div className="text-[11px] sm:text-xs text-rose-700 leading-relaxed">
+            <div className="flex items-start gap-2.5 bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] rounded-2xl p-3.5">
+              <TriangleAlert className="w-5 h-5 text-[var(--coop-danger)] shrink-0 mt-0.5" />
+              <div className="text-[11px] sm:text-xs text-[var(--coop-danger)] leading-relaxed">
                 คุณกำลังจะลบคำร้องที่เลือกทั้งหมด <span className="font-bold">{selectedIds.length} รายการ</span> ออกจากระบบอย่างถาวร
                 ข้อมูลคำร้องและไฟล์ที่แนบมาจะไม่สามารถกู้คืนได้ โปรดตรวจสอบรายการอีกครั้งก่อนยืนยัน
               </div>
             </div>
             {batchDeleteModal.error && (
-              <div className="mt-3 text-[11px] sm:text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">
+              <div className="mt-3 text-[11px] sm:text-xs text-[var(--coop-danger)] bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] rounded-xl px-3 py-2">
                 {batchDeleteModal.error}
               </div>
             )}
           </div>
 
-          <div className="pt-2.5 pb-3 px-4 sm:px-6 border-t border-slate-100 bg-white flex flex-col-reverse sm:flex-row items-center justify-end gap-2 shrink-0">
+          <div className="pt-2.5 pb-3 px-4 sm:px-6 border-t border-[var(--coop-border)] bg-[var(--coop-surface)] flex flex-col-reverse sm:flex-row items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setBatchDeleteModal({ open: false, submitting: false, error: '' })}
               disabled={batchDeleteModal.submitting}
-              className="w-full sm:w-auto py-2 px-3 text-[11px] sm:text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer border-none bg-transparent disabled:opacity-50"
+              className="w-full sm:w-auto py-2 px-3 text-[11px] sm:text-xs font-semibold rounded-xl text-[var(--coop-text-secondary)] hover:text-[var(--coop-text)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer border-none bg-transparent disabled:opacity-50"
             >
               ยกเลิก
             </button>
@@ -3115,7 +3119,7 @@ const AdminDashboardPage = () => {
               type="button"
               onClick={handleBatchDeleteConfirm}
               disabled={batchDeleteModal.submitting}
-              className="w-full sm:w-auto py-2 px-3.5 text-[11px] sm:text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-xs whitespace-nowrap transition cursor-pointer border-none flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full sm:w-auto py-2 px-3.5 text-[11px] sm:text-xs font-semibold rounded-xl bg-[var(--coop-danger-solid)] hover:bg-[var(--coop-danger-solid-hover)] text-white shadow-xs whitespace-nowrap transition cursor-pointer border-none flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ backgroundColor: '#e11d48', color: '#ffffff' }}
             >
               {batchDeleteModal.submitting ? 'กำลังลบ...' : `ยืนยันลบ ${selectedIds.length} รายการ`}

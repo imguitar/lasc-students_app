@@ -214,8 +214,8 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
             ? `h-9 w-9 rounded-full transition cursor-pointer focus:outline-none flex items-center justify-center p-0 border-none outline-none ${
                 open ? 'ring-2 ring-violet-400 ring-offset-1' : 'hover:opacity-90'
               }`
-            : `flex items-center rounded-full bg-white p-0.5 sm:py-1 sm:pl-1 sm:pr-3.5 shadow-xs transition cursor-pointer focus:outline-none border ${
-                open ? 'border-violet-300' : 'border-slate-200 hover:border-slate-300'
+            : `flex items-center rounded-full bg-[var(--coop-surface)] p-0.5 sm:py-1 sm:pl-1 sm:pr-3.5 shadow-xs transition cursor-pointer focus:outline-none border ${
+                open ? 'border-[var(--coop-primary-soft-border)]' : 'border-[var(--coop-border)] hover:border-[var(--coop-border)]'
               }`
         }
         style={
@@ -223,7 +223,7 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
             ? { border: 'none', background: 'transparent', padding: 0 }
             : {
                 // ความหนาขอบคงที่ 1px เพื่อไม่ให้แคปซูลขยับตอนเปิด-ปิด — เน้นสถานะเปิดด้วยเงาวงแหวนแทน
-                borderColor: open ? '#c4b5fd' : '#e2e8f0',
+                borderColor: open ? 'var(--coop-primary-soft-border)' : 'var(--coop-border)',
                 borderWidth: '1px',
                 borderStyle: 'solid',
                 boxShadow: open ? '0 0 0 1px #c4b5fd' : undefined,
@@ -238,13 +238,13 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
         </div>
         {!compact && (
           <>
-            <span className="hidden sm:inline-block text-xs font-semibold text-slate-700 ml-2 mr-1.5 max-w-[120px] truncate">
+            <span className="hidden sm:inline-block text-xs font-semibold text-[var(--coop-text-secondary)] ml-2 mr-1.5 max-w-[120px] truncate">
               {displayName}
             </span>
             {open ? (
-              <ChevronUp className="w-3.5 h-3.5 text-slate-400 hidden sm:inline-block shrink-0" />
+              <ChevronUp className="w-3.5 h-3.5 text-[var(--coop-muted)] hidden sm:inline-block shrink-0" />
             ) : (
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:inline-block shrink-0" />
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--coop-muted)] hidden sm:inline-block shrink-0" />
             )}
           </>
         )}
@@ -264,18 +264,18 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
               {avatarLetter}
             </div>
             <div className="min-w-0 flex-1 text-left">
-              <div className="text-sm font-bold text-slate-900 leading-snug truncate">
+              <div className="text-sm font-bold text-[var(--coop-text)] leading-snug truncate">
                 {displayName}
               </div>
-              <div className="text-xs text-slate-500 font-normal mt-0.5">
+              <div className="text-xs text-[var(--coop-muted)] font-normal mt-0.5">
                 รหัส: {studentId}
               </div>
               <div className="flex flex-row items-center gap-1.5 mt-1.5">
-                <span className="bg-violet-50 text-violet-600 border border-violet-200 rounded-lg text-[10px] font-bold px-2 py-0.5">
+                <span className="bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] rounded-lg text-[10px] font-bold px-2 py-0.5">
                   {getRoleLabel(user?.role)}
                 </span>
                 {getMajorLabel(user) && (
-                  <span className="bg-white text-slate-600 border border-slate-200 rounded-lg text-[10px] font-bold px-2 py-0.5">
+                  <span className="bg-[var(--coop-surface)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)] rounded-lg text-[10px] font-bold px-2 py-0.5">
                     {getMajorLabel(user)}
                   </span>
                 )}
@@ -283,7 +283,7 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
             </div>
           </div>
 
-          <div className="border-t border-slate-100 my-1" />
+          <div className="border-t border-[var(--coop-border)] my-1" />
 
           {/* รายการเมนูสำหรับระบบฝึกงาน */}
           <div className="space-y-0.5 py-0.5">
@@ -293,20 +293,20 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
                 <button
                   type="button"
                   onClick={() => handleMenuClick('my-requests')}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)] rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
                   style={{ border: 'none', background: 'transparent' }}
                 >
-                  <FileText className="w-4 h-4 text-slate-500 shrink-0" />
+                  <FileText className="w-4 h-4 text-[var(--coop-muted)] shrink-0" />
                   <span>คำร้องของฉัน</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleMenuClick('daily-reports')}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)] rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
                   style={{ border: 'none', background: 'transparent' }}
                 >
-                  <CalendarCheck className="w-4 h-4 text-slate-500 shrink-0" />
+                  <CalendarCheck className="w-4 h-4 text-[var(--coop-muted)] shrink-0" />
                   <span>รายงานการฝึกงานประจำวัน</span>
                 </button>
               </>
@@ -315,45 +315,45 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
             <button
               type="button"
               onClick={() => handleMenuClick('profile')}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)] rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
               style={{ border: 'none', background: 'transparent' }}
             >
-              <User className="w-4 h-4 text-slate-500 shrink-0" />
+              <User className="w-4 h-4 text-[var(--coop-muted)] shrink-0" />
               <span>โปรไฟล์ส่วนตัว</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleMenuClick('settings')}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)] rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
               style={{ border: 'none', background: 'transparent' }}
             >
-              <Settings className="w-4 h-4 text-slate-500 shrink-0" />
+              <Settings className="w-4 h-4 text-[var(--coop-muted)] shrink-0" />
               <span>ตั้งค่าการแจ้งเตือน</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleMenuClick('password')}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)] rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
               style={{ border: 'none', background: 'transparent' }}
             >
-              <KeyRound className="w-4 h-4 text-slate-500 shrink-0" />
+              <KeyRound className="w-4 h-4 text-[var(--coop-muted)] shrink-0" />
               <span>เปลี่ยนรหัสผ่าน</span>
             </button>
           </div>
 
           {/* เส้นคั่นก่อนออกจากระบบ */}
-          <div className="border-t border-slate-100 my-1.5" />
+          <div className="border-t border-[var(--coop-border)] my-1.5" />
 
           {/* ปุ่มล่างสุด: "ออกจากระบบ (Log out)" */}
           <button
             type="button"
             onClick={handleLogoutClick}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
+            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-danger)] hover:bg-[var(--coop-danger-bg)] rounded-xl transition cursor-pointer text-left border-0 bg-transparent outline-none"
             style={{ border: 'none', background: 'transparent' }}
           >
-            <LogOut className="w-4 h-4 text-rose-500 shrink-0" />
+            <LogOut className="w-4 h-4 text-[var(--coop-danger)] shrink-0" />
             <span>ออกจากระบบ (Log out)</span>
           </button>
         </div>

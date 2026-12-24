@@ -786,7 +786,7 @@ const AllRequestsOverviewPage = () => {
                   textTransform: 'none', bgcolor: 'var(--coop-surface)',
                   '&:hover': { bgcolor: 'var(--coop-primary-soft)', color: 'var(--coop-primary)', borderColor: 'var(--coop-primary-soft-border)' },
                   '&.Mui-selected': {
-                    bgcolor: '#7c3aed', color: '#fff', borderColor: '#7c3aed', fontWeight: 700,
+                    bgcolor: '#7c3aed', color: '#fff', borderColor: 'var(--coop-primary-bright)', fontWeight: 700,
                     '&:hover': { bgcolor: '#6d28d9' },
                   },
                 },
@@ -801,14 +801,14 @@ const AllRequestsOverviewPage = () => {
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
               <div className="relative w-full sm:grow sm:max-w-md">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <Search className="w-4 h-4 text-slate-400" />
+                  <Search className="w-4 h-4 text-[var(--coop-muted)]" />
                 </div>
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="ค้นหาชื่อ, รหัสนักศึกษา หรือบริษัท..."
-                  className="w-full box-border pl-10 pr-3 py-2.5 text-xs text-slate-700 bg-slate-50/70 border border-slate-200/80 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition placeholder:text-slate-400"
+                  className="w-full box-border pl-10 pr-3 py-2.5 text-xs text-[var(--coop-text-secondary)] bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition placeholder:text-[var(--coop-muted)]"
                 />
               </div>
 
@@ -816,33 +816,33 @@ const AllRequestsOverviewPage = () => {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full sm:w-auto appearance-none rounded-xl bg-slate-50/70 border border-slate-200/80 text-xs text-slate-700 py-2.5 pl-3.5 pr-9 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition cursor-pointer"
+                  className="w-full sm:w-auto appearance-none rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] text-xs text-[var(--coop-text-secondary)] py-2.5 pl-3.5 pr-9 focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition cursor-pointer"
                 >
                   {STATUS_FILTER_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                   ))}
                 </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[var(--coop-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
 
               <div className="relative w-full sm:w-auto">
                 <select
                   value={departmentFilter}
                   onChange={(e) => setDepartmentFilter(e.target.value)}
-                  className="w-full sm:w-auto appearance-none rounded-xl bg-slate-50/70 border border-slate-200/80 text-xs text-slate-700 py-2.5 pl-3.5 pr-9 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition cursor-pointer"
+                  className="w-full sm:w-auto appearance-none rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] text-xs text-[var(--coop-text-secondary)] py-2.5 pl-3.5 pr-9 focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition cursor-pointer"
                 >
                   <option value="all">ทุกสาขาวิชา</option>
                   {DEPARTMENT_OPTIONS.map((dept) => (
                     <option key={dept} value={dept}>{dept}</option>
                   ))}
                 </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[var(--coop-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
 
               <button
                 type="button"
                 onClick={handleExportReport}
-                className="w-full sm:w-auto sm:ml-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200 cursor-pointer transition"
+                className="w-full sm:w-auto sm:ml-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--coop-success-bg)] hover:bg-[var(--coop-success-bg)] text-[var(--coop-success)] text-xs font-bold border border-[var(--coop-success-border)] cursor-pointer transition"
               >
                 <Download className="w-4 h-4" /> ส่งออกรายงาน
               </button>
@@ -853,22 +853,22 @@ const AllRequestsOverviewPage = () => {
             <div
               className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 ease-out max-w-[calc(100vw-2rem)] ${selectedIds.length > 0 ? 'translate-y-0 opacity-100' : 'translate-y-16 opacity-0 pointer-events-none'}`}
             >
-              <div className="flex items-center gap-3 whitespace-nowrap rounded-full px-5 py-2.5 bg-slate-900/90 text-white backdrop-blur-md border border-slate-700 shadow-2xl shadow-slate-950/30 overflow-x-auto">
+              <div className="flex items-center gap-3 whitespace-nowrap rounded-full px-5 py-2.5 bg-[#231142] text-white backdrop-blur-md border border-[#5b2e9e] shadow-2xl shadow-slate-950/30 overflow-x-auto">
                 <span className="bg-purple-600 text-white text-xs px-2.5 py-1 rounded-full font-semibold inline-flex items-center gap-1">
                   {selectedIds.length} รายการ
                 </span>
                 <button
                   type="button" onClick={() => setSelectedIds([])}
-                  className="h-8 px-2.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-full text-xs font-medium inline-flex items-center gap-1 border-0 bg-transparent cursor-pointer transition-all"
+                  className="h-8 px-2.5 text-slate-200 hover:text-white hover:bg-white/10 rounded-full text-xs font-medium inline-flex items-center gap-1 border-0 bg-transparent cursor-pointer transition-all"
                 >
                   <X className="w-3.5 h-3.5" /> ยกเลิก
                 </button>
-                <div className="h-4 w-[1px] bg-slate-200/20 shrink-0" />
+                <div className="h-4 w-[1px] bg-white/20 shrink-0" />
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button" onClick={runBatchApprove} disabled={batchBusy || !canApproveOrReject}
                     title={!canApproveOrReject ? 'อนุมัติได้เฉพาะคำร้องที่ยังรอตรวจสอบทั้งหมด' : ''}
-                    className="h-8 px-3 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-medium rounded-full shadow-sm inline-flex items-center gap-1.5 border-0 cursor-pointer transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="h-8 px-3 bg-[var(--coop-success-solid)] hover:bg-[var(--coop-success-solid-hover)] text-white text-xs font-medium rounded-full shadow-sm inline-flex items-center gap-1.5 border-0 cursor-pointer transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" /> อนุมัติ
                   </button>
@@ -895,78 +895,78 @@ const AllRequestsOverviewPage = () => {
               <ErrorRetry message="โหลดรายการคำร้องไม่สำเร็จ" onRetry={reload} />
             ) : loading ? (
               <div className="flex flex-col items-center justify-center py-20 w-full">
-                <Loader2 className="w-8 h-8 text-violet-600 animate-spin stroke-[2.2]" />
-                <p className="text-xs font-medium text-slate-400 mt-3 m-0">กำลังโหลดข้อมูลคำร้อง...</p>
+                <Loader2 className="w-8 h-8 text-[var(--coop-primary)] animate-spin stroke-[2.2]" />
+                <p className="text-xs font-medium text-[var(--coop-muted)] mt-3 m-0">กำลังโหลดข้อมูลคำร้อง...</p>
               </div>
             ) : (
               <>
-                <div className="hidden md:block overflow-hidden rounded-xl border border-slate-100">
+                <div className="hidden md:block overflow-hidden rounded-xl border border-[var(--coop-border)]">
                   {/* border-separate จำเป็น — sticky <td> หลุด/ไม่แสดงผลในบางแถวเมื่อ border-collapse: collapse (bug ของ Chrome/Safari) */}
                   <table className="w-full min-w-[860px] text-left border-separate border-spacing-0 table-auto">
                   <thead>
-                    <tr className="bg-slate-50/80">
-                      <th className="px-3 py-2.5 border-b border-slate-100 w-9">
+                    <tr className="bg-[var(--coop-surface-nested)]">
+                      <th className="px-3 py-2.5 border-b border-[var(--coop-border)] w-9">
                         <input
                           type="checkbox"
                           checked={allFilteredSelected}
                           onChange={toggleSelectAll}
-                          className="w-4 h-4 rounded accent-violet-600 cursor-pointer align-middle"
+                          className="w-4 h-4 rounded accent-[var(--coop-primary-bright)] cursor-pointer align-middle"
                           aria-label="เลือกทั้งหมด"
                         />
                       </th>
-                      <th className="text-slate-400 text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-slate-100 whitespace-nowrap">วันที่ยื่น</th>
-                      <th className="text-slate-400 text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-slate-100">นักศึกษา</th>
-                      <th className="text-slate-400 text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-slate-100">สาขา</th>
-                      <th className="text-slate-400 text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-slate-100">บริษัท</th>
-                      <th className="text-slate-400 text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-slate-100 sticky right-[68px] bg-slate-50 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.08)]">สถานะ</th>
-                      <th className="text-slate-400 text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-slate-100 text-center sticky right-0 w-[68px] bg-slate-50">จัดการ</th>
+                      <th className="text-[var(--coop-muted)] text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-[var(--coop-border)] whitespace-nowrap">วันที่ยื่น</th>
+                      <th className="text-[var(--coop-muted)] text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-[var(--coop-border)]">นักศึกษา</th>
+                      <th className="text-[var(--coop-muted)] text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-[var(--coop-border)]">สาขา</th>
+                      <th className="text-[var(--coop-muted)] text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-[var(--coop-border)]">บริษัท</th>
+                      <th className="text-[var(--coop-muted)] text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-[var(--coop-border)] sticky right-[68px] bg-[var(--coop-surface-nested)] shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.08)]">สถานะ</th>
+                      <th className="text-[var(--coop-muted)] text-xs font-semibold uppercase tracking-wider px-3 py-2.5 border-b border-[var(--coop-border)] text-center sticky right-0 w-[68px] bg-[var(--coop-surface-nested)]">จัดการ</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredRequests.map((request) => (
-                      <tr key={request.id} className={`group hover:bg-slate-50/60 transition-colors ${selectedIds.includes(request.id) ? 'bg-violet-50/50' : ''}`}>
-                        <td className="px-3 py-2.5 border-b border-slate-100 w-9">
+                      <tr key={request.id} className={`group hover:bg-[var(--coop-surface-hover)] transition-colors ${selectedIds.includes(request.id) ? 'bg-[var(--coop-primary-soft)]' : ''}`}>
+                        <td className="px-3 py-2.5 border-b border-[var(--coop-border)] w-9">
                           <input
                             type="checkbox"
                             checked={selectedIds.includes(request.id)}
                             onChange={() => toggleSelect(request.id)}
                             onClick={(e) => e.stopPropagation()}
-                            className="w-4 h-4 rounded accent-violet-600 cursor-pointer align-middle"
+                            className="w-4 h-4 rounded accent-[var(--coop-primary-bright)] cursor-pointer align-middle"
                             aria-label={`เลือกคำร้อง ${request.studentId}`}
                           />
                         </td>
-                        <td className="text-xs sm:text-sm text-slate-600 px-3 py-2.5 border-b border-slate-100 whitespace-nowrap">
+                        <td className="text-xs sm:text-sm text-[var(--coop-text-secondary)] px-3 py-2.5 border-b border-[var(--coop-border)] whitespace-nowrap">
                           {formatDateThai(request.submittedDate)}
                         </td>
-                        <td className="px-3 py-2.5 border-b border-slate-100 min-w-[150px]">
-                          <div className="text-xs sm:text-sm font-medium text-slate-800 break-words">{request.studentName}</div>
-                          <div className="text-xs text-slate-500 font-mono mt-0.5">{request.studentId}</div>
+                        <td className="px-3 py-2.5 border-b border-[var(--coop-border)] min-w-[150px]">
+                          <div className="text-xs sm:text-sm font-medium text-[var(--coop-text)] break-words">{request.studentName}</div>
+                          <div className="text-xs text-[var(--coop-muted)] font-mono mt-0.5">{request.studentId}</div>
                         </td>
-                        <td className="text-xs sm:text-sm text-slate-600 px-3 py-2.5 border-b border-slate-100 max-w-[160px] truncate" title={request.department || ''}>{request.department || '-'}</td>
-                        <td className="text-xs sm:text-sm text-slate-600 px-3 py-2.5 border-b border-slate-100 min-w-[140px]">
-                          <div className="font-medium text-slate-800 break-words">
+                        <td className="text-xs sm:text-sm text-[var(--coop-text-secondary)] px-3 py-2.5 border-b border-[var(--coop-border)] max-w-[160px] truncate" title={request.department || ''}>{request.department || '-'}</td>
+                        <td className="text-xs sm:text-sm text-[var(--coop-text-secondary)] px-3 py-2.5 border-b border-[var(--coop-border)] min-w-[140px]">
+                          <div className="font-medium text-[var(--coop-text)] break-words">
                             {request.active_company_name || request.company || '-'}
-                            {request.active_company_name && <span className="block text-[10px] text-slate-400 font-normal">ย้ายจาก {request.company}</span>}
+                            {request.active_company_name && <span className="block text-[10px] text-[var(--coop-muted)] font-normal">ย้ายจาก {request.company}</span>}
                           </div>
                           {(request.internship_start_date || request.details?.startDate) ? (
-                            <div className="text-[0.72rem] text-violet-700 font-medium mt-1 flex items-center gap-1">
+                            <div className="text-[0.72rem] text-[var(--coop-primary)] font-medium mt-1 flex items-center gap-1">
                               <CalendarDays className="w-3.5 h-3.5 shrink-0" />
                               <span className="whitespace-nowrap">{formatDateThai(request.internship_start_date || request.details?.startDate)} - {formatDateThai(request.internship_end_date || request.details?.endDate)}</span>
                             </div>
                           ) : (
-                            <div className="text-[0.72rem] text-slate-400 mt-1">ยังไม่กำหนดวันฝึก</div>
+                            <div className="text-[0.72rem] text-[var(--coop-muted)] mt-1">ยังไม่กำหนดวันฝึก</div>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 border-b border-slate-100 sticky right-[68px] bg-white group-hover:bg-slate-50 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.08)]">
+                        <td className="px-3 py-2.5 border-b border-[var(--coop-border)] sticky right-[68px] bg-[var(--coop-surface)] group-hover:bg-[var(--coop-surface-hover)] shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.08)]">
                           <StatusBadge status={getEffectiveInternshipStatus(request)} />
                         </td>
-                        <td className="px-3 py-2.5 border-b border-slate-100 text-center sticky right-0 w-[68px] bg-white group-hover:bg-slate-50">
+                        <td className="px-3 py-2.5 border-b border-[var(--coop-border)] text-center sticky right-0 w-[68px] bg-[var(--coop-surface)] group-hover:bg-[var(--coop-surface-hover)]">
                           <IconButton
                             size="small"
                             className="action-menu-trigger"
                             onClick={(e) => handleToggleActionMenu(e, request.id)}
                             aria-label="เมนูจัดการคำร้อง"
-                            sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                            sx={{ p: 0.75, color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
                           >
                             <MoreVertical className="w-4 h-4 stroke-[2]" />
                           </IconButton>
@@ -975,7 +975,7 @@ const AllRequestsOverviewPage = () => {
                     ))}
                     {filteredRequests.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="text-center py-10 text-slate-400 text-sm">ไม่พบข้อมูลคำร้อง</td>
+                        <td colSpan={7} className="text-center py-10 text-[var(--coop-muted)] text-sm">ไม่พบข้อมูลคำร้อง</td>
                       </tr>
                     )}
                   </tbody>
@@ -985,7 +985,7 @@ const AllRequestsOverviewPage = () => {
                 {/* Mobile Card View */}
                 <div className="block md:hidden">
                   {filteredRequests.map((request) => (
-                    <div key={`card-${request.id}`} className="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs mb-3 space-y-3">
+                    <div key={`card-${request.id}`} className="bg-[var(--coop-surface)] rounded-2xl p-4 border border-[var(--coop-border)] shadow-2xs mb-3 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <label className="flex items-center gap-2 cursor-pointer">
                           <input
@@ -993,16 +993,16 @@ const AllRequestsOverviewPage = () => {
                             checked={selectedIds.includes(request.id)}
                             onChange={() => toggleSelect(request.id)}
                             onClick={(e) => e.stopPropagation()}
-                            className="w-4 h-4 rounded accent-violet-600 cursor-pointer"
+                            className="w-4 h-4 rounded accent-[var(--coop-primary-bright)] cursor-pointer"
                             aria-label={`เลือกคำร้อง ${request.studentId}`}
                           />
-                          <span className="font-mono text-xs font-bold text-slate-800">{request.studentId}</span>
+                          <span className="font-mono text-xs font-bold text-[var(--coop-text)]">{request.studentId}</span>
                         </label>
                         <div className="flex items-center gap-1.5 shrink-0">
                           <StatusBadge status={getEffectiveInternshipStatus(request)} />
                           <button
                             type="button"
-                            className="action-menu-trigger p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-violet-50 transition active:scale-95 cursor-pointer border-none bg-transparent"
+                            className="action-menu-trigger p-1.5 rounded-lg text-[var(--coop-muted)] hover:text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] transition active:scale-95 cursor-pointer border-none bg-transparent"
                             onClick={(e) => handleToggleActionMenu(e, request.id)}
                             aria-label="ตัวเลือกการจัดการ"
                           >
@@ -1011,25 +1011,25 @@ const AllRequestsOverviewPage = () => {
                         </div>
                       </div>
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-slate-800 break-words">{request.studentName}</div>
-                        <div className="text-xs text-slate-400 mt-0.5 break-words">{request.department || '-'}</div>
+                        <div className="text-sm font-bold text-[var(--coop-text)] break-words">{request.studentName}</div>
+                        <div className="text-xs text-[var(--coop-muted)] mt-0.5 break-words">{request.department || '-'}</div>
                       </div>
-                      <div className="bg-slate-50 p-2.5 rounded-xl text-xs text-slate-700 font-medium break-words">
+                      <div className="bg-[var(--coop-surface-nested)] p-2.5 rounded-xl text-xs text-[var(--coop-text-secondary)] font-medium break-words">
                         {request.active_company_name || request.company || '-'}
-                        {request.active_company_name && <span className="block text-[10px] text-slate-400 font-normal mt-0.5">ย้ายจาก {request.company}</span>}
+                        {request.active_company_name && <span className="block text-[10px] text-[var(--coop-muted)] font-normal mt-0.5">ย้ายจาก {request.company}</span>}
                         {(request.internship_start_date || request.details?.startDate) && (
-                          <div className="text-[0.7rem] text-violet-700 font-medium mt-1 flex items-center gap-1">
+                          <div className="text-[0.7rem] text-[var(--coop-primary)] font-medium mt-1 flex items-center gap-1">
                             <CalendarDays className="w-3.5 h-3.5 shrink-0" />
                             <span>{formatDateThai(request.internship_start_date || request.details?.startDate)} - {formatDateThai(request.internship_end_date || request.details?.endDate)}</span>
                           </div>
                         )}
                       </div>
-                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-50">
-                        <span className="text-[11px] text-slate-400">ยื่นเมื่อ: {formatDateThai(request.submittedDate)}</span>
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--coop-border)]">
+                        <span className="text-[11px] text-[var(--coop-muted)]">ยื่นเมื่อ: {formatDateThai(request.submittedDate)}</span>
                         <button
                           type="button"
                           onClick={() => navigate(`/dashboard/request/${request.id}`)}
-                          className="flex items-center gap-0.5 text-xs font-semibold text-violet-600 hover:text-violet-700 transition cursor-pointer border-none bg-transparent py-1 shrink-0"
+                          className="flex items-center gap-0.5 text-xs font-semibold text-[var(--coop-primary)] hover:text-[var(--coop-primary)] transition cursor-pointer border-none bg-transparent py-1 shrink-0"
                         >
                           ดูรายละเอียด
                           <ChevronRight className="w-3.5 h-3.5" />
@@ -1038,7 +1038,7 @@ const AllRequestsOverviewPage = () => {
                     </div>
                   ))}
                   {filteredRequests.length === 0 && (
-                    <div className="text-center py-10 text-slate-400 text-sm">ไม่พบข้อมูลคำร้อง</div>
+                    <div className="text-center py-10 text-[var(--coop-muted)] text-sm">ไม่พบข้อมูลคำร้อง</div>
                   )}
                 </div>
               </>
@@ -1057,7 +1057,7 @@ const AllRequestsOverviewPage = () => {
         const isApproved = !isPendingAdmin && !isRejected && !isDispatchWaiting
           && !s.includes('รอสถานประกอบการ') && s !== 'ร่าง' && s !== '';
         const isInterning = s === 'กำลังออกฝึกงาน' || s === 'ออกฝึกงาน';
-        const menuItemClass = 'w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-violet-700 hover:bg-violet-50 transition cursor-pointer border-none bg-transparent text-left';
+        const menuItemClass = 'w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] transition cursor-pointer border-none bg-transparent text-left';
         const goDetail = () => {
           closeActionMenu();
           navigate(`/dashboard/request/${activeMenuRequest.id}`);
@@ -1065,7 +1065,7 @@ const AllRequestsOverviewPage = () => {
         return createPortal(
           <div
             ref={menuPanelRef}
-            className="fixed z-[99] w-[240px] bg-white rounded-2xl border border-slate-100 shadow-xl py-1.5"
+            className="fixed z-[99] w-[240px] bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] shadow-xl py-1.5"
             style={{ top: actionMenu.top, left: actionMenu.left, transform: actionMenu.openUp ? 'translateY(-100%)' : 'none' }}
           >
             <button type="button" onClick={(e) => { e.stopPropagation(); goDetail(); }} className={menuItemClass}>
@@ -1082,16 +1082,16 @@ const AllRequestsOverviewPage = () => {
                 }}
                 className={menuItemClass}
               >
-                <QrCode className="w-4 h-4 shrink-0 text-slate-500" />
+                <QrCode className="w-4 h-4 shrink-0 text-[var(--coop-muted)]" />
                 ดู QR ตอบรับล่วงหน้า
               </button>
             )}
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); goDetail(); }}
-              className={`${menuItemClass} hover:text-violet-700`}
+              className={`${menuItemClass} hover:text-[var(--coop-primary)]`}
             >
-              <Pencil className="w-4 h-4 shrink-0 text-violet-500" />
+              <Pencil className="w-4 h-4 shrink-0 text-[var(--coop-primary)]" />
               {isInterning ? 'แก้ไขข้อมูลติดต่อสถานประกอบการ' : 'แก้ไขคำร้อง'}
             </button>
             {isPendingAdmin && (
@@ -1104,9 +1104,9 @@ const AllRequestsOverviewPage = () => {
                     if (approveFileRef.current) approveFileRef.current.value = '';
                     closeActionMenu();
                   }}
-                  className={`${menuItemClass} hover:text-emerald-700 hover:bg-emerald-50`}
+                  className={`${menuItemClass} hover:text-[var(--coop-success)] hover:bg-[var(--coop-success-bg)]`}
                 >
-                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--coop-success)]" />
                   อนุมัติคำร้อง
                 </button>
                 <button
@@ -1116,7 +1116,7 @@ const AllRequestsOverviewPage = () => {
                     setRejectModal({ open: true, request: activeMenuRequest, reason: '', submitting: false, error: '' });
                     closeActionMenu();
                   }}
-                  className={`${menuItemClass} hover:text-red-600 hover:bg-red-50`}
+                  className={`${menuItemClass} hover:text-[var(--coop-danger)] hover:bg-[var(--coop-danger-bg)]`}
                 >
                   <XCircle className="w-4 h-4 shrink-0 text-red-400" />
                   ไม่อนุมัติ / ส่งกลับแก้ไข
@@ -1145,7 +1145,7 @@ const AllRequestsOverviewPage = () => {
                 }}
                 className={`${menuItemClass} min-h-[44px]`}
               >
-                <ClipboardCheck className="w-4 h-4 shrink-0 text-violet-500" />
+                <ClipboardCheck className="w-4 h-4 shrink-0 text-[var(--coop-primary)]" />
                 สร้าง/คัดลอกลิงก์แบบประเมิน
               </button>
             )}
@@ -1171,15 +1171,15 @@ const AllRequestsOverviewPage = () => {
                   handleOpenScheduleModal(activeMenuRequest);
                   closeActionMenu();
                 }}
-                className={`${menuItemClass} hover:text-indigo-700 hover:bg-indigo-50`}
+                className={`${menuItemClass} hover:text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)]`}
               >
-                <Calendar className="w-4 h-4 shrink-0 text-indigo-500" />
+                <Calendar className="w-4 h-4 shrink-0 text-[var(--coop-primary)]" />
                 กำหนดวันฝึกงาน
               </button>
             )}
             {!isInterning && (
               <>
-                <div className="my-1 border-t border-slate-100" />
+                <div className="my-1 border-t border-[var(--coop-border)]" />
                 <button
                   type="button"
                   onClick={(e) => {
@@ -1187,7 +1187,7 @@ const AllRequestsOverviewPage = () => {
                     setDeleteModal({ open: true, request: activeMenuRequest, submitting: false, error: '' });
                     closeActionMenu();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition cursor-pointer border-none bg-transparent text-left"
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[var(--coop-danger)] hover:bg-[var(--coop-danger-bg)] transition cursor-pointer border-none bg-transparent text-left"
                 >
                   <Trash2 className="w-4 h-4 shrink-0" />
                   ลบคำร้อง
@@ -1201,21 +1201,21 @@ const AllRequestsOverviewPage = () => {
 
       {/* Approve Confirm Modal */}
       {approveModal.open && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onMouseDown={() => !approveModal.submitting && setApproveModal({ open: false, request: null, file: null, comment: '', submitting: false, error: '' })}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center mx-auto mb-4">
-              <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[var(--coop-overlay)] backdrop-blur-sm" onMouseDown={() => !approveModal.submitting && setApproveModal({ open: false, request: null, file: null, comment: '', submitting: false, error: '' })}>
+          <div className="bg-[var(--coop-surface)] rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="w-12 h-12 rounded-2xl bg-[var(--coop-success-bg)] flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-6 h-6 text-[var(--coop-success)]" />
             </div>
-            <h3 className="text-base font-bold text-slate-800 text-center m-0">อนุมัติและแนบหนังสือขอความอนุเคราะห์</h3>
-            <p className="text-sm text-slate-500 text-center mt-2 mb-0">
-              คำร้องของ <span className="font-semibold text-slate-700">{approveModal.request?.studentName || approveModal.request?.studentId}</span> จะถูกส่งให้สถานประกอบการตอบรับ
+            <h3 className="text-base font-bold text-[var(--coop-text)] text-center m-0">อนุมัติและแนบหนังสือขอความอนุเคราะห์</h3>
+            <p className="text-sm text-[var(--coop-muted)] text-center mt-2 mb-0">
+              คำร้องของ <span className="font-semibold text-[var(--coop-text-secondary)]">{approveModal.request?.studentName || approveModal.request?.studentId}</span> จะถูกส่งให้สถานประกอบการตอบรับ
             </p>
 
             <textarea
               value={approveModal.comment || ''}
               onChange={(e) => setApproveModal((prev) => ({ ...prev, comment: e.target.value }))}
               placeholder="หมายเหตุถึงสถานประกอบการ (ถ้ามี)"
-              className="w-full box-border rounded-2xl border border-slate-200 p-3 text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500 resize-none h-20 text-slate-800 bg-white mt-4"
+              className="w-full box-border rounded-2xl border border-[var(--coop-border)] p-3 text-xs placeholder:text-[var(--coop-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500 resize-none h-20 text-[var(--coop-text)] bg-[var(--coop-surface)] mt-4"
             />
 
             {/* แนบหนังสือขอความอนุเคราะห์ (บังคับ) */}
@@ -1230,27 +1230,27 @@ const AllRequestsOverviewPage = () => {
               type="button"
               onClick={() => approveFileRef.current?.click()}
               disabled={approveModal.submitting}
-              className="w-full mt-3 border-2 border-dashed border-violet-200 hover:border-violet-300 bg-violet-50/20 hover:bg-violet-50/40 rounded-2xl py-4 px-4 flex items-center justify-center gap-2 cursor-pointer transition"
+              className="w-full mt-3 border-2 border-dashed border-[var(--coop-primary-soft-border)] hover:border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] rounded-2xl py-4 px-4 flex items-center justify-center gap-2 cursor-pointer transition"
             >
-              <FileUp className="w-4 h-4 text-violet-600" />
-              <span className="text-xs font-semibold text-violet-700">เลือกไฟล์หนังสือขอความอนุเคราะห์ *</span>
+              <FileUp className="w-4 h-4 text-[var(--coop-primary)]" />
+              <span className="text-xs font-semibold text-[var(--coop-primary)]">เลือกไฟล์หนังสือขอความอนุเคราะห์ *</span>
             </button>
-            <p className="text-[10px] text-slate-400 mt-1.5 mb-0 text-center">รองรับไฟล์ PDF, JPG หรือ PNG (ขนาดไม่เกิน 20MB)</p>
+            <p className="text-[10px] text-[var(--coop-muted)] mt-1.5 mb-0 text-center">รองรับไฟล์ PDF, JPG หรือ PNG (ขนาดไม่เกิน 20MB)</p>
 
             {approveModal.file && (
-              <div className="mt-2.5 text-xs text-emerald-600 font-semibold flex items-center gap-1.5 break-all">
+              <div className="mt-2.5 text-xs text-[var(--coop-success)] font-semibold flex items-center gap-1.5 break-all">
                 <Check className="w-3.5 h-3.5 shrink-0" />
                 <span>ไฟล์ที่เลือก: {approveModal.file.name}</span>
               </div>
             )}
 
-            {approveModal.error && <p className="text-xs text-red-500 text-center mt-3 mb-0">{approveModal.error}</p>}
+            {approveModal.error && <p className="text-xs text-[var(--coop-danger)] text-center mt-3 mb-0">{approveModal.error}</p>}
             <div className="flex gap-2.5 mt-5">
               <button
                 type="button"
                 disabled={approveModal.submitting}
                 onClick={() => setApproveModal({ open: false, request: null, file: null, comment: '', submitting: false, error: '' })}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer bg-white"
+                className="flex-1 py-2.5 rounded-xl border border-[var(--coop-border)] text-sm font-semibold text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer bg-[var(--coop-surface)]"
               >
                 ยกเลิก
               </button>
@@ -1258,7 +1258,7 @@ const AllRequestsOverviewPage = () => {
                 type="button"
                 disabled={approveModal.submitting}
                 onClick={handleConfirmApprove}
-                className="flex-1 py-2.5 rounded-xl border-none text-sm font-semibold text-white bg-emerald-500 hover:bg-emerald-600 transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl border-none text-sm font-semibold text-white bg-emerald-500 hover:bg-[var(--coop-success-solid-hover)] transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
               >
                 {approveModal.submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 ยืนยันอนุมัติ
@@ -1271,29 +1271,29 @@ const AllRequestsOverviewPage = () => {
 
       {/* Reject Modal */}
       {rejectModal.open && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onMouseDown={() => !rejectModal.submitting && setRejectModal({ open: false, request: null, reason: '', submitting: false, error: '' })}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="w-12 h-12 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[var(--coop-overlay)] backdrop-blur-sm" onMouseDown={() => !rejectModal.submitting && setRejectModal({ open: false, request: null, reason: '', submitting: false, error: '' })}>
+          <div className="bg-[var(--coop-surface)] rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="w-12 h-12 rounded-2xl bg-[var(--coop-danger-bg)] flex items-center justify-center mx-auto mb-4">
               <XCircle className="w-6 h-6 text-red-400" />
             </div>
-            <h3 className="text-base font-bold text-slate-800 text-center m-0">ไม่อนุมัติ / ส่งกลับแก้ไข</h3>
-            <p className="text-sm text-slate-500 text-center mt-2 mb-4">
-              คำร้องของ <span className="font-semibold text-slate-700">{rejectModal.request?.studentName || rejectModal.request?.studentId}</span>
+            <h3 className="text-base font-bold text-[var(--coop-text)] text-center m-0">ไม่อนุมัติ / ส่งกลับแก้ไข</h3>
+            <p className="text-sm text-[var(--coop-muted)] text-center mt-2 mb-4">
+              คำร้องของ <span className="font-semibold text-[var(--coop-text-secondary)]">{rejectModal.request?.studentName || rejectModal.request?.studentId}</span>
             </p>
             <textarea
               value={rejectModal.reason}
               onChange={(e) => setRejectModal((prev) => ({ ...prev, reason: e.target.value, error: '' }))}
               rows={3}
               placeholder="ระบุเหตุผล/สิ่งที่ต้องแก้ไข เพื่อแจ้งกลับไปยังนักศึกษา..."
-              className="w-full box-border rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 resize-none"
+              className="w-full box-border rounded-xl border border-[var(--coop-border)] px-3.5 py-2.5 text-sm text-[var(--coop-text-secondary)] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 resize-none"
             />
-            {rejectModal.error && <p className="text-xs text-red-500 mt-2 mb-0">{rejectModal.error}</p>}
+            {rejectModal.error && <p className="text-xs text-[var(--coop-danger)] mt-2 mb-0">{rejectModal.error}</p>}
             <div className="flex gap-2.5 mt-4">
               <button
                 type="button"
                 disabled={rejectModal.submitting}
                 onClick={() => setRejectModal({ open: false, request: null, reason: '', submitting: false, error: '' })}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer bg-white"
+                className="flex-1 py-2.5 rounded-xl border border-[var(--coop-border)] text-sm font-semibold text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer bg-[var(--coop-surface)]"
               >
                 ยกเลิก
               </button>
@@ -1301,7 +1301,7 @@ const AllRequestsOverviewPage = () => {
                 type="button"
                 disabled={rejectModal.submitting}
                 onClick={handleConfirmReject}
-                className="flex-1 py-2.5 rounded-xl border-none text-sm font-semibold text-white bg-red-500 hover:bg-red-600 transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl border-none text-sm font-semibold text-white bg-red-500 hover:bg-[var(--coop-danger-solid-hover)] transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
               >
                 {rejectModal.submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 ยืนยันส่งกลับ
@@ -1314,51 +1314,51 @@ const AllRequestsOverviewPage = () => {
 
       {/* Assign Advisor Modal */}
       {assignModal.open && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onMouseDown={() => !assignModal.submitting && setAssignModal({ open: false, request: null, advisors: [], advisorId: '', date: '', loading: false, submitting: false, error: '' })}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="w-12 h-12 rounded-2xl bg-violet-50 flex items-center justify-center mx-auto mb-4">
-              <UserCheck className="w-6 h-6 text-violet-500" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[var(--coop-overlay)] backdrop-blur-sm" onMouseDown={() => !assignModal.submitting && setAssignModal({ open: false, request: null, advisors: [], advisorId: '', date: '', loading: false, submitting: false, error: '' })}>
+          <div className="bg-[var(--coop-surface)] rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="w-12 h-12 rounded-2xl bg-[var(--coop-primary-soft)] flex items-center justify-center mx-auto mb-4">
+              <UserCheck className="w-6 h-6 text-[var(--coop-primary)]" />
             </div>
-            <h3 className="text-base font-bold text-slate-800 text-center m-0">มอบหมายอาจารย์นิเทศ</h3>
-            <p className="text-sm text-slate-500 text-center mt-2 mb-4">
-              คำร้องของ <span className="font-semibold text-slate-700">{assignModal.request?.studentName || assignModal.request?.studentId}</span>
+            <h3 className="text-base font-bold text-[var(--coop-text)] text-center m-0">มอบหมายอาจารย์นิเทศ</h3>
+            <p className="text-sm text-[var(--coop-muted)] text-center mt-2 mb-4">
+              คำร้องของ <span className="font-semibold text-[var(--coop-text-secondary)]">{assignModal.request?.studentName || assignModal.request?.studentId}</span>
             </p>
             {assignModal.loading ? (
               <div className="flex items-center justify-center py-4">
-                <Loader2 className="w-5 h-5 text-violet-500 animate-spin" />
+                <Loader2 className="w-5 h-5 text-[var(--coop-primary)] animate-spin" />
               </div>
             ) : (
               <div className="relative">
                 <select
                   value={assignModal.advisorId}
                   onChange={(e) => setAssignModal((prev) => ({ ...prev, advisorId: e.target.value, error: '' }))}
-                  className="w-full appearance-none rounded-xl bg-slate-50/70 border border-slate-200/80 text-sm text-slate-700 py-2.5 pl-3.5 pr-9 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition cursor-pointer"
+                  className="w-full appearance-none rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] text-sm text-[var(--coop-text-secondary)] py-2.5 pl-3.5 pr-9 focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition cursor-pointer"
                 >
                   <option value="">เลือกอาจารย์นิเทศ...</option>
                   {assignModal.advisors.map((a) => (
                     <option key={a.id} value={a.id}>{a.name || a.username}</option>
                   ))}
                 </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[var(--coop-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             )}
-            <label className="block mt-3 text-xs font-semibold text-slate-600">
+            <label className="block mt-3 text-xs font-semibold text-[var(--coop-text-secondary)]">
               วันที่นิเทศ
               <input
                 type="date"
                 value={assignModal.date}
                 onChange={(e) => setAssignModal((prev) => ({ ...prev, date: e.target.value, error: '' }))}
-                className="w-full box-border h-11 mt-1.5 px-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80 text-sm font-normal text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500"
+                className="w-full box-border h-11 mt-1.5 px-3.5 rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] text-sm font-normal text-[var(--coop-text-secondary)] focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500"
               />
             </label>
-            <p className="text-[11px] text-slate-500 mt-1.5 mb-0">เวลาและชั่วโมงกรอกได้ที่เมนู ตารางนิเทศงาน</p>
-            {assignModal.error && <p className="text-xs text-red-500 mt-2 mb-0">{assignModal.error}</p>}
+            <p className="text-[11px] text-[var(--coop-muted)] mt-1.5 mb-0">เวลาและชั่วโมงกรอกได้ที่เมนู ตารางนิเทศงาน</p>
+            {assignModal.error && <p className="text-xs text-[var(--coop-danger)] mt-2 mb-0">{assignModal.error}</p>}
             <div className="flex gap-2.5 mt-4">
               <button
                 type="button"
                 disabled={assignModal.submitting}
                 onClick={() => setAssignModal({ open: false, request: null, advisors: [], advisorId: '', date: '', loading: false, submitting: false, error: '' })}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer bg-white"
+                className="flex-1 py-2.5 rounded-xl border border-[var(--coop-border)] text-sm font-semibold text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer bg-[var(--coop-surface)]"
               >
                 ยกเลิก
               </button>
@@ -1379,43 +1379,43 @@ const AllRequestsOverviewPage = () => {
 
       {/* QR Response Modal */}
       {qrModal.open && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onMouseDown={() => setQrModal({ open: false, request: null, link: '', loading: false, error: '', copied: false, expiresAt: '' })}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="w-12 h-12 rounded-2xl bg-violet-50 flex items-center justify-center mx-auto mb-4">
-              <QrCode className="w-6 h-6 text-violet-500" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[var(--coop-overlay)] backdrop-blur-sm" onMouseDown={() => setQrModal({ open: false, request: null, link: '', loading: false, error: '', copied: false, expiresAt: '' })}>
+          <div className="bg-[var(--coop-surface)] rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="w-12 h-12 rounded-2xl bg-[var(--coop-primary-soft)] flex items-center justify-center mx-auto mb-4">
+              <QrCode className="w-6 h-6 text-[var(--coop-primary)]" />
             </div>
-            <h3 className="text-base font-bold text-slate-800 text-center m-0">QR Code ตอบรับล่วงหน้า</h3>
+            <h3 className="text-base font-bold text-[var(--coop-text)] text-center m-0">QR Code ตอบรับล่วงหน้า</h3>
             {qrModal.request && (
-              <p className="text-sm text-slate-500 text-center mt-2 mb-0">
+              <p className="text-sm text-[var(--coop-muted)] text-center mt-2 mb-0">
                 {qrModal.request.studentName || qrModal.request.studentId}
-                {(qrModal.request.active_company_name || qrModal.request.company) && <span className="block text-xs text-slate-400 mt-0.5">{qrModal.request.active_company_name || qrModal.request.company}</span>}
+                {(qrModal.request.active_company_name || qrModal.request.company) && <span className="block text-xs text-[var(--coop-muted)] mt-0.5">{qrModal.request.active_company_name || qrModal.request.company}</span>}
               </p>
             )}
             <div className="flex items-center justify-center mt-4">
-              {qrModal.loading && <Loader2 className="w-7 h-7 text-violet-500 animate-spin" />}
+              {qrModal.loading && <Loader2 className="w-7 h-7 text-[var(--coop-primary)] animate-spin" />}
               {!qrModal.loading && qrModal.error && (
-                <p className="text-xs text-red-500 text-center m-0">{qrModal.error}</p>
+                <p className="text-xs text-[var(--coop-danger)] text-center m-0">{qrModal.error}</p>
               )}
               {!qrModal.loading && !qrModal.error && qrModal.link && (
-                <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+                <div className="bg-[var(--coop-surface)] p-3 rounded-2xl border border-[var(--coop-border)] shadow-sm">
                   <QRCodeCanvas value={qrModal.link} size={170} level="H" marginSize={1} />
                 </div>
               )}
             </div>
             {!qrModal.loading && !qrModal.error && qrModal.link && (
               <>
-                <div className="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                  <p className="flex-1 text-[11px] text-slate-500 truncate m-0">{qrModal.link}</p>
+                <div className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] px-3 py-2">
+                  <p className="flex-1 text-[11px] text-[var(--coop-muted)] truncate m-0">{qrModal.link}</p>
                   <button
                     type="button"
                     onClick={handleCopyQrLink}
-                    className={`shrink-0 p-1.5 rounded-lg transition cursor-pointer border-none ${qrModal.copied ? 'text-emerald-500 bg-emerald-50' : 'text-violet-600 hover:bg-violet-50 bg-transparent'}`}
+                    className={`shrink-0 p-1.5 rounded-lg transition cursor-pointer border-none ${qrModal.copied ? 'text-[var(--coop-success)] bg-[var(--coop-success-bg)]' : 'text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] bg-transparent'}`}
                     aria-label="คัดลอกลิงก์"
                   >
                     {qrModal.copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-400 text-center mt-2 mb-0">
+                <p className="text-[11px] text-[var(--coop-muted)] text-center mt-2 mb-0">
                   ลิงก์ใช้งานได้ครั้งเดียว{qrModal.expiresAt ? ` และหมดอายุ ${new Date(qrModal.expiresAt).toLocaleString('th-TH')}` : ''}
                 </p>
               </>
@@ -1424,7 +1424,7 @@ const AllRequestsOverviewPage = () => {
               <button
                 type="button"
                 onClick={() => setQrModal({ open: false, request: null, link: '', loading: false, error: '', copied: false, expiresAt: '' })}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer bg-white"
+                className="flex-1 py-2.5 rounded-xl border border-[var(--coop-border)] text-sm font-semibold text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer bg-[var(--coop-surface)]"
               >
                 ปิด
               </button>
@@ -1445,33 +1445,33 @@ const AllRequestsOverviewPage = () => {
 
       {/* Evaluation Link Modal (Manual Fallback) */}
       {evalLinkModal.open && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onMouseDown={() => !evalLinkModal.resending && setEvalLinkModal(EVAL_LINK_INITIAL)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto overflow-x-hidden p-5 sm:p-6" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="w-12 h-12 rounded-2xl bg-violet-50 flex items-center justify-center mx-auto mb-4">
-              <ClipboardCheck className="w-6 h-6 text-violet-600" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[var(--coop-overlay)] backdrop-blur-sm" onMouseDown={() => !evalLinkModal.resending && setEvalLinkModal(EVAL_LINK_INITIAL)}>
+          <div className="bg-[var(--coop-surface)] rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto overflow-x-hidden p-5 sm:p-6" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="w-12 h-12 rounded-2xl bg-[var(--coop-primary-soft)] flex items-center justify-center mx-auto mb-4">
+              <ClipboardCheck className="w-6 h-6 text-[var(--coop-primary)]" />
             </div>
-            <h3 className="text-base font-bold text-slate-800 text-center m-0">ลิงก์แบบประเมินสถานประกอบการ</h3>
+            <h3 className="text-base font-bold text-[var(--coop-text)] text-center m-0">ลิงก์แบบประเมินสถานประกอบการ</h3>
             {evalLinkModal.request && (
-              <p className="text-sm text-slate-500 text-center mt-2 mb-0 min-w-0">
+              <p className="text-sm text-[var(--coop-muted)] text-center mt-2 mb-0 min-w-0">
                 <span className="block truncate">{evalLinkModal.request.studentName || evalLinkModal.request.studentId}</span>
                 {(evalLinkModal.request.active_company_name || evalLinkModal.request.company) && (
-                  <span className="block text-xs text-slate-400 mt-0.5 truncate">{evalLinkModal.request.active_company_name || evalLinkModal.request.company}</span>
+                  <span className="block text-xs text-[var(--coop-muted)] mt-0.5 truncate">{evalLinkModal.request.active_company_name || evalLinkModal.request.company}</span>
                 )}
               </p>
             )}
 
             {evalLinkModal.loading && (
-              <div className="flex items-center justify-center py-8"><Loader2 className="w-7 h-7 text-violet-500 animate-spin" /></div>
+              <div className="flex items-center justify-center py-8"><Loader2 className="w-7 h-7 text-[var(--coop-primary)] animate-spin" /></div>
             )}
 
             {!evalLinkModal.loading && evalLinkModal.link && (
               <div className="mt-4 space-y-3">
-                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 pl-3 pr-1 py-1 min-w-0">
-                  <p className="flex-1 min-w-0 text-xs text-slate-500 truncate m-0">{evalLinkModal.link}</p>
+                <div className="flex items-center gap-2 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] pl-3 pr-1 py-1 min-w-0">
+                  <p className="flex-1 min-w-0 text-xs text-[var(--coop-muted)] truncate m-0">{evalLinkModal.link}</p>
                   <button
                     type="button"
                     onClick={handleCopyEvalLink}
-                    className={`shrink-0 w-11 h-11 flex items-center justify-center rounded-lg transition cursor-pointer border-none ${evalLinkModal.copied ? 'text-emerald-600 bg-emerald-50' : 'text-violet-600 hover:bg-violet-50 bg-transparent'}`}
+                    className={`shrink-0 w-11 h-11 flex items-center justify-center rounded-lg transition cursor-pointer border-none ${evalLinkModal.copied ? 'text-[var(--coop-success)] bg-[var(--coop-success-bg)]' : 'text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] bg-transparent'}`}
                     aria-label="คัดลอกลิงก์"
                   >
                     {evalLinkModal.copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
@@ -1479,23 +1479,23 @@ const AllRequestsOverviewPage = () => {
                 </div>
 
                 {evalLinkModal.evaluated && (
-                  <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2 m-0">
+                  <p className="text-xs text-[var(--coop-success)] bg-[var(--coop-success-bg)] border border-[var(--coop-success-border)] rounded-lg px-3 py-2 m-0">
                     สถานประกอบการประเมินนักศึกษาคนนี้แล้ว
                   </p>
                 )}
                 {evalLinkModal.roundMessage && (
-                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 m-0">{evalLinkModal.roundMessage}</p>
+                  <p className="text-xs text-[var(--coop-warning)] bg-[var(--coop-warning-bg)] border border-[var(--coop-warning-border)] rounded-lg px-3 py-2 m-0">{evalLinkModal.roundMessage}</p>
                 )}
                 {evalLinkModal.endDate && (
-                  <p className="text-[11px] text-slate-400 m-0">
+                  <p className="text-[11px] text-[var(--coop-muted)] m-0">
                     ระบบเปิดให้ส่งแบบประเมินตั้งแต่วันสิ้นสุดฝึกงาน ({new Date(evalLinkModal.endDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })}) เป็นต้นไป
                   </p>
                 )}
 
-                <div className="rounded-xl border border-slate-100 px-3 py-2.5">
-                  <p className="text-[11px] text-slate-400 m-0">อีเมลผู้ประเมิน</p>
+                <div className="rounded-xl border border-[var(--coop-border)] px-3 py-2.5">
+                  <p className="text-[11px] text-[var(--coop-muted)] m-0">อีเมลผู้ประเมิน</p>
                   {evalLinkModal.recipientEmail ? (
-                    <p className="text-sm font-semibold text-slate-700 m-0 mt-0.5 break-all">{evalLinkModal.recipientEmail}</p>
+                    <p className="text-sm font-semibold text-[var(--coop-text-secondary)] m-0 mt-0.5 break-all">{evalLinkModal.recipientEmail}</p>
                   ) : (
                     <input
                       type="email"
@@ -1503,11 +1503,11 @@ const AllRequestsOverviewPage = () => {
                       value={evalLinkModal.emailInput}
                       onChange={(e) => setEvalLinkModal((prev) => ({ ...prev, emailInput: e.target.value, error: '' }))}
                       placeholder="ยังไม่มีอีเมลในระบบ กรอกอีเมลผู้ประเมิน"
-                      className="w-full mt-1 min-h-[44px] px-3 rounded-lg border border-slate-200 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-violet-300"
+                      className="w-full mt-1 min-h-[44px] px-3 rounded-lg border border-[var(--coop-border)] text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-violet-300"
                     />
                   )}
                   {evalLinkModal.lastEmailSentAt && (
-                    <p className="text-[11px] text-slate-400 m-0 mt-1.5">
+                    <p className="text-[11px] text-[var(--coop-muted)] m-0 mt-1.5">
                       ส่งล่าสุด {new Date(evalLinkModal.lastEmailSentAt).toLocaleString('th-TH')}
                     </p>
                   )}
@@ -1516,7 +1516,7 @@ const AllRequestsOverviewPage = () => {
             )}
 
             {evalLinkModal.error && (
-              <p className="text-xs text-red-500 text-center mt-3 mb-0">{evalLinkModal.error}</p>
+              <p className="text-xs text-[var(--coop-danger)] text-center mt-3 mb-0">{evalLinkModal.error}</p>
             )}
 
             <div className="flex flex-col-reverse sm:flex-row gap-2.5 mt-5">
@@ -1524,7 +1524,7 @@ const AllRequestsOverviewPage = () => {
                 type="button"
                 onClick={() => setEvalLinkModal(EVAL_LINK_INITIAL)}
                 disabled={evalLinkModal.resending}
-                className="sm:flex-1 min-h-[44px] rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer bg-white disabled:opacity-60"
+                className="sm:flex-1 min-h-[44px] rounded-xl border border-[var(--coop-border)] text-sm font-semibold text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer bg-[var(--coop-surface)] disabled:opacity-60"
               >
                 ปิด
               </button>
@@ -1532,7 +1532,7 @@ const AllRequestsOverviewPage = () => {
                 type="button"
                 disabled={evalLinkModal.loading || !evalLinkModal.link}
                 onClick={() => evalLinkModal.link && window.open(evalLinkModal.link, '_blank', 'noopener,noreferrer')}
-                className="sm:flex-1 min-h-[44px] rounded-xl border border-violet-200 text-sm font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
+                className="sm:flex-1 min-h-[44px] rounded-xl border border-[var(--coop-primary-soft-border)] text-sm font-semibold text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
               >
                 <ExternalLink className="w-4 h-4" />
                 เปิดหน้าประเมิน
@@ -1554,55 +1554,55 @@ const AllRequestsOverviewPage = () => {
 
       {/* Schedule Internship Modal */}
       {scheduleModal.open && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onMouseDown={() => !scheduleModal.submitting && setScheduleModal({ open: false, request: null, startDate: '', endDate: '', note: '', submitting: false, error: '' })}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center mx-auto mb-4">
-              <Calendar className="w-6 h-6 text-indigo-500" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[var(--coop-overlay)] backdrop-blur-sm" onMouseDown={() => !scheduleModal.submitting && setScheduleModal({ open: false, request: null, startDate: '', endDate: '', note: '', submitting: false, error: '' })}>
+          <div className="bg-[var(--coop-surface)] rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="w-12 h-12 rounded-2xl bg-[var(--coop-primary-soft)] flex items-center justify-center mx-auto mb-4">
+              <Calendar className="w-6 h-6 text-[var(--coop-primary)]" />
             </div>
-            <h3 className="text-base font-bold text-slate-800 text-center m-0">กำหนดวันฝึกงาน</h3>
+            <h3 className="text-base font-bold text-[var(--coop-text)] text-center m-0">กำหนดวันฝึกงาน</h3>
             {scheduleModal.continueToDispatch && (
-              <p className="text-[11px] font-semibold text-violet-600 text-center mt-1 mb-0">ขั้นที่ 1 จาก 2 — กำหนดวันก่อนออกใบส่งตัว</p>
+              <p className="text-[11px] font-semibold text-[var(--coop-primary)] text-center mt-1 mb-0">ขั้นที่ 1 จาก 2 — กำหนดวันก่อนออกใบส่งตัว</p>
             )}
-            <p className="text-sm text-slate-500 text-center mt-2 mb-4">
-              คำร้องของ <span className="font-semibold text-slate-700">{scheduleModal.request?.studentName || scheduleModal.request?.studentId}</span>
+            <p className="text-sm text-[var(--coop-muted)] text-center mt-2 mb-4">
+              คำร้องของ <span className="font-semibold text-[var(--coop-text-secondary)]">{scheduleModal.request?.studentName || scheduleModal.request?.studentId}</span>
             </p>
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5">วันเริ่มฝึกงาน</label>
+                <label className="block text-xs font-semibold text-[var(--coop-muted)] mb-1.5">วันเริ่มฝึกงาน</label>
                 <input
                   type="date"
                   value={scheduleModal.startDate}
                   onChange={(e) => setScheduleModal((prev) => ({ ...prev, startDate: e.target.value, error: '' }))}
-                  className="w-full box-border rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400"
+                  className="w-full box-border rounded-xl border border-[var(--coop-border)] px-3.5 py-2.5 text-sm text-[var(--coop-text-secondary)] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5">วันสิ้นสุดฝึกงาน</label>
+                <label className="block text-xs font-semibold text-[var(--coop-muted)] mb-1.5">วันสิ้นสุดฝึกงาน</label>
                 <input
                   type="date"
                   value={scheduleModal.endDate}
                   onChange={(e) => setScheduleModal((prev) => ({ ...prev, endDate: e.target.value, error: '' }))}
-                  className="w-full box-border rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400"
+                  className="w-full box-border rounded-xl border border-[var(--coop-border)] px-3.5 py-2.5 text-sm text-[var(--coop-text-secondary)] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5">หมายเหตุ (ถ้ามี)</label>
+                <label className="block text-xs font-semibold text-[var(--coop-muted)] mb-1.5">หมายเหตุ (ถ้ามี)</label>
                 <textarea
                   value={scheduleModal.note}
                   onChange={(e) => setScheduleModal((prev) => ({ ...prev, note: e.target.value }))}
                   rows={2}
                   placeholder="เช่น ช่วงเวลาฝึกงานตามปฏิทินการศึกษา..."
-                  className="w-full box-border rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 resize-none"
+                  className="w-full box-border rounded-xl border border-[var(--coop-border)] px-3.5 py-2.5 text-sm text-[var(--coop-text-secondary)] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 resize-none"
                 />
               </div>
             </div>
-            {scheduleModal.error && <p className="text-xs text-red-500 mt-2 mb-0">{scheduleModal.error}</p>}
+            {scheduleModal.error && <p className="text-xs text-[var(--coop-danger)] mt-2 mb-0">{scheduleModal.error}</p>}
             <div className="flex gap-2.5 mt-4">
               <button
                 type="button"
                 disabled={scheduleModal.submitting}
                 onClick={() => setScheduleModal({ open: false, request: null, startDate: '', endDate: '', note: '', submitting: false, error: '' })}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer bg-white"
+                className="flex-1 py-2.5 rounded-xl border border-[var(--coop-border)] text-sm font-semibold text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer bg-[var(--coop-surface)]"
               >
                 ยกเลิก
               </button>
@@ -1623,20 +1623,20 @@ const AllRequestsOverviewPage = () => {
 
       {/* Dispatch Letter Modal — step 2 ของ flow ออกใบส่งตัว */}
       {dispatchModal.open && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onMouseDown={() => !dispatchModal.submitting && setDispatchModal({ open: false, request: null, file: null, comment: '', submitting: false, error: '' })}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="w-12 h-12 rounded-2xl bg-violet-50 flex items-center justify-center mx-auto mb-4">
-              <Send className="w-6 h-6 text-violet-500" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[var(--coop-overlay)] backdrop-blur-sm" onMouseDown={() => !dispatchModal.submitting && setDispatchModal({ open: false, request: null, file: null, comment: '', submitting: false, error: '' })}>
+          <div className="bg-[var(--coop-surface)] rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="w-12 h-12 rounded-2xl bg-[var(--coop-primary-soft)] flex items-center justify-center mx-auto mb-4">
+              <Send className="w-6 h-6 text-[var(--coop-primary)]" />
             </div>
-            <h3 className="text-base font-bold text-slate-800 text-center m-0">ออกหนังสือส่งตัวนักศึกษา</h3>
-            <p className="text-sm text-slate-500 text-center mt-2 mb-4">
-              คำร้องของ <span className="font-semibold text-slate-700">{dispatchModal.request?.studentName || dispatchModal.request?.studentId}</span>
+            <h3 className="text-base font-bold text-[var(--coop-text)] text-center m-0">ออกหนังสือส่งตัวนักศึกษา</h3>
+            <p className="text-sm text-[var(--coop-muted)] text-center mt-2 mb-4">
+              คำร้องของ <span className="font-semibold text-[var(--coop-text-secondary)]">{dispatchModal.request?.studentName || dispatchModal.request?.studentId}</span>
             </p>
             {(() => {
               const s = dispatchModal.request?.internship_start_date || dispatchModal.request?.details?.startDate;
               const e = dispatchModal.request?.internship_end_date || dispatchModal.request?.details?.endDate;
               return (s || e) ? (
-                <p className="text-xs text-indigo-600 bg-indigo-50 rounded-lg px-3 py-2 mt-0 mb-4 flex items-center gap-1.5">
+                <p className="text-xs text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] rounded-lg px-3 py-2 mt-0 mb-4 flex items-center gap-1.5">
                   <CalendarDays className="w-3.5 h-3.5 shrink-0" />
                   กำหนดฝึกงาน {s || '—'} ถึง {e || '—'} — เมื่อถึงวันเริ่มระบบจะเปลี่ยนเป็น "ออกฝึกงาน" อัตโนมัติ
                 </p>
@@ -1653,11 +1653,11 @@ const AllRequestsOverviewPage = () => {
               type="button"
               onClick={() => dispatchFileRef.current?.click()}
               disabled={dispatchModal.submitting}
-              className="w-full flex flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-slate-200 px-4 py-5 text-sm text-slate-500 hover:border-violet-300 hover:bg-violet-50/40 transition cursor-pointer bg-white"
+              className="w-full flex flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-[var(--coop-border)] px-4 py-5 text-sm text-[var(--coop-muted)] hover:border-[var(--coop-primary-soft-border)] hover:bg-[var(--coop-primary-soft)] transition cursor-pointer bg-[var(--coop-surface)]"
             >
-              <FileUp className="w-6 h-6 text-violet-400" />
+              <FileUp className="w-6 h-6 text-[var(--coop-primary)]" />
               {dispatchModal.file
-                ? <span className="text-slate-700 font-medium">{dispatchModal.file.name}</span>
+                ? <span className="text-[var(--coop-text-secondary)] font-medium">{dispatchModal.file.name}</span>
                 : <span>คลิกเพื่อแนบไฟล์หนังสือส่งตัว <span className="text-red-400">*</span> (PDF, JPG, PNG ≤ 20MB)</span>}
             </button>
             <textarea
@@ -1665,15 +1665,15 @@ const AllRequestsOverviewPage = () => {
               onChange={(e) => setDispatchModal((prev) => ({ ...prev, comment: e.target.value }))}
               rows={2}
               placeholder="หมายเหตุ (ถ้ามี)"
-              className="w-full box-border rounded-xl border border-slate-200 px-3.5 py-2.5 mt-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 resize-none"
+              className="w-full box-border rounded-xl border border-[var(--coop-border)] px-3.5 py-2.5 mt-3 text-sm text-[var(--coop-text-secondary)] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 resize-none"
             />
-            {dispatchModal.error && <p className="text-xs text-red-500 mt-2 mb-0">{dispatchModal.error}</p>}
+            {dispatchModal.error && <p className="text-xs text-[var(--coop-danger)] mt-2 mb-0">{dispatchModal.error}</p>}
             <div className="flex gap-2.5 mt-4">
               <button
                 type="button"
                 disabled={dispatchModal.submitting}
                 onClick={() => setDispatchModal({ open: false, request: null, file: null, comment: '', submitting: false, error: '' })}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer bg-white"
+                className="flex-1 py-2.5 rounded-xl border border-[var(--coop-border)] text-sm font-semibold text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer bg-[var(--coop-surface)]"
               >
                 ยกเลิก
               </button>
@@ -1694,22 +1694,22 @@ const AllRequestsOverviewPage = () => {
 
       {/* Delete Confirm Modal */}
       {deleteModal.open && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onMouseDown={() => !deleteModal.submitting && setDeleteModal({ open: false, request: null, submitting: false, error: '' })}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 flex items-center justify-center mx-auto mb-4">
-              <Trash2 className="w-6 h-6 text-rose-500" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[var(--coop-overlay)] backdrop-blur-sm" onMouseDown={() => !deleteModal.submitting && setDeleteModal({ open: false, request: null, submitting: false, error: '' })}>
+          <div className="bg-[var(--coop-surface)] rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="w-12 h-12 rounded-2xl bg-[var(--coop-danger-bg)] flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-6 h-6 text-[var(--coop-danger)]" />
             </div>
-            <h3 className="text-base font-bold text-slate-800 text-center m-0">ยืนยันการลบคำร้อง</h3>
-            <p className="text-sm text-slate-500 text-center mt-2 mb-0">
-              คุณกำลังจะลบคำร้องของ <span className="font-semibold text-slate-700">{deleteModal.request?.studentName || deleteModal.request?.studentId}</span> ออกจากระบบอย่างถาวร ไม่สามารถกู้คืนได้
+            <h3 className="text-base font-bold text-[var(--coop-text)] text-center m-0">ยืนยันการลบคำร้อง</h3>
+            <p className="text-sm text-[var(--coop-muted)] text-center mt-2 mb-0">
+              คุณกำลังจะลบคำร้องของ <span className="font-semibold text-[var(--coop-text-secondary)]">{deleteModal.request?.studentName || deleteModal.request?.studentId}</span> ออกจากระบบอย่างถาวร ไม่สามารถกู้คืนได้
             </p>
-            {deleteModal.error && <p className="text-xs text-red-500 text-center mt-3 mb-0">{deleteModal.error}</p>}
+            {deleteModal.error && <p className="text-xs text-[var(--coop-danger)] text-center mt-3 mb-0">{deleteModal.error}</p>}
             <div className="flex gap-2.5 mt-5">
               <button
                 type="button"
                 disabled={deleteModal.submitting}
                 onClick={() => setDeleteModal({ open: false, request: null, submitting: false, error: '' })}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer bg-white"
+                className="flex-1 py-2.5 rounded-xl border border-[var(--coop-border)] text-sm font-semibold text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer bg-[var(--coop-surface)]"
               >
                 ยกเลิก
               </button>
@@ -1717,7 +1717,7 @@ const AllRequestsOverviewPage = () => {
                 type="button"
                 disabled={deleteModal.submitting}
                 onClick={handleConfirmDelete}
-                className="flex-1 py-2.5 rounded-xl border-none text-sm font-semibold text-white bg-rose-500 hover:bg-rose-600 transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl border-none text-sm font-semibold text-white bg-rose-500 hover:bg-[var(--coop-danger-solid-hover)] transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
               >
                 {deleteModal.submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 ยืนยันลบคำร้อง
@@ -1731,21 +1731,21 @@ const AllRequestsOverviewPage = () => {
       {/* Sequential Approval Wizard — แนบหนังสือขอความอนุเคราะห์ทีละคน */}
       {approveWizard.open && createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={closeApproveWizard} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-5 pt-5 pb-3 border-b border-slate-100 shrink-0">
+          <div className="absolute inset-0 bg-[var(--coop-overlay)] backdrop-blur-[2px]" onClick={closeApproveWizard} />
+          <div className="relative bg-[var(--coop-surface)] rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-5 pt-5 pb-3 border-b border-[var(--coop-border)] shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
+                <div className="p-2 rounded-xl bg-[var(--coop-success-bg)] text-[var(--coop-success)] shrink-0">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-base font-bold text-slate-800 m-0">อนุมัติคำร้องแบบต่อเนื่อง</h3>
-                  <p className="text-[11px] text-slate-500 m-0 mt-0.5">
+                  <h3 className="text-base font-bold text-[var(--coop-text)] m-0">อนุมัติคำร้องแบบต่อเนื่อง</h3>
+                  <p className="text-[11px] text-[var(--coop-muted)] m-0 mt-0.5">
                     รายการที่ {approveWizard.index + 1} จาก {approveWizard.queue.length} รายการ
                   </p>
                 </div>
               </div>
-              <div className="mt-3 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+              <div className="mt-3 h-1.5 w-full bg-[var(--coop-surface-nested)] rounded-full overflow-hidden">
                 <div
                   className="h-full bg-violet-600 rounded-full transition-all duration-300"
                   style={{ width: `${approveWizard.queue.length > 0 ? (approveWizard.index / approveWizard.queue.length) * 100 : 0}%` }}
@@ -1755,31 +1755,31 @@ const AllRequestsOverviewPage = () => {
 
             <div className="px-5 py-4 overflow-y-auto grow">
               {wizardCurrent ? (
-                <div className="bg-slate-50/80 border border-slate-100 rounded-xl p-3.5">
+                <div className="bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl p-3.5">
                   <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
                     <div>
-                      <div className="text-[11px] text-slate-500 mb-0.5">ชื่อ-นามสกุล</div>
-                      <div className="text-xs font-semibold text-slate-800 break-words">{wizardCurrent.studentName || '-'}</div>
+                      <div className="text-[11px] text-[var(--coop-muted)] mb-0.5">ชื่อ-นามสกุล</div>
+                      <div className="text-xs font-semibold text-[var(--coop-text)] break-words">{wizardCurrent.studentName || '-'}</div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-slate-500 mb-0.5">รหัสนักศึกษา</div>
-                      <div className="text-xs font-semibold text-slate-800">{wizardCurrent.studentId || '-'}</div>
+                      <div className="text-[11px] text-[var(--coop-muted)] mb-0.5">รหัสนักศึกษา</div>
+                      <div className="text-xs font-semibold text-[var(--coop-text)]">{wizardCurrent.studentId || '-'}</div>
                     </div>
                     <div className="col-span-2">
-                      <div className="text-[11px] text-slate-500 mb-0.5">บริษัทที่ยื่นขอฝึกงาน</div>
-                      <div className="text-xs font-semibold text-slate-800 break-words">{wizardCurrent.active_company_name || wizardCurrent.company || '-'}</div>
+                      <div className="text-[11px] text-[var(--coop-muted)] mb-0.5">บริษัทที่ยื่นขอฝึกงาน</div>
+                      <div className="text-xs font-semibold text-[var(--coop-text)] break-words">{wizardCurrent.active_company_name || wizardCurrent.company || '-'}</div>
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="bg-slate-50/80 border border-slate-100 rounded-xl p-4 text-xs text-slate-500">
+                <div className="bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl p-4 text-xs text-[var(--coop-muted)]">
                   ไม่พบข้อมูลคำร้องในคิว — อาจถูกลบหรือปรับสถานะไปแล้ว
                 </div>
               )}
 
               <div className="mt-4">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  หนังสือขอความอนุเคราะห์ / หนังสือส่งตัว <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5">
+                  หนังสือขอความอนุเคราะห์ / หนังสือส่งตัว <span className="text-[var(--coop-danger)]">*</span>
                 </label>
                 <input
                   ref={wizardFileRef}
@@ -1797,38 +1797,38 @@ const AllRequestsOverviewPage = () => {
                   disabled={approveWizard.submitting}
                   className={`w-full flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-5 transition cursor-pointer border-0 ${
                     approveWizard.file
-                      ? 'border-violet-300 bg-violet-50/60'
-                      : 'border-slate-200 bg-slate-50/60 hover:border-violet-300 hover:bg-violet-50/40'
+                      ? 'border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)]'
+                      : 'border-[var(--coop-border)] bg-[var(--coop-surface-nested)] hover:border-[var(--coop-primary-soft-border)] hover:bg-[var(--coop-primary-soft)]'
                   }`}
                 >
-                  <FileUp className={`w-6 h-6 ${approveWizard.file ? 'text-violet-600' : 'text-slate-400'}`} />
+                  <FileUp className={`w-6 h-6 ${approveWizard.file ? 'text-[var(--coop-primary)]' : 'text-[var(--coop-muted)]'}`} />
                   {approveWizard.file ? (
                     <>
-                      <span className="text-xs font-semibold text-violet-700 break-all text-center">{approveWizard.file.name}</span>
-                      <span className="text-[11px] text-slate-500">คลิกเพื่อเปลี่ยนไฟล์</span>
+                      <span className="text-xs font-semibold text-[var(--coop-primary)] break-all text-center">{approveWizard.file.name}</span>
+                      <span className="text-[11px] text-[var(--coop-muted)]">คลิกเพื่อเปลี่ยนไฟล์</span>
                     </>
                   ) : (
                     <>
-                      <span className="text-xs font-semibold text-slate-600">คลิกเพื่อเลือกไฟล์สำหรับนักศึกษาคนนี้</span>
-                      <span className="text-[11px] text-slate-400">PDF, JPG หรือ PNG</span>
+                      <span className="text-xs font-semibold text-[var(--coop-text-secondary)]">คลิกเพื่อเลือกไฟล์สำหรับนักศึกษาคนนี้</span>
+                      <span className="text-[11px] text-[var(--coop-muted)]">PDF, JPG หรือ PNG</span>
                     </>
                   )}
                 </button>
               </div>
 
               {approveWizard.error && (
-                <div className="mt-3 text-[11px] text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">
+                <div className="mt-3 text-[11px] text-[var(--coop-danger)] bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] rounded-xl px-3 py-2">
                   {approveWizard.error}
                 </div>
               )}
             </div>
 
-            <div className="pt-2.5 pb-3 px-5 border-t border-slate-100 bg-white flex flex-col-reverse sm:flex-row items-center justify-end gap-2 shrink-0">
+            <div className="pt-2.5 pb-3 px-5 border-t border-[var(--coop-border)] bg-[var(--coop-surface)] flex flex-col-reverse sm:flex-row items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={closeApproveWizard}
                 disabled={approveWizard.submitting}
-                className="w-full sm:w-auto py-2 px-3 text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer border-none bg-transparent disabled:opacity-50"
+                className="w-full sm:w-auto py-2 px-3 text-xs font-semibold rounded-xl text-[var(--coop-text-secondary)] hover:text-[var(--coop-text)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer border-none bg-transparent disabled:opacity-50"
               >
                 ยกเลิกคิว
               </button>
@@ -1837,7 +1837,7 @@ const AllRequestsOverviewPage = () => {
                   type="button"
                   onClick={handleWizardSkip}
                   disabled={approveWizard.submitting}
-                  className="w-full sm:w-auto py-2 px-3 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer border-none bg-transparent disabled:opacity-50"
+                  className="w-full sm:w-auto py-2 px-3 text-xs font-semibold rounded-xl text-[var(--coop-muted)] hover:text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] transition cursor-pointer border-none bg-transparent disabled:opacity-50"
                 >
                   ข้ามรายการนี้
                 </button>
@@ -1846,7 +1846,7 @@ const AllRequestsOverviewPage = () => {
                 type="button"
                 onClick={handleWizardSubmit}
                 disabled={approveWizard.submitting || !wizardCurrent}
-                className="w-full sm:w-auto py-2 px-3.5 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white whitespace-nowrap transition cursor-pointer border-none flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="w-full sm:w-auto py-2 px-3.5 text-xs font-semibold rounded-xl bg-[var(--coop-success-solid)] hover:bg-[var(--coop-success-solid-hover)] text-white whitespace-nowrap transition cursor-pointer border-none flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {approveWizard.submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {approveWizard.submitting
@@ -1864,22 +1864,22 @@ const AllRequestsOverviewPage = () => {
       {/* Batch Reject Modal */}
       {batchRejectModal.open && createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={() => !batchRejectModal.submitting && setBatchRejectModal((p) => ({ ...p, open: false }))} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5">
-            <h3 className="text-base font-bold text-slate-800 mt-0 mb-1">ตีกลับคำร้อง {selectedIds.length} รายการ</h3>
-            <p className="text-xs text-slate-500 mb-3 m-0">ระบุเหตุผลร่วมสำหรับทุกรายการที่เลือก</p>
+          <div className="absolute inset-0 bg-[var(--coop-overlay)] backdrop-blur-[2px]" onClick={() => !batchRejectModal.submitting && setBatchRejectModal((p) => ({ ...p, open: false }))} />
+          <div className="relative bg-[var(--coop-surface)] rounded-2xl shadow-2xl w-full max-w-sm p-5">
+            <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-1">ตีกลับคำร้อง {selectedIds.length} รายการ</h3>
+            <p className="text-xs text-[var(--coop-muted)] mb-3 m-0">ระบุเหตุผลร่วมสำหรับทุกรายการที่เลือก</p>
             <textarea
               value={batchRejectModal.reason}
               onChange={(e) => setBatchRejectModal((p) => ({ ...p, reason: e.target.value, error: '' }))}
               placeholder="เหตุผลที่ไม่อนุมัติ/ส่งกลับแก้ไข *"
-              className="w-full box-border rounded-xl border border-slate-200 p-3 text-xs resize-none h-24 text-slate-700 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-400"
+              className="w-full box-border rounded-xl border border-[var(--coop-border)] p-3 text-xs resize-none h-24 text-[var(--coop-text-secondary)] bg-[var(--coop-surface-nested)] focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-400"
             />
-            {batchRejectModal.error && <p className="text-[11px] font-semibold text-red-500 mt-1.5 m-0">{batchRejectModal.error}</p>}
+            {batchRejectModal.error && <p className="text-[11px] font-semibold text-[var(--coop-danger)] mt-1.5 m-0">{batchRejectModal.error}</p>}
             <div className="flex gap-2 mt-4">
               <button type="button" onClick={() => setBatchRejectModal((p) => ({ ...p, open: false }))} disabled={batchRejectModal.submitting}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 cursor-pointer">ยกเลิก</button>
+                className="flex-1 py-2.5 rounded-xl border border-[var(--coop-border)] text-sm font-semibold text-[var(--coop-text-secondary)] bg-[var(--coop-surface)] hover:bg-[var(--coop-surface-hover)] cursor-pointer">ยกเลิก</button>
               <button type="button" onClick={submitBatchReject} disabled={batchRejectModal.submitting}
-                className="flex-1 py-2.5 rounded-xl border-none text-sm font-semibold text-white bg-red-500 hover:bg-red-600 cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5">
+                className="flex-1 py-2.5 rounded-xl border-none text-sm font-semibold text-white bg-red-500 hover:bg-[var(--coop-danger-solid-hover)] cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5">
                 {batchRejectModal.submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 ยืนยันตีกลับ
               </button>
@@ -1892,30 +1892,30 @@ const AllRequestsOverviewPage = () => {
       {/* Batch Schedule Modal */}
       {batchScheduleModal.open && createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={() => !batchScheduleModal.submitting && setBatchScheduleModal((p) => ({ ...p, open: false }))} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5">
-            <h3 className="text-base font-bold text-slate-800 mt-0 mb-1">กำหนดวันฝึกงาน {selectedIds.length} รายการ</h3>
-            <p className="text-xs text-slate-500 mb-3 m-0">ระบุช่วงวันฝึกงานร่วมสำหรับทุกรายการที่เลือก</p>
+          <div className="absolute inset-0 bg-[var(--coop-overlay)] backdrop-blur-[2px]" onClick={() => !batchScheduleModal.submitting && setBatchScheduleModal((p) => ({ ...p, open: false }))} />
+          <div className="relative bg-[var(--coop-surface)] rounded-2xl shadow-2xl w-full max-w-sm p-5">
+            <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-1">กำหนดวันฝึกงาน {selectedIds.length} รายการ</h3>
+            <p className="text-xs text-[var(--coop-muted)] mb-3 m-0">ระบุช่วงวันฝึกงานร่วมสำหรับทุกรายการที่เลือก</p>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[11px] font-semibold text-slate-500 mb-1 block">วันเริ่มฝึกงาน *</label>
+                <label className="text-[11px] font-semibold text-[var(--coop-muted)] mb-1 block">วันเริ่มฝึกงาน *</label>
                 <input type="date" value={batchScheduleModal.startDate}
                   onChange={(e) => setBatchScheduleModal((p) => ({ ...p, startDate: e.target.value, error: '' }))}
-                  className="w-full box-border h-10 px-3 text-xs text-slate-700 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15" />
+                  className="w-full box-border h-10 px-3 text-xs text-[var(--coop-text-secondary)] bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15" />
               </div>
               <div>
-                <label className="text-[11px] font-semibold text-slate-500 mb-1 block">วันสิ้นสุด *</label>
+                <label className="text-[11px] font-semibold text-[var(--coop-muted)] mb-1 block">วันสิ้นสุด *</label>
                 <input type="date" value={batchScheduleModal.endDate}
                   onChange={(e) => setBatchScheduleModal((p) => ({ ...p, endDate: e.target.value, error: '' }))}
-                  className="w-full box-border h-10 px-3 text-xs text-slate-700 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15" />
+                  className="w-full box-border h-10 px-3 text-xs text-[var(--coop-text-secondary)] bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15" />
               </div>
             </div>
-            {batchScheduleModal.error && <p className="text-[11px] font-semibold text-red-500 mt-1.5 m-0">{batchScheduleModal.error}</p>}
+            {batchScheduleModal.error && <p className="text-[11px] font-semibold text-[var(--coop-danger)] mt-1.5 m-0">{batchScheduleModal.error}</p>}
             <div className="flex gap-2 mt-4">
               <button type="button" onClick={() => setBatchScheduleModal((p) => ({ ...p, open: false }))} disabled={batchScheduleModal.submitting}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 cursor-pointer">ยกเลิก</button>
+                className="flex-1 py-2.5 rounded-xl border border-[var(--coop-border)] text-sm font-semibold text-[var(--coop-text-secondary)] bg-[var(--coop-surface)] hover:bg-[var(--coop-surface-hover)] cursor-pointer">ยกเลิก</button>
               <button type="button" onClick={submitBatchSchedule} disabled={batchScheduleModal.submitting}
-                className="flex-1 py-2.5 rounded-xl border-none text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5">
+                className="flex-1 py-2.5 rounded-xl border-none text-sm font-semibold text-white bg-[var(--coop-info-solid)] hover:bg-[var(--coop-info-solid-hover)] cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5">
                 {batchScheduleModal.submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 บันทึก
               </button>
@@ -1927,13 +1927,13 @@ const AllRequestsOverviewPage = () => {
 
       {/* Toast */}
       {toast.open && createPortal(
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[110] bg-white border border-gray-200/80 text-gray-900 text-sm font-medium px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5" role="status">
-          <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[110] bg-[var(--coop-surface)] border border-[var(--coop-border)] text-[var(--coop-text)] text-sm font-medium px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5" role="status">
+          <CheckCircle2 className="w-5 h-5 text-[var(--coop-success)] shrink-0" />
           {toast.message}
           <button
             type="button"
             onClick={() => setToast({ open: false, message: '', severity: 'success' })}
-            className="ml-1 text-gray-400 hover:text-gray-700 transition cursor-pointer border-none bg-transparent text-lg leading-none p-0"
+            className="ml-1 text-[var(--coop-muted)] hover:text-[var(--coop-text-secondary)] transition cursor-pointer border-none bg-transparent text-lg leading-none p-0"
             aria-label="ปิด"
           >
             ×

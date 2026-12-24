@@ -272,7 +272,7 @@ const Breadcrumb = () => {
                 {index > 0 && (
                   <span
                     aria-hidden="true"
-                    className="text-purple-300/40 select-none text-xs font-light px-0.5"
+                    className="text-purple-200/70 select-none text-xs font-light px-0.5"
                   >
                     /
                   </span>

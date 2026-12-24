@@ -18,9 +18,9 @@ const ERROR_RE = /ผิดพลาด|ไม่สำเร็จ|ล้มเ
 const SUCCESS_RE = /สำเร็จ|เสร็จสิ้น|เรียบร้อย|บันทึก(ข้อมูล)?แล้ว|ส่งแล้ว|อัปเดต(ข้อมูล)?แล้ว/;
 
 const ALERT_VARIANTS = {
-  success: { Icon: CheckCircle2, color: '#059669', bg: '#ecfdf5', ring: '#a7f3d0' },
-  error: { Icon: AlertCircle, color: '#e11d48', bg: '#fff1f2', ring: '#fecdd3' },
-  info: { Icon: Info, color: '#7c3aed', bg: '#f5f3ff', ring: '#ddd6fe' },
+  success: { Icon: CheckCircle2, color: 'var(--coop-success)', bg: 'var(--coop-success-bg)', ring: '#a7f3d0' },
+  error: { Icon: AlertCircle, color: 'var(--coop-danger)', bg: 'var(--coop-danger-bg)', ring: 'var(--coop-danger-bg)' },
+  info: { Icon: Info, color: 'var(--coop-primary)', bg: 'var(--coop-primary-soft)', ring: 'var(--coop-primary-soft)' },
 };
 
 const getAlertVariant = (text) => {
@@ -187,7 +187,7 @@ function GlobalAlertModalProvider({ children }) {
             maxWidth: 448,
             minWidth: { xs: 0, sm: 420 },
             boxShadow: '0 25px 50px -12px rgba(46, 16, 101, 0.35)',
-            border: '1px solid #ede9fe',
+            border: '1px solid var(--coop-primary-soft-border)',
           },
         }}
       >
@@ -201,7 +201,7 @@ function GlobalAlertModalProvider({ children }) {
           >
             <alertStyle.Icon size={28} strokeWidth={2.2} color={alertStyle.color} aria-hidden="true" />
           </Box>
-          <Typography id="global-alert-title" component="h2" sx={{ fontSize: '1.125rem', fontWeight: 700, color: '#1e1b4b', lineHeight: 1.4 }}>
+          <Typography id="global-alert-title" component="h2" sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--coop-primary)', lineHeight: 1.4 }}>
             แจ้งเตือน
           </Typography>
         </Box>
@@ -209,7 +209,7 @@ function GlobalAlertModalProvider({ children }) {
           <DialogContentText
             id="global-alert-description"
             sx={{
-              color: '#475569', fontSize: { xs: '0.875rem', sm: '1rem' }, lineHeight: 1.7,
+              color: 'var(--coop-text-secondary)', fontSize: { xs: '0.875rem', sm: '1rem' }, lineHeight: 1.7,
               whiteSpace: 'pre-wrap', wordBreak: 'break-word',
             }}
           >
@@ -251,19 +251,19 @@ function GlobalAlertModalProvider({ children }) {
         }}
       >
         <DialogTitle sx={{ pt: 2, pb: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <Box sx={{ width: 80, height: 80, borderRadius: '50%', background: confirmModal.tone === 'primary' ? '#f5f3ff' : '#fef2f2', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Box sx={{ width: 56, height: 56, borderRadius: '50%', background: confirmModal.tone === 'primary' ? '#ede9fe' : '#fee2e2', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Box sx={{ width: 80, height: 80, borderRadius: '50%', background: confirmModal.tone === 'primary' ? 'var(--coop-primary-soft)' : 'var(--coop-danger-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Box sx={{ width: 56, height: 56, borderRadius: '50%', background: confirmModal.tone === 'primary' ? 'var(--coop-primary-soft)' : 'var(--coop-danger-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {confirmModal.tone === 'primary'
-                ? <CheckCircleIcon style={{ width: 32, height: 32, color: '#7c3aed' }} />
-                : <ExclamationTriangleIcon style={{ width: 32, height: 32, color: '#ef4444' }} />}
+                ? <CheckCircleIcon style={{ width: 32, height: 32, color: 'var(--coop-primary)' }} />
+                : <ExclamationTriangleIcon style={{ width: 32, height: 32, color: 'var(--coop-danger)' }} />}
             </Box>
           </Box>
-          <Typography variant="h5" component="div" sx={{ fontWeight: 800, color: '#111111', mt: 1, letterSpacing: '-0.5px' }}>
+          <Typography variant="h5" component="div" sx={{ fontWeight: 800, color: 'var(--coop-text)', mt: 1, letterSpacing: '-0.5px' }}>
             {confirmModal.title}
           </Typography>
         </DialogTitle>
         <DialogContent sx={{ pb: 4 }}>
-          <DialogContentText sx={{ color: '#4b5563', fontSize: '1.05rem', lineHeight: 1.6 }}>
+          <DialogContentText sx={{ color: 'var(--coop-text-secondary)', fontSize: '1.05rem', lineHeight: 1.6 }}>
             {confirmModal.message}
           </DialogContentText>
         </DialogContent>

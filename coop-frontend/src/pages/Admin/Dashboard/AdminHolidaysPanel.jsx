@@ -143,7 +143,7 @@ const AdminHolidaysPanel = () => {
               '& fieldset': { borderColor: 'var(--coop-border)' },
               '&:hover fieldset': { borderColor: 'var(--coop-border-strong)' },
               '&.Mui-focused': { boxShadow: '0 0 0 3px rgba(234, 179, 8, 0.35)' },
-              '&.Mui-focused fieldset': { borderColor: '#eab308', borderWidth: 1 },
+              '&.Mui-focused fieldset': { borderColor: 'var(--coop-warning)', borderWidth: 1 },
             },
             '& .MuiSelect-select': { py: 0, display: 'flex', alignItems: 'center' },
             '& .MuiSelect-icon': { color: 'var(--coop-primary)' },
@@ -227,7 +227,7 @@ const AdminHolidaysPanel = () => {
                     />
                   </td>
                   <td className="sched-col-center">
-                    <IconButton size="small" aria-label={`ลบ ${h.name}`} onClick={() => handleDelete(h)} disabled={busy} sx={{ color: '#e11d48' }}>
+                    <IconButton size="small" aria-label={`ลบ ${h.name}`} onClick={() => handleDelete(h)} disabled={busy} sx={{ color: 'var(--coop-danger)' }}>
                       <Trash2 className="w-4 h-4" />
                     </IconButton>
                   </td>
@@ -242,8 +242,8 @@ const AdminHolidaysPanel = () => {
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} fullWidth maxWidth="xs" PaperProps={{ sx: { borderRadius: '1.25rem' } }}>
         <Box component="form" onSubmit={handleAdd}>
           <DialogTitle sx={{ pb: 1, pr: 6 }}>
-            <Typography sx={{ fontWeight: 800, color: '#1e1b4b' }}>เพิ่มวันหยุดพิเศษ</Typography>
-            <Typography sx={{ fontSize: '0.8rem', color: '#64748b', mt: 0.25 }}>สำหรับวันหยุดประจำมหาวิทยาลัยหรือวันหยุดกรณีพิเศษ</Typography>
+            <Typography sx={{ fontWeight: 800, color: 'var(--coop-primary)' }}>เพิ่มวันหยุดพิเศษ</Typography>
+            <Typography sx={{ fontSize: '0.8rem', color: 'var(--coop-muted)', mt: 0.25 }}>สำหรับวันหยุดประจำมหาวิทยาลัยหรือวันหยุดกรณีพิเศษ</Typography>
             <IconButton onClick={() => setAddOpen(false)} aria-label="ปิด" sx={{ position: 'absolute', right: 12, top: 12 }}>
               <X className="w-5 h-5" />
             </IconButton>

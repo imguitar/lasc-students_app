@@ -224,12 +224,12 @@ const AdvisorProgressCheckPage = () => {
   };
 
   const statusCardCls = {
-    present: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-    late: 'bg-amber-50 text-amber-700 border border-amber-200',
-    absent: 'bg-rose-50 text-rose-700 border border-rose-200',
-    sick: 'bg-pink-50 text-pink-700 border border-pink-200',
-    personal: 'bg-orange-50 text-orange-700 border border-orange-200',
-    holiday: 'bg-sky-50 text-sky-700 border border-sky-200',
+    present: 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)]',
+    late: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border border-[var(--coop-warning-border)]',
+    absent: 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)]',
+    sick: 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)]',
+    personal: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border border-[var(--coop-warning-border)]',
+    holiday: 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border border-[var(--coop-info-border)]',
   };
 
   const formatThaiDate = (value) => {
@@ -356,7 +356,7 @@ const AdvisorProgressCheckPage = () => {
                       <TableCell>
                         <Typography variant="body2" sx={{ fontWeight: placement.relocated ? 600 : 400 }}>{placement.company}</Typography>
                         {placement.relocated && placement.previousCompany && (
-                          <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.25, fontSize: '11px', color: '#7c3aed' }}>
+                          <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.25, fontSize: '11px', color: 'var(--coop-primary)' }}>
                             <ArrowRight size={12} strokeWidth={2.5} />
                             ย้ายมาจาก {placement.previousCompany}
                           </Box>
@@ -385,7 +385,7 @@ const AdvisorProgressCheckPage = () => {
           {/* Mobile Card Stack View (<768px) — ตามกฎ Table-to-Card ใน skill section 4 */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5 }}>
             {filteredRows.length === 0 ? (
-              <Typography variant="body2" sx={{ py: 4, textAlign: 'center', color: '#94a3b8' }}>
+              <Typography variant="body2" sx={{ py: 4, textAlign: 'center', color: 'var(--coop-muted)' }}>
                 ไม่พบข้อมูลนักศึกษาที่อยู่ระหว่าง/เสร็จสิ้นการฝึกงานในสาขานี้
               </Typography>
             ) : (
@@ -474,13 +474,13 @@ const AdvisorProgressCheckPage = () => {
             </IconButton>
           </Box>
           {/* Segmented control — grid-cols-2 ล็อกสัดส่วน 50/50 แน่นอน ไม่เบี้ยวตามความยาว label */}
-          <div className="w-full grid grid-cols-2 gap-1 p-1 bg-[var(--coop-tab-rail)] rounded-xl border border-[var(--coop-tab-rail-border)] mt-3">
+          <div className="w-full grid grid-cols-2 gap-1 p-1 bg-white/10 rounded-xl border border-white/20 mt-3">
             <button
               type="button"
               onClick={() => setDialogView('calendar')}
               className={`w-full flex items-center justify-center gap-1.5 py-2 text-xs rounded-lg transition-all cursor-pointer border-0 ${
                 dialogView === 'calendar'
-                  ? 'bg-[var(--coop-primary-bright)] text-white font-semibold shadow-sm'
+                  ? 'bg-[var(--coop-primary-solid)] text-white font-semibold shadow-sm'
                   : 'bg-transparent text-[var(--coop-text-secondary)] hover:bg-violet-500/10 font-medium'
               }`}
             >
@@ -492,11 +492,11 @@ const AdvisorProgressCheckPage = () => {
               onClick={() => setDialogView('table')}
               className={`w-full flex items-center justify-center gap-1.5 py-2 text-xs rounded-lg transition-all cursor-pointer border-0 ${
                 dialogView === 'table'
-                  ? 'bg-[var(--coop-primary-bright)] text-white font-semibold shadow-sm'
+                  ? 'bg-[var(--coop-primary-solid)] text-white font-semibold shadow-sm'
                   : 'bg-transparent text-[var(--coop-text-secondary)] hover:bg-violet-500/10 font-medium'
               }`}
             >
-              <ListOrdered className={`w-3.5 h-3.5 ${dialogView === 'table' ? 'text-violet-600' : 'text-slate-400'}`} />
+              <ListOrdered className={`w-3.5 h-3.5 ${dialogView === 'table' ? 'text-white' : 'text-[var(--coop-muted)]'}`} />
               <span>ตาราง</span>
             </button>
           </div>
@@ -528,7 +528,7 @@ const AdvisorProgressCheckPage = () => {
                 <TableBody>
                   {historyDialog.entries.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} align="center" sx={{ py: 3, color: '#64748b' }}>
+                      <TableCell colSpan={6} align="center" sx={{ py: 3, color: 'var(--coop-muted)' }}>
                         ยังไม่มีประวัติรายงานประจำวัน
                       </TableCell>
                     </TableRow>
@@ -540,7 +540,7 @@ const AdvisorProgressCheckPage = () => {
                         <TableCell>{entry.work_experience || entry.workExperience || '-'}</TableCell>
                         <TableCell>
                           {entry.supervisor_signature || entry.supervisorSignature ? (
-                            <img
+                            <img className="coop-signature-ink"
                               src={entry.supervisor_signature || entry.supervisorSignature}
                               alt="Supervisor Signature"
                               style={{ maxHeight: 32, maxWidth: 100, objectFit: 'contain' }}
@@ -562,7 +562,7 @@ const AdvisorProgressCheckPage = () => {
           {dialogView === 'table' && (
             <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, mt: 1, maxHeight: '50vh', overflowY: 'auto', pr: 0.5 }}>
               {historyDialog.entries.length === 0 ? (
-                <Box sx={{ py: 4, textAlign: 'center', color: '#94a3b8', fontSize: '0.8125rem' }}>
+                <Box sx={{ py: 4, textAlign: 'center', color: 'var(--coop-muted)', fontSize: '0.8125rem' }}>
                   ยังไม่มีประวัติรายงานประจำวัน
                 </Box>
               ) : (
@@ -570,12 +570,12 @@ const AdvisorProgressCheckPage = () => {
                   <Box key={`${entry.id}-${entry.date}`} sx={{ bgcolor: 'var(--coop-surface)', p: 1.5, borderRadius: '12px', border: '1px solid var(--coop-border)' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                       <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: '0.75rem', fontWeight: 600, color: 'var(--coop-text)' }}>
-                        <Calendar className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                        <Calendar className="w-3.5 h-3.5 text-[var(--coop-primary)] shrink-0" />
                         {entry.date || '-'}
                       </Box>
                       <Box
                         component="span"
-                        className={`text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0 ${statusCardCls[entry.status] || 'bg-slate-100 text-slate-600 border border-slate-200'}`}
+                        className={`text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0 ${statusCardCls[entry.status] || 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)]'}`}
                       >
                         {statusLabel[entry.status] || '-'}
                       </Box>

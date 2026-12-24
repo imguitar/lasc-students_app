@@ -241,7 +241,7 @@ const StudentNotificationsPage = () => {
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              className="h-10 px-3.5 text-xs text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition cursor-pointer min-w-[140px]"
+              className="h-10 px-3.5 text-xs text-[var(--coop-text-secondary)] bg-[var(--coop-surface)] border border-[var(--coop-border)] rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition cursor-pointer min-w-[140px]"
             >
               {FILTER_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -259,7 +259,7 @@ const StudentNotificationsPage = () => {
           </div>
 
           {pageError && (
-            <div className="mb-4 rounded-xl bg-rose-50 border border-rose-100 px-4 py-3 text-xs text-rose-600 font-medium">
+            <div className="mb-4 rounded-xl bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] px-4 py-3 text-xs text-[var(--coop-danger)] font-medium">
               {pageError}
             </div>
           )}
@@ -267,25 +267,25 @@ const StudentNotificationsPage = () => {
           {/* Inbox Layout */}
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20 w-full">
-              <Loader2 className="w-8 h-8 text-violet-600 animate-spin stroke-[2.2]" />
-              <p className="text-xs font-medium text-slate-400 mt-3 m-0">กำลังโหลดการแจ้งเตือน...</p>
+              <Loader2 className="w-8 h-8 text-[var(--coop-primary)] animate-spin stroke-[2.2]" />
+              <p className="text-xs font-medium text-[var(--coop-muted)] mt-3 m-0">กำลังโหลดการแจ้งเตือน...</p>
             </div>
           ) : loadError ? (
             <ErrorRetry message="โหลดการแจ้งเตือนไม่สำเร็จ" onRetry={reload} />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-4 items-stretch md:h-[calc(100dvh-300px)] md:min-h-[480px]">
               {/* Left: List View — always visible (mobile uses inline accordion) */}
-              <div className="flex flex-col bg-white rounded-2xl border border-slate-100 shadow-2xs overflow-hidden md:h-full md:min-h-0">
+              <div className="flex flex-col bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] shadow-2xs overflow-hidden md:h-full md:min-h-0">
                 {filtered.length === 0 ? (
                   <div className="py-16 px-4 flex flex-col items-center justify-center text-center gap-2 md:flex-1 md:py-0">
-                    <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center">
+                    <div className="w-14 h-14 rounded-full bg-[var(--coop-success-bg)] text-[var(--coop-success)] flex items-center justify-center">
                       <Check className="w-7 h-7 stroke-[2.5]" />
                     </div>
-                    <div className="text-sm font-bold text-slate-700">ไม่มีการแจ้งเตือน</div>
-                    <div className="text-xs text-slate-400">เมื่อมีความเคลื่อนไหวของคำร้อง ระบบจะแจ้งเตือนที่นี่</div>
+                    <div className="text-sm font-bold text-[var(--coop-text-secondary)]">ไม่มีการแจ้งเตือน</div>
+                    <div className="text-xs text-[var(--coop-muted)]">เมื่อมีความเคลื่อนไหวของคำร้อง ระบบจะแจ้งเตือนที่นี่</div>
                   </div>
                 ) : (
-                  <div className={`divide-y divide-slate-50 max-h-[70vh] md:max-h-none md:flex-1 md:min-h-0 overflow-y-auto ${HIDE_SCROLLBAR}`}>
+                  <div className={`divide-y divide-[var(--coop-divider)] max-h-[70vh] md:max-h-none md:flex-1 md:min-h-0 overflow-y-auto ${HIDE_SCROLLBAR}`}>
                     {filtered.map((notice) => {
                       const isUnread = !notice.is_read;
                       const isSelected = notice.id === selectedId;
@@ -304,31 +304,31 @@ const StudentNotificationsPage = () => {
                             }}
                             className={`w-full text-left p-3.5 transition-colors cursor-pointer border-none select-none ${
                               isSelected
-                                ? 'bg-violet-50/70 border-l-4 border-l-violet-600'
+                                ? 'bg-[var(--coop-primary-soft)] border-l-4 border-l-violet-600'
                                 : isUnread
-                                  ? 'bg-white hover:bg-slate-50 border-l-4 border-l-violet-400'
-                                  : 'bg-white hover:bg-slate-50 border-l-4 border-l-transparent'
+                                  ? 'bg-[var(--coop-surface)] hover:bg-[var(--coop-surface-hover)] border-l-4 border-l-violet-400'
+                                  : 'bg-[var(--coop-surface)] hover:bg-[var(--coop-surface-hover)] border-l-4 border-l-transparent'
                             }`}
                             style={{ borderTop: 'none', borderRight: 'none', borderBottom: 'none' }}
                           >
                             <div className="flex items-start gap-2.5">
                               <div className={`w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 ${
-                                isUnread ? 'bg-violet-50 border-violet-200/80' : 'bg-slate-100/70 border-slate-200/40'
+                                isUnread ? 'bg-[var(--coop-primary-soft)] border-[var(--coop-primary-soft-border)]' : 'bg-[var(--coop-surface-nested)] border-[var(--coop-border)]'
                               }`}>
-                                <Icon className={`w-4 h-4 ${isUnread ? 'text-violet-600' : 'text-slate-400'}`} />
+                                <Icon className={`w-4 h-4 ${isUnread ? 'text-[var(--coop-primary)]' : 'text-[var(--coop-muted)]'}`} />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between gap-2">
-                                  <p className={`m-0 text-xs leading-snug truncate ${isUnread ? 'font-bold text-slate-800' : 'font-medium text-slate-600'}`}>
+                                  <p className={`m-0 text-xs leading-snug truncate ${isUnread ? 'font-bold text-[var(--coop-text)]' : 'font-medium text-[var(--coop-text-secondary)]'}`}>
                                     {notice.title}
                                   </p>
                                   <span className="flex items-center gap-1.5 shrink-0">
                                     {isUnread && <span className="w-2 h-2 rounded-full bg-violet-600" />}
-                                    <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 md:hidden ${isExpanded ? 'rotate-180' : ''}`} />
+                                    <ChevronDown className={`w-3.5 h-3.5 text-[var(--coop-muted)] transition-transform duration-200 md:hidden ${isExpanded ? 'rotate-180' : ''}`} />
                                   </span>
                                 </div>
                                 {notice.message && (
-                                  <p className={`m-0 mt-1 text-[11px] leading-relaxed break-words ${isExpanded ? 'line-clamp-none md:line-clamp-2' : 'line-clamp-2'} ${isUnread ? 'text-slate-600' : 'text-slate-400'}`}>
+                                  <p className={`m-0 mt-1 text-[11px] leading-relaxed break-words ${isExpanded ? 'line-clamp-none md:line-clamp-2' : 'line-clamp-2'} ${isUnread ? 'text-[var(--coop-text-secondary)]' : 'text-[var(--coop-muted)]'}`}>
                                     {notice.message}
                                   </p>
                                 )}
@@ -336,19 +336,19 @@ const StudentNotificationsPage = () => {
                                   {isCompanyResponse && (
                                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                                       accepted
-                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                                        : 'bg-rose-50 text-rose-600 border border-rose-100'
+                                        ? 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)]'
+                                        : 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)]'
                                     }`}>
                                       <span className={`w-1 h-1 rounded-full ${accepted ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                                       {accepted ? 'ตอบรับ' : 'ปฏิเสธ'}
                                     </span>
                                   )}
                                   {isSupervision && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-50 text-violet-700 border border-violet-100">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]">
                                       นิเทศ
                                     </span>
                                   )}
-                                  <span className="text-[10px] text-slate-400">{timeAgo(notice.created_at)}</span>
+                                  <span className="text-[10px] text-[var(--coop-muted)]">{timeAgo(notice.created_at)}</span>
                                 </div>
                               </div>
                             </div>
@@ -356,47 +356,47 @@ const StudentNotificationsPage = () => {
 
                           {/* Collapsible detail — mobile only */}
                           {isExpanded && (
-                            <div className="md:hidden px-3.5 pb-3.5 pt-1 bg-violet-50/40 border-l-4 border-l-violet-600 transition-all duration-300 ease-in-out">
+                            <div className="md:hidden px-3.5 pb-3.5 pt-1 bg-[var(--coop-primary-soft)] border-l-4 border-l-violet-600 transition-all duration-300 ease-in-out">
                               {notice.request_id && requestLoading && isSelected && (
-                                <div className="flex items-center gap-2 py-2 text-[11px] text-slate-400">
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-violet-500" />
+                                <div className="flex items-center gap-2 py-2 text-[11px] text-[var(--coop-muted)]">
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--coop-primary)]" />
                                   กำลังโหลดรายละเอียด...
                                 </div>
                               )}
 
                               {isSelected && selectedRequest && isSupervision && (
-                                <div className="rounded-xl bg-white border border-violet-100 p-3 my-2 space-y-2">
-                                  <div className="text-[10px] font-bold text-violet-700">รายละเอียดการนิเทศ</div>
+                                <div className="rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-primary-soft-border)] p-3 my-2 space-y-2">
+                                  <div className="text-[10px] font-bold text-[var(--coop-primary)]">รายละเอียดการนิเทศ</div>
                                   <div className="grid grid-cols-2 gap-2 text-[11px]">
                                     <div>
-                                      <div className="text-slate-400">วันนัดนิเทศ</div>
-                                      <div className="font-bold text-slate-800">{formatDateThai(selectedRequest.supervisionAppointment?.date)}</div>
+                                      <div className="text-[var(--coop-muted)]">วันนัดนิเทศ</div>
+                                      <div className="font-bold text-[var(--coop-text)]">{formatDateThai(selectedRequest.supervisionAppointment?.date)}</div>
                                     </div>
                                     <div>
-                                      <div className="text-slate-400">รูปแบบ</div>
-                                      <div className="font-bold text-slate-800 flex items-center gap-1">
+                                      <div className="text-[var(--coop-muted)]">รูปแบบ</div>
+                                      <div className="font-bold text-[var(--coop-text)] flex items-center gap-1">
                                         {selectedRequest.supervisionAppointment?.mode === 'Onsite'
-                                          ? <MapPin className="w-3 h-3 text-violet-500" />
-                                          : <Video className="w-3 h-3 text-violet-500" />}
+                                          ? <MapPin className="w-3 h-3 text-[var(--coop-primary)]" />
+                                          : <Video className="w-3 h-3 text-[var(--coop-primary)]" />}
                                         {selectedRequest.supervisionAppointment?.mode || '-'}
                                       </div>
                                     </div>
                                     <div className="col-span-2">
-                                      <div className="text-slate-400">อาจารย์ผู้นิเทศ</div>
-                                      <div className="font-bold text-slate-800">{selectedRequest.supervisionAppointment?.advisorName || '-'}</div>
+                                      <div className="text-[var(--coop-muted)]">อาจารย์ผู้นิเทศ</div>
+                                      <div className="font-bold text-[var(--coop-text)]">{selectedRequest.supervisionAppointment?.advisorName || '-'}</div>
                                     </div>
                                   </div>
                                 </div>
                               )}
 
                               {isSelected && selectedRequest && isCompanyResponse && (signatureUrl || signerName) && (
-                                <div className="rounded-xl bg-white border border-slate-100 p-3 my-2 flex items-center gap-3">
+                                <div className="rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-border)] p-3 my-2 flex items-center gap-3">
                                   {signatureUrl && (
-                                    <img src={signatureUrl} alt="ลายเซ็น" className="h-12 max-w-[110px] object-contain border border-slate-200 rounded-lg bg-white p-1" />
+                                    <img src={signatureUrl} alt="ลายเซ็น" className="coop-signature-ink h-12 max-w-[110px] object-contain border border-[var(--coop-border)] rounded-lg bg-transparent p-1" />
                                   )}
                                   <div className="min-w-0">
-                                    {signerName && <div className="text-xs font-bold text-slate-800 truncate">{signerName}</div>}
-                                    {signerPosition && <div className="text-[10px] text-slate-400">{signerPosition}</div>}
+                                    {signerName && <div className="text-xs font-bold text-[var(--coop-text)] truncate">{signerName}</div>}
+                                    {signerPosition && <div className="text-[10px] text-[var(--coop-muted)]">{signerPosition}</div>}
                                   </div>
                                 </div>
                               )}
@@ -417,7 +417,7 @@ const StudentNotificationsPage = () => {
                                       <button
                                         type="button"
                                         onClick={() => navigate(`/advisor-dashboard/supervision/evaluate/${notice.request_id}`)}
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-violet-200 text-violet-700 text-[11px] font-semibold transition cursor-pointer bg-white"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--coop-primary-soft-border)] text-[var(--coop-primary)] text-[11px] font-semibold transition cursor-pointer bg-[var(--coop-surface)]"
                                       >
                                         <PenTool className="w-3.5 h-3.5" />
                                         บันทึก/ดูผลนิเทศ
@@ -445,40 +445,40 @@ const StudentNotificationsPage = () => {
               </div>
 
               {/* Right: Reading Pane — desktop only (mobile reads inline via accordion) */}
-              <div className="hidden md:flex md:flex-col bg-white rounded-2xl border border-slate-100 shadow-2xs overflow-hidden md:h-full md:min-h-0">
+              <div className="hidden md:flex md:flex-col bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] shadow-2xs overflow-hidden md:h-full md:min-h-0">
                 {!selectedNotice ? (
                   <div className="flex-1 min-h-0 h-full flex flex-col items-center justify-center text-center gap-2 px-4">
-                    <div className="w-14 h-14 rounded-2xl bg-violet-50 border border-violet-100 text-violet-500 flex items-center justify-center">
+                    <div className="w-14 h-14 rounded-2xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] text-[var(--coop-primary)] flex items-center justify-center">
                       <Inbox className="w-7 h-7" />
                     </div>
-                    <div className="text-sm font-bold text-slate-700">เลือกการแจ้งเตือนเพื่ออ่าน</div>
-                    <div className="text-xs text-slate-400">คลิกรายการฝั่งซ้ายเพื่อดูรายละเอียดฉบับเต็ม</div>
+                    <div className="text-sm font-bold text-[var(--coop-text-secondary)]">เลือกการแจ้งเตือนเพื่ออ่าน</div>
+                    <div className="text-xs text-[var(--coop-muted)]">คลิกรายการฝั่งซ้ายเพื่อดูรายละเอียดฉบับเต็ม</div>
                   </div>
                 ) : (
                   <div className={`p-5 sm:p-6 flex-1 min-h-0 overflow-y-auto ${HIDE_SCROLLBAR}`}>
                     {/* Letter Header */}
-                    <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+                    <div className="flex items-start justify-between gap-3 pb-4 border-b border-[var(--coop-border)]">
                       <div className="min-w-0">
-                        <h2 className="text-base font-bold text-slate-800 m-0 break-words">{selectedNotice.title}</h2>
-                        <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-slate-400">
-                          <Clock className="w-3 h-3 text-slate-300" />
+                        <h2 className="text-base font-bold text-[var(--coop-text)] m-0 break-words">{selectedNotice.title}</h2>
+                        <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-[var(--coop-muted)]">
+                          <Clock className="w-3 h-3 text-[var(--coop-muted)]" />
                           <span>{formatDateTime(selectedNotice.created_at)}</span>
-                          <span className="text-slate-300">•</span>
+                          <span className="text-[var(--coop-muted)]">•</span>
                           <span>{timeAgo(selectedNotice.created_at)}</span>
                         </div>
                       </div>
                       {isCompanyNotice && (
                         <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold shrink-0 ${
                           isAccepted
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-rose-50 text-rose-600 border border-rose-200'
+                            ? 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)]'
+                            : 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)]'
                         }`}>
                           {isAccepted ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
                           {isAccepted ? 'ตอบรับแล้ว' : 'ปฏิเสธ'}
                         </span>
                       )}
                       {isSupervisionNotice && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold shrink-0 bg-violet-50 text-violet-700 border border-violet-200">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold shrink-0 bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]">
                           <CalendarDays className="w-3.5 h-3.5" />
                           นิเทศ
                         </span>
@@ -488,14 +488,14 @@ const StudentNotificationsPage = () => {
                     {/* Letter Body */}
                     <div className="py-4 space-y-4">
                       {selectedNotice.message && (
-                        <p className="m-0 text-sm text-slate-700 leading-relaxed break-words">
+                        <p className="m-0 text-sm text-[var(--coop-text-secondary)] leading-relaxed break-words">
                           {selectedNotice.message}
                         </p>
                       )}
 
                       {requestLoading && (
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
-                          <Loader2 className="w-4 h-4 animate-spin text-violet-500" />
+                        <div className="flex items-center gap-2 text-xs text-[var(--coop-muted)]">
+                          <Loader2 className="w-4 h-4 animate-spin text-[var(--coop-primary)]" />
                           กำลังโหลดรายละเอียดคำร้อง...
                         </div>
                       )}
@@ -506,8 +506,8 @@ const StudentNotificationsPage = () => {
                           {isCompanyNotice && (
                           <div className={`rounded-xl px-4 py-3 flex items-center gap-2.5 text-xs font-semibold ${
                             isAccepted
-                              ? 'bg-emerald-50 border border-emerald-100 text-emerald-700'
-                              : 'bg-rose-50 border border-rose-100 text-rose-600'
+                              ? 'bg-[var(--coop-success-bg)] border border-[var(--coop-success-border)] text-[var(--coop-success)]'
+                              : 'bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] text-[var(--coop-danger)]'
                           }`}>
                             {isAccepted ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
                             {isAccepted
@@ -518,11 +518,11 @@ const StudentNotificationsPage = () => {
 
                           {/* Internship Dates */}
                           {(internshipStart || internshipEnd) && (
-                            <div className="rounded-xl bg-slate-50/70 border border-slate-100 p-3.5 flex items-center gap-2.5">
-                              <CalendarDays className="w-4 h-4 text-violet-600 shrink-0" />
+                            <div className="rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] p-3.5 flex items-center gap-2.5">
+                              <CalendarDays className="w-4 h-4 text-[var(--coop-primary)] shrink-0" />
                               <div className="text-xs">
-                                <span className="text-slate-500">ช่วงวันฝึกงานที่อนุมัติ: </span>
-                                <span className="font-semibold text-slate-800">
+                                <span className="text-[var(--coop-muted)]">ช่วงวันฝึกงานที่อนุมัติ: </span>
+                                <span className="font-semibold text-[var(--coop-text)]">
                                   {formatDateThai(internshipStart)} — {formatDateThai(internshipEnd)}
                                 </span>
                               </div>
@@ -531,20 +531,20 @@ const StudentNotificationsPage = () => {
 
                           {/* Signature Zone — เฉพาะผลตอบรับสถานประกอบการ */}
                           {isCompanyNotice && (signatureUrl || signerName) && (
-                            <div className="rounded-2xl border border-slate-100 p-4">
+                            <div className="rounded-2xl border border-[var(--coop-border)] p-4">
                               <div className="flex items-center gap-2 mb-3">
-                                <PenTool className="w-4 h-4 text-violet-600" />
-                                <span className="text-xs font-bold text-slate-700">ลายมือชื่อผู้มีอำนาจ / ผู้ดูแลการฝึกงาน</span>
+                                <PenTool className="w-4 h-4 text-[var(--coop-primary)]" />
+                                <span className="text-xs font-bold text-[var(--coop-text-secondary)]">ลายมือชื่อผู้มีอำนาจ / ผู้ดูแลการฝึกงาน</span>
                               </div>
                               <div className="flex items-end gap-4 flex-wrap">
                                 {signatureUrl && (
-                                  <div className="w-40 h-20 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
-                                    <img src={signatureUrl} alt="ลายเซ็นสถานประกอบการ" className="max-w-full max-h-full object-contain" />
+                                  <div className="w-40 h-20 rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-border)] flex items-center justify-center overflow-hidden shrink-0">
+                                    <img src={signatureUrl} alt="ลายเซ็นสถานประกอบการ" className="coop-signature-ink max-w-full max-h-full object-contain" />
                                   </div>
                                 )}
                                 <div className="min-w-0">
-                                  {signerName && <div className="text-sm font-bold text-slate-800">{signerName}</div>}
-                                  {signerPosition && <div className="text-xs text-slate-400 mt-0.5">{signerPosition}</div>}
+                                  {signerName && <div className="text-sm font-bold text-[var(--coop-text)]">{signerName}</div>}
+                                  {signerPosition && <div className="text-xs text-[var(--coop-muted)] mt-0.5">{signerPosition}</div>}
                                 </div>
                               </div>
                             </div>
@@ -552,21 +552,21 @@ const StudentNotificationsPage = () => {
 
                           {/* Attachment Zone — เฉพาะผลตอบรับสถานประกอบการ */}
                           {isCompanyNotice && dispatchLetter?.dataUrl && (
-                            <div className="rounded-2xl border border-slate-100 p-4">
+                            <div className="rounded-2xl border border-[var(--coop-border)] p-4">
                               <div className="flex items-center gap-2 mb-3">
-                                <Paperclip className="w-4 h-4 text-violet-600" />
-                                <span className="text-xs font-bold text-slate-700">เอกสารแนบ</span>
+                                <Paperclip className="w-4 h-4 text-[var(--coop-primary)]" />
+                                <span className="text-xs font-bold text-[var(--coop-text-secondary)]">เอกสารแนบ</span>
                               </div>
-                              <div className="flex items-center justify-between gap-3 flex-wrap rounded-xl bg-slate-50/70 border border-slate-100 p-3">
+                              <div className="flex items-center justify-between gap-3 flex-wrap rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] p-3">
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                  <div className="w-9 h-9 rounded-xl bg-violet-50 border border-violet-100/80 flex items-center justify-center shrink-0">
-                                    <FileText className="w-5 h-5 text-violet-600" />
+                                  <div className="w-9 h-9 rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center shrink-0">
+                                    <FileText className="w-5 h-5 text-[var(--coop-primary)]" />
                                   </div>
                                   <div className="min-w-0">
-                                    <div className="text-xs font-bold text-slate-800 truncate">
+                                    <div className="text-xs font-bold text-[var(--coop-text)] truncate">
                                       {dispatchLetter.fileName || 'หนังสือขอความอนุเคราะห์'}
                                     </div>
-                                    <div className="text-[10px] text-slate-400 mt-0.5">เอกสารหลักฐานการตอบรับ</div>
+                                    <div className="text-[10px] text-[var(--coop-muted)] mt-0.5">เอกสารหลักฐานการตอบรับ</div>
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">
@@ -581,7 +581,7 @@ const StudentNotificationsPage = () => {
                                   <button
                                     type="button"
                                     onClick={() => downloadDataUrl(dispatchLetter.dataUrl, dispatchLetter.fileName || 'หนังสือขอความอนุเคราะห์.pdf')}
-                                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11px] font-semibold transition cursor-pointer bg-transparent"
+                                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--coop-border)] hover:bg-[var(--coop-surface-hover)] text-[var(--coop-text-secondary)] text-[11px] font-semibold transition cursor-pointer bg-transparent"
                                   >
                                     <Download className="w-3.5 h-3.5" />
                                     ดาวน์โหลด
@@ -593,50 +593,50 @@ const StudentNotificationsPage = () => {
 
                           {/* Supervision Detail — เฉพาะแจ้งเตือนนิเทศ */}
                           {isSupervisionNotice && (
-                            <div className="rounded-2xl border border-violet-100 bg-violet-50/40 p-4 space-y-3">
+                            <div className="rounded-2xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] p-4 space-y-3">
                               <div className="flex items-center gap-2">
-                                <CalendarDays className="w-4 h-4 text-violet-600" />
-                                <span className="text-xs font-bold text-slate-700">รายละเอียดการนิเทศ</span>
+                                <CalendarDays className="w-4 h-4 text-[var(--coop-primary)]" />
+                                <span className="text-xs font-bold text-[var(--coop-text-secondary)]">รายละเอียดการนิเทศ</span>
                               </div>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <div className="rounded-xl bg-white border border-slate-100 p-3">
-                                  <div className="text-[10px] text-slate-400 mb-0.5">วันนัดนิเทศ</div>
-                                  <div className="text-xs font-bold text-slate-800">
+                                <div className="rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-border)] p-3">
+                                  <div className="text-[10px] text-[var(--coop-muted)] mb-0.5">วันนัดนิเทศ</div>
+                                  <div className="text-xs font-bold text-[var(--coop-text)]">
                                     {formatDateThai(selectedRequest.supervisionAppointment?.date)}
                                   </div>
                                 </div>
-                                <div className="rounded-xl bg-white border border-slate-100 p-3">
-                                  <div className="text-[10px] text-slate-400 mb-0.5">รูปแบบ</div>
-                                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                <div className="rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-border)] p-3">
+                                  <div className="text-[10px] text-[var(--coop-muted)] mb-0.5">รูปแบบ</div>
+                                  <div className="text-xs font-bold text-[var(--coop-text)] flex items-center gap-1.5">
                                     {selectedRequest.supervisionAppointment?.mode === 'Onsite'
-                                      ? <MapPin className="w-3.5 h-3.5 text-violet-500" />
-                                      : <Video className="w-3.5 h-3.5 text-violet-500" />}
+                                      ? <MapPin className="w-3.5 h-3.5 text-[var(--coop-primary)]" />
+                                      : <Video className="w-3.5 h-3.5 text-[var(--coop-primary)]" />}
                                     {selectedRequest.supervisionAppointment?.mode || '-'}
                                   </div>
                                 </div>
-                                <div className="rounded-xl bg-white border border-slate-100 p-3">
-                                  <div className="text-[10px] text-slate-400 mb-0.5">อาจารย์ผู้นิเทศ</div>
-                                  <div className="text-xs font-bold text-slate-800">
+                                <div className="rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-border)] p-3">
+                                  <div className="text-[10px] text-[var(--coop-muted)] mb-0.5">อาจารย์ผู้นิเทศ</div>
+                                  <div className="text-xs font-bold text-[var(--coop-text)]">
                                     {selectedRequest.supervisionAppointment?.advisorName || '-'}
                                   </div>
                                 </div>
-                                <div className="rounded-xl bg-white border border-slate-100 p-3">
-                                  <div className="text-[10px] text-slate-400 mb-0.5">นักศึกษา / สถานประกอบการ</div>
-                                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5 min-w-0">
-                                    <UserRound className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                                <div className="rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-border)] p-3">
+                                  <div className="text-[10px] text-[var(--coop-muted)] mb-0.5">นักศึกษา / สถานประกอบการ</div>
+                                  <div className="text-xs font-bold text-[var(--coop-text)] flex items-center gap-1.5 min-w-0">
+                                    <UserRound className="w-3.5 h-3.5 text-[var(--coop-primary)] shrink-0" />
                                     <span className="truncate">
                                       {selectedRequest.studentName || selectedRequest.studentId || '-'}
                                     </span>
                                   </div>
                                   {selectedRequest.company && (
-                                    <div className="text-[10px] text-slate-400 mt-1 truncate">{selectedRequest.company}</div>
+                                    <div className="text-[10px] text-[var(--coop-muted)] mt-1 truncate">{selectedRequest.company}</div>
                                   )}
                                 </div>
                               </div>
                               {selectedRequest.supervisionAppointment?.note && (
-                                <div className="rounded-xl bg-white border border-slate-100 p-3">
-                                  <div className="text-[10px] text-slate-400 mb-0.5">หมายเหตุ</div>
-                                  <div className="text-xs text-slate-600 leading-relaxed">{selectedRequest.supervisionAppointment.note}</div>
+                                <div className="rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-border)] p-3">
+                                  <div className="text-[10px] text-[var(--coop-muted)] mb-0.5">หมายเหตุ</div>
+                                  <div className="text-xs text-[var(--coop-text-secondary)] leading-relaxed">{selectedRequest.supervisionAppointment.note}</div>
                                 </div>
                               )}
                             </div>
@@ -658,7 +658,7 @@ const StudentNotificationsPage = () => {
                                   <button
                                     type="button"
                                     onClick={() => navigate(`/advisor-dashboard/supervision/evaluate/${selectedNotice.request_id}`)}
-                                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-violet-200 hover:bg-violet-50 text-violet-700 text-xs font-semibold transition cursor-pointer bg-transparent"
+                                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--coop-primary-soft-border)] hover:bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] text-xs font-semibold transition cursor-pointer bg-transparent"
                                   >
                                     <PenTool className="w-4 h-4" />
                                     บันทึก/ดูผลนิเทศ

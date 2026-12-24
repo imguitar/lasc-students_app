@@ -58,24 +58,24 @@ const AdvisorStudentListPage = () => {
     const getStepBadge = (stu) => {
         const s = String(stu.latest_request_status || '').trim();
         if (!s) {
-            return { label: 'ยังไม่ยื่นคำร้อง', cls: 'bg-gray-100 text-gray-600 border border-gray-200' };
+            return { label: 'ยังไม่ยื่นคำร้อง', cls: 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)]' };
         }
         if (s.includes('ไม่อนุมัติ') || s.includes('ปฏิเสธ') || s.includes('แก้ไข')) {
-            return { label: 'ส่งกลับแก้ไข', cls: 'bg-rose-50 text-rose-700 border border-rose-200' };
+            return { label: 'ส่งกลับแก้ไข', cls: 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)]' };
         }
         if (s.includes('นิเทศ') || s.includes('ประเมินเสร็จ') || s.includes('ฝึกงานเสร็จ')) {
-            return { label: 'นิเทศ / ประเมินเสร็จสิ้น', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' };
+            return { label: 'นิเทศ / ประเมินเสร็จสิ้น', cls: 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)]' };
         }
         if (s.includes('รอสถานประกอบการ') || s.includes('หนังสือ')) {
-            return { label: 'รอสถานประกอบการตอบรับ', cls: 'bg-blue-50 text-blue-700 border border-blue-200' };
+            return { label: 'รอสถานประกอบการตอบรับ', cls: 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border border-[var(--coop-info-border)]' };
         }
         if (s.includes('ออกฝึกงาน') || s.includes('กำลังฝึกงาน') || s.includes('อนุมัติแล้ว') || s.includes('ตอบรับ')) {
-            return { label: 'กำลังฝึกงาน', cls: 'bg-purple-50 text-purple-700 border border-purple-200' };
+            return { label: 'กำลังฝึกงาน', cls: 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]' };
         }
         if (s.includes('รอ')) {
-            return { label: 'รออาจารย์ / ผู้ดูแลตรวจสอบ', cls: 'bg-amber-50 text-amber-700 border border-amber-200' };
+            return { label: 'รออาจารย์ / ผู้ดูแลตรวจสอบ', cls: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border border-[var(--coop-warning-border)]' };
         }
-        return { label: s, cls: 'bg-gray-100 text-gray-600 border border-gray-200' };
+        return { label: s, cls: 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)]' };
     };
 
     // อีเมลทางการ: ใช้อีเมลจริงถ้ามี ไม่ใช่โดเมนเก่า @student.sskru.ac.th
@@ -147,7 +147,7 @@ const AdvisorStudentListPage = () => {
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             InputProps={{
-                                startAdornment: <Search className="w-4 h-4 text-slate-400" style={{ marginRight: 8, flexShrink: 0 }} />,
+                                startAdornment: <Search className="w-4 h-4 text-[var(--coop-muted)]" style={{ marginRight: 8, flexShrink: 0 }} />,
                             }}
                             disabled={loading}
                         />
@@ -191,7 +191,7 @@ const AdvisorStudentListPage = () => {
                                                                 {badge.label}
                                                             </span>
                                                             {stu.company_name && (
-                                                                <span className="text-[11px] text-gray-400 truncate max-w-[180px]" title={stu.company_name}>
+                                                                <span className="text-[11px] text-[var(--coop-muted)] truncate max-w-[180px]" title={stu.company_name}>
                                                                     {stu.company_name}
                                                                 </span>
                                                             )}
@@ -220,7 +220,7 @@ const AdvisorStudentListPage = () => {
                     {/* Mobile Card Stack View (<768px) — ตามกฎ Table-to-Card ใน skill section 4 */}
                     <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5, px: 2, pb: 2 }}>
                         {visibleStudents.length === 0 ? (
-                            <Box sx={{ py: 4, textAlign: 'center', color: '#94a3b8', fontSize: '0.875rem' }}>
+                            <Box sx={{ py: 4, textAlign: 'center', color: 'var(--coop-muted)', fontSize: '0.875rem' }}>
                                 {search ? 'ไม่พบข้อมูลที่ตรงกับคำค้นหา' : 'ไม่พบนักศึกษาในสาขานี้'}
                             </Box>
                         ) : (
@@ -250,11 +250,11 @@ const AdvisorStudentListPage = () => {
                                         {/* เนื้อหาการ์ด: อีเมล + บริษัทล่าสุด */}
                                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, mt: 1.5, pt: 1.5, borderTop: '1px solid var(--coop-divider)', fontSize: '0.75rem', color: 'var(--coop-text-secondary)' }}>
                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                                                <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                                <Mail className="w-3.5 h-3.5 text-[var(--coop-muted)] shrink-0" />
                                                 <span className="break-all">{displayEmail(stu)}</span>
                                             </Box>
                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                                                <Building2 className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                                                <Building2 className="w-3.5 h-3.5 text-[var(--coop-primary)] shrink-0" />
                                                 <span className="break-words">{company || '-'}</span>
                                             </Box>
                                         </Box>

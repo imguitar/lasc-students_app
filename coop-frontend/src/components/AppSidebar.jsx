@@ -289,7 +289,7 @@ const AppSidebar = ({
           <button
             onClick={onLogout}
             data-skip-logout-confirm="1"
-            className="logout-btn flex items-center gap-2 justify-center w-full py-2.5 px-4 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors text-sm font-medium border border-transparent hover:border-rose-100 cursor-pointer"
+            className="logout-btn flex items-center gap-2 justify-center w-full py-2.5 px-4 rounded-xl text-[var(--coop-muted)] hover:text-[var(--coop-danger)] hover:bg-[var(--coop-danger-bg)] transition-colors text-sm font-medium border border-transparent hover:border-[var(--coop-danger-border)] cursor-pointer"
             style={{
               width: '100%',
               display: 'flex',

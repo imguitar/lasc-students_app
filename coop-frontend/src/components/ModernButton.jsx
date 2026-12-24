@@ -20,7 +20,7 @@ const ModernButton = ({
       fontWeight: 700, 
       borderRadius: '50px', 
       padding: isSmall ? '6px 16px' : '12px 32px',
-      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+      background: 'var(--coop-success-solid)',
       color: 'white',
       boxShadow: isSmall ? '0 2px 8px 0 rgba(16, 185, 129, 0.35)' : '0 4px 14px 0 rgba(16, 185, 129, 0.39)',
       textTransform: 'none',
@@ -30,7 +30,7 @@ const ModernButton = ({
       '&:hover': {
         transform: 'translateY(-2px)',
         boxShadow: '0 6px 20px rgba(16, 185, 129, 0.23)',
-        background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+        background: 'var(--coop-success-solid-hover)',
         border: 'none'
       }
     };
@@ -41,7 +41,7 @@ const ModernButton = ({
       fontWeight: 700, 
       borderRadius: '50px', 
       padding: isSmall ? '6px 16px' : '12px 32px',
-      background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+      background: 'var(--coop-danger-solid)',
       color: 'white',
       boxShadow: isSmall ? '0 2px 8px 0 rgba(239, 68, 68, 0.35)' : '0 4px 14px 0 rgba(239, 68, 68, 0.39)',
       textTransform: 'none',
@@ -51,7 +51,7 @@ const ModernButton = ({
       '&:hover': {
         transform: 'translateY(-2px)',
         boxShadow: '0 6px 20px rgba(239, 68, 68, 0.23)',
-        background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
+        background: 'var(--coop-danger-solid-hover)',
         border: 'none'
       }
     };
@@ -103,17 +103,17 @@ const ModernButton = ({
       fontWeight: 600,
       borderRadius: '50px',
       padding: isSmall ? '6px 16px' : '10px 24px',
-      background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+      background: 'linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%)',
       color: 'white',
       border: 'none',
-      boxShadow: isSmall ? '0 2px 8px 0 rgba(59, 130, 246, 0.35)' : '0 4px 14px 0 rgba(59, 130, 246, 0.39)',
+      boxShadow: isSmall ? '0 2px 8px 0 rgba(124, 58, 237, 0.35)' : '0 4px 14px 0 rgba(124, 58, 237, 0.39)',
       textTransform: 'none',
       fontSize: isSmall ? '0.85rem' : '1rem',
       transition: 'all 0.2s ease-in-out',
       '&:hover': {
-        background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+        background: 'linear-gradient(135deg, #6d28d9 0%, #4c1d95 100%)',
         transform: 'translateY(-1px)',
-        boxShadow: '0 6px 20px rgba(59, 130, 246, 0.23)'
+        boxShadow: '0 6px 20px rgba(124, 58, 237, 0.23)'
       }
     };
   }

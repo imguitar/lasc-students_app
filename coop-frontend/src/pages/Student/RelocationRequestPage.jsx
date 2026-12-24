@@ -246,22 +246,22 @@ const RelocationRequestPage = () => {
   const acSx = {
     '& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)': { height: 48 },
     '& .MuiOutlinedInput-root.MuiInputBase-multiline': { padding: '12px 16px' },
-    '& .MuiAutocomplete-popupIndicator': { color: '#64748b' },
-    '& .MuiInputBase-input': { fontSize: 14, color: '#334155' },
+    '& .MuiAutocomplete-popupIndicator': { color: 'var(--coop-muted)' },
+    '& .MuiInputBase-input': { fontSize: 14, color: 'var(--coop-text-secondary)' },
     '& .MuiInputBase-input:not(.MuiInputBase-inputMultiline)': { padding: '12px 16px' },
-    '& .MuiInputBase-input::placeholder': { color: '#94a3b8', opacity: 1 }
+    '& .MuiInputBase-input::placeholder': { color: 'var(--coop-muted)', opacity: 1 }
   };
 
   const InfoItem = ({ label, value, wide }) => (
     <div className={`min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
       <p className="ty-caption m-0">{label}</p>
-      <p className="text-sm font-semibold text-slate-900 m-0 mt-0.5 leading-relaxed break-words">{value || '—'}</p>
+      <p className="text-sm font-semibold text-[var(--coop-text)] m-0 mt-0.5 leading-relaxed break-words">{value || '—'}</p>
     </div>
   );
 
   const SectionHead = ({ n, title, hint }) => (
     <div className="flex items-start gap-3 mb-5">
-      <span className="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 text-xs font-bold flex items-center justify-center shrink-0">{n}</span>
+      <span className="w-7 h-7 rounded-lg bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] text-xs font-bold flex items-center justify-center shrink-0">{n}</span>
       <div className="min-w-0">
         <h2 className="ty-section-title m-0">{title}</h2>
         {hint && <p className="ty-caption m-0 mt-0.5">{hint}</p>}
@@ -270,12 +270,12 @@ const RelocationRequestPage = () => {
   );
 
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-slate-50 via-slate-50 to-purple-50/40">
+    <div className="min-h-dvh bg-gradient-to-b from-[var(--coop-surface-nested)] via-[var(--coop-surface-nested)] to-[var(--coop-primary-soft)]">
       {/* Header bar */}
-      <div className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/70">
+      <div className="sticky top-0 z-30 bg-[var(--coop-surface)] backdrop-blur-md border-b border-[var(--coop-border)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
           <button type="button" onClick={() => navigate('/dashboard/my-requests')}
-            className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-purple-700 bg-transparent border-0 cursor-pointer px-3 py-2 rounded-xl hover:bg-purple-50 transition">
+            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--coop-text-secondary)] hover:text-[var(--coop-primary)] bg-transparent border-0 cursor-pointer px-3 py-2 rounded-xl hover:bg-[var(--coop-primary-soft)] transition">
             <ArrowLeft style={{ width: 16, height: 16 }} />
             กลับไปหน้าคำร้องของฉัน
           </button>
@@ -291,7 +291,7 @@ const RelocationRequestPage = () => {
           <div className="ui-card p-10 text-center max-w-xl mx-auto">
             <p className="ty-section-title m-0">ยังไม่สามารถยื่นคำร้องได้</p>
             <p className="ty-body mt-1 m-0">ขอเปลี่ยนสถานที่ฝึกงานได้เฉพาะนักศึกษาที่อยู่ในสถานะ "ออกฝึกงาน" แล้วเท่านั้น</p>
-            <Link to="/dashboard/my-requests" className="mt-5 inline-block text-sm font-semibold text-purple-600 hover:text-purple-800">← กลับไปหน้าคำร้องของฉัน</Link>
+            <Link to="/dashboard/my-requests" className="mt-5 inline-block text-sm font-semibold text-[var(--coop-primary)] hover:text-[var(--coop-primary)]">← กลับไปหน้าคำร้องของฉัน</Link>
           </div>
         ) : existing ? (
           <div className="ui-card p-8 max-w-7xl mx-auto">
@@ -300,7 +300,7 @@ const RelocationRequestPage = () => {
             <RelocationStepper status={existing.status} />
             {existing.return_letter_file && (
               <a href={fileUrl(existing.return_letter_file)} target="_blank" rel="noopener noreferrer"
-                className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-purple-600 no-underline hover:text-purple-800">
+                className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--coop-primary)] no-underline hover:text-[var(--coop-primary)]">
                 <FileText style={{ width: 15, height: 15 }} /> หนังสือส่งตัวกลับที่แนบไว้
               </a>
             )}
@@ -328,19 +328,19 @@ const RelocationRequestPage = () => {
                 {/* หัวบันทึกข้อความ + ข้อมูลนักศึกษา */}
                 <section className="ui-card p-6 sm:p-8">
                   <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2.5 m-0 text-sm">
-                    <dt className="font-semibold text-slate-900">ส่วนราชการ</dt>
-                    <dd className="m-0 text-slate-700">คณะศิลปศาสตร์และวิทยาศาสตร์ มหาวิทยาลัยราชภัฏศรีสะเกษ</dd>
-                    <dt className="font-semibold text-slate-900">ที่</dt>
-                    <dd className="m-0 text-slate-700">{docNo} <span className="ty-caption">(ออกเลขอัตโนมัติ)</span></dd>
-                    <dt className="font-semibold text-slate-900">วันที่</dt>
-                    <dd className="m-0 text-slate-700">{todayThai}</dd>
-                    <dt className="font-semibold text-slate-900">เรื่อง</dt>
-                    <dd className="m-0 text-slate-700">ขอเปลี่ยนแปลงสถานที่ฝึกงาน</dd>
-                    <dt className="font-semibold text-slate-900">เรียน</dt>
-                    <dd className="m-0 text-slate-700">คณบดีคณะศิลปศาสตร์และวิทยาศาสตร์</dd>
+                    <dt className="font-semibold text-[var(--coop-text)]">ส่วนราชการ</dt>
+                    <dd className="m-0 text-[var(--coop-text-secondary)]">คณะศิลปศาสตร์และวิทยาศาสตร์ มหาวิทยาลัยราชภัฏศรีสะเกษ</dd>
+                    <dt className="font-semibold text-[var(--coop-text)]">ที่</dt>
+                    <dd className="m-0 text-[var(--coop-text-secondary)]">{docNo} <span className="ty-caption">(ออกเลขอัตโนมัติ)</span></dd>
+                    <dt className="font-semibold text-[var(--coop-text)]">วันที่</dt>
+                    <dd className="m-0 text-[var(--coop-text-secondary)]">{todayThai}</dd>
+                    <dt className="font-semibold text-[var(--coop-text)]">เรื่อง</dt>
+                    <dd className="m-0 text-[var(--coop-text-secondary)]">ขอเปลี่ยนแปลงสถานที่ฝึกงาน</dd>
+                    <dt className="font-semibold text-[var(--coop-text)]">เรียน</dt>
+                    <dd className="m-0 text-[var(--coop-text-secondary)]">คณบดีคณะศิลปศาสตร์และวิทยาศาสตร์</dd>
                   </dl>
 
-                  <div className="mt-6 bg-slate-50/80 border border-slate-200 rounded-2xl p-6">
+                  <div className="mt-6 bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-2xl p-6">
                     <p className="ty-label m-0 mb-4">ข้อมูลผู้ยื่นคำร้อง</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                       <InfoItem label="ชื่อ-นามสกุล" value={`${studentTitle} ${studentName}`} />
@@ -364,7 +364,7 @@ const RelocationRequestPage = () => {
                 {/* 2. สถานที่ฝึกงานเดิม */}
                 <section className="ui-card p-6 sm:p-8">
                   <SectionHead n="2" title="สถานที่ฝึกงานเดิม" hint="ข้อมูลจากคำร้องฝึกงานที่ได้รับอนุมัติ" />
-                  <p className="text-base font-semibold text-slate-900 m-0 mb-4 leading-relaxed">{currentCompany}</p>
+                  <p className="text-base font-semibold text-[var(--coop-text)] m-0 mb-4 leading-relaxed">{currentCompany}</p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
                     <InfoItem label="ที่อยู่ เลขที่" value={oldAddr.house} />
                     <InfoItem label="หมู่ที่" value={oldAddr.moo} />
@@ -382,14 +382,14 @@ const RelocationRequestPage = () => {
                   <div className="flex items-start justify-between gap-3 flex-wrap">
                     <SectionHead n="3" title="สถานที่ฝึกงานใหม่" hint="เลือกจังหวัด อำเภอ และตำบลจากรายการ — รหัสไปรษณีย์เติมอัตโนมัติ" />
                     <button type="button" onClick={openCompanyPicker}
-                      className="px-3.5 py-2 rounded-xl border border-violet-200 text-violet-600 bg-violet-50/60 hover:bg-violet-100 font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0">
+                      className="px-3.5 py-2 rounded-xl border border-[var(--coop-primary-soft-border)] text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0">
                       <Search className="w-3.5 h-3.5" />
                       เลือกจากรายการแนะนำ
                     </button>
                   </div>
                   <div className="space-y-5">
                     <div>
-                      <label className="ty-label block mb-2">ชื่อบริษัท <span className="text-rose-500 ml-1">*</span></label>
+                      <label className="ty-label block mb-2">ชื่อบริษัท <span className="text-[var(--coop-danger)] ml-1">*</span></label>
                       <Autocomplete
                         freeSolo size="small" options={companies}
                         getOptionLabel={(o) => (typeof o === 'string' ? o : o.name || '')}
@@ -405,8 +405,8 @@ const RelocationRequestPage = () => {
                         renderOption={(props, c) => (
                           <li {...props} key={props.key}>
                             <div className="min-w-0">
-                              <p className="text-sm font-semibold text-slate-800 m-0">{c.name}</p>
-                              {companyAddressText(c) && <p className="text-[11px] text-slate-400 m-0 truncate">{companyAddressText(c)}</p>}
+                              <p className="text-sm font-semibold text-[var(--coop-text)] m-0">{c.name}</p>
+                              {companyAddressText(c) && <p className="text-[11px] text-[var(--coop-muted)] m-0 truncate">{companyAddressText(c)}</p>}
                             </div>
                           </li>
                         )}
@@ -414,8 +414,8 @@ const RelocationRequestPage = () => {
                         renderInput={(params) => <TextField {...params} placeholder="พิมพ์ชื่อสถานประกอบการเพื่อค้นหา หรือเลือกจากรายการ" sx={acSx} />} />
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200/80 p-4 sm:p-5 space-y-4">
-                      <label className="ty-label block m-0">ที่อยู่สถานประกอบการ <span className="text-rose-500 ml-1">*</span></label>
+                    <div className="rounded-2xl border border-[var(--coop-border)] p-4 sm:p-5 space-y-4">
+                      <label className="ty-label block m-0">ที่อยู่สถานประกอบการ <span className="text-[var(--coop-danger)] ml-1">*</span></label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         {[['addr_house', 'ที่อยู่ เลขที่'], ['addr_moo', 'หมู่ที่'], ['addr_road', 'ถนน']].map(([k, label]) => (
                           <div key={k}>
@@ -453,14 +453,14 @@ const RelocationRequestPage = () => {
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5">
+                    <div className="rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-5">
                       <p className="ty-section-title m-0 mb-4 flex items-center gap-2">
-                        <User className="text-purple-600 shrink-0" style={{ width: 18, height: 18 }} />
+                        <User className="text-[var(--coop-primary)] shrink-0" style={{ width: 18, height: 18 }} />
                         ข้อมูลหัวหน้าหน่วยงาน / ผู้ดูแล
                       </p>
                       <div className="space-y-4">
                         <div>
-                          <label className="ty-label block mb-2">ชื่อ-นามสกุล <span className="text-rose-500 ml-1">*</span></label>
+                          <label className="ty-label block mb-2">ชื่อ-นามสกุล <span className="text-[var(--coop-danger)] ml-1">*</span></label>
                           <TextField fullWidth size="small" sx={acSx}
                             value={form.mentor_name} onChange={(e) => setForm((p) => ({ ...p, mentor_name: e.target.value }))}
                             placeholder="เช่น คุณสมชาย ใจดี" />
@@ -477,7 +477,7 @@ const RelocationRequestPage = () => {
                             <TextField fullWidth size="small" sx={acSx} type="email"
                               value={form.mentor_email} onChange={(e) => setForm((p) => ({ ...p, mentor_email: e.target.value }))}
                               placeholder="name@company.co.th" />
-                            {!mentorEmailValid && <p className="text-xs text-rose-600 m-0 mt-1.5">รูปแบบอีเมลไม่ถูกต้อง</p>}
+                            {!mentorEmailValid && <p className="text-xs text-[var(--coop-danger)] m-0 mt-1.5">รูปแบบอีเมลไม่ถูกต้อง</p>}
                           </div>
                         </div>
                         <div>
@@ -498,7 +498,7 @@ const RelocationRequestPage = () => {
                     <SignaturePad onChange={(dataUrl) => setForm((p) => ({ ...p, signature: dataUrl || '' }))} height={260} />
                     <div className="text-center mt-3">
                       <p className="ty-body m-0">ลงชื่อ ......................................... นักศึกษา</p>
-                      <p className="text-sm font-semibold text-slate-800 m-0 mt-0.5">({studentTitle} {studentName})</p>
+                      <p className="text-sm font-semibold text-[var(--coop-text)] m-0 mt-0.5">({studentTitle} {studentName})</p>
                     </div>
                   </div>
                 </section>
@@ -509,28 +509,28 @@ const RelocationRequestPage = () => {
                 {/* สถิติเวลาฝึกงาน */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="ui-card p-4">
-                    <div className="w-9 h-9 rounded-xl bg-purple-100 flex items-center justify-center mb-3">
-                      <CalendarDays className="text-purple-600" style={{ width: 18, height: 18 }} />
+                    <div className="w-9 h-9 rounded-xl bg-[var(--coop-primary-soft)] flex items-center justify-center mb-3">
+                      <CalendarDays className="text-[var(--coop-primary)]" style={{ width: 18, height: 18 }} />
                     </div>
                     <p className="ty-caption m-0">ฝึกงานไปแล้ว</p>
-                    <p className="m-0 mt-0.5 leading-none"><span className="text-2xl font-bold text-purple-600">{daysTrained}</span> <span className="ty-caption">วัน</span></p>
+                    <p className="m-0 mt-0.5 leading-none"><span className="text-2xl font-bold text-[var(--coop-primary)]">{daysTrained}</span> <span className="ty-caption">วัน</span></p>
                   </div>
                   <div className="ui-card p-4">
-                    <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center mb-3">
-                      <Clock className="text-amber-600" style={{ width: 18, height: 18 }} />
+                    <div className="w-9 h-9 rounded-xl bg-[var(--coop-warning-bg)] flex items-center justify-center mb-3">
+                      <Clock className="text-[var(--coop-warning)]" style={{ width: 18, height: 18 }} />
                     </div>
                     <p className="ty-caption m-0">คงเหลือ</p>
-                    <p className="m-0 mt-0.5 leading-none"><span className="text-2xl font-bold text-amber-600">{computedRemaining ?? '—'}</span> <span className="ty-caption">วัน</span></p>
+                    <p className="m-0 mt-0.5 leading-none"><span className="text-2xl font-bold text-[var(--coop-warning)]">{computedRemaining ?? '—'}</span> <span className="ty-caption">วัน</span></p>
                   </div>
                 </div>
 
                 {/* เงื่อนไข */}
-                <div className="rounded-2xl bg-amber-50 border border-amber-200 p-5">
-                  <p className="text-sm font-semibold text-amber-900 m-0 flex items-center gap-2">
-                    <AlertTriangle className="text-amber-600 shrink-0" style={{ width: 16, height: 16 }} />
+                <div className="rounded-2xl bg-[var(--coop-warning-bg)] border border-[var(--coop-warning-border)] p-5">
+                  <p className="text-sm font-semibold text-[var(--coop-warning)] m-0 flex items-center gap-2">
+                    <AlertTriangle className="text-[var(--coop-warning)] shrink-0" style={{ width: 16, height: 16 }} />
                     ข้อกำหนดสำคัญ
                   </p>
-                  <ul className="mt-2 mb-0 pl-5 space-y-1.5 list-disc text-[13px] text-amber-800 leading-relaxed">
+                  <ul className="mt-2 mb-0 pl-5 space-y-1.5 list-disc text-[13px] text-[var(--coop-warning)] leading-relaxed">
                     <li>ขอเปลี่ยนได้เฉพาะกรณีจำเป็นตามเกณฑ์คณะ เช่น บาดเจ็บ/ไม่ปลอดภัย หรือสถานประกอบการขอยุติ</li>
                     <li>สถานประกอบการใหม่สามารถแนบหนังสือตอบรับเองได้ตอนตอบรับ (ไม่บังคับแนบตอนยื่น)</li>
                   </ul>
@@ -549,14 +549,14 @@ const RelocationRequestPage = () => {
                     ].map(([label, ok]) => (
                       <li key={label} className="flex items-center gap-2.5 text-sm">
                         {ok
-                          ? <CheckCircle2 className="text-emerald-500 shrink-0" style={{ width: 17, height: 17 }} />
-                          : <Circle className="text-slate-300 shrink-0" style={{ width: 17, height: 17 }} />}
-                        <span className={ok ? 'text-slate-800' : 'text-slate-500'}>{label}</span>
+                          ? <CheckCircle2 className="text-[var(--coop-success)] shrink-0" style={{ width: 17, height: 17 }} />
+                          : <Circle className="text-[var(--coop-muted)] shrink-0" style={{ width: 17, height: 17 }} />}
+                        <span className={ok ? 'text-[var(--coop-text)]' : 'text-[var(--coop-muted)]'}>{label}</span>
                       </li>
                     ))}
                   </ul>
 
-                  {error && <p className="text-sm font-medium text-rose-600 mt-4 mb-0">{error}</p>}
+                  {error && <p className="text-sm font-medium text-[var(--coop-danger)] mt-4 mb-0">{error}</p>}
 
                   <div className="mt-6 flex flex-col gap-2.5">
                     <button type="button" onClick={submit} disabled={!canSubmit}
@@ -565,7 +565,7 @@ const RelocationRequestPage = () => {
                       ยืนยันส่งคำร้องขอเปลี่ยนที่ฝึกงาน
                     </button>
                     <button type="button" onClick={() => navigate('/dashboard/my-requests')} disabled={submitting}
-                      className="w-full h-11 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium transition cursor-pointer bg-white disabled:opacity-50">
+                      className="w-full h-11 rounded-xl border border-[var(--coop-border)] hover:bg-[var(--coop-surface-hover)] text-[var(--coop-text-secondary)] text-sm font-medium transition cursor-pointer bg-[var(--coop-surface)] disabled:opacity-50">
                       ยกเลิก
                     </button>
                   </div>
@@ -576,7 +576,7 @@ const RelocationRequestPage = () => {
                   <ol className="m-0 p-0 list-none space-y-3">
                     {['บริษัทเดิมลงนามยินยอมผ่านลิงก์/QR', 'อาจารย์ที่ปรึกษาพิจารณาและลงนาม', 'คณบดีลงนาม + ออกหนังสือขอความอนุเคราะห์', 'ที่ใหม่ตอบรับ → รับหนังสือส่งตัวใหม่'].map((t, i) => (
                       <li key={t} className="flex items-start gap-3">
-                        <span className="w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-bold flex items-center justify-center shrink-0">{i + 2}</span>
+                        <span className="w-6 h-6 rounded-full bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] text-xs font-bold flex items-center justify-center shrink-0">{i + 2}</span>
                         <span className="ty-body">{t}</span>
                       </li>
                     ))}
@@ -590,11 +590,11 @@ const RelocationRequestPage = () => {
 
       {/* ===== Modal เลือกสถานประกอบการแนะนำ ===== */}
       {pickerOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4" onClick={() => setPickerOpen(false)}>
-          <div className="w-full max-w-xl bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
+        <div className="fixed inset-0 z-50 bg-[var(--coop-overlay)] flex items-center justify-center p-4" onClick={() => setPickerOpen(false)}>
+          <div className="w-full max-w-xl bg-[var(--coop-surface)] rounded-3xl border border-[var(--coop-border)] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-[var(--coop-border)]">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[var(--coop-primary-soft)] flex items-center justify-center text-[var(--coop-primary)] shrink-0">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
@@ -603,7 +603,7 @@ const RelocationRequestPage = () => {
                 </div>
               </div>
               <button type="button" onClick={() => setPickerOpen(false)} aria-label="ปิดหน้าต่าง"
-                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition cursor-pointer border-0 bg-transparent">
+                className="p-2 text-[var(--coop-muted)] hover:text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] rounded-full transition cursor-pointer border-0 bg-transparent">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -611,10 +611,10 @@ const RelocationRequestPage = () => {
             <div className="flex-1 overflow-y-auto px-6 py-5">
               {pickerLoading ? (
                 <div className="flex justify-center py-14">
-                  <Loader2 className="w-8 h-8 text-purple-500 animate-spin" />
+                  <Loader2 className="w-8 h-8 text-[var(--coop-primary)] animate-spin" />
                 </div>
               ) : pickerError ? (
-                <div className="rounded-2xl bg-rose-50 border border-rose-100 px-4 py-6 text-center text-sm font-medium text-rose-600">{pickerError}</div>
+                <div className="rounded-2xl bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] px-4 py-6 text-center text-sm font-medium text-[var(--coop-danger)]">{pickerError}</div>
               ) : companies.length === 0 ? (
                 <div className="text-center py-10">
                   <p className="ty-section-title m-0">ยังไม่มีข้อมูลสถานประกอบการแนะนำ</p>
@@ -626,19 +626,19 @@ const RelocationRequestPage = () => {
                     <Search className="w-4 h-4 text-purple-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input type="text" value={pickerSearch} onChange={(e) => setPickerSearch(e.target.value)}
                       placeholder="ค้นหาบริษัท / ประเภทธุรกิจ / ผู้ติดต่อ..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-11 pr-4 py-2.5 text-sm text-slate-700 transition focus:border-purple-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+                      className="w-full rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] pl-11 pr-4 py-2.5 text-sm text-[var(--coop-text-secondary)] transition focus:border-purple-500 focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
                   </div>
                   <div className="flex flex-col gap-2.5">
                     {filteredCompanies.map((c, idx) => (
                       <button type="button" key={`${c.name}-${idx}`} onClick={() => applyCompany(c)}
-                        className="p-4 rounded-2xl border border-slate-200 hover:border-purple-300 hover:bg-purple-50/30 transition cursor-pointer text-left bg-white flex items-center gap-3 group">
-                        <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-500 flex items-center justify-center shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-all">
+                        className="p-4 rounded-2xl border border-[var(--coop-border)] hover:border-[var(--coop-primary-soft-border)] hover:bg-[var(--coop-primary-soft)] transition cursor-pointer text-left bg-[var(--coop-surface)] flex items-center gap-3 group">
+                        <div className="w-10 h-10 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-all">
                           <Building2 className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-800 m-0 truncate">{c.name}</p>
+                          <p className="text-sm font-semibold text-[var(--coop-text)] m-0 truncate">{c.name}</p>
                           {companyAddressText(c) && <p className="ty-caption m-0 mt-0.5 truncate">{companyAddressText(c)}</p>}
-                          {(c.businessType || c.business_type) && <p className="ty-caption m-0 mt-0.5 text-purple-500">{c.businessType || c.business_type}</p>}
+                          {(c.businessType || c.business_type) && <p className="ty-caption m-0 mt-0.5 text-[var(--coop-primary)]">{c.businessType || c.business_type}</p>}
                         </div>
                       </button>
                     ))}

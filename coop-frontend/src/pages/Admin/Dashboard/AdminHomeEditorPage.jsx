@@ -86,14 +86,14 @@ const AdminHomeEditorPage = () => {
         />
 
         {loading ? (
-          <Typography sx={{ color: '#94a3b8', py: 4, textAlign: 'center' }}>กำลังโหลด...</Typography>
+          <Typography sx={{ color: 'var(--coop-muted)', py: 4, textAlign: 'center' }}>กำลังโหลด...</Typography>
         ) : (
           <Box className="hm-grid">
             {/* แถบประกาศด่วน */}
             <Paper elevation={0} sx={{ border: '1px solid var(--coop-border)', borderRadius: '20px', p: { xs: 2.25, sm: 3 }, bgcolor: 'var(--coop-surface)', boxShadow: 'var(--coop-shadow)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <MegaphoneIcon style={{ width: 22, height: 22, color: '#7c3aed' }} />
+                  <MegaphoneIcon style={{ width: 22, height: 22, color: 'var(--coop-primary)' }} />
                   <Typography sx={{ fontWeight: 700, fontSize: '1.05rem' }}>แถบประกาศด่วน</Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -102,7 +102,7 @@ const AdminHomeEditorPage = () => {
                     onChange={(e) => setAnnouncement(prev => ({ ...prev, is_active: e.target.checked }))}
                     color="success"
                   />
-                  <Typography variant="body2" sx={{ color: announcement.is_active ? '#10b981' : '#94a3b8', fontWeight: 600 }}>
+                  <Typography variant="body2" sx={{ color: announcement.is_active ? 'var(--coop-success)' : 'var(--coop-muted)', fontWeight: 600 }}>
                     {announcement.is_active ? 'แสดงบนหน้าแรก' : 'ซ่อนไว้'}
                   </Typography>
                 </Box>
@@ -143,7 +143,7 @@ const AdminHomeEditorPage = () => {
             {/* ข้อมูลติดต่อ */}
             <Paper elevation={0} sx={{ border: '1px solid var(--coop-border)', borderRadius: '20px', p: { xs: 2.25, sm: 3 }, bgcolor: 'var(--coop-surface)', boxShadow: 'var(--coop-shadow)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                <PhoneIcon style={{ width: 22, height: 22, color: '#7c3aed' }} />
+                <PhoneIcon style={{ width: 22, height: 22, color: 'var(--coop-primary)' }} />
                 <Typography sx={{ fontWeight: 700, fontSize: '1.05rem' }}>ข้อมูลติดต่อ (แถบด้านบนสุดของเว็บ)</Typography>
               </Box>
               <Box sx={{ display: 'flex', gap: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
@@ -200,7 +200,7 @@ const AdminHomeEditorPage = () => {
             {/* สไลด์แบนเนอร์ */}
             <Paper elevation={0} className="hm-span-full" sx={{ border: '1px solid var(--coop-border)', borderRadius: '20px', p: { xs: 2.25, sm: 3 }, bgcolor: 'var(--coop-surface)', boxShadow: 'var(--coop-shadow)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                <RectangleGroupIcon style={{ width: 22, height: 22, color: '#7c3aed' }} />
+                <RectangleGroupIcon style={{ width: 22, height: 22, color: 'var(--coop-primary)' }} />
                 <Typography sx={{ fontWeight: 700, fontSize: '1.05rem' }}>สไลด์แบนเนอร์หน้าแรก</Typography>
               </Box>
               <Divider sx={{ mb: 2 }} />

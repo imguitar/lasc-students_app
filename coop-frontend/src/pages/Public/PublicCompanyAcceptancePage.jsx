@@ -115,20 +115,20 @@ const PublicCompanyAcceptancePage = () => {
   const remainingHours = (Number(data?.days_remaining) || 0) * 8;
 
   // สไตล์ถอดแบบจากฟอร์มคำร้องหลัก — input/label/section header เดียวกัน
-  const inputCls = 'w-full box-border h-11 px-4 text-sm text-slate-700 placeholder:text-slate-400 bg-white border border-slate-200 rounded-2xl focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition';
+  const inputCls = 'w-full box-border h-11 px-4 text-sm text-[var(--coop-text-secondary)] placeholder:text-[var(--coop-muted)] bg-[var(--coop-surface)] border border-[var(--coop-border)] rounded-2xl focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition';
   const textareaCls = inputCls.replace('h-11 ', 'py-2.5 ') + ' resize-none';
-  const labelCls = 'text-sm font-semibold text-slate-800 mb-1.5 block';
-  const ReqStar = () => <span className="text-rose-500 ml-1">*</span>;
+  const labelCls = 'text-sm font-semibold text-[var(--coop-text)] mb-1.5 block';
+  const ReqStar = () => <span className="text-[var(--coop-danger)] ml-1">*</span>;
 
   const field = (label, value) => (
-    <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-3 py-2 border-b border-slate-100 last:border-0">
-      <span className="text-[11px] font-semibold text-slate-400 w-32 shrink-0">{label}</span>
-      <span className="text-xs font-semibold text-slate-800">{value || '—'}</span>
+    <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-3 py-2 border-b border-[var(--coop-border)] last:border-0">
+      <span className="text-[11px] font-semibold text-[var(--coop-muted)] w-32 shrink-0">{label}</span>
+      <span className="text-xs font-semibold text-[var(--coop-text)]">{value || '—'}</span>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-violet-50/40 py-6 px-4">
+    <div className="min-h-screen bg-gradient-to-b from-[var(--coop-surface-nested)] to-[var(--coop-primary-soft)] py-6 px-4">
       <div className="max-w-xl mx-auto">
         {/* Header — ชื่อแบบฟอร์ม + badge สถานะ */}
         <div className="flex items-center gap-2.5 mb-4">
@@ -136,28 +136,28 @@ const PublicCompanyAcceptancePage = () => {
             <ArrowRightLeft className="text-white" style={{ width: 18, height: 18 }} />
           </div>
           <div className="min-w-0">
-            <h1 className="text-sm font-bold text-slate-900 m-0">แบบตอบรับนักศึกษาฝึกประสบการณ์วิชาชีพ</h1>
-            <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-semibold">
+            <h1 className="text-sm font-bold text-[var(--coop-text)] m-0">แบบตอบรับนักศึกษาฝึกประสบการณ์วิชาชีพ</h1>
+            <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[var(--coop-info-bg)] border border-[var(--coop-info-border)] text-[var(--coop-info)] text-[10px] font-semibold">
               ขอความอนุเคราะห์เข้าฝึกงาน
             </span>
           </div>
         </div>
 
         {loading ? (
-          <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-10 flex items-center justify-center gap-2 text-slate-400 text-xs">
+          <div className="rounded-2xl bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-sm p-10 flex items-center justify-center gap-2 text-[var(--coop-muted)] text-xs">
             <Loader2 className="w-4 h-4 animate-spin" /> กำลังตรวจสอบลิงก์...
           </div>
         ) : notFound ? (
-          <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-10 text-center">
-            <XCircle className="w-10 h-10 text-red-300 mx-auto mb-2" />
-            <p className="text-sm font-bold text-slate-700 m-0">ลิงก์ไม่ถูกต้องหรือถูกใช้งานไปแล้ว</p>
-            <p className="text-xs text-slate-400 mt-1 m-0">ลิงก์นี้อาจหมดอายุ หรือถูกบันทึกผลไปแล้ว</p>
+          <div className="rounded-2xl bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-sm p-10 text-center">
+            <XCircle className="w-10 h-10 text-[var(--coop-danger)] mx-auto mb-2" />
+            <p className="text-sm font-bold text-[var(--coop-text-secondary)] m-0">ลิงก์ไม่ถูกต้องหรือถูกใช้งานไปแล้ว</p>
+            <p className="text-xs text-[var(--coop-muted)] mt-1 m-0">ลิงก์นี้อาจหมดอายุ หรือถูกบันทึกผลไปแล้ว</p>
           </div>
         ) : done || !data.usable ? (
-          <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-10 text-center">
-            <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-2" />
-            <p className="text-sm font-bold text-slate-800 m-0">บันทึกผลตอบรับเรียบร้อยแล้ว</p>
-            <p className="text-xs text-slate-500 mt-1 m-0 leading-relaxed">
+          <div className="rounded-2xl bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-sm p-10 text-center">
+            <CheckCircle2 className="w-12 h-12 text-[var(--coop-success)] mx-auto mb-2" />
+            <p className="text-sm font-bold text-[var(--coop-text)] m-0">บันทึกผลตอบรับเรียบร้อยแล้ว</p>
+            <p className="text-xs text-[var(--coop-muted)] mt-1 m-0 leading-relaxed">
               {done
                 ? 'ขอบคุณ — ระบบได้บันทึกผลตอบรับของท่านและแจ้งสำนักงานคณบดีเรียบร้อยแล้ว ลิงก์นี้ไม่สามารถใช้งานได้อีก'
                 : 'คำร้องนี้ได้รับการบันทึกผลไปก่อนหน้าแล้ว ลิงก์นี้ไม่สามารถใช้งานได้อีก'}
@@ -166,18 +166,18 @@ const PublicCompanyAcceptancePage = () => {
         ) : (
           <div className="space-y-5">
             {/* แถบแจ้งบริบท — ฝึกงานต่อเนื่องจากการย้ายสถานที่ */}
-            <div className="rounded-2xl bg-violet-50 border border-violet-200/70 px-4 py-3 flex items-start gap-2.5">
-              <ArrowRightLeft className="w-4 h-4 text-violet-600 mt-0.5 shrink-0" />
-              <p className="text-xs text-violet-900 m-0 leading-relaxed font-semibold">
+            <div className="rounded-2xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] px-4 py-3 flex items-start gap-2.5">
+              <ArrowRightLeft className="w-4 h-4 text-[var(--coop-primary)] mt-0.5 shrink-0" />
+              <p className="text-xs text-[var(--coop-primary)] m-0 leading-relaxed font-semibold">
                 คำร้องขอส่งตัวนักศึกษาเข้าฝึกประสบการณ์วิชาชีพต่อเนื่อง
-                <span className="block text-[11px] font-normal text-violet-600 mt-0.5">(เนื่องจากได้รับอนุมัติให้เปลี่ยนสถานที่ฝึกงาน — นักศึกษาฝึกงานมาแล้วบางส่วน)</span>
+                <span className="block text-[11px] font-normal text-[var(--coop-primary)] mt-0.5">(เนื่องจากได้รับอนุมัติให้เปลี่ยนสถานที่ฝึกงาน — นักศึกษาฝึกงานมาแล้วบางส่วน)</span>
               </p>
             </div>
 
             {/* การ์ด 1: ข้อมูลนักศึกษา */}
-            <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-5 sm:p-6">
+            <div className="rounded-2xl bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-sm p-5 sm:p-6">
               <div className="border-l-4 border-purple-600 pl-3 mb-4">
-                <h2 className="text-lg font-bold text-slate-800 m-0">ข้อมูลนักศึกษา</h2>
+                <h2 className="text-lg font-bold text-[var(--coop-text)] m-0">ข้อมูลนักศึกษา</h2>
               </div>
               <div className="flex items-start gap-4">
                 <div className="flex-1 min-w-0">
@@ -190,47 +190,47 @@ const PublicCompanyAcceptancePage = () => {
                 </div>
                 {/* รูปถ่ายนักศึกษา 3:4 มุมขวาบน */}
                 <div className="shrink-0 self-start">
-                  <div className={`w-24 h-32 rounded-2xl overflow-hidden border-2 border-slate-200 shadow-sm bg-slate-50 flex items-center justify-center ${avatarSrc ? 'cursor-zoom-in hover:border-violet-300 transition' : ''}`}
+                  <div className={`w-24 h-32 rounded-2xl overflow-hidden border-2 border-[var(--coop-border)] shadow-sm bg-[var(--coop-surface-nested)] flex items-center justify-center ${avatarSrc ? 'cursor-zoom-in hover:border-[var(--coop-primary-soft-border)] transition' : ''}`}
                     onClick={() => avatarSrc && setShowPhoto(true)}
                     role={avatarSrc ? 'button' : undefined}
                     aria-label={avatarSrc ? 'ขยายรูปนักศึกษา' : undefined}>
                     {avatarSrc ? (
                       <img src={avatarSrc} alt={data.student_name_th} className="w-full h-full object-cover object-top" />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-violet-50 to-slate-100 text-violet-400">
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-[var(--coop-primary-soft)] to-[var(--coop-surface-nested)] text-[var(--coop-primary)]">
                         <UserRound style={{ width: 26, height: 26 }} />
                         <span className="text-base font-bold mt-0.5">{initials || '?'}</span>
                       </div>
                     )}
                   </div>
-                  <p className="text-[9px] text-slate-400 text-center mt-1 m-0">รูปนักศึกษา</p>
+                  <p className="text-[9px] text-[var(--coop-muted)] text-center mt-1 m-0">รูปนักศึกษา</p>
                 </div>
               </div>
 
               {/* สรุปเวลาฝึกงานคงเหลือ */}
-              <div className="mt-4 rounded-xl bg-violet-50/50 border border-violet-100 p-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="mt-4 rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] p-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <p className="text-[10px] font-semibold text-violet-400 m-0">สถานะการฝึก</p>
-                  <p className="text-xs font-bold text-violet-800 m-0 mt-0.5">ฝึกงานต่อเนื่อง</p>
+                  <p className="text-[10px] font-semibold text-[var(--coop-primary)] m-0">สถานะการฝึก</p>
+                  <p className="text-xs font-bold text-[var(--coop-primary)] m-0 mt-0.5">ฝึกงานต่อเนื่อง</p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-semibold text-violet-400 m-0">จำนวนวันที่ต้องฝึกต่อ</p>
-                  <p className="text-xs font-bold text-violet-800 m-0 mt-0.5">
+                  <p className="text-[10px] font-semibold text-[var(--coop-primary)] m-0">จำนวนวันที่ต้องฝึกต่อ</p>
+                  <p className="text-xs font-bold text-[var(--coop-primary)] m-0 mt-0.5">
                     {data.days_remaining ? `${data.days_remaining} วัน` : '—'}
-                    {remainingHours > 0 && <span className="font-normal text-violet-600"> (≈{remainingHours} ชั่วโมง)</span>}
+                    {remainingHours > 0 && <span className="font-normal text-[var(--coop-primary)]"> (≈{remainingHours} ชั่วโมง)</span>}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-semibold text-violet-400 m-0">ช่วงเวลาที่ประสงค์ขอเข้าฝึกงาน</p>
-                  <p className="text-xs font-bold text-violet-800 m-0 mt-0.5">{internPeriod || 'รอสำนักงานคณบดีระบุ'}</p>
+                  <p className="text-[10px] font-semibold text-[var(--coop-primary)] m-0">ช่วงเวลาที่ประสงค์ขอเข้าฝึกงาน</p>
+                  <p className="text-xs font-bold text-[var(--coop-primary)] m-0 mt-0.5">{internPeriod || 'รอสำนักงานคณบดีระบุ'}</p>
                 </div>
               </div>
             </div>
 
             {/* การ์ด 2: รายละเอียดสถานประกอบการ */}
-            <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-5 sm:p-6">
+            <div className="rounded-2xl bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-sm p-5 sm:p-6">
               <div className="border-l-4 border-purple-600 pl-3 mb-4">
-                <h2 className="text-lg font-bold text-slate-800 m-0">รายละเอียดสถานประกอบการ</h2>
+                <h2 className="text-lg font-bold text-[var(--coop-text)] m-0">รายละเอียดสถานประกอบการ</h2>
               </div>
               <div className="min-w-0">
                 {field('ผู้ประสานงาน', data.new_company_contact || data.mentor_name)}
@@ -243,9 +243,9 @@ const PublicCompanyAcceptancePage = () => {
               </div>
 
               {/* ความประสงค์และลักษณะงานที่ต้องการฝึก */}
-              <div className="mt-4 rounded-xl bg-slate-50 border border-slate-100 p-4">
-                <p className="text-[11px] font-bold text-slate-700 m-0 mb-2 flex items-center gap-1.5">
-                  <UserRound style={{ width: 13, height: 13 }} className="text-violet-500" /> ความประสงค์และลักษณะงานที่ต้องการฝึก
+              <div className="mt-4 rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] p-4">
+                <p className="text-[11px] font-bold text-[var(--coop-text-secondary)] m-0 mb-2 flex items-center gap-1.5">
+                  <UserRound style={{ width: 13, height: 13 }} className="text-[var(--coop-primary)]" /> ความประสงค์และลักษณะงานที่ต้องการฝึก
                 </p>
                 {field('ตำแหน่งที่ต้องการ', data.intern_position)}
                 {field('ลักษณะงาน/เป้าหมายการเรียนรู้', data.intern_description)}
@@ -253,9 +253,9 @@ const PublicCompanyAcceptancePage = () => {
               </div>
 
               {data.new_request_letter_file && (
-                <div className="mt-4 pt-4 border-t border-slate-100">
+                <div className="mt-4 pt-4 border-t border-[var(--coop-border)]">
                   <a href={fileUrl(data.new_request_letter_file)} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 h-11 px-4 rounded-2xl bg-violet-50 border border-violet-200 text-sm font-semibold text-violet-700 hover:bg-violet-100 no-underline transition">
+                    className="inline-flex items-center gap-2 h-11 px-4 rounded-2xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] text-sm font-semibold text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] no-underline transition">
                     <FileText style={{ width: 15, height: 15 }} /> เปิดดู/ดาวน์โหลดหนังสือขอความอนุเคราะห์ (PDF)
                   </a>
                 </div>
@@ -263,18 +263,18 @@ const PublicCompanyAcceptancePage = () => {
             </div>
 
             {/* การ์ด 3: แบบตอบรับและลงนาม */}
-            <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-5 sm:p-6">
+            <div className="rounded-2xl bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-sm p-5 sm:p-6">
               <div className="border-l-4 border-purple-600 pl-3 mb-4">
-                <h2 className="text-lg font-bold text-slate-800 m-0">แบบตอบรับและลงนาม</h2>
-                <p className="text-xs text-slate-500 m-0 mt-0.5">โปรดตรวจสอบรายละเอียดและเลือกผลการพิจารณา</p>
+                <h2 className="text-lg font-bold text-[var(--coop-text)] m-0">แบบตอบรับและลงนาม</h2>
+                <p className="text-xs text-[var(--coop-muted)] m-0 mt-0.5">โปรดตรวจสอบรายละเอียดและเลือกผลการพิจารณา</p>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 {[['accept', 'รับนักศึกษาเข้าฝึกงาน', <CheckCircle2 key="i" style={{ width: 18, height: 18 }} className="shrink-0" />], ['decline', 'ไม่สามารถรับได้', <XCircle key="i" style={{ width: 18, height: 18 }} className="shrink-0" />]].map(([val, label, icon]) => (
                   <button key={val} type="button" onClick={() => setDecision(val)}
                     className={`min-h-[56px] py-2.5 px-3 rounded-2xl text-[13px] sm:text-sm font-bold border-2 cursor-pointer transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 leading-snug ${decision === val
-                      ? val === 'accept' ? 'bg-emerald-600 text-white border-emerald-600 shadow-[0_4px_12px_rgba(5,150,105,0.3)]' : 'bg-red-600 text-white border-red-600 shadow-[0_4px_12px_rgba(225,29,72,0.3)]'
-                      : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}>
+                      ? val === 'accept' ? 'bg-[var(--coop-success-solid)] text-white border-emerald-600 shadow-[0_4px_12px_rgba(5,150,105,0.3)]' : 'bg-[var(--coop-danger-solid)] text-white border-red-600 shadow-[0_4px_12px_rgba(225,29,72,0.3)]'
+                      : 'bg-[var(--coop-surface)] text-[var(--coop-muted)] border-[var(--coop-border)] hover:border-[var(--coop-border)]'}`}>
                     {icon}
                     {label}
                   </button>
@@ -283,7 +283,7 @@ const PublicCompanyAcceptancePage = () => {
 
               {/* รายละเอียดการรับเข้าฝึกงาน — เฉพาะตอนเลือก "รับนักศึกษา" */}
               {isAccept && (
-                <div className="mt-4 rounded-2xl bg-emerald-50/60 border border-emerald-100 p-4 space-y-4">
+                <div className="mt-4 rounded-2xl bg-[var(--coop-success-bg)] border border-[var(--coop-success-border)] p-4 space-y-4">
                   <div>
                     <label className={labelCls}>สิ่งของ/เอกสารที่นักศึกษาต้องเตรียม (ถ้ามี)</label>
                     <input value={preparations} onChange={(e) => setPreparations(e.target.value)}
@@ -315,7 +315,7 @@ const PublicCompanyAcceptancePage = () => {
               </div>
               {isAccept && (
                 <div className="mt-4">
-                  <label className={labelCls}>ลายมือชื่อผู้ลงนาม <span className="text-xs font-normal text-slate-400">(ไม่บังคับ)</span></label>
+                  <label className={labelCls}>ลายมือชื่อผู้ลงนาม <span className="text-xs font-normal text-[var(--coop-muted)]">(ไม่บังคับ)</span></label>
                   <SignaturePad onChange={(d) => setSignature(d || '')} height={150} />
                 </div>
               )}
@@ -325,29 +325,29 @@ const PublicCompanyAcceptancePage = () => {
                 <div className="mt-4">
                   <label className={labelCls}>
                     แนบไฟล์หนังสือตอบรับ / เอกสารยืนยันจากสถานประกอบการ (ถ้ามี)
-                    <span className="block text-xs font-normal text-slate-400 mt-0.5">(PDF/PNG/JPG ขนาดไม่เกิน 10MB - ไม่บังคับ)</span>
+                    <span className="block text-xs font-normal text-[var(--coop-muted)] mt-0.5">(PDF/PNG/JPG ขนาดไม่เกิน 10MB - ไม่บังคับ)</span>
                   </label>
                   {!acceptFile ? (
                     <label
-                      className="block cursor-pointer border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-violet-400 hover:bg-violet-50/50 transition-colors"
+                      className="block cursor-pointer border-2 border-dashed border-[var(--coop-border)] rounded-xl p-6 text-center hover:border-violet-400 hover:bg-[var(--coop-primary-soft)] transition-colors"
                       onDragOver={(e) => { e.preventDefault(); }}
                       onDrop={(e) => { e.preventDefault(); onPickAcceptDoc(e.dataTransfer.files?.[0]); }}>
                       <input type="file" accept=".pdf,.png,.jpg,.jpeg" className="hidden"
                         onChange={(e) => { onPickAcceptDoc(e.target.files?.[0]); e.target.value = ''; }} />
-                      <Upload className="w-7 h-7 mx-auto mb-2 text-slate-400" />
-                      <span className="block text-xs font-semibold text-slate-500">คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวาง</span>
+                      <Upload className="w-7 h-7 mx-auto mb-2 text-[var(--coop-muted)]" />
+                      <span className="block text-xs font-semibold text-[var(--coop-muted)]">คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวาง</span>
                     </label>
                   ) : (
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--coop-success-border)] bg-[var(--coop-success-bg)] px-4 py-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <FileText className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <FileText className="w-4 h-4 text-[var(--coop-success)] shrink-0" />
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-emerald-800 m-0 truncate">{acceptFile.fileName}</p>
-                          <p className="text-[10px] text-emerald-600 m-0">{fmtBytes(acceptFile.size)}</p>
+                          <p className="text-xs font-semibold text-[var(--coop-success)] m-0 truncate">{acceptFile.fileName}</p>
+                          <p className="text-[10px] text-[var(--coop-success)] m-0">{fmtBytes(acceptFile.size)}</p>
                         </div>
                       </div>
                       <button type="button" onClick={() => setAcceptFile(null)} aria-label="ลบไฟล์แนบ"
-                        className="shrink-0 w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-red-500 hover:border-red-200 cursor-pointer flex items-center justify-center transition">
+                        className="shrink-0 w-8 h-8 rounded-lg bg-[var(--coop-surface)] border border-[var(--coop-border)] text-[var(--coop-muted)] hover:text-[var(--coop-danger)] hover:border-[var(--coop-danger-border)] cursor-pointer flex items-center justify-center transition">
                         <Trash2 style={{ width: 14, height: 14 }} />
                       </button>
                     </div>
@@ -362,21 +362,21 @@ const PublicCompanyAcceptancePage = () => {
                   placeholder={isAccept ? 'เงื่อนไข/ข้อเสนอแนะเพิ่มเติม' : 'เช่น อัตรากำลังเต็ม, ไม่ตรงสายงาน'}
                   className={textareaCls} />
               </div>
-              {error && <p className="text-xs font-semibold text-red-500 mt-3 mb-0">{error}</p>}
+              {error && <p className="text-xs font-semibold text-[var(--coop-danger)] mt-3 mb-0">{error}</p>}
 
               <button type="button" onClick={submit} disabled={!canSubmit}
-                className={`mt-5 w-full py-3 rounded-2xl text-white text-sm font-bold transition cursor-pointer border-none disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${decision === 'accept' ? 'bg-violet-600 hover:bg-violet-700 shadow-[0_4px_14px_rgba(124,58,237,0.25)]' : 'bg-rose-600 hover:bg-rose-700 shadow-[0_4px_14px_rgba(225,29,72,0.25)]'}`}>
+                className={`mt-5 w-full py-3 rounded-2xl text-white text-sm font-bold transition cursor-pointer border-none disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${decision === 'accept' ? 'bg-violet-600 hover:bg-violet-700 shadow-[0_4px_14px_rgba(124,58,237,0.25)]' : 'bg-[var(--coop-danger-solid)] hover:bg-[var(--coop-danger-solid-hover)] shadow-[0_4px_14px_rgba(225,29,72,0.25)]'}`}>
                 {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {decision === 'accept' ? 'ยืนยันการตอบรับนักศึกษาฝึกงาน' : 'ยืนยันการปฏิเสธคำร้อง'}
               </button>
-              <p className="text-[10px] text-slate-400 text-center mt-2 m-0">
+              <p className="text-[10px] text-[var(--coop-muted)] text-center mt-2 m-0">
                 เมื่อกดยืนยัน ลิงก์นี้จะหมดอายุทันทีและไม่สามารถใช้งานได้อีก
               </p>
             </div>
           </div>
 
           )}
-        <p className="text-center text-[10px] text-slate-400 mt-4">ระบบสหกิจศึกษาและการฝึกงาน คณะศิลปศาสตร์และวิทยาศาสตร์</p>
+        <p className="text-center text-[10px] text-[var(--coop-muted)] mt-4">ระบบสหกิจศึกษาและการฝึกงาน คณะศิลปศาสตร์และวิทยาศาสตร์</p>
       </div>
 
       {/* Lightbox ดูรูปนักศึกษาขยาย */}
@@ -387,9 +387,9 @@ const PublicCompanyAcceptancePage = () => {
             className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer border-none">
             <X style={{ width: 18, height: 18 }} />
           </button>
-          <div className="rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl bg-slate-800 max-w-[85vw]" onClick={(e) => e.stopPropagation()}>
+          <div className="rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl bg-[#231142] max-w-[85vw]" onClick={(e) => e.stopPropagation()}>
             <img src={avatarSrc} alt={data.student_name_th} className="max-h-[75vh] w-auto object-contain block" />
-            <p className="text-center text-[11px] text-slate-300 py-2 m-0 bg-slate-900/60">{data.student_name_th} • {data.student_id}</p>
+            <p className="text-center text-[11px] text-slate-300 py-2 m-0 bg-[var(--coop-overlay)]">{data.student_name_th} • {data.student_id}</p>
           </div>
         </div>
       )}

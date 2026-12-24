@@ -7,9 +7,9 @@ import { ErrorRetry, LoadingBlock } from './common/AsyncStates';
 import { ModalActions, ModalCancelButton, ModalConfirmButton } from './ModalActions';
 
 const STATUS = {
-  scheduled: { label: 'รอยืนยัน', className: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-400/35' },
-  approved: { label: 'ยืนยันแล้ว', className: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-400/35' },
-  cancelled: { label: 'ยกเลิก', className: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-white/10 dark:text-slate-300 dark:border-white/15' },
+  scheduled: { label: 'รอยืนยัน', className: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)] dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-400/35' },
+  approved: { label: 'ยืนยันแล้ว', className: 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border-[var(--coop-success-border)] dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-400/35' },
+  cancelled: { label: 'ยกเลิก', className: 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border-[var(--coop-border)] dark:bg-white/10 dark:text-slate-300 dark:border-white/15' },
 };
 const INPUT = 'w-full box-border h-11 px-3.5 text-base md:text-sm rounded-xl border border-solid border-[var(--coop-border)] bg-[var(--coop-surface-input)] text-[var(--coop-text)] placeholder:text-[var(--coop-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-[var(--coop-focus)] disabled:opacity-60';
 const LABEL = 'text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5 block';
@@ -266,7 +266,7 @@ const SupervisionVisits = ({ students = [], advisors = [], showHours = false, on
                 <label key={request.id} className="flex items-center gap-3 px-3 py-2 min-h-[44px] text-sm text-[var(--coop-text)] hover:bg-[var(--coop-surface-hover)] cursor-pointer transition-colors">
                   <input
                     type="checkbox"
-                    className="w-4 h-4 accent-violet-600"
+                    className="w-4 h-4 accent-[var(--coop-primary-bright)]"
                     checked={dialog.form.requestIds.includes(request.id)}
                     onChange={(event) => patchForm({ requestIds: event.target.checked ? [...dialog.form.requestIds, request.id] : dialog.form.requestIds.filter((id) => id !== request.id) })}
                   />

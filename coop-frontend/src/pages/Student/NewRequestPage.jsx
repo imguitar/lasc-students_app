@@ -47,12 +47,12 @@ const formatAddress = (a) => [
 const SummaryGroup = ({ icon, title, children }) => {
   const GroupIcon = icon;
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-      <div className="flex items-center gap-2.5 pb-3 mb-3 border-b border-slate-100">
-        <div className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+    <section className="rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface)] p-4 sm:p-5">
+      <div className="flex items-center gap-2.5 pb-3 mb-3 border-b border-[var(--coop-border)]">
+        <div className="w-8 h-8 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0">
           <GroupIcon className="w-4 h-4" aria-hidden="true" />
         </div>
-        <h3 className="m-0 text-sm sm:text-base font-bold text-slate-800">{title}</h3>
+        <h3 className="m-0 text-sm sm:text-base font-bold text-[var(--coop-text)]">{title}</h3>
       </div>
       <dl className="wiz-summary-grid">{children}</dl>
     </section>
@@ -74,7 +74,7 @@ const INTERNSHIP_TYPES = [
     subtitle: 'Internship / Practicum',
     description: 'ปฏิบัติงานช่วงปิดภาคเรียนฤดูร้อน (2–3 เดือน / 200–300 ชั่วโมง) เน้นเรียนรู้วิธีการทำงานและวัฒนธรรมองค์กรจริง ไม่มีข้อกำหนดทำโครงงานวิจัย',
     badge: 'ฝึกงานทั่วไป',
-    badgeClass: 'bg-slate-100 text-slate-700 border border-slate-200',
+    badgeClass: 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)]',
     Icon: Briefcase,
   },
   {
@@ -84,7 +84,7 @@ const INTERNSHIP_TYPES = [
     subtitle: 'Cooperative Education',
     description: 'ปฏิบัติงานเต็มเวลาตลอด 1 ภาคเรียน (16 สัปดาห์ขึ้นไป) เสมือนพนักงานประจำจริง บังคับจัดทำโครงงาน (Project) นวัตกรรมหรือแก้ปัญหาให้องค์กร',
     badge: 'สหกิจศึกษา',
-    badgeClass: 'bg-purple-900/10 text-purple-900 border border-amber-400/40',
+    badgeClass: 'bg-purple-900/10 text-[var(--coop-primary)] border border-amber-400/40',
     Icon: GraduationCap,
   },
 ];
@@ -882,7 +882,7 @@ const NewRequestPage = () => {
   return (
     <>
 
-      <main className="dashboard-main bg-slate-50/50 min-h-dvh">
+      <main className="dashboard-main bg-[var(--coop-surface-nested)] min-h-dvh">
         <div className="w-full max-w-7xl mx-auto">
         <div className="unified-card w-full">
           <StudentPageHeader
@@ -927,7 +927,7 @@ const NewRequestPage = () => {
           {/* Modal for existing request */}
           {hasExistingRequest && !id && (
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--coop-overlay)] backdrop-blur-sm"
               style={{
                 position: 'fixed',
                 inset: 0,
@@ -1010,7 +1010,7 @@ const NewRequestPage = () => {
           )}
           
           {/* การ์ดสีขาวมาตรฐานครอบ Stepper / การ์ดเลือกประเภท / ฟอร์ม */}
-          <div className="w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 md:p-8">
+          <div className="w-full bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] shadow-sm p-4 sm:p-6 md:p-8">
           {initLoading ? (
             <LoadingBlock rows={4} variant="list" label="กำลังโหลดข้อมูลคำร้อง..." />
           ) : initError ? (
@@ -1040,28 +1040,28 @@ const NewRequestPage = () => {
                     return (
                       <span key={t.value} className="relative group block">
                         <span className="pointer-events-none absolute -top-11 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-all duration-200 z-30">
-                          <span className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-xl">
+                          <span className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#5b2e9e] bg-[#231142] px-3 py-1.5 text-xs font-medium text-white shadow-xl">
                             <Clock className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
                             <span>จะเปิดใช้งานเร็วๆ นี้ อยู่ในช่วงพัฒนา</span>
                           </span>
-                          <span className="mx-auto -mt-1 block h-2 w-2 rotate-45 border-b border-r border-slate-700 bg-slate-900" />
+                          <span className="mx-auto -mt-1 block h-2 w-2 rotate-45 border-b border-r border-[#5b2e9e] bg-[#231142]" />
                         </span>
                         <span
                           role="radio"
                           aria-checked="false"
                           aria-disabled="true"
                           title="จะเปิดใช้งานเร็วๆ นี้ อยู่ในช่วงพัฒนา"
-                          className="type-card is-disabled opacity-60 cursor-not-allowed bg-slate-50/80 border-slate-200 select-none"
+                          className="type-card is-disabled opacity-60 cursor-not-allowed bg-[var(--coop-surface-nested)] border-[var(--coop-border)] select-none"
                         >
                           <span className="type-card-top">
                             <span className="type-card-icon"><TypeIcon className="w-5 h-5" aria-hidden="true" /></span>
-                            <span className="type-radio !border-slate-300 !bg-slate-100" aria-hidden="true" />
+                            <span className="type-radio !border-[var(--coop-border)] !bg-[var(--coop-surface-nested)]" aria-hidden="true" />
                           </span>
-                          <span className="type-badge bg-slate-100 text-slate-500 border border-slate-200">{t.badge}</span>
+                          <span className="type-badge bg-[var(--coop-surface-nested)] text-[var(--coop-muted)] border border-[var(--coop-border)]">{t.badge}</span>
                           <span className="type-card-title">{t.title}</span>
                           <span className="type-card-en">{t.subtitle}</span>
                           <span className="type-card-desc">{t.description}</span>
-                          <span className="type-card-foot text-slate-400">อยู่ระหว่างการพัฒนา</span>
+                          <span className="type-card-foot text-[var(--coop-muted)]">อยู่ระหว่างการพัฒนา</span>
                         </span>
                       </span>
                     );
@@ -1114,7 +1114,7 @@ const NewRequestPage = () => {
           {/* ประเภทการฝึก: Dropdown เปลี่ยนค่าได้ทันที */}
           {internshipType && (
             <div className="w-full mb-6">
-              <label htmlFor="internshipTypeSelect" className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label htmlFor="internshipTypeSelect" className="block text-xs font-bold text-[var(--coop-text-secondary)] mb-1.5">
                 ประเภทการฝึกประสบการณ์วิชาชีพ
               </label>
               <div className="relative">
@@ -1123,13 +1123,13 @@ const NewRequestPage = () => {
                   value={internshipType}
                   onChange={(e) => setInternshipType(e.target.value)}
                   disabled={isReadOnly}
-                  className="w-full h-11 pl-4 pr-9 text-xs sm:text-sm font-medium text-slate-800 bg-[#F8FAFC] border border-slate-200/90 rounded-xl appearance-none focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-600/10 transition-all cursor-pointer shadow-sm disabled:cursor-not-allowed disabled:opacity-70"
+                  className="w-full h-11 pl-4 pr-9 text-xs sm:text-sm font-medium text-[var(--coop-text)] bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl appearance-none focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-600/10 transition-all cursor-pointer shadow-sm disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   <option value="internship">การฝึกงานทั่วไป (300 ชม.)</option>
                   <option value="cwie" disabled>สหกิจศึกษา CWIE (เร็วๆ นี้)</option>
                 </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
-                  <ChevronDown className="w-4 h-4 text-purple-700" aria-hidden="true" />
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-[var(--coop-muted)]">
+                  <ChevronDown className="w-4 h-4 text-[var(--coop-primary)]" aria-hidden="true" />
                 </div>
               </div>
             </div>
@@ -1163,17 +1163,17 @@ const NewRequestPage = () => {
                 <>
               {/* Section 1: ข้อมูลส่วนตัวนักศึกษา */}
               <div className="flex flex-col gap-5">
-                <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-                  <div className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-2.5 pb-3 border-b border-[var(--coop-border)]">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0">
                     <User className="w-4 h-4" />
                   </div>
-                  <h2 className="text-sm sm:text-base font-bold text-slate-800 m-0">ข้อมูลส่วนตัวนักศึกษา</h2>
+                  <h2 className="text-sm sm:text-base font-bold text-[var(--coop-text)] m-0">ข้อมูลส่วนตัวนักศึกษา</h2>
                 </div>
 
                 <div className="space-y-5">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
                     <div>
-                      <label htmlFor="studentTitle" className="text-xs font-semibold text-slate-700 mb-2 block">คำนำหน้า</label>
+                      <label htmlFor="studentTitle" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">คำนำหน้า</label>
                       <TextField select fullWidth id="studentTitle" name="studentTitle" value={formData.studentTitle} onChange={handleChange} size="small">
                         <MenuItem value="">-- เลือก --</MenuItem>
                         <MenuItem value="นาย">นาย</MenuItem>
@@ -1182,14 +1182,14 @@ const NewRequestPage = () => {
                       </TextField>
                     </div>
                     <div className="sm:col-span-2">
-                      <label htmlFor="studentName" className="text-xs font-semibold text-slate-700 mb-2 block">ชื่อ-นามสกุล</label>
+                      <label htmlFor="studentName" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">ชื่อ-นามสกุล</label>
                       <TextField fullWidth size="small" type="text" id="studentName" name="studentName" value={formData.studentName} onChange={handleChange} placeholder="ชื่อ-นามสกุล" disabled={true} />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                     <div>
-                      <label htmlFor="studentId" className="text-xs font-semibold text-slate-700 mb-2 block">รหัสนักศึกษา</label>
+                      <label htmlFor="studentId" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">รหัสนักศึกษา</label>
                       <TextField
                         fullWidth
                         size="small"
@@ -1204,7 +1204,7 @@ const NewRequestPage = () => {
                       />
                     </div>
                     <div>
-                      <label htmlFor="studentYear" className="text-xs font-semibold text-slate-700 mb-2 block">ปีการศึกษา/ชั้นปี</label>
+                      <label htmlFor="studentYear" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">ปีการศึกษา/ชั้นปี</label>
                       <TextField
                         fullWidth
                         size="small"
@@ -1222,7 +1222,7 @@ const NewRequestPage = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                     <div>
-                      <label htmlFor="lastSemesterGrade" className="text-xs font-semibold text-slate-700 mb-2 block">เกรดเฉลี่ยเทอมล่าสุด</label>
+                      <label htmlFor="lastSemesterGrade" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">เกรดเฉลี่ยเทอมล่าสุด</label>
                       <TextField
                         fullWidth
                         size="small"
@@ -1236,7 +1236,7 @@ const NewRequestPage = () => {
                       />
                     </div>
                     <div>
-                      <label htmlFor="studentMajor" className="text-xs font-semibold text-slate-700 mb-2 block">สาขา</label>
+                      <label htmlFor="studentMajor" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">สาขา</label>
                       <TextField select fullWidth size="small" id="studentMajor" name="studentMajor" value={formData.studentMajor} onChange={handleChange} disabled={true}>
                         <MenuItem value="">เลือกสาขา</MenuItem>
                         {departmentOptions.map((dept) => (
@@ -1248,7 +1248,7 @@ const NewRequestPage = () => {
 
                   {/* Home Address (ที่อยู่ตามบัตรประชาชน) */}
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-slate-700 mb-2 block">ที่อยู่ตามบัตรประชาชน</label>
+                    <label className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">ที่อยู่ตามบัตรประชาชน</label>
                     <div className="space-y-4">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                         <TextField fullWidth size="small" type="text" id="homeHouse" name="homeHouse" value={formData.homeHouse} onChange={handleChange} placeholder="บ้านเลขที่" />
@@ -1353,7 +1353,7 @@ const NewRequestPage = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                     <div>
-                      <label htmlFor="studentPhone" className="text-xs font-semibold text-slate-700 mb-2 block">เบอร์โทรศัพท์</label>
+                      <label htmlFor="studentPhone" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">เบอร์โทรศัพท์</label>
                       <TextField
                         fullWidth
                         size="small"
@@ -1367,14 +1367,14 @@ const NewRequestPage = () => {
                       />
                     </div>
                     <div>
-                      <label htmlFor="studentEmail" className="text-xs font-semibold text-slate-700 mb-2 block">อีเมลล์</label>
+                      <label htmlFor="studentEmail" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">อีเมลล์</label>
                       <TextField fullWidth size="small" type="email" id="studentEmail" name="studentEmail" value={formData.studentEmail} onChange={handleChange} placeholder="student@university.ac.th" />
                     </div>
                   </div>
 
                   <div>
-                    <label htmlFor="studentPhoto" className="text-xs font-semibold text-slate-700 mb-2 block">อัพโหลดรูปถ่ายนักศึกษา (JPG/PNG หรือ PDF)</label>
-                    <div className="relative rounded-xl border border-dashed border-slate-300 bg-slate-50/40 hover:bg-violet-50/30 hover:border-violet-300 transition py-6 px-4 flex flex-col items-center justify-center text-center cursor-pointer">
+                    <label htmlFor="studentPhoto" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">อัพโหลดรูปถ่ายนักศึกษา (JPG/PNG หรือ PDF)</label>
+                    <div className="relative rounded-xl border border-dashed border-[var(--coop-border)] bg-[var(--coop-surface-nested)] hover:bg-[var(--coop-primary-soft)] hover:border-[var(--coop-primary-soft-border)] transition py-6 px-4 flex flex-col items-center justify-center text-center cursor-pointer">
                       <input
                         type="file"
                         id="studentPhoto"
@@ -1383,14 +1383,14 @@ const NewRequestPage = () => {
                         onChange={handleFileChange}
                         className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
                       />
-                      <div className="flex items-center gap-2 text-xs font-medium text-slate-600">
-                        <Upload className="w-4 h-4 text-violet-500" />
+                      <div className="flex items-center gap-2 text-xs font-medium text-[var(--coop-text-secondary)]">
+                        <Upload className="w-4 h-4 text-[var(--coop-primary)]" />
                         <span>คลิกเพื่อเลือกไฟล์รูปถ่าย</span>
                       </div>
-                      <span className="text-[11px] text-slate-400 mt-1">รองรับไฟล์ PNG, JPG หรือ PDF (ไม่เกิน 5MB)</span>
+                      <span className="text-[11px] text-[var(--coop-muted)] mt-1">รองรับไฟล์ PNG, JPG หรือ PDF (ไม่เกิน 5MB)</span>
                     </div>
                     {studentPhoto && (
-                      <div className="mt-2 flex items-center gap-1.5 text-xs text-violet-700 bg-violet-50 px-2.5 py-1.5 rounded-lg border border-violet-100">
+                      <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] px-2.5 py-1.5 rounded-lg border border-[var(--coop-primary-soft-border)]">
                         <FileCheck className="w-3.5 h-3.5 shrink-0" />
                         <span className="truncate">ไฟล์ที่เลือก: {studentPhoto.name}</span>
                       </div>
@@ -1406,12 +1406,12 @@ const NewRequestPage = () => {
                 <>
               {/* Section 2: ข้อมูลสถานประกอบการ */}
               <div className="flex flex-col gap-5 pt-2">
-                <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 flex-wrap">
+                <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--coop-border)] flex-wrap">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0">
                       <Building2 className="w-4 h-4" />
                     </div>
-                    <h2 className="text-sm sm:text-base font-bold text-slate-800 m-0">ข้อมูลสถานประกอบการ</h2>
+                    <h2 className="text-sm sm:text-base font-bold text-[var(--coop-text)] m-0">ข้อมูลสถานประกอบการ</h2>
                   </div>
                   <button
                     type="button"
@@ -1427,7 +1427,7 @@ const NewRequestPage = () => {
                 <div className="space-y-5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                     <div>
-                      <label htmlFor="companyName" className="text-xs font-semibold text-slate-700 mb-2 block">ชื่อบริษัท/องค์กร *</label>
+                      <label htmlFor="companyName" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">ชื่อบริษัท/องค์กร *</label>
                       <Autocomplete
                         freeSolo
                         size="small"
@@ -1464,11 +1464,11 @@ const NewRequestPage = () => {
                         renderOption={(props, option) => (
                           <li {...props} key={option.id}>
                             {option.isNew ? (
-                              <span className="text-violet-600 font-semibold text-sm">ใช้ชื่อนี้ (เพิ่มใหม่): {option.name}</span>
+                              <span className="text-[var(--coop-primary)] font-semibold text-sm">ใช้ชื่อนี้ (เพิ่มใหม่): {option.name}</span>
                             ) : (
                               <div className="flex flex-col">
-                                <span className="text-sm font-semibold text-slate-800">{option.name}</span>
-                                <span className="text-xs text-slate-400">
+                                <span className="text-sm font-semibold text-[var(--coop-text)]">{option.name}</span>
+                                <span className="text-xs text-[var(--coop-muted)]">
                                   {[option.businessType, option.province].filter(Boolean).join(' • ')}
                                 </span>
                               </div>
@@ -1488,7 +1488,7 @@ const NewRequestPage = () => {
                     </div>
 
                     <div>
-                      <label htmlFor="position" className="text-xs font-semibold text-slate-700 mb-2 block">ตำแหน่งที่ฝึกงาน *</label>
+                      <label htmlFor="position" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">ตำแหน่งที่ฝึกงาน *</label>
                       <TextField
                         fullWidth
                         size="small"
@@ -1505,7 +1505,7 @@ const NewRequestPage = () => {
 
                   {/* Company Address Fields */}
                   <div className="space-y-2">
-                    <label htmlFor="companyAddress" className="text-xs font-semibold text-slate-700 mb-2 block">ที่อยู่สถานประกอบการ *</label>
+                    <label htmlFor="companyAddress" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">ที่อยู่สถานประกอบการ *</label>
                     <div className="space-y-4">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                         <TextField fullWidth size="small" type="text" id="companyHouse" name="companyHouse" value={formData.companyHouse} onChange={handleChange} placeholder="เลขที่ตั้ง / อาคาร" required />
@@ -1614,7 +1614,7 @@ const NewRequestPage = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="address" className="text-xs font-semibold text-slate-700 mb-2 block">รายละเอียดที่อยู่เพิ่มเติม</label>
+                    <label htmlFor="address" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">รายละเอียดที่อยู่เพิ่มเติม</label>
                     <TextField
                       fullWidth
                       size="small"
@@ -1629,7 +1629,7 @@ const NewRequestPage = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="internshipTerm" className="text-xs font-semibold text-slate-700 mb-2 block">ภาคการศึกษาที่ประสงค์ฝึกงาน</label>
+                    <label htmlFor="internshipTerm" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">ภาคการศึกษาที่ประสงค์ฝึกงาน</label>
                     <TextField
                       fullWidth
                       size="small"
@@ -1645,16 +1645,16 @@ const NewRequestPage = () => {
                       <MenuItem value="summer">ภาคฤดูร้อน</MenuItem>
                     </TextField>
                     {selectedRound && (
-                      <div className="mt-2.5 p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2">
-                        <CalendarDays className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <div className="mt-2.5 p-3.5 bg-[var(--coop-success-bg)] rounded-xl border border-[var(--coop-success-border)] text-xs text-[var(--coop-success)] flex items-start gap-2">
+                        <CalendarDays className="w-4 h-4 text-[var(--coop-success)] shrink-0 mt-0.5" />
                         <span>
                           <strong>{selectedRound.title}:</strong> ฝึกงาน {formatRoundDate(selectedRound.startDate)} - {formatRoundDate(selectedRound.endDate)}
-                          {selectedRound.note && <span className="block mt-0.5 text-emerald-600">{selectedRound.note}</span>}
+                          {selectedRound.note && <span className="block mt-0.5 text-[var(--coop-success)]">{selectedRound.note}</span>}
                         </span>
                       </div>
                     )}
-                    <div className="mt-2.5 p-3.5 bg-violet-50/60 rounded-xl border border-violet-100 text-xs text-violet-800 flex items-start gap-2">
-                      <Info className="w-4 h-4 text-violet-600 shrink-0 mt-0.5" />
+                    <div className="mt-2.5 p-3.5 bg-[var(--coop-primary-soft)] rounded-xl border border-[var(--coop-primary-soft-border)] text-xs text-[var(--coop-primary)] flex items-start gap-2">
+                      <Info className="w-4 h-4 text-[var(--coop-primary)] shrink-0 mt-0.5" />
                       <span><strong>ช่วงฝึกงาน:</strong> ผู้ดูแลระบบ (Admin) จะเป็นผู้กดกำหนดวันฝึกงานจริง (วันเริ่ม - วันสิ้นสุด) หลังตรวจสอบคำร้อง</span>
                     </div>
                   </div>
@@ -1663,16 +1663,16 @@ const NewRequestPage = () => {
 
               {/* Section 3: ข้อมูลหัวหน้าหน่วยงาน/ผู้ดูแล */}
               <div className="flex flex-col gap-5 pt-2">
-                <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-                  <div className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-2.5 pb-3 border-b border-[var(--coop-border)]">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0">
                     <UserCheck className="w-4 h-4" />
                   </div>
-                  <h2 className="text-sm sm:text-base font-bold text-slate-800 m-0">ข้อมูลหัวหน้าหน่วยงาน / ผู้ดูแล</h2>
+                  <h2 className="text-sm sm:text-base font-bold text-[var(--coop-text)] m-0">ข้อมูลหัวหน้าหน่วยงาน / ผู้ดูแล</h2>
                 </div>
 
                 <div className="space-y-5">
                   <div>
-                    <label htmlFor="supervisor" className="text-xs font-semibold text-slate-700 mb-2 block">ชื่อ-นามสกุล *</label>
+                    <label htmlFor="supervisor" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">ชื่อ-นามสกุล *</label>
                     <TextField
                       fullWidth
                       size="small"
@@ -1688,7 +1688,7 @@ const NewRequestPage = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                     <div>
-                      <label htmlFor="supervisorPosition" className="text-xs font-semibold text-slate-700 mb-2 block">ตำแหน่ง</label>
+                      <label htmlFor="supervisorPosition" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">ตำแหน่ง</label>
                       <TextField
                         fullWidth
                         size="small"
@@ -1702,7 +1702,7 @@ const NewRequestPage = () => {
                     </div>
 
                     <div>
-                      <label htmlFor="supervisorEmail" className="text-xs font-semibold text-slate-700 mb-2 block">อีเมลหัวหน้าหน่วยงาน</label>
+                      <label htmlFor="supervisorEmail" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">อีเมลหัวหน้าหน่วยงาน</label>
                       <TextField
                         fullWidth
                         size="small"
@@ -1717,7 +1717,7 @@ const NewRequestPage = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="supervisorPhone" className="text-xs font-semibold text-slate-700 mb-2 block">เบอร์โทรหัวหน้าหน่วยงาน</label>
+                    <label htmlFor="supervisorPhone" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">เบอร์โทรหัวหน้าหน่วยงาน</label>
                     <TextField
                       fullWidth
                       size="small"
@@ -1740,16 +1740,16 @@ const NewRequestPage = () => {
                 <>
               {/* Section 4: รายละเอียดงานที่ฝึก */}
               <div className="flex flex-col gap-5 pt-2">
-                <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-                  <div className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-2.5 pb-3 border-b border-[var(--coop-border)]">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0">
                     <Briefcase className="w-4 h-4" />
                   </div>
-                  <h2 className="text-sm sm:text-base font-bold text-slate-800 m-0">รายละเอียดงานที่ฝึก</h2>
+                  <h2 className="text-sm sm:text-base font-bold text-[var(--coop-text)] m-0">รายละเอียดงานที่ฝึก</h2>
                 </div>
                 
                 <div className="space-y-5">
                   <div>
-                    <label htmlFor="jobDescription" className="text-xs font-semibold text-slate-700 mb-2 block">รายละเอียดงาน *</label>
+                    <label htmlFor="jobDescription" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">รายละเอียดงาน *</label>
                     <TextField
                       fullWidth
                       size="small"
@@ -1765,7 +1765,7 @@ const NewRequestPage = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="skills" className="text-xs font-semibold text-slate-700 mb-2 block">ทักษะที่คาดว่าจะได้รับ *</label>
+                    <label htmlFor="skills" className="text-xs font-semibold text-[var(--coop-text-secondary)] mb-2 block">ทักษะที่คาดว่าจะได้รับ *</label>
                     <TextField
                       fullWidth
                       size="small"
@@ -1787,8 +1787,8 @@ const NewRequestPage = () => {
               {wizardStep === 4 && (
                 <div className="wiz-summary gap-6">
                   <div>
-                    <h2 className="text-base font-bold text-slate-800 m-0">ตรวจสอบข้อมูลก่อนยื่นคำร้อง</h2>
-                    <p className="text-xs text-slate-500 mt-1 mb-0">ตรวจสอบข้อมูลทั้งหมดให้ถูกต้อง หากต้องการแก้ไขให้กดย้อนกลับ ข้อมูลที่กรอกไว้จะไม่หาย</p>
+                    <h2 className="text-base font-bold text-[var(--coop-text)] m-0">ตรวจสอบข้อมูลก่อนยื่นคำร้อง</h2>
+                    <p className="text-xs text-[var(--coop-muted)] mt-1 mb-0">ตรวจสอบข้อมูลทั้งหมดให้ถูกต้อง หากต้องการแก้ไขให้กดย้อนกลับ ข้อมูลที่กรอกไว้จะไม่หาย</p>
                   </div>
 
                   <SummaryGroup icon={GraduationCap} title="ประเภทการฝึก">
@@ -1901,19 +1901,19 @@ const NewRequestPage = () => {
             <div className="flex-1 overflow-y-auto px-6 py-5">
               {recommendedLoading ? (
                 <div className="flex justify-center py-14">
-                  <div className="w-9 h-9 rounded-full border-4 border-purple-200 border-t-purple-600 animate-spin" />
+                  <div className="w-9 h-9 rounded-full border-4 border-[var(--coop-primary-soft-border)] border-t-purple-600 animate-spin" />
                 </div>
               ) : recommendedError ? (
-                <div className="rounded-2xl bg-rose-50 border border-rose-100 px-4 py-6 text-center text-sm font-medium text-rose-600">
+                <div className="rounded-2xl bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] px-4 py-6 text-center text-sm font-medium text-[var(--coop-danger)]">
                   {recommendedError}
                 </div>
               ) : recommendedCompanies.length === 0 ? (
                 <div className="text-center py-10">
-                  <div className="w-16 h-16 rounded-2xl bg-purple-50/70 border border-purple-100/50 flex items-center justify-center text-purple-400 mb-3 mx-auto">
+                  <div className="w-16 h-16 rounded-2xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center text-purple-400 mb-3 mx-auto">
                     <Search className="w-7 h-7" />
                   </div>
-                  <h4 className="text-base font-semibold text-gray-800 m-0">ยังไม่มีข้อมูลสถานประกอบการแนะนำในขณะนี้</h4>
-                  <p className="text-sm text-gray-500 mt-1 max-w-sm mx-auto leading-relaxed m-0">
+                  <h4 className="text-base font-semibold text-[var(--coop-text)] m-0">ยังไม่มีข้อมูลสถานประกอบการแนะนำในขณะนี้</h4>
+                  <p className="text-sm text-[var(--coop-muted)] mt-1 max-w-sm mx-auto leading-relaxed m-0">
                     คุณสามารถกรอกชื่อและที่อยู่ของสถานประกอบการได้โดยตรงในแบบฟอร์มด้านล่าง
                   </p>
                   <button
@@ -1954,10 +1954,10 @@ const NewRequestPage = () => {
                             <Building2 className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
-                            <div className="text-sm font-bold text-slate-800 group-hover:text-purple-800 transition-colors truncate">
+                            <div className="text-sm font-bold text-[var(--coop-text)] group-hover:text-[var(--coop-primary)] transition-colors truncate">
                               {company.name}
                             </div>
-                            <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                            <div className="flex items-center gap-2 text-[11px] text-[var(--coop-muted)] mt-0.5">
                               {company.province && (
                                 <span className="inline-flex items-center gap-1">
                                   <MapPin className="w-3 h-3" /> {company.province}
@@ -1969,14 +1969,14 @@ const NewRequestPage = () => {
                         </div>
                         <div className="flex items-center gap-2 shrink-0 ml-3">
                           {company.studentCount > 0 && (
-                            <span className="inline-flex items-center gap-1 bg-purple-50 text-purple-700 border border-purple-200/60 px-2.5 py-1 rounded-full text-[10px] font-bold">
+                            <span className="inline-flex items-center gap-1 bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] px-2.5 py-1 rounded-full text-[10px] font-bold">
                               <Users className="w-3 h-3" /> {company.studentCount} คน
                             </span>
                           )}
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); setFocusedCompany(company); }}
-                            className="text-[11px] font-semibold text-slate-400 hover:text-purple-700 bg-transparent border-none cursor-pointer transition-colors px-1"
+                            className="text-[11px] font-semibold text-[var(--coop-muted)] hover:text-[var(--coop-primary)] bg-transparent border-none cursor-pointer transition-colors px-1"
                           >
                             รายละเอียด
                           </button>
@@ -1984,7 +1984,7 @@ const NewRequestPage = () => {
                       </div>
                     ))}
                     {filteredRecommendedCompanies.length === 0 && (
-                      <div className="text-center py-8 text-sm text-slate-400">
+                      <div className="text-center py-8 text-sm text-[var(--coop-muted)]">
                         ไม่พบข้อมูลตามคำค้นหา
                       </div>
                     )}
@@ -1992,28 +1992,28 @@ const NewRequestPage = () => {
 
                   {/* Focused Company Detail */}
                   {focusedCompany && (
-                    <div className="mt-4 rounded-2xl border border-purple-100 bg-purple-50/40 p-4">
-                      <h4 className="m-0 text-sm font-bold text-slate-800">{focusedCompany.name}</h4>
-                      <p className="m-0 mt-1.5 text-xs text-slate-500">
+                    <div className="mt-4 rounded-2xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] p-4">
+                      <h4 className="m-0 text-sm font-bold text-[var(--coop-text)]">{focusedCompany.name}</h4>
+                      <p className="m-0 mt-1.5 text-xs text-[var(--coop-muted)]">
                         ประเภทธุรกิจ: {focusedCompany.businessType || 'ไม่ระบุ'}
                       </p>
                       {focusedCompany.address && (
-                        <p className="m-0 mt-1 text-xs text-slate-500">
+                        <p className="m-0 mt-1 text-xs text-[var(--coop-muted)]">
                           ที่อยู่: {typeof focusedCompany.address === 'string' ? focusedCompany.address : JSON.stringify(focusedCompany.address)}
                         </p>
                       )}
                       {focusedCompany.contactPerson && (
-                        <p className="m-0 mt-1 text-xs text-slate-500">
+                        <p className="m-0 mt-1 text-xs text-[var(--coop-muted)]">
                           ผู้ประสานงาน: {focusedCompany.contactPerson}
                         </p>
                       )}
                       {(focusedCompany.phone || focusedCompany.contactPhone) && (
-                        <p className="m-0 mt-1 text-xs text-slate-500">
+                        <p className="m-0 mt-1 text-xs text-[var(--coop-muted)]">
                           เบอร์โทรศัพท์: {focusedCompany.phone || focusedCompany.contactPhone}
                         </p>
                       )}
                       {(focusedCompany.email || focusedCompany.contactEmail) && (
-                        <p className="m-0 mt-1 text-xs text-slate-500 break-all">
+                        <p className="m-0 mt-1 text-xs text-[var(--coop-muted)] break-all">
                           อีเมลติดต่อ: {focusedCompany.email || focusedCompany.contactEmail}
                         </p>
                       )}
@@ -2028,7 +2028,7 @@ const NewRequestPage = () => {
                         <button
                           type="button"
                           onClick={() => setFocusedCompany(null)}
-                          className="text-xs font-medium text-gray-500 hover:text-gray-700 px-3 py-2 rounded-xl hover:bg-gray-100 transition cursor-pointer bg-transparent border-none"
+                          className="text-xs font-medium text-[var(--coop-muted)] hover:text-[var(--coop-text-secondary)] px-3 py-2 rounded-xl hover:bg-[var(--coop-surface-hover)] transition cursor-pointer bg-transparent border-none"
                         >
                           ปิดรายละเอียด
                         </button>

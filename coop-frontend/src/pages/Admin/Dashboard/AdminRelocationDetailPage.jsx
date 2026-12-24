@@ -20,14 +20,14 @@ import { downloadFileSmart } from '../../../utils/documentViewer';
 const fileUrl = getUploadUrl;
 
 const statusColor = (status) =>
-    status === 'rejected' ? 'bg-red-50 text-red-600 border-red-200/60'
-    : status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-200/60'
-    : 'bg-violet-50 text-violet-600 border-violet-200/60';
+    status === 'rejected' ? 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border-[var(--coop-danger-border)]'
+    : status === 'completed' ? 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border-[var(--coop-success-border)]'
+    : 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border-[var(--coop-primary-soft-border)]';
 
 const InfoRow = ({ label, children }) => (
     <div>
-        <p className="text-[11px] font-semibold text-slate-400 m-0">{label}</p>
-        <p className="text-sm text-slate-800 m-0 mt-0.5 break-words">{children || '-'}</p>
+        <p className="text-[11px] font-semibold text-[var(--coop-muted)] m-0">{label}</p>
+        <p className="text-sm text-[var(--coop-text)] m-0 mt-0.5 break-words">{children || '-'}</p>
     </div>
 );
 
@@ -192,8 +192,8 @@ const AdminRelocationDetailPage = () => {
         // Clean Violet theme — สูง 48px (h-12) เต็มความกว้าง แตะง่ายบนมือถือ
         const btn = 'w-full inline-flex items-center justify-center gap-2 px-4 h-12 rounded-xl text-sm font-semibold cursor-pointer transition-all disabled:opacity-50';
         const btnPrimary = `${btn} bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white shadow-xs border-0`;
-        const btnTool = `${btn} bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200`;
-        const btnReject = `${btn} bg-white hover:bg-rose-50 text-rose-600 border border-rose-200`;
+        const btnTool = `${btn} bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]`;
+        const btnReject = `${btn} bg-[var(--coop-surface)] hover:bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)]`;
         switch (r.status) {
             case 'advisor_approved_waiting_admin':
                 return (
@@ -234,20 +234,20 @@ const AdminRelocationDetailPage = () => {
                     </button>
                 );
             default:
-                return <span className="text-xs text-slate-400">ไม่มีดำเนินการที่ต้องทำในขั้นตอนนี้</span>;
+                return <span className="text-xs text-[var(--coop-muted)]">ไม่มีดำเนินการที่ต้องทำในขั้นตอนนี้</span>;
         }
     };
 
     const docLink = (url, label) => url ? (
-        <span key={label} className="inline-flex items-stretch rounded-xl overflow-hidden border border-violet-200/80 shadow-2xs">
-            <a href={fileUrl(url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-4 h-11 text-xs font-semibold bg-violet-50/80 hover:bg-violet-100 text-violet-700 no-underline transition-colors">
+        <span key={label} className="inline-flex items-stretch rounded-xl overflow-hidden border border-[var(--coop-primary-soft-border)] shadow-2xs">
+            <a href={fileUrl(url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-4 h-11 text-xs font-semibold bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] no-underline transition-colors">
                 <FileText style={{ width: 14, height: 14 }} /> {label}
             </a>
             <button
                 type="button"
                 title="ดาวน์โหลด"
                 onClick={() => downloadFileSmart(fileUrl(url), `${label}${(url.match(/\.[a-z]+$/i) || ['.pdf'])[0]}`)}
-                className="inline-flex items-center px-3.5 h-11 bg-white hover:bg-violet-600 text-violet-500 hover:text-white border-0 border-l border-violet-200/80 transition-colors cursor-pointer"
+                className="inline-flex items-center px-3.5 h-11 bg-[var(--coop-surface)] hover:bg-violet-600 text-[var(--coop-primary)] hover:text-white border-0 border-l border-[var(--coop-primary-soft-border)] transition-colors cursor-pointer"
             >
                 <Download style={{ width: 14, height: 14 }} />
             </button>
@@ -265,18 +265,18 @@ const AdminRelocationDetailPage = () => {
 
             <main className="admin-main">
                 <div className="max-w-7xl mx-auto w-full">
-                    <Link to="/admin-dashboard/relocations" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 no-underline hover:text-violet-700 transition mb-4">
+                    <Link to="/admin-dashboard/relocations" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--coop-muted)] no-underline hover:text-[var(--coop-primary)] transition mb-4">
                         <ArrowLeft style={{ width: 14, height: 14 }} /> กลับไปหน้ารายการคำร้อง
                     </Link>
 
                     {loading ? (
-                        <div className="flex items-center justify-center py-16 text-slate-400 text-sm gap-2">
+                        <div className="flex items-center justify-center py-16 text-[var(--coop-muted)] text-sm gap-2">
                             <Loader2 className="w-4 h-4 animate-spin" /> กำลังโหลดข้อมูล...
                         </div>
                     ) : notFound || !r ? (
-                        <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center">
-                            <p className="text-slate-500 text-sm m-0">ไม่พบคำร้องขอเปลี่ยนสถานที่ฝึกงานหมายเลข #{id}</p>
-                            <Link to="/admin-dashboard/relocations" className="text-xs font-semibold text-violet-600 no-underline hover:underline mt-2 inline-block">กลับไปหน้ารายการ</Link>
+                        <div className="bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] p-10 text-center">
+                            <p className="text-[var(--coop-muted)] text-sm m-0">ไม่พบคำร้องขอเปลี่ยนสถานที่ฝึกงานหมายเลข #{id}</p>
+                            <Link to="/admin-dashboard/relocations" className="text-xs font-semibold text-[var(--coop-primary)] no-underline hover:underline mt-2 inline-block">กลับไปหน้ารายการ</Link>
                         </div>
                     ) : (
                         <>
@@ -294,9 +294,9 @@ const AdminRelocationDetailPage = () => {
 
                             <div className="space-y-4 pb-24 md:pb-4">
                                 {/* 1. ข้อมูลนักศึกษา */}
-                                <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-                                    <h2 className="text-sm font-bold text-slate-800 m-0 mb-3 flex items-center gap-2">
-                                        <User style={{ width: 15, height: 15 }} className="text-violet-600" /> ข้อมูลนักศึกษา
+                                <section className="bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] p-4 sm:p-5 shadow-sm">
+                                    <h2 className="text-sm font-bold text-[var(--coop-text)] m-0 mb-3 flex items-center gap-2">
+                                        <User style={{ width: 15, height: 15 }} className="text-[var(--coop-primary)]" /> ข้อมูลนักศึกษา
                                     </h2>
                                     <div className="flex items-start gap-4">
                                         <div className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
@@ -307,14 +307,14 @@ const AdminRelocationDetailPage = () => {
                                         </div>
                                         {/* รูปถ่ายนักศึกษา */}
                                         <div className="shrink-0 self-start">
-                                            <div className={`w-[76px] h-[101px] sm:w-28 sm:h-[149px] rounded-2xl overflow-hidden border-2 border-slate-200 shadow-sm bg-slate-50 flex items-center justify-center ${avatarSrc ? 'cursor-zoom-in hover:border-violet-300 transition' : ''}`}
+                                            <div className={`w-[76px] h-[101px] sm:w-28 sm:h-[149px] rounded-2xl overflow-hidden border-2 border-[var(--coop-border)] shadow-sm bg-[var(--coop-surface-nested)] flex items-center justify-center ${avatarSrc ? 'cursor-zoom-in hover:border-[var(--coop-primary-soft-border)] transition' : ''}`}
                                                 onClick={() => avatarSrc && setShowPhoto(true)}
                                                 role={avatarSrc ? 'button' : undefined}
                                                 aria-label={avatarSrc ? 'ขยายรูปนักศึกษา' : undefined}>
                                                 {avatarSrc ? (
                                                     <img src={avatarSrc} alt={r.studentName} className="w-full h-full object-cover" />
                                                 ) : (
-                                                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-violet-50 to-slate-100 text-violet-400">
+                                                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-[var(--coop-primary-soft)] to-[var(--coop-surface-nested)] text-[var(--coop-primary)]">
                                                         <User style={{ width: 26, height: 26 }} />
                                                         <span className="text-base font-bold mt-0.5">{(r.studentName || '').trim().charAt(0) || '?'}</span>
                                                     </div>
@@ -325,24 +325,24 @@ const AdminRelocationDetailPage = () => {
                                 </section>
 
                                 {/* 2. เปรียบเทียบสถานที่เดิม vs ใหม่ */}
-                                <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-                                    <h2 className="text-sm font-bold text-slate-800 m-0 mb-3 flex items-center gap-2">
-                                        <Building2 style={{ width: 15, height: 15 }} className="text-violet-600" /> เปรียบเทียบสถานที่ฝึกงาน
+                                <section className="bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] p-4 sm:p-5 shadow-sm">
+                                    <h2 className="text-sm font-bold text-[var(--coop-text)] m-0 mb-3 flex items-center gap-2">
+                                        <Building2 style={{ width: 15, height: 15 }} className="text-[var(--coop-primary)]" /> เปรียบเทียบสถานที่ฝึกงาน
                                     </h2>
                                     <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3 items-stretch">
-                                        <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
-                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide m-0">สถานที่เดิม</p>
-                                            <p className="text-sm font-bold text-slate-800 m-0 mt-1">{r.old_company || '-'}</p>
-                                            <p className="text-xs text-slate-500 m-0 mt-1.5">ฝึกสะสม {r.days_trained} วัน • คงเหลือ {r.days_remaining} วัน</p>
+                                        <div className="rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-3.5">
+                                            <p className="text-[10px] font-bold text-[var(--coop-muted)] uppercase tracking-wide m-0">สถานที่เดิม</p>
+                                            <p className="text-sm font-bold text-[var(--coop-text)] m-0 mt-1">{r.old_company || '-'}</p>
+                                            <p className="text-xs text-[var(--coop-muted)] m-0 mt-1.5">ฝึกสะสม {r.days_trained} วัน • คงเหลือ {r.days_remaining} วัน</p>
                                         </div>
-                                        <div className="flex sm:flex-col items-center justify-center text-violet-500">
+                                        <div className="flex sm:flex-col items-center justify-center text-[var(--coop-primary)]">
                                             <ArrowRight style={{ width: 20, height: 20 }} className="rotate-90 sm:rotate-0" />
                                         </div>
-                                        <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3.5">
-                                            <p className="text-[10px] font-bold text-violet-500 uppercase tracking-wide m-0">สถานที่ใหม่</p>
-                                            <p className="text-sm font-bold text-violet-800 m-0 mt-1">{r.new_company_name}</p>
-                                            <div className="mt-2 space-y-1.5 text-xs text-slate-600">
-                                                <p className="m-0 flex items-start gap-1.5"><MapPin style={{ width: 12, height: 12 }} className="shrink-0 mt-0.5 text-slate-400" />{r.new_company_address || '-'}</p>
+                                        <div className="rounded-xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] p-3.5">
+                                            <p className="text-[10px] font-bold text-[var(--coop-primary)] uppercase tracking-wide m-0">สถานที่ใหม่</p>
+                                            <p className="text-sm font-bold text-[var(--coop-primary)] m-0 mt-1">{r.new_company_name}</p>
+                                            <div className="mt-2 space-y-1.5 text-xs text-[var(--coop-text-secondary)]">
+                                                <p className="m-0 flex items-start gap-1.5"><MapPin style={{ width: 12, height: 12 }} className="shrink-0 mt-0.5 text-[var(--coop-muted)]" />{r.new_company_address || '-'}</p>
                                                 <p className="m-0">หัวหน้าหน่วยงาน: {r.mentor_name || r.new_company_contact || '-'}{r.mentor_position ? ` (${r.mentor_position})` : ''}</p>
                                                 {r.mentor_phone && <p className="m-0">โทร: {r.mentor_phone}</p>}
                                                 {r.mentor_email && <p className="m-0 break-all">อีเมล: {r.mentor_email}</p>}
@@ -352,16 +352,16 @@ const AdminRelocationDetailPage = () => {
                                 </section>
 
                                 {/* 3. เหตุผล + ลายเซ็นนักศึกษา + เอกสาร */}
-                                <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-                                    <h2 className="text-sm font-bold text-slate-800 m-0 mb-3 flex items-center gap-2">
-                                        <FileText style={{ width: 15, height: 15 }} className="text-violet-600" /> เหตุผลและเอกสารแนบ
+                                <section className="bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] p-4 sm:p-5 shadow-sm">
+                                    <h2 className="text-sm font-bold text-[var(--coop-text)] m-0 mb-3 flex items-center gap-2">
+                                        <FileText style={{ width: 15, height: 15 }} className="text-[var(--coop-primary)]" /> เหตุผลและเอกสารแนบ
                                     </h2>
-                                    <div className="rounded-xl bg-slate-50 border border-slate-100 p-3.5 text-sm text-slate-700 leading-relaxed">{r.reason || '-'}</div>
+                                    <div className="rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] p-3.5 text-sm text-[var(--coop-text-secondary)] leading-relaxed">{r.reason || '-'}</div>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                                         {r.student_signature && (
                                             <div>
-                                                <p className="text-[10px] font-semibold text-slate-400 m-0 mb-1">ลายเซ็นนักศึกษา</p>
-                                                <img src={r.student_signature} alt="ลายเซ็นนักศึกษา" className="w-full h-20 object-contain bg-white rounded-xl border border-slate-200" />
+                                                <p className="text-[10px] font-semibold text-[var(--coop-muted)] m-0 mb-1">ลายเซ็นนักศึกษา</p>
+                                                <img src={r.student_signature} alt="ลายเซ็นนักศึกษา" className="coop-signature-ink w-full h-20 object-contain bg-transparent rounded-xl border border-[var(--coop-border)]" />
                                             </div>
                                         )}
                                         <div className="flex flex-wrap content-start gap-2">
@@ -375,16 +375,16 @@ const AdminRelocationDetailPage = () => {
                                 </section>
 
                                 {/* 4. ประวัติการอนุมัติ / ลายเซ็นทุกฝ่าย */}
-                                <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-                                    <h2 className="text-sm font-bold text-slate-800 m-0 mb-3 flex items-center gap-2">
-                                        <CheckCircle2 style={{ width: 15, height: 15 }} className="text-violet-600" /> ลำดับขั้นตอนและลายเซ็น
+                                <section className="bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] p-4 sm:p-5 shadow-sm">
+                                    <h2 className="text-sm font-bold text-[var(--coop-text)] m-0 mb-3 flex items-center gap-2">
+                                        <CheckCircle2 style={{ width: 15, height: 15 }} className="text-[var(--coop-primary)]" /> ลำดับขั้นตอนและลายเซ็น
                                     </h2>
                                     <RelocationStepper status={r.status} />
                                     {(r.advisor_comment || r.admin_comment || r.company_signer_name) && (
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 text-xs">
-                                            {r.company_signer_name && <div className="rounded-xl bg-slate-50 border border-slate-100 p-3"><p className="font-semibold text-slate-500 m-0">ผู้ลงนามบริษัทเดิม</p><p className="text-slate-700 m-0 mt-0.5">{r.company_signer_name}{r.company_signer_position ? ` (${r.company_signer_position})` : ''}</p></div>}
-                                            {r.advisor_comment && <div className="rounded-xl bg-slate-50 border border-slate-100 p-3"><p className="font-semibold text-slate-500 m-0">หมายเหตุอาจารย์</p><p className="text-slate-700 m-0 mt-0.5">{r.advisor_comment}</p></div>}
-                                            {r.admin_comment && <div className="rounded-xl bg-slate-50 border border-slate-100 p-3"><p className="font-semibold text-slate-500 m-0">หมายเหตุคณบดี</p><p className="text-slate-700 m-0 mt-0.5">{r.admin_comment}</p></div>}
+                                            {r.company_signer_name && <div className="rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] p-3"><p className="font-semibold text-[var(--coop-muted)] m-0">ผู้ลงนามบริษัทเดิม</p><p className="text-[var(--coop-text-secondary)] m-0 mt-0.5">{r.company_signer_name}{r.company_signer_position ? ` (${r.company_signer_position})` : ''}</p></div>}
+                                            {r.advisor_comment && <div className="rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] p-3"><p className="font-semibold text-[var(--coop-muted)] m-0">หมายเหตุอาจารย์</p><p className="text-[var(--coop-text-secondary)] m-0 mt-0.5">{r.advisor_comment}</p></div>}
+                                            {r.admin_comment && <div className="rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] p-3"><p className="font-semibold text-[var(--coop-muted)] m-0">หมายเหตุคณบดี</p><p className="text-[var(--coop-text-secondary)] m-0 mt-0.5">{r.admin_comment}</p></div>}
                                         </div>
                                     )}
                                     {(r.company_signature || r.advisor_signature || r.dean_signature) && (
@@ -395,8 +395,8 @@ const AdminRelocationDetailPage = () => {
                                                 [`คณบดี${r.dean_decision ? ` (${r.dean_decision === 'allow' ? 'อนุญาต' : 'ไม่อนุญาต'})` : ''}`, r.dean_signature]
                                             ].filter(([, sig]) => sig).map(([label, sig]) => (
                                                 <div key={label}>
-                                                    <p className="text-[10px] font-semibold text-slate-400 m-0 mb-1 truncate">ลายเซ็น{label}</p>
-                                                    <img src={sig} alt={label} className="w-full h-16 object-contain bg-white rounded-xl border border-slate-200" />
+                                                    <p className="text-[10px] font-semibold text-[var(--coop-muted)] m-0 mb-1 truncate">ลายเซ็น{label}</p>
+                                                    <img src={sig} alt={label} className="w-full h-16 object-contain bg-[var(--coop-surface)] rounded-xl border border-[var(--coop-border)]" />
                                                 </div>
                                             ))}
                                         </div>
@@ -405,8 +405,8 @@ const AdminRelocationDetailPage = () => {
 
                                 {/* 5. Action — desktop inline / mobile sticky bottom */}
                                 {hasActions && (
-                                    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm sticky bottom-2 md:static z-10">
-                                        <h2 className="text-sm font-bold text-slate-800 m-0 mb-3">ดำเนินการ</h2>
+                                    <section className="bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] p-4 sm:p-5 shadow-sm sticky bottom-2 md:static z-10">
+                                        <h2 className="text-sm font-bold text-[var(--coop-text)] m-0 mb-3">ดำเนินการ</h2>
                                         <div className="flex flex-col space-y-2.5">{renderActions(r)}</div>
                                     </section>
                                 )}
@@ -419,11 +419,11 @@ const AdminRelocationDetailPage = () => {
             {/* Dialog เสนอคณบดีพิจารณา + ลงนาม */}
             <Dialog open={deanDialog.open} onClose={() => !submitting && setDeanDialog((p) => ({ ...p, open: false }))} fullWidth maxWidth="sm" PaperProps={{ className: '!rounded-3xl' }}>
                 <DialogContent sx={{ px: 3, py: 3 }}>
-                    <h3 className="text-base font-bold text-slate-800 mt-0 mb-1">เสนอคณบดีพิจารณา / ลงนาม</h3>
-                    <p className="text-xs text-slate-500 mb-3 m-0">{deanDialog.item?.studentName} → {deanDialog.item?.new_company_name}</p>
+                    <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-1">เสนอคณบดีพิจารณา / ลงนาม</h3>
+                    <p className="text-xs text-[var(--coop-muted)] mb-3 m-0">{deanDialog.item?.studentName} → {deanDialog.item?.new_company_name}</p>
 
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 mb-3">
-                        <p className="text-[10px] font-bold text-slate-500 mb-2">ลายเซ็นที่ผ่านการพิจารณาแล้ว</p>
+                    <div className="rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-3 mb-3">
+                        <p className="text-[10px] font-bold text-[var(--coop-muted)] mb-2">ลายเซ็นที่ผ่านการพิจารณาแล้ว</p>
                         <div className="grid grid-cols-3 gap-2">
                             {[
                                 ['นักศึกษา', deanDialog.item?.student_signature],
@@ -431,8 +431,8 @@ const AdminRelocationDetailPage = () => {
                                 ['อาจารย์ที่ปรึกษา', deanDialog.item?.advisor_signature]
                             ].filter(([, sig]) => sig).map(([label, sig]) => (
                                 <div key={label}>
-                                    <img src={sig} alt={label} className="w-full h-14 object-contain bg-white rounded-lg border border-slate-200" />
-                                    <p className="text-[9px] text-slate-500 text-center mt-0.5 truncate">{label}</p>
+                                    <img src={sig} alt={label} className="w-full h-14 object-contain bg-[var(--coop-surface)] rounded-lg border border-[var(--coop-border)]" />
+                                    <p className="text-[9px] text-[var(--coop-muted)] text-center mt-0.5 truncate">{label}</p>
                                 </div>
                             ))}
                         </div>
@@ -442,15 +442,15 @@ const AdminRelocationDetailPage = () => {
                         {[['allow', 'อนุญาตให้เปลี่ยน'], ['deny', 'ไม่อนุญาตให้เปลี่ยน']].map(([val, label]) => (
                             <button key={val} type="button" onClick={() => setDeanDialog((p) => ({ ...p, decision: val }))}
                                 className={`flex-1 py-2 rounded-xl text-xs font-bold border cursor-pointer transition ${deanDialog.decision === val
-                                    ? val === 'allow' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-red-600 text-white border-red-600'
-                                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}>
+                                    ? val === 'allow' ? 'bg-[var(--coop-success-solid)] text-white border-emerald-600' : 'bg-[var(--coop-danger-solid)] text-white border-red-600'
+                                    : 'bg-[var(--coop-surface)] text-[var(--coop-muted)] border-[var(--coop-border)] hover:border-[var(--coop-border)]'}`}>
                                 {label}
                             </button>
                         ))}
                     </div>
 
                     <div className="mb-3">
-                        <p className="text-[11px] font-semibold text-slate-600 mb-1">ลายมือชื่อคณบดี / ผู้บันทึกแทน *</p>
+                        <p className="text-[11px] font-semibold text-[var(--coop-text-secondary)] mb-1">ลายมือชื่อคณบดี / ผู้บันทึกแทน *</p>
                         <SignaturePad height={120} onChange={(d) => setDeanDialog((p) => ({ ...p, signature: d || '' }))} />
                     </div>
                     <TextField fullWidth size="small" label="หมายเหตุ (ไม่บังคับ)" value={deanDialog.comment}
@@ -474,24 +474,24 @@ const AdminRelocationDetailPage = () => {
             <Dialog open={uploadDialog.open} onClose={() => setUploadDialog((p) => ({ ...p, open: false }))} fullWidth maxWidth="xs" PaperProps={{ className: '!rounded-3xl' }}>
                 <DialogContent sx={{ px: 3, py: 3 }}>
                     {/* Header — ไอคอนเอกสาร + ชื่อเรื่อง */}
-                    <h3 className="text-base font-bold text-slate-800 mt-0 mb-3 flex items-center gap-2">
-                        <span className="w-8 h-8 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center flex-none">
-                            <FileText className="w-4 h-4 text-violet-600" />
+                    <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-3 flex items-center gap-2">
+                        <span className="w-8 h-8 rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center flex-none">
+                            <FileText className="w-4 h-4 text-[var(--coop-primary)]" />
                         </span>
                         {uploadDialog.title}
                     </h3>
                     {/* กล่องบริบท: สถานประกอบการใหม่ + นักศึกษา + วันคงเหลือ */}
-                    <div className="bg-violet-50/70 border border-violet-200/60 rounded-2xl p-3 text-xs space-y-1 mb-4">
-                        <p className="m-0 text-slate-600 flex items-center gap-1.5"><Building2 className="w-3.5 h-3.5 text-violet-500 flex-none" /> สถานประกอบการใหม่: <strong className="text-violet-900 font-bold">{uploadDialog.item?.new_company_name || '-'}</strong></p>
-                        <p className="m-0 text-slate-600 flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-violet-500 flex-none" /> นักศึกษา: <strong className="text-slate-800">{uploadDialog.item?.studentName || '-'}</strong>{uploadDialog.item?.student_id ? ` (${uploadDialog.item.student_id})` : ''}</p>
+                    <div className="bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-2xl p-3 text-xs space-y-1 mb-4">
+                        <p className="m-0 text-[var(--coop-text-secondary)] flex items-center gap-1.5"><Building2 className="w-3.5 h-3.5 text-[var(--coop-primary)] flex-none" /> สถานประกอบการใหม่: <strong className="text-[var(--coop-primary)] font-bold">{uploadDialog.item?.new_company_name || '-'}</strong></p>
+                        <p className="m-0 text-[var(--coop-text-secondary)] flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-[var(--coop-primary)] flex-none" /> นักศึกษา: <strong className="text-[var(--coop-text)]">{uploadDialog.item?.studentName || '-'}</strong>{uploadDialog.item?.student_id ? ` (${uploadDialog.item.student_id})` : ''}</p>
                         {typeof uploadDialog.item?.days_remaining === 'number' && (
-                            <p className="m-0 text-slate-600 flex items-center gap-1.5"><Clock3 className="w-3.5 h-3.5 text-violet-500 flex-none" /> ระยะเวลาคงเหลือ: <strong className="text-slate-800">{uploadDialog.item.days_remaining} วัน</strong></p>
+                            <p className="m-0 text-[var(--coop-text-secondary)] flex items-center gap-1.5"><Clock3 className="w-3.5 h-3.5 text-[var(--coop-primary)] flex-none" /> ระยะเวลาคงเหลือ: <strong className="text-[var(--coop-text)]">{uploadDialog.item.days_remaining} วัน</strong></p>
                         )}
                     </div>
                     {/* ขั้นที่ 1: ช่วงวันฝึกงาน ณ ที่ใหม่ — บังคับก่อนออกหนังสือขอความอนุเคราะห์/ส่งตัว */}
                     {NEEDS_DATES.includes(uploadDialog.endpoint) && (
                         <div className="mb-3">
-                            <p className="text-[11px] font-semibold text-slate-600 m-0 mb-2 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-violet-500" /> กำหนดช่วงวันฝึกงาน ณ สถานประกอบการใหม่</p>
+                            <p className="text-[11px] font-semibold text-[var(--coop-text-secondary)] m-0 mb-2 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-[var(--coop-primary)]" /> กำหนดช่วงวันฝึกงาน ณ สถานประกอบการใหม่</p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <TextField fullWidth size="small" type="date" label="วันที่เริ่มฝึกงานใหม่" required
                                     InputLabelProps={{ shrink: true }}
@@ -506,21 +506,21 @@ const AdminRelocationDetailPage = () => {
                                     onChange={(e) => setUploadDialog((p) => ({ ...p, endDate: e.target.value }))} />
                             </div>
                             {uploadDialog.startDate && uploadDialog.endDate && uploadDialog.endDate >= uploadDialog.startDate && (
-                                <p className="text-[11px] text-violet-700 m-0 mt-2 leading-relaxed">
+                                <p className="text-[11px] text-[var(--coop-primary)] m-0 mt-2 leading-relaxed">
                                     รวม <strong>{countWorkDays(uploadDialog.startDate, uploadDialog.endDate)} วันทำการ</strong>
                                     {' '}(จันทร์–เสาร์) ≈ <strong>{countWorkDays(uploadDialog.startDate, uploadDialog.endDate) * 8} ชั่วโมง</strong>
                                 </p>
                             )}
                             {uploadDialog.startDate && uploadDialog.endDate && uploadDialog.endDate < uploadDialog.startDate && (
-                                <p className="text-[11px] text-rose-600 font-semibold m-0 mt-2">วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น</p>
+                                <p className="text-[11px] text-[var(--coop-danger)] font-semibold m-0 mt-2">วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น</p>
                             )}
                         </div>
                     )}
                     {/* ขั้น 1.5: วิธีนำส่งเอกสารถึงสถานประกอบการใหม่ — เฉพาะหนังสือขอความอนุเคราะห์ */}
                     {uploadDialog.endpoint === 'request-letter' && (
                         <div className="mb-3">
-                            <p className="text-[11px] font-semibold text-slate-600 m-0 mb-2 flex items-center gap-1.5">
-                                <Send className="w-3.5 h-3.5 text-violet-500" /> วิธีนำส่งหนังสือถึงสถานประกอบการใหม่
+                            <p className="text-[11px] font-semibold text-[var(--coop-text-secondary)] m-0 mb-2 flex items-center gap-1.5">
+                                <Send className="w-3.5 h-3.5 text-[var(--coop-primary)]" /> วิธีนำส่งหนังสือถึงสถานประกอบการใหม่
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 {[
@@ -531,13 +531,13 @@ const AdminRelocationDetailPage = () => {
                                     return (
                                         <button key={opt.val} type="button"
                                             onClick={() => setUploadDialog((p) => ({ ...p, deliveryMethod: opt.val }))}
-                                            className={`text-left rounded-xl border p-3 transition-all cursor-pointer ${on ? 'border-violet-400 bg-violet-50/70 ring-1 ring-violet-200' : 'border-slate-200 bg-white hover:border-violet-200 hover:bg-violet-50/30'}`}>
-                                            <span className={`flex items-center gap-1.5 text-xs font-bold ${on ? 'text-violet-800' : 'text-slate-700'}`}>
-                                                <opt.icon className={`w-3.5 h-3.5 ${on ? 'text-violet-600' : 'text-slate-400'}`} />
+                                            className={`text-left rounded-xl border p-3 transition-all cursor-pointer ${on ? 'border-violet-400 bg-[var(--coop-primary-soft)] ring-1 ring-violet-200' : 'border-[var(--coop-border)] bg-[var(--coop-surface)] hover:border-[var(--coop-primary-soft-border)] hover:bg-[var(--coop-primary-soft)]'}`}>
+                                            <span className={`flex items-center gap-1.5 text-xs font-bold ${on ? 'text-[var(--coop-primary)]' : 'text-[var(--coop-text-secondary)]'}`}>
+                                                <opt.icon className={`w-3.5 h-3.5 ${on ? 'text-[var(--coop-primary)]' : 'text-[var(--coop-muted)]'}`} />
                                                 {opt.title}
-                                                {on && <CheckCircle2 className="w-3.5 h-3.5 text-violet-600 ml-auto" />}
+                                                {on && <CheckCircle2 className="w-3.5 h-3.5 text-[var(--coop-primary)] ml-auto" />}
                                             </span>
-                                            <span className="block text-[10px] text-slate-400 mt-1 leading-relaxed">{opt.desc}</span>
+                                            <span className="block text-[10px] text-[var(--coop-muted)] mt-1 leading-relaxed">{opt.desc}</span>
                                         </button>
                                     );
                                 })}
@@ -550,22 +550,22 @@ const AdminRelocationDetailPage = () => {
                                         sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px' } }}
                                         value={uploadDialog.recipientEmail}
                                         onChange={(e) => setUploadDialog((p) => ({ ...p, recipientEmail: e.target.value }))} />
-                                    <p className="text-[10px] text-slate-400 mt-1.5 m-0">ระบบจะส่งอีเมลทางการพร้อมลิงก์ตอบรับออนไลน์ (ใช้ได้ครั้งเดียว) ถึงอีเมลนี้ทันทีที่บันทึก</p>
+                                    <p className="text-[10px] text-[var(--coop-muted)] mt-1.5 m-0">ระบบจะส่งอีเมลทางการพร้อมลิงก์ตอบรับออนไลน์ (ใช้ได้ครั้งเดียว) ถึงอีเมลนี้ทันทีที่บันทึก</p>
                                 </div>
                             )}
                         </div>
                     )}
                     {/* ขั้นที่ 2: แนบไฟล์เอกสาร (backend บังคับ) */}
-                    <p className="text-[11px] font-semibold text-slate-600 m-0 mb-2 flex items-center gap-1.5"><Paperclip className="w-3.5 h-3.5 text-violet-500" /> แนบหนังสือฉบับลงนาม / เอกสารประกอบ <span className="text-rose-500">*</span></p>
-                    <label className={`flex flex-col items-center justify-center gap-1.5 border-2 border-dashed rounded-2xl p-4 text-center transition-all cursor-pointer ${uploadDialog.dataUrl ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 hover:border-violet-300 bg-slate-50/60 hover:bg-violet-50/30'}`}>
+                    <p className="text-[11px] font-semibold text-[var(--coop-text-secondary)] m-0 mb-2 flex items-center gap-1.5"><Paperclip className="w-3.5 h-3.5 text-[var(--coop-primary)]" /> แนบหนังสือฉบับลงนาม / เอกสารประกอบ <span className="text-[var(--coop-danger)]">*</span></p>
+                    <label className={`flex flex-col items-center justify-center gap-1.5 border-2 border-dashed rounded-2xl p-4 text-center transition-all cursor-pointer ${uploadDialog.dataUrl ? 'border-[var(--coop-success-border)] bg-[var(--coop-success-bg)]' : 'border-[var(--coop-border)] hover:border-[var(--coop-primary-soft-border)] bg-[var(--coop-surface-nested)] hover:bg-[var(--coop-primary-soft)]'}`}>
                         <input type="file" accept=".pdf,.png,.jpg,.jpeg" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0])} />
                         {uploadDialog.dataUrl ? (
-                            <><FileText style={{ width: 20, height: 20 }} className="text-emerald-600" /><span className="text-[11px] font-semibold text-emerald-700 truncate max-w-[260px]">{uploadDialog.fileName}</span></>
+                            <><FileText style={{ width: 20, height: 20 }} className="text-[var(--coop-success)]" /><span className="text-[11px] font-semibold text-[var(--coop-success)] truncate max-w-[260px]">{uploadDialog.fileName}</span></>
                         ) : (
                             <>
-                                <Upload style={{ width: 20, height: 20 }} className="text-violet-400" />
-                                <span className="text-xs font-medium text-slate-600">คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</span>
-                                <span className="text-[10px] text-slate-400">PDF, PNG, JPG (สูงสุด 10MB)</span>
+                                <Upload style={{ width: 20, height: 20 }} className="text-[var(--coop-primary)]" />
+                                <span className="text-xs font-medium text-[var(--coop-text-secondary)]">คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</span>
+                                <span className="text-[10px] text-[var(--coop-muted)]">PDF, PNG, JPG (สูงสุด 10MB)</span>
                             </>
                         )}
                     </label>
@@ -589,7 +589,7 @@ const AdminRelocationDetailPage = () => {
             {/* Dialog ตีกลับ */}
             <Dialog open={rejectDialog.open} onClose={() => setRejectDialog((p) => ({ ...p, open: false }))} fullWidth maxWidth="xs" PaperProps={{ className: '!rounded-3xl' }}>
                 <DialogContent sx={{ px: 3, py: 3 }}>
-                    <h3 className="text-base font-bold text-slate-800 mt-0 mb-3">ตีกลับคำร้อง — ระบุเหตุผล</h3>
+                    <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-3">ตีกลับคำร้อง — ระบุเหตุผล</h3>
                     <TextField fullWidth multiline minRows={3} size="small" label="เหตุผล *" value={rejectDialog.comment}
                         onChange={(e) => setRejectDialog((p) => ({ ...p, comment: e.target.value }))} />
                     <ModalActions className="!pt-0 !mt-4 !border-0">
@@ -602,33 +602,33 @@ const AdminRelocationDetailPage = () => {
             {/* Dialog ลิงก์ + QR ให้คณบดีลงนาม */}
             <Dialog open={deanQr.open} onClose={() => setDeanQr({ open: false, link: '', copied: false })} fullWidth maxWidth="xs" PaperProps={{ className: '!rounded-3xl' }}>
                 <DialogContent sx={{ px: 3, py: 3 }}>
-                    <h3 className="text-base font-bold text-slate-800 mt-0 mb-1 text-center">ลิงก์และ QR Code สำหรับการยินยอม/ลงนาม</h3>
-                    <p className="text-xs text-slate-500 mb-3 m-0 text-center">
+                    <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-1 text-center">ลิงก์และ QR Code สำหรับการยินยอม/ลงนาม</h3>
+                    <p className="text-xs text-[var(--coop-muted)] mb-3 m-0 text-center">
                         {item?.studentName}
-                        <span className="block text-[10px] text-slate-400 mt-0.5">
+                        <span className="block text-[10px] text-[var(--coop-muted)] mt-0.5">
                             {deanQr.kind === 'acceptance'
                                 ? 'ส่งลิงก์ให้สถานประกอบการใหม่เปิดเพื่ออ่านหนังสือและลงนามตอบรับนักศึกษา'
                                 : 'ให้คณบดี/ผู้มีอำนาจลงนามเปิดลิงก์เพื่อพิจารณาอนุญาตการเปลี่ยนแหล่งฝึก'}
                         </span>
                     </p>
                     <div className="flex justify-center">
-                        <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+                        <div className="bg-[var(--coop-surface)] p-3 rounded-2xl border border-[var(--coop-border)] shadow-sm">
                             <QRCodeCanvas id="relocation-dean-qr-canvas" value={deanQr.link} size={170} level="H" marginSize={1} />
                         </div>
                     </div>
-                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                        <p className="flex-1 text-[11px] text-slate-500 truncate m-0">{deanQr.link}</p>
+                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] px-3 py-2">
+                        <p className="flex-1 text-[11px] text-[var(--coop-muted)] truncate m-0">{deanQr.link}</p>
                         <button type="button" aria-label="คัดลอกลิงก์" onClick={async () => {
                             try {
                                 await navigator.clipboard.writeText(deanQr.link);
                                 setDeanQr((p) => ({ ...p, copied: true }));
                                 setTimeout(() => setDeanQr((p) => ({ ...p, copied: false })), 2500);
                             } catch { setToast({ open: true, message: 'ไม่สามารถคัดลอกลิงก์ได้', severity: 'error' }); }
-                        }} className={`shrink-0 p-1.5 rounded-lg transition cursor-pointer border-none ${deanQr.copied ? 'text-emerald-500 bg-emerald-50' : 'text-violet-600 hover:bg-violet-50 bg-transparent'}`}>
+                        }} className={`shrink-0 p-1.5 rounded-lg transition cursor-pointer border-none ${deanQr.copied ? 'text-[var(--coop-success)] bg-[var(--coop-success-bg)]' : 'text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] bg-transparent'}`}>
                             {deanQr.copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                         </button>
                     </div>
-                    <p className="text-[11px] text-slate-400 text-center mt-2 mb-0">
+                    <p className="text-[11px] text-[var(--coop-muted)] text-center mt-2 mb-0">
                         {deanQr.kind === 'acceptance'
                             ? 'ลิงก์ใช้งานได้ครั้งเดียว — เมื่อสถานประกอบการตอบรับแล้วจะใช้ซ้ำไม่ได้'
                             : 'ลิงก์ใช้งานได้ครั้งเดียว — เมื่อคณบดีลงนามพิจารณาแล้วจะใช้ซ้ำไม่ได้'}
@@ -653,9 +653,9 @@ const AdminRelocationDetailPage = () => {
             {showPhoto && avatarSrc && (
                 <div className="fixed inset-0 z-[60] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4"
                     onClick={() => setShowPhoto(false)}>
-                    <div className="rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl bg-slate-800 max-w-[85vw]" onClick={(e) => e.stopPropagation()}>
+                    <div className="rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl bg-[#231142] max-w-[85vw]" onClick={(e) => e.stopPropagation()}>
                         <img src={avatarSrc} alt={r.studentName} className="max-h-[75vh] w-auto object-contain block" />
-                        <p className="text-center text-[11px] text-slate-300 py-2 m-0 bg-slate-900/60">{r.studentName} • {r.student_id}</p>
+                        <p className="text-center text-[11px] text-slate-300 py-2 m-0 bg-[var(--coop-overlay)]">{r.studentName} • {r.student_id}</p>
                     </div>
                 </div>
             )}

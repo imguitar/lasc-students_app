@@ -13,7 +13,7 @@ const HomeFooter = ({ contactInfo = {}, facebookHref = '' }) => (
         {/* ฝั่งซ้าย — ข้อมูลคณะ */}
         <div>
           <div className="flex items-center gap-3 mb-4">
-            <img src={logo} alt="LASC SSKRU" className="h-11 w-auto object-contain bg-white/95 rounded-lg p-1" />
+            <img src={logo} alt="LASC SSKRU" className="h-11 w-auto object-contain" />
             <div>
               <div className="text-sm font-bold leading-tight">คณะศิลปศาสตร์และวิทยาศาสตร์</div>
               <div className="text-[11px] text-purple-300 leading-tight mt-0.5">Faculty of Liberal Arts and Sciences,<br />Sisaket Rajabhat University</div>

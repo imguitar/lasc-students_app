@@ -39,12 +39,12 @@ const emptyForm = {
 
 // preset สีเริ่มต้นของแต่ละรูปแบบ overlay — เลือกรูปแบบแล้วเติมสีให้อัตโนมัติ (แก้เองได้ต่อ)
 const OVERLAY_STYLE_OPTIONS = [
-  { value: 'gradient_purple', label: 'ไล่สีม่วงเข้ม (ทางการ)', color: '#4c1d95' },
-  { value: 'gradient_dark', label: 'ไล่สีดำนุ่มนวล', color: '#000000' },
-  { value: 'solid_purple', label: 'ม่วงทึบทั้งภาพ', color: '#4c1d95' },
-  { value: 'solid', label: 'สีทึบทั้งภาพ (กำหนดสีเอง)', color: '#111827' },
-  { value: 'custom', label: 'ไล่สีกำหนดเอง (เลือกสีเอง)', color: '#4c1d95' },
-  { value: 'none', label: 'ไม่มีพื้นหลัง Overlay', color: '#000000' },
+  { value: 'gradient_purple', label: 'ไล่สีม่วงเข้ม (ทางการ)', color: 'var(--coop-primary)' },
+  { value: 'gradient_dark', label: 'ไล่สีดำนุ่มนวล', color: 'var(--coop-text)' },
+  { value: 'solid_purple', label: 'ม่วงทึบทั้งภาพ', color: 'var(--coop-primary)' },
+  { value: 'solid', label: 'สีทึบทั้งภาพ (กำหนดสีเอง)', color: 'var(--coop-text)' },
+  { value: 'custom', label: 'ไล่สีกำหนดเอง (เลือกสีเอง)', color: 'var(--coop-primary)' },
+  { value: 'none', label: 'ไม่มีพื้นหลัง Overlay', color: 'var(--coop-text)' },
 ];
 
 // ส่วนจัดการสไลด์แบนเนอร์ — ใช้ซ้ำได้ทั้งหน้า /admin-dashboard/banners และ Home Editor Hub
@@ -242,7 +242,7 @@ const BannerManager = () => {
         </Button>
       </Box>
 
-      <Paper elevation={0} sx={{ border: '1px solid #e5e7eb', borderRadius: 2, overflow: 'hidden' }}>
+      <Paper elevation={0} sx={{ border: '1px solid var(--coop-border)', borderRadius: 2, overflow: 'hidden' }}>
         {/* มุมมองตาราง — เฉพาะหน้าจอ desktop */}
         <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
           <Table size="small">
@@ -259,7 +259,7 @@ const BannerManager = () => {
               {loading ? (
                 <TableRow><TableCell colSpan={5} align="center">กำลังโหลด...</TableCell></TableRow>
               ) : banners.length === 0 ? (
-                <TableRow><TableCell colSpan={5} align="center" sx={{ py: 4, color: '#94a3b8' }}>ยังไม่มีแบนเนอร์ กด "เพิ่มแบนเนอร์" เพื่อเริ่มต้น</TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} align="center" sx={{ py: 4, color: 'var(--coop-muted)' }}>ยังไม่มีแบนเนอร์ กด "เพิ่มแบนเนอร์" เพื่อเริ่มต้น</TableCell></TableRow>
               ) : banners.map((item, index) => (
                 <TableRow key={item.id} hover>
                   <TableCell>
@@ -281,7 +281,7 @@ const BannerManager = () => {
                           {item.title}
                         </Typography>
                         {item.subtitle && (
-                          <Typography variant="caption" sx={{ color: '#64748b', display: 'block', maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block', maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {item.subtitle}
                           </Typography>
                         )}
@@ -290,7 +290,7 @@ const BannerManager = () => {
                   </TableCell>
                   <TableCell>
                     {item.link_url ? (
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: '#6d28d9' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'var(--coop-primary)' }}>
                         <LinkIcon style={{ width: 14, height: 14, flexShrink: 0 }} />
                         <Typography
                           variant="caption"
@@ -305,7 +305,7 @@ const BannerManager = () => {
                         </Typography>
                       </Box>
                     ) : (
-                      <Typography variant="caption" sx={{ color: '#94a3b8' }}>-</Typography>
+                      <Typography variant="caption" sx={{ color: 'var(--coop-muted)' }}>-</Typography>
                     )}
                   </TableCell>
                   <TableCell>
@@ -315,7 +315,7 @@ const BannerManager = () => {
                       onChange={() => handleToggle(item.id)}
                       color="success"
                     />
-                    <Typography variant="caption" sx={{ color: item.is_active ? '#10b981' : '#94a3b8' }}>
+                    <Typography variant="caption" sx={{ color: item.is_active ? 'var(--coop-success)' : 'var(--coop-muted)' }}>
                       {item.is_active ? 'แสดง' : 'ซ่อน'}
                     </Typography>
                   </TableCell>
@@ -326,7 +326,7 @@ const BannerManager = () => {
                       aria-haspopup="menu"
                       title="จัดการ"
                       onClick={(e) => { e.stopPropagation(); setActionMenu({ anchor: e.currentTarget, item }); }}
-                      sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                      sx={{ p: 0.75, color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
                     >
                       <MoreVertical className="w-4 h-4" />
                     </IconButton>
@@ -345,9 +345,9 @@ const BannerManager = () => {
           transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         >
           <MenuItem onClick={() => { openEditDialog(actionMenu.item); setActionMenu({ anchor: null, item: null }); }}>
-            <PencilIcon style={{ width: 16, height: 16, marginRight: 10, color: '#6d28d9' }} /> แก้ไข
+            <PencilIcon style={{ width: 16, height: 16, marginRight: 10, color: 'var(--coop-primary)' }} /> แก้ไข
           </MenuItem>
-          <MenuItem onClick={() => { setDeleteDialog({ open: true, id: actionMenu.item?.id, title: actionMenu.item?.title }); setActionMenu({ anchor: null, item: null }); }} sx={{ color: '#ef4444' }}>
+          <MenuItem onClick={() => { setDeleteDialog({ open: true, id: actionMenu.item?.id, title: actionMenu.item?.title }); setActionMenu({ anchor: null, item: null }); }} sx={{ color: 'var(--coop-danger)' }}>
             <TrashIcon style={{ width: 16, height: 16, marginRight: 10 }} /> ลบ
           </MenuItem>
         </Menu>
@@ -355,11 +355,11 @@ const BannerManager = () => {
         {/* มุมมองการ์ด — เฉพาะหน้าจอมือถือ (กันตารางล้นจอ) */}
         <Box sx={{ display: { xs: 'block', md: 'none' } }}>
           {loading ? (
-            <Typography sx={{ py: 4, textAlign: 'center', color: '#94a3b8' }}>กำลังโหลด...</Typography>
+            <Typography sx={{ py: 4, textAlign: 'center', color: 'var(--coop-muted)' }}>กำลังโหลด...</Typography>
           ) : banners.length === 0 ? (
-            <Typography sx={{ py: 4, textAlign: 'center', color: '#94a3b8' }}>ยังไม่มีแบนเนอร์ กด "+ เพิ่มแบนเนอร์" เพื่อเริ่มต้น</Typography>
+            <Typography sx={{ py: 4, textAlign: 'center', color: 'var(--coop-muted)' }}>ยังไม่มีแบนเนอร์ กด "+ เพิ่มแบนเนอร์" เพื่อเริ่มต้น</Typography>
           ) : banners.map((item, index) => (
-            <Box key={item.id} sx={{ p: 2, borderTop: index === 0 ? 'none' : '1px solid #f3f4f6' }}>
+            <Box key={item.id} sx={{ p: 2, borderTop: index === 0 ? 'none' : '1px solid var(--coop-border)' }}>
               <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
                 <Box component="img" src={resolveBannerSrc(item.image_url, '')} referrerPolicy="no-referrer" alt="" sx={{ width: 88, height: 50, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0, bgcolor: 'var(--coop-surface-nested)', border: '1px solid var(--coop-border)' }} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -367,7 +367,7 @@ const BannerManager = () => {
                     {item.title}
                   </Typography>
                   {item.subtitle && (
-                    <Typography variant="caption" sx={{ color: '#64748b', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {item.subtitle}
                     </Typography>
                   )}
@@ -382,10 +382,10 @@ const BannerManager = () => {
                   </IconButton>
                 </Box>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1.5, pt: 1.5, borderTop: '1px solid #f3f4f6' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1.5, pt: 1.5, borderTop: '1px solid var(--coop-border)' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
                   <Switch size="small" checked={!!item.is_active} onChange={() => handleToggle(item.id)} color="success" />
-                  <Typography variant="caption" sx={{ color: item.is_active ? '#10b981' : '#94a3b8', fontWeight: 600 }}>
+                  <Typography variant="caption" sx={{ color: item.is_active ? 'var(--coop-success)' : 'var(--coop-muted)', fontWeight: 600 }}>
                     {item.is_active ? 'แสดง' : 'ซ่อน'}
                   </Typography>
                 </Box>
@@ -619,7 +619,7 @@ const BannerManager = () => {
             </Box>
 
             {/* การแสดงผลข้อความบนรูป — โหมด + สีตัวอักษร + overlay */}
-            <Box sx={{ border: '1px solid #e5e7eb', borderRadius: 2, p: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ border: '1px solid var(--coop-border)', borderRadius: 2, p: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               <TextField
                 select
                 label="โหมดการแสดงผล"
@@ -636,7 +636,7 @@ const BannerManager = () => {
               {formData.content_mode === 'standard' && (
               <>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography sx={{ fontWeight: 700, fontSize: '0.8rem', color: '#374151' }}>ข้อความบนรูปแบนเนอร์</Typography>
+                <Typography sx={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--coop-text-secondary)' }}>ข้อความบนรูปแบนเนอร์</Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <Switch
                     size="small"
@@ -644,7 +644,7 @@ const BannerManager = () => {
                     onChange={(e) => setFormData(prev => ({ ...prev, show_text_overlay: e.target.checked }))}
                     color="success"
                   />
-                  <Typography variant="caption" sx={{ color: formData.show_text_overlay ? '#10b981' : '#94a3b8', fontWeight: 600 }}>
+                  <Typography variant="caption" sx={{ color: formData.show_text_overlay ? 'var(--coop-success)' : 'var(--coop-muted)', fontWeight: 600 }}>
                     {formData.show_text_overlay ? 'แสดง' : 'ซ่อน (รูปมีข้อความในตัว)'}
                   </Typography>
                 </Box>
@@ -661,7 +661,7 @@ const BannerManager = () => {
                         type="color"
                         value={formData[c.key]}
                         onChange={(e) => setFormData(prev => ({ ...prev, [c.key]: e.target.value }))}
-                        sx={{ width: 36, height: 36, border: '1px solid #e5e7eb', borderRadius: 1.5, p: 0.25, cursor: 'pointer', bgcolor: '#fff', flexShrink: 0 }}
+                        sx={{ width: 36, height: 36, border: '1px solid var(--coop-border)', borderRadius: 1.5, p: 0.25, cursor: 'pointer', bgcolor: 'var(--coop-surface)', flexShrink: 0 }}
                       />
                       <TextField
                         label={c.label}
@@ -678,8 +678,8 @@ const BannerManager = () => {
 
               {/* พื้นหลัง Overlay — รูปแบบ + สี + ความทึบ */}
               {formData.show_text_overlay && (
-                <Box sx={{ borderTop: '1px dashed #e5e7eb', pt: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                  <Typography sx={{ fontWeight: 700, fontSize: '0.8rem', color: '#374151' }}>พื้นหลังหลังข้อความ (Overlay)</Typography>
+                <Box sx={{ borderTop: '1px dashed var(--coop-border)', pt: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  <Typography sx={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--coop-text-secondary)' }}>พื้นหลังหลังข้อความ (Overlay)</Typography>
                   <TextField
                     select
                     label="รูปแบบ Overlay"
@@ -707,7 +707,7 @@ const BannerManager = () => {
                           type="color"
                           value={/^#[0-9a-fA-F]{6}$/.test(formData.overlay_color) ? formData.overlay_color : '#4c1d95'}
                           onChange={(e) => setFormData(prev => ({ ...prev, overlay_color: e.target.value }))}
-                          sx={{ width: 36, height: 36, border: '1px solid #e5e7eb', borderRadius: 1.5, p: 0.25, cursor: 'pointer', bgcolor: '#fff', flexShrink: 0 }}
+                          sx={{ width: 36, height: 36, border: '1px solid var(--coop-border)', borderRadius: 1.5, p: 0.25, cursor: 'pointer', bgcolor: 'var(--coop-surface)', flexShrink: 0 }}
                         />
                         <TextField
                           label="สี Overlay"
@@ -720,8 +720,8 @@ const BannerManager = () => {
                       </Box>
                       <Box sx={{ px: 0.5 }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>ความทึบของ Overlay</Typography>
-                          <Typography variant="caption" sx={{ color: '#111', fontWeight: 700, fontFamily: 'monospace' }}>{formData.overlay_opacity}%</Typography>
+                          <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontWeight: 600 }}>ความทึบของ Overlay</Typography>
+                          <Typography variant="caption" sx={{ color: 'var(--coop-text)', fontWeight: 700, fontFamily: 'monospace' }}>{formData.overlay_opacity}%</Typography>
                         </Box>
                         <Slider
                           size="small"
@@ -729,7 +729,7 @@ const BannerManager = () => {
                           max={100}
                           value={Number(formData.overlay_opacity) || 0}
                           onChange={(_, v) => setFormData(prev => ({ ...prev, overlay_opacity: v }))}
-                          sx={{ color: '#7c3aed' }}
+                          sx={{ color: 'var(--coop-primary)' }}
                         />
                       </Box>
                     </>
@@ -757,7 +757,7 @@ const BannerManager = () => {
                   onChange={(e) => setFormData(prev => ({ ...prev, is_active: e.target.checked }))}
                   color="success"
                 />
-                <Typography variant="body2" sx={{ color: formData.is_active ? '#10b981' : '#94a3b8', fontWeight: 600 }}>
+                <Typography variant="body2" sx={{ color: formData.is_active ? 'var(--coop-success)' : 'var(--coop-muted)', fontWeight: 600 }}>
                   {formData.is_active ? 'แสดงบนหน้าแรก' : 'ซ่อนไว้'}
                 </Typography>
               </Box>

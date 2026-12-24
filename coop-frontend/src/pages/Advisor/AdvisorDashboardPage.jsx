@@ -161,15 +161,15 @@ const AdvisorDashboardPage = () => {
   const relocMeta = (r) => {
     if (!r) return null;
     if (ADVISOR_PENDING_RELOC.includes(r.status)) {
-      return { state: 'pending', label: 'ขอเปลี่ยนที่ฝึกงาน', cls: 'bg-violet-50 border-violet-200 text-violet-700', icon: ArrowRightLeft };
+      return { state: 'pending', label: 'ขอเปลี่ยนที่ฝึกงาน', cls: 'bg-[var(--coop-primary-soft)] border-[var(--coop-primary-soft-border)] text-[var(--coop-primary)]', icon: ArrowRightLeft };
     }
     if (r.status === 'advisor_approved_waiting_admin') {
-      return { state: 'approved', label: 'อาจารย์ให้ความเห็นชอบแล้ว', cls: 'bg-emerald-50 border-emerald-200 text-emerald-700', icon: Check };
+      return { state: 'approved', label: 'อาจารย์ให้ความเห็นชอบแล้ว', cls: 'bg-[var(--coop-success-bg)] border-[var(--coop-success-border)] text-[var(--coop-success)]', icon: Check };
     }
     if (r.status === 'rejected') {
-      return { state: 'rejected', label: 'ไม่อนุมัติการย้าย', cls: 'bg-red-50 border-red-200 text-red-500', icon: X };
+      return { state: 'rejected', label: 'ไม่อนุมัติการย้าย', cls: 'bg-[var(--coop-danger-bg)] border-[var(--coop-danger-border)] text-[var(--coop-danger)]', icon: X };
     }
-    return { state: 'done', label: 'ดำเนินการแล้ว', cls: 'bg-slate-50 border-slate-200 text-slate-500', icon: ArrowRightLeft };
+    return { state: 'done', label: 'ดำเนินการแล้ว', cls: 'bg-[var(--coop-surface-nested)] border-[var(--coop-border)] text-[var(--coop-muted)]', icon: ArrowRightLeft };
   };
   const relocPendingCount = pendingRelocations.filter((r) =>
     ['company_approved_waiting_advisor', 'submitted_waiting_advisor'].includes(r.status)
@@ -372,9 +372,9 @@ const AdvisorDashboardPage = () => {
           }}
         >
           {[
-            { title: 'ทั้งหมด', value: departmentFilteredRequests.length, icon: STAT_ICON.TOTAL, color: '#3b82f6' },
-            { title: 'รอตรวจสอบ', value: departmentFilteredRequests.filter((request) => request.status === 'รออาจารย์ที่ปรึกษาอนุมัติ').length, icon: STAT_ICON.PENDING, color: '#f59e0b' },
-            { title: 'อนุมัติแล้ว', value: departmentFilteredRequests.filter((request) => request.status === 'อนุมัติแล้ว').length, icon: STAT_ICON.APPROVED, color: '#10b981' },
+            { title: 'ทั้งหมด', value: departmentFilteredRequests.length, icon: STAT_ICON.TOTAL, color: 'var(--coop-info)' },
+            { title: 'รอตรวจสอบ', value: departmentFilteredRequests.filter((request) => request.status === 'รออาจารย์ที่ปรึกษาอนุมัติ').length, icon: STAT_ICON.PENDING, color: 'var(--coop-warning)' },
+            { title: 'อนุมัติแล้ว', value: departmentFilteredRequests.filter((request) => request.status === 'อนุมัติแล้ว').length, icon: STAT_ICON.APPROVED, color: 'var(--coop-success)' },
           ].map((stat) => (
             <StatCard
               key={stat.title}
@@ -525,7 +525,7 @@ const AdvisorDashboardPage = () => {
                       <TableCell>
                         {request.active_company_name || request.company}
                         {request.active_company_name && (
-                          <span className="block text-[10px] text-slate-400 font-normal">ย้ายจาก {request.company}</span>
+                          <span className="block text-[10px] text-[var(--coop-muted)] font-normal">ย้ายจาก {request.company}</span>
                         )}
                       </TableCell>
                       <TableCell>{request.position}</TableCell>
@@ -552,7 +552,7 @@ const AdvisorDashboardPage = () => {
                           className="action-menu-trigger"
                           aria-label="ตัวเลือกการจัดการ"
                           title="การจัดการ"
-                          sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                          sx={{ p: 0.75, color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
                         >
                           <MoreVertical className="w-4 h-4 stroke-[2]" />
                         </IconButton>
@@ -573,7 +573,7 @@ const AdvisorDashboardPage = () => {
           {/* Mobile Card View (< md) — การ์ดแนวตั้ง ไม่มี horizontal scroll */}
           <div className="md:hidden space-y-3 px-1">
             {filteredRequests.length === 0 && (
-              <div className="text-center text-slate-400 dark:text-slate-300 text-sm py-8 bg-white dark:bg-[#181031] rounded-2xl border border-slate-200/80 dark:border-purple-300/20">ไม่พบข้อมูล</div>
+              <div className="text-center text-[var(--coop-muted)] dark:text-slate-300 text-sm py-8 bg-[var(--coop-surface)] dark:bg-[#181031] rounded-2xl border border-[var(--coop-border)] dark:border-[var(--coop-primary-soft-border)]">ไม่พบข้อมูล</div>
             )}
             {filteredRequests.map((request) => {
               const normalizedStatus = String(request.status || '').trim();
@@ -584,31 +584,31 @@ const AdvisorDashboardPage = () => {
               const reloc = relocByRequestId.get(String(request.id));
 
               return (
-                <div key={request.id} className="bg-white dark:bg-[#181031] rounded-2xl p-4 border border-slate-200/80 dark:border-purple-300/20 shadow-sm space-y-3">
+                <div key={request.id} className="bg-[var(--coop-surface)] dark:bg-[#181031] rounded-2xl p-4 border border-[var(--coop-border)] dark:border-[var(--coop-primary-soft-border)] shadow-sm space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0">
                       {isActionable && (
                         <Checkbox size="small" checked={isSelected} onChange={() => handleToggleSelect(request.id)} sx={{ p: 0.25, mt: -0.25 }} />
                       )}
                       <div className="min-w-0">
-                        <p className="text-slate-900 dark:text-slate-100 font-semibold text-sm m-0 truncate">{request.studentName}</p>
-                        <p className="text-slate-500 dark:text-slate-300 text-xs m-0 mt-0.5">({request.studentId})</p>
+                        <p className="text-[var(--coop-text)] dark:text-slate-100 font-semibold text-sm m-0 truncate">{request.studentName}</p>
+                        <p className="text-[var(--coop-muted)] dark:text-slate-300 text-xs m-0 mt-0.5">({request.studentId})</p>
                       </div>
                     </div>
                     <StatusBadge status={normalizedStatus} />
                   </div>
 
-                  <div className="bg-slate-50 dark:bg-[#110a26] p-3 rounded-xl space-y-1 text-xs">
-                    <p className="m-0 text-slate-600 dark:text-slate-200">
-                      <span className="font-semibold text-slate-500 dark:text-slate-300">บริษัท:</span> {request.active_company_name || request.company}
-                      {request.active_company_name && <span className="text-slate-400"> (ย้ายจาก {request.company})</span>}
+                  <div className="bg-[var(--coop-surface-nested)] dark:bg-[#110a26] p-3 rounded-xl space-y-1 text-xs">
+                    <p className="m-0 text-[var(--coop-text-secondary)] dark:text-slate-200">
+                      <span className="font-semibold text-[var(--coop-muted)] dark:text-slate-300">บริษัท:</span> {request.active_company_name || request.company}
+                      {request.active_company_name && <span className="text-[var(--coop-muted)]"> (ย้ายจาก {request.company})</span>}
                     </p>
-                    <p className="m-0 text-slate-600 dark:text-slate-200"><span className="font-semibold text-slate-500 dark:text-slate-300">ตำแหน่ง:</span> {request.position}</p>
+                    <p className="m-0 text-[var(--coop-text-secondary)] dark:text-slate-200"><span className="font-semibold text-[var(--coop-muted)] dark:text-slate-300">ตำแหน่ง:</span> {request.position}</p>
                     {reloc && (() => {
                       const rm = relocMeta(reloc);
                       return (
-                        <p className="m-0 pt-1.5 border-t border-slate-200/70">
-                          <Link to={`/advisor-dashboard/relocations?focus=${reloc.id}`} className={`inline-flex items-center gap-1 font-bold no-underline ${rm.state === 'pending' ? 'text-violet-700' : rm.state === 'approved' ? 'text-emerald-600' : rm.state === 'rejected' ? 'text-red-500' : 'text-slate-500'}`}>
+                        <p className="m-0 pt-1.5 border-t border-[var(--coop-border)]">
+                          <Link to={`/advisor-dashboard/relocations?focus=${reloc.id}`} className={`inline-flex items-center gap-1 font-bold no-underline ${rm.state === 'pending' ? 'text-[var(--coop-primary)]' : rm.state === 'approved' ? 'text-[var(--coop-success)]' : rm.state === 'rejected' ? 'text-[var(--coop-danger)]' : 'text-[var(--coop-muted)]'}`}>
                             <rm.icon style={{ width: 12, height: 12 }} /> {rm.label}
                           </Link>
                         </p>
@@ -628,29 +628,29 @@ const AdvisorDashboardPage = () => {
                         ) : (
                           /* พิจารณาไปแล้ว → ปุ่มเทาอ่านผล/ลายเซ็นแบบ view-only */
                           <Link to={`/advisor-dashboard/relocations?focus=${reloc.id}`}
-                            className="w-full py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 no-underline transition">
+                            className="w-full py-2 bg-[var(--coop-surface-nested)] hover:bg-[var(--coop-surface-hover)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)] rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 no-underline transition">
                             <ArrowRightLeft style={{ width: 14, height: 14 }} /> ดูผลการพิจารณาคำร้องขอย้าย
                           </Link>
                         )}
                         <Link to={`/dashboard/request/${request.id}`}
-                          className="w-full py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 no-underline transition">
+                          className="w-full py-2 bg-[var(--coop-surface-nested)] hover:bg-[var(--coop-surface-hover)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)] rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 no-underline transition">
                           <Eye style={{ width: 14, height: 14 }} /> ดูรายละเอียดคำร้องทั่วไป
                         </Link>
                       </>
                     ) : (
                       <Link to={`/dashboard/request/${request.id}`}
-                        className="flex-1 min-w-[100px] py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 no-underline transition">
+                        className="flex-1 min-w-[100px] py-2.5 bg-[var(--coop-surface-nested)] hover:bg-[var(--coop-surface-hover)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)] rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 no-underline transition">
                         <Eye style={{ width: 14, height: 14 }} /> ตรวจสอบ
                       </Link>
                     )}
                     {isPending && (
                       <>
                         <button type="button" onClick={() => openApproveModal(request.id, normalizedStatus)}
-                          className="flex-1 min-w-[90px] py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                          className="flex-1 min-w-[90px] py-2.5 bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)] hover:bg-[var(--coop-success-bg)] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
                           <Check style={{ width: 14, height: 14 }} /> อนุมัติ
                         </button>
                         <button type="button" onClick={() => handleReject(request.id)}
-                          className="py-2.5 px-3.5 bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">
+                          className="py-2.5 px-3.5 bg-[var(--coop-surface)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)] hover:bg-[var(--coop-danger-bg)] rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">
                           <X style={{ width: 14, height: 14 }} /> ปฏิเสธ
                         </button>
                       </>
@@ -762,9 +762,9 @@ const AdvisorDashboardPage = () => {
           <Link
             to={`/dashboard/request/${activeMenuRequest.id}`}
             onClick={closeActionMenu}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition text-left no-underline cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)] rounded-xl transition text-left no-underline cursor-pointer"
           >
-            <Eye className="w-4 h-4 text-slate-400" />
+            <Eye className="w-4 h-4 text-[var(--coop-muted)]" />
             <span>ตรวจสอบ</span>
           </Link>
 
@@ -776,10 +776,10 @@ const AdvisorDashboardPage = () => {
                 to={`/advisor-dashboard/relocations?focus=${activeMenuReloc.id}`}
                 onClick={closeActionMenu}
                 className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl transition text-left no-underline cursor-pointer ${
-                  isPendingReview ? 'text-violet-700 hover:bg-violet-50' : 'text-slate-600 hover:bg-slate-50'
+                  isPendingReview ? 'text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)]' : 'text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)]'
                 }`}
               >
-                <ArrowRightLeft className={`w-4 h-4 ${isPendingReview ? 'text-violet-500' : 'text-slate-400'}`} />
+                <ArrowRightLeft className={`w-4 h-4 ${isPendingReview ? 'text-[var(--coop-primary)]' : 'text-[var(--coop-muted)]'}`} />
                 <span>{isPendingReview ? 'พิจารณาคำร้องขอย้ายที่ฝึกงาน' : 'ดูผลการพิจารณาคำร้องขอย้าย'}</span>
               </Link>
             );
@@ -787,16 +787,16 @@ const AdvisorDashboardPage = () => {
 
           {activeMenuIsPending && (
             <>
-              <div className="border-t border-slate-100 my-0.5" />
+              <div className="border-t border-[var(--coop-border)] my-0.5" />
               <button
                 type="button"
                 onClick={() => {
                   closeActionMenu();
                   openApproveModal(activeMenuRequest.id, activeMenuStatus);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-emerald-600 hover:bg-emerald-50 rounded-xl transition text-left cursor-pointer border-none bg-transparent outline-none"
+                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-success)] hover:bg-[var(--coop-success-bg)] rounded-xl transition text-left cursor-pointer border-none bg-transparent outline-none"
               >
-                <Check className="w-4 h-4 text-emerald-500" />
+                <Check className="w-4 h-4 text-[var(--coop-success)]" />
                 <span>อนุมัติ</span>
               </button>
               <button
@@ -805,9 +805,9 @@ const AdvisorDashboardPage = () => {
                   closeActionMenu();
                   handleReject(activeMenuRequest.id);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition text-left cursor-pointer border-none bg-transparent outline-none"
+                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-danger)] hover:bg-[var(--coop-danger-bg)] rounded-xl transition text-left cursor-pointer border-none bg-transparent outline-none"
               >
-                <X className="w-4 h-4 text-rose-500" />
+                <X className="w-4 h-4 text-[var(--coop-danger)]" />
                 <span>ปฏิเสธ</span>
               </button>
             </>
@@ -815,16 +815,16 @@ const AdvisorDashboardPage = () => {
 
           {!activeMenuIsPending && activeMenuIsEvaluated && (
             <>
-              <div className="border-t border-slate-100 my-0.5" />
+              <div className="border-t border-[var(--coop-border)] my-0.5" />
               <button
                 type="button"
                 onClick={() => {
                   closeActionMenu();
                   handleFinishInternship(activeMenuRequest.id);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-violet-700 hover:bg-violet-50 rounded-xl transition text-left cursor-pointer border-none bg-transparent outline-none"
+                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] rounded-xl transition text-left cursor-pointer border-none bg-transparent outline-none"
               >
-                <BadgeCheck className="w-4 h-4 text-violet-500" />
+                <BadgeCheck className="w-4 h-4 text-[var(--coop-primary)]" />
                 <span>เสร็จสิ้นการฝึกงาน</span>
               </button>
             </>

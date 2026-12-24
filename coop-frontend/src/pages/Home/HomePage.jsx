@@ -87,7 +87,7 @@ const hexToRgba = (hex, alpha) => {
 // คำนวณ CSS background ของ overlay จาก overlay_style/color/opacity ใน DB
 const bannerOverlayBackground = (banner) => {
   const opacity = Math.max(0, Math.min(100, Number(banner.overlay_opacity ?? 75))) / 100;
-  const color = banner.overlay_color || '#4c1d95';
+  const color = banner.overlay_color || 'var(--coop-primary)';
   const style = banner.overlay_style || 'gradient_purple';
   if (style === 'none' || opacity === 0) return 'none';
   if (style.startsWith('solid')) return hexToRgba(color, opacity);
@@ -328,7 +328,7 @@ const HomePage = () => {
   })();
 
   return (
-    <div className="home-container home-theme bg-slate-50/50">
+    <div className="home-container home-theme bg-[var(--coop-surface-nested)]">
       <UtilityBar />
 
       {/* Navbar — glassmorphism sticky */}
@@ -401,7 +401,7 @@ const HomePage = () => {
       {/* Hero Banner Carousel — สไลด์ประชาสัมพันธ์จากระบบ (fallback = อาคารจุฬาภรณวลัยลักษณ์) */}
       <div className="relative mx-auto max-w-7xl px-0 sm:px-6 lg:px-8 mt-0 sm:mt-8">
         <div
-          className="home-hero-frame relative h-[44svh] min-h-[240px] sm:h-[calc(100svh-255px)] sm:min-h-[320px] md:h-auto md:aspect-[21/9] rounded-none sm:rounded-2xl md:rounded-3xl overflow-hidden shadow-md md:shadow-2xl sm:border sm:border-purple-100/50 bg-slate-100"
+          className="home-hero-frame relative h-[44svh] min-h-[240px] sm:h-[calc(100svh-255px)] sm:min-h-[320px] md:h-auto md:aspect-[21/9] rounded-none sm:rounded-2xl md:rounded-3xl overflow-hidden shadow-md md:shadow-2xl sm:border sm:border-[var(--coop-primary-soft-border)] bg-[var(--coop-surface-nested)]"
           onMouseEnter={() => setIsHeroHovered(true)}
           onMouseLeave={() => setIsHeroHovered(false)}
         >
@@ -502,7 +502,7 @@ const HomePage = () => {
                     type="button"
                     onClick={() => goToSlide(index)}
                     aria-label={`ไปสไลด์ที่ ${index + 1}`}
-                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer border-0 p-0 ${index === activeSlide ? 'w-7 bg-[#EAB308]' : 'w-1.5 bg-[#DDD6FE] hover:bg-white'}`}
+                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer border-0 p-0 ${index === activeSlide ? 'w-7 bg-[#EAB308]' : 'w-1.5 bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-surface)]'}`}
                   />
                 ))}
               </div>
@@ -520,7 +520,7 @@ const HomePage = () => {
         <section id="home-news" ref={newsSectionRef} className="pt-8 pb-10 sm:pt-12 sm:pb-16 scroll-mt-24">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between gap-4 mb-5 sm:mb-7">
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 m-0">ข่าวสารและประกาศ</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-[var(--coop-text)] m-0">ข่าวสารและประกาศ</h2>
               <div className="flex items-center gap-5 sm:gap-6 shrink-0">
                 <button type="button" onClick={() => navigate('/news')} className="news-more-link">
                   ดูข่าวทั้งหมด
@@ -559,7 +559,7 @@ const HomePage = () => {
                       className="home-news-card group flex flex-col min-h-[480px] sm:min-h-[540px] lg:min-h-[587px] h-full overflow-hidden cursor-pointer"
                       onClick={() => navigate(news.isMock ? '/news' : '/news/' + news.id)}
                     >
-                      <div className="relative h-[240px] sm:h-[300px] lg:h-[360px] w-full shrink-0 overflow-hidden bg-slate-100">
+                      <div className="relative h-[240px] sm:h-[300px] lg:h-[360px] w-full shrink-0 overflow-hidden bg-[var(--coop-surface-nested)]">
                         {news.coverImage ? (
                           <img
                             src={news.coverImage}
@@ -568,26 +568,26 @@ const HomePage = () => {
                             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-slate-400 text-sm">ไม่มีรูปภาพ</div>
+                          <div className="w-full h-full flex items-center justify-center text-[var(--coop-muted)] text-sm">ไม่มีรูปภาพ</div>
                         )}
                         {news.is_pinned === 1 && (
-                          <span className="absolute right-4 top-4 flex items-center gap-1 rounded-full border border-violet-100 bg-white/90 px-2 py-1 shadow-sm backdrop-blur-sm">
-                            <MapPinIcon className="w-4 h-4 text-violet-600" />
-                            <span className="text-[11px] font-medium text-slate-800">ปักหมุด</span>
+                          <span className="absolute right-4 top-4 flex items-center gap-1 rounded-full border border-[var(--coop-primary-soft-border)] bg-[var(--coop-surface)] px-2 py-1 shadow-sm backdrop-blur-sm">
+                            <MapPinIcon className="w-4 h-4 text-[var(--coop-primary)]" />
+                            <span className="text-[11px] font-medium text-[var(--coop-text)]">ปักหมุด</span>
                           </span>
                         )}
                       </div>
                       <div className="flex flex-1 flex-col p-4 sm:p-6">
-                        <div className="mb-4 inline-flex w-fit max-w-full items-center gap-2 bg-slate-100 px-2 py-1 text-xs text-slate-600">
+                        <div className="mb-4 inline-flex w-fit max-w-full items-center gap-2 bg-[var(--coop-surface-nested)] px-2 py-1 text-xs text-[var(--coop-text-secondary)]">
                           <span className="truncate">{news.author || 'ผู้ดูแลระบบ'}</span>
-                          <span className="h-4 w-px shrink-0 bg-slate-300" aria-hidden="true" />
+                          <span className="h-4 w-px shrink-0 bg-[var(--coop-border-strong)]" aria-hidden="true" />
                           <span className="shrink-0">{new Date(news.created_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                         </div>
-                        <h3 className="home-news-title mb-4 line-clamp-2 min-h-[3.25rem] text-lg sm:text-xl font-bold leading-snug text-slate-900 transition-colors group-hover:text-violet-700">
+                        <h3 className="home-news-title mb-4 line-clamp-2 min-h-[3.25rem] text-lg sm:text-xl font-bold leading-snug text-[var(--coop-text)] transition-colors group-hover:text-[var(--coop-primary)]">
                           {news.title}
                         </h3>
-                        <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-slate-500">{news.content}</p>
-                        <div className="mt-auto pt-2 text-sm font-semibold text-slate-900 transition-colors group-hover:text-violet-700">
+                        <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-[var(--coop-muted)]">{news.content}</p>
+                        <div className="mt-auto pt-2 text-sm font-semibold text-[var(--coop-text)] transition-colors group-hover:text-[var(--coop-primary)]">
                           <span>อ่านต่อ</span>
                         </div>
                       </div>
@@ -606,7 +606,7 @@ const HomePage = () => {
                     type="button"
                     onClick={() => slideTo(i)}
                     aria-label={`ไปตำแหน่งที่ ${i + 1}`}
-                    className={`h-1.5 rounded-full border-0 cursor-pointer p-0 transition-all duration-300 shrink-0 ${i === Math.min(newsIndex, newsMaxIndex) ? 'w-7 bg-[#EAB308]' : 'w-1.5 bg-[#DDD6FE] hover:bg-violet-400'}`}
+                    className={`h-1.5 rounded-full border-0 cursor-pointer p-0 transition-all duration-300 shrink-0 ${i === Math.min(newsIndex, newsMaxIndex) ? 'w-7 bg-[#EAB308]' : 'w-1.5 bg-[var(--coop-primary-soft)] hover:bg-violet-400'}`}
                   />
                 ))}
               </div>
@@ -630,13 +630,13 @@ const HomePage = () => {
                 <BuildingOffice2Icon className="w-8 h-8" />
               </div>
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[#854D0E] bg-[#FEF9C3] border border-[#FDE68A] px-3 py-1 rounded-full text-xs font-bold mb-2">
+                <div className="inline-flex items-center gap-1.5 text-[var(--coop-warning)] bg-[var(--coop-warning-bg)] border border-[var(--coop-warning-border)] px-3 py-1 rounded-full text-xs font-bold mb-2">
                   <SparklesIcon className="w-3.5 h-3.5" /> แนะนำที่ฝึกงานจากรุ่นพี่
                 </div>
-                <h3 className="m-0 mb-1.5 text-2xl font-extrabold text-[#3B0764] tracking-tight">
+                <h3 className="m-0 mb-1.5 text-2xl font-extrabold text-[var(--coop-primary)] tracking-tight">
                   สถานประกอบการแนะนำ
                 </h3>
-                <p className="m-0 text-sm text-slate-500 leading-relaxed max-w-xl">
+                <p className="m-0 text-sm text-[var(--coop-muted)] leading-relaxed max-w-xl">
                   ค้นหาและดูรายชื่อสถานที่ฝึกงานจริงจากรุ่นพี่ที่ผ่านการฝึกงาน เพื่อเป็นแนวทางในการเลือกสถานที่ฝึกประสบการณ์วิชาชีพ
                 </p>
               </div>
@@ -650,52 +650,52 @@ const HomePage = () => {
       </section>
 
       {/* Impact Stats + Resources Hub */}
-      <section className="py-12 sm:py-16 border-t border-purple-100/60">
+      <section className="py-12 sm:py-16 border-t border-[var(--coop-primary-soft-border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Stats Grid */}
           <div className="mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 m-0">ภาพรวมความสำเร็จของระบบ</h2>
+            <h2 className="text-2xl font-bold text-[var(--coop-text)] m-0">ภาพรวมความสำเร็จของระบบ</h2>
             <div className="home-accent-bar h-1 w-12 rounded-full mt-2.5 mb-0" />
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-12">
             <div className="home-stat-card rounded-2xl transition-all p-6">
-              <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-4">
+              <div className="w-11 h-11 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center mb-4">
                 <BuildingOffice2Icon className="w-6 h-6" />
               </div>
-              <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
+              <div className="text-3xl font-extrabold text-[var(--coop-text)] tracking-tight">
                 {stats.companies > 0 ? `${stats.companies}+` : '50+'}
               </div>
-              <div className="text-xs text-slate-500 font-medium mt-1">สถานประกอบการชั้นนำที่ร่วมมือ</div>
+              <div className="text-xs text-[var(--coop-muted)] font-medium mt-1">สถานประกอบการชั้นนำที่ร่วมมือ</div>
             </div>
 
             <div className="home-stat-card rounded-2xl transition-all p-6">
-              <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+              <div className="w-11 h-11 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center mb-4">
                 <AcademicCapIcon className="w-6 h-6" />
               </div>
-              <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
+              <div className="text-3xl font-extrabold text-[var(--coop-text)] tracking-tight">
                 {stats.activeStudents > 0 ? `${stats.activeStudents}+` : '200+'}
               </div>
-              <div className="text-xs text-slate-500 font-medium mt-1">นักศึกษาที่กำลังฝึกประสบการณ์</div>
+              <div className="text-xs text-[var(--coop-muted)] font-medium mt-1">นักศึกษาที่กำลังฝึกประสบการณ์</div>
               {stats.completedStudents > 0 && (
-                <div className="text-[10px] text-slate-400 font-medium mt-0.5">(สำเร็จการฝึกงานแล้วสะสม {stats.completedStudents} คน)</div>
+                <div className="text-[10px] text-[var(--coop-muted)] font-medium mt-0.5">(สำเร็จการฝึกงานแล้วสะสม {stats.completedStudents} คน)</div>
               )}
             </div>
 
             <div className="home-stat-card rounded-2xl transition-all p-6">
-              <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
+              <div className="w-11 h-11 rounded-xl bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] flex items-center justify-center mb-4">
                 <BookOpenIcon className="w-6 h-6" />
               </div>
-              <div className="text-3xl font-extrabold text-slate-900 tracking-tight">12</div>
-              <div className="text-xs text-slate-500 font-medium mt-1">สาขาวิชา ครอบคลุมทุกหลักสูตรในคณะ</div>
+              <div className="text-3xl font-extrabold text-[var(--coop-text)] tracking-tight">12</div>
+              <div className="text-xs text-[var(--coop-muted)] font-medium mt-1">สาขาวิชา ครอบคลุมทุกหลักสูตรในคณะ</div>
             </div>
 
             <div className="home-stat-card rounded-2xl transition-all p-6">
-              <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+              <div className="w-11 h-11 rounded-xl bg-[var(--coop-success-bg)] text-[var(--coop-success)] flex items-center justify-center mb-4">
                 <StarIcon className="w-6 h-6" />
               </div>
-              <div className="text-3xl font-extrabold text-slate-900 tracking-tight">98%</div>
-              <div className="text-xs text-slate-500 font-medium mt-1">ผลการประเมินระดับดีเยี่ยม</div>
+              <div className="text-3xl font-extrabold text-[var(--coop-text)] tracking-tight">98%</div>
+              <div className="text-xs text-[var(--coop-muted)] font-medium mt-1">ผลการประเมินระดับดีเยี่ยม</div>
             </div>
           </div>
 

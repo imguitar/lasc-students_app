@@ -33,11 +33,11 @@ const DateTimeIndicator = ({ className = '' }) => {
 
   return (
     <div
-      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-50/70 border border-violet-100/90 text-slate-700 text-[11px] sm:text-xs shrink-0 select-none ${className}`}
+      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] text-[var(--coop-text-secondary)] text-[11px] sm:text-xs shrink-0 select-none ${className}`}
       title={`วันเวลาปัจจุบันของระบบ: ${formatThaiDateTimeDisplay(currentDate)}`}
       aria-label={`วันเวลาปัจจุบันของระบบ: ${formatThaiDateTimeDisplay(currentDate)}`}
     >
-      <Calendar className="w-3.5 h-3.5 text-violet-600 shrink-0" aria-hidden="true" />
+      <Calendar className="w-3.5 h-3.5 text-[var(--coop-primary)] shrink-0" aria-hidden="true" />
       <span className="font-medium whitespace-nowrap md:hidden" aria-hidden="true">
         {formatThaiDateTimeDisplay(currentDate, true)}
       </span>

@@ -692,8 +692,8 @@ const StudentListPage = () => {
           <TableContainer component={Box} className="compact-table" sx={{ opacity: loading && students.length > 0 ? 0.5 : 1, transition: 'opacity 0.15s ease' }}>
             {loading && students.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 w-full">
-                  <Loader2 className="w-8 h-8 text-violet-600 animate-spin stroke-[2.2]" />
-                  <p className="text-xs font-medium text-slate-400 mt-3 m-0">กำลังโหลดข้อมูลรายชื่อนักศึกษา...</p>
+                  <Loader2 className="w-8 h-8 text-[var(--coop-primary)] animate-spin stroke-[2.2]" />
+                  <p className="text-xs font-medium text-[var(--coop-muted)] mt-3 m-0">กำลังโหลดข้อมูลรายชื่อนักศึกษา...</p>
                 </div>
             ) : (
             <Table size="small">
@@ -736,8 +736,8 @@ const StudentListPage = () => {
                       <TableCell>{student.phone}</TableCell>
                       <TableCell>
                         <span className="status-badge" style={{ 
-                          background: student.requestStatus === 'อนุมัติแล้ว' ? '#dcfce7' : student.requestStatus?.includes('ไม่อนุมัติ') ? '#fee2e2' : student.requestStatus === 'ยังไม่ยื่นคำร้อง' ? '#f3f4f6' : '#e0e7ff', 
-                          color: student.requestStatus === 'อนุมัติแล้ว' ? '#166534' : student.requestStatus?.includes('ไม่อนุมัติ') ? '#991b1b' : student.requestStatus === 'ยังไม่ยื่นคำร้อง' ? '#4b5563' : '#3730a3',
+                          background: student.requestStatus === 'อนุมัติแล้ว' ? 'var(--coop-success-bg)' : student.requestStatus?.includes('ไม่อนุมัติ') ? 'var(--coop-danger-bg)' : student.requestStatus === 'ยังไม่ยื่นคำร้อง' ? 'var(--coop-surface-nested)' : 'var(--coop-info-bg)', 
+                          color: student.requestStatus === 'อนุมัติแล้ว' ? 'var(--coop-success)' : student.requestStatus?.includes('ไม่อนุมัติ') ? 'var(--coop-danger)' : student.requestStatus === 'ยังไม่ยื่นคำร้อง' ? 'var(--coop-text-secondary)' : 'var(--coop-primary)',
                           fontSize: '12px', padding: '4px 8px', borderRadius: '4px', display: 'inline-block'
                         }}>
                           {student.requestStatus}
@@ -746,8 +746,8 @@ const StudentListPage = () => {
                       <TableCell>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <span className="status-badge" style={{ 
-                            background: student.paymentStatus === 'approved' ? '#dcfce7' : student.paymentStatus === 'rejected' ? '#fee2e2' : student.paymentStatus === 'pending' ? '#fef3c7' : '#f3f4f6', 
-                            color: student.paymentStatus === 'approved' ? '#166534' : student.paymentStatus === 'rejected' ? '#991b1b' : student.paymentStatus === 'pending' ? '#92400e' : '#4b5563',
+                            background: student.paymentStatus === 'approved' ? 'var(--coop-success-bg)' : student.paymentStatus === 'rejected' ? 'var(--coop-danger-bg)' : student.paymentStatus === 'pending' ? 'var(--coop-warning-bg)' : 'var(--coop-surface-nested)', 
+                            color: student.paymentStatus === 'approved' ? 'var(--coop-success)' : student.paymentStatus === 'rejected' ? 'var(--coop-danger)' : student.paymentStatus === 'pending' ? 'var(--coop-warning)' : 'var(--coop-text-secondary)',
                             fontSize: '12px', padding: '4px 8px', borderRadius: '4px', display: 'inline-block', whiteSpace: 'nowrap'
                           }}>
                             {student.paymentStatus === 'approved' ? 'ชำระเงินแล้ว' : student.paymentStatus === 'pending' ? 'รอตรวจสอบ' : student.paymentStatus === 'rejected' ? 'ไม่อนุมัติ' : 'ยังไม่ชำระเงิน'}
@@ -756,7 +756,7 @@ const StudentListPage = () => {
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                               <button 
                                 onClick={() => openSlip(student)}
-                                style={{ border: 'none', background: 'none', color: '#be185d', textDecoration: 'underline', cursor: 'pointer', fontSize: '12px', padding: 0, fontWeight: 700 }}
+                                style={{ border: 'none', background: 'none', color: 'var(--coop-danger)', textDecoration: 'underline', cursor: 'pointer', fontSize: '12px', padding: 0, fontWeight: 700 }}
                               >
                                 ดูสลิป
                               </button>
@@ -764,7 +764,7 @@ const StudentListPage = () => {
                                 <IconButton 
                                   size="small" 
                                   onClick={() => downloadSlipFor(student)}
-                                  sx={{ p: 0.25, color: '#6d28d9', '&:hover': { bgcolor: '#ede9fe' } }}
+                                  sx={{ p: 0.25, color: 'var(--coop-primary)', '&:hover': { bgcolor: 'var(--coop-primary-soft)' } }}
                                 >
                                   <ArrowDownTrayIcon style={{ width: 15, height: 15 }} />
                                 </IconButton>
@@ -775,7 +775,7 @@ const StudentListPage = () => {
                             <IconButton 
                               size="small" 
                               onClick={() => handleExportReceipts([student])}
-                              sx={{ p: 0.25, color: '#166534', '&:hover': { bgcolor: '#dcfce7' } }}
+                              sx={{ p: 0.25, color: 'var(--coop-success)', '&:hover': { bgcolor: 'var(--coop-success-bg)' } }}
                             >
                               <PrinterIcon style={{ width: 15, height: 15 }} />
                             </IconButton>
@@ -789,7 +789,7 @@ const StudentListPage = () => {
                           className="action-menu-trigger"
                           aria-label="ตัวเลือกการจัดการ"
                           title="การกระทำ"
-                          sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                          sx={{ p: 0.75, color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
                         >
                           <MoreVertical className="w-4 h-4 stroke-[2]" />
                         </IconButton>
@@ -918,7 +918,7 @@ const StudentListPage = () => {
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
                   bgcolor: deleteModal.deleteRequests ? 'var(--coop-surface)' : 'var(--coop-surface-nested)',
-                  border: deleteModal.deleteRequests ? '2px solid #ef4444' : '1.5px solid var(--coop-border)',
+                  border: deleteModal.deleteRequests ? '2px solid var(--coop-danger)' : '1.5px solid var(--coop-border)',
                   boxShadow: deleteModal.deleteRequests ? '0 4px 14px rgba(239, 68, 68, 0.12)' : 'none',
                   display: 'flex',
                   alignItems: 'center',
@@ -933,28 +933,28 @@ const StudentListPage = () => {
                       setDeleteModal(prev => ({ ...prev, deleteRequests: e.target.checked }));
                     }}
                     sx={{
-                      color: '#94a3b8',
-                      '&.Mui-checked': { color: '#ef4444' }
+                      color: 'var(--coop-muted)',
+                      '&.Mui-checked': { color: 'var(--coop-danger)' }
                     }}
                   />
                   <Box sx={{
                     width: 40,
                     height: 40,
                     borderRadius: 2.5,
-                    bgcolor: deleteModal.deleteRequests ? '#eff6ff' : '#f1f5f9',
+                    bgcolor: deleteModal.deleteRequests ? 'var(--coop-info-bg)' : 'var(--coop-surface-nested)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: deleteModal.deleteRequests ? '#2563eb' : '#64748b',
+                    color: deleteModal.deleteRequests ? 'var(--coop-info)' : 'var(--coop-muted)',
                     flexShrink: 0
                   }}>
                     <DocumentTextIcon style={{ width: 22, height: 22 }} />
                   </Box>
                   <Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--coop-text)' }}>
                       ลบคำร้องขอฝึกงาน
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                    <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block' }}>
                       คำร้องขอเข้าฝึกงาน + ผลการประเมินนิเทศงานทั้งหมด
                     </Typography>
                   </Box>
@@ -972,7 +972,7 @@ const StudentListPage = () => {
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
                   bgcolor: deleteModal.deleteCheckins ? 'var(--coop-surface)' : 'var(--coop-surface-nested)',
-                  border: deleteModal.deleteCheckins ? '2px solid #ef4444' : '1.5px solid var(--coop-border)',
+                  border: deleteModal.deleteCheckins ? '2px solid var(--coop-danger)' : '1.5px solid var(--coop-border)',
                   boxShadow: deleteModal.deleteCheckins ? '0 4px 14px rgba(239, 68, 68, 0.12)' : 'none',
                   display: 'flex',
                   alignItems: 'center',
@@ -987,28 +987,28 @@ const StudentListPage = () => {
                       setDeleteModal(prev => ({ ...prev, deleteCheckins: e.target.checked }));
                     }}
                     sx={{
-                      color: '#94a3b8',
-                      '&.Mui-checked': { color: '#ef4444' }
+                      color: 'var(--coop-muted)',
+                      '&.Mui-checked': { color: 'var(--coop-danger)' }
                     }}
                   />
                   <Box sx={{
                     width: 40,
                     height: 40,
                     borderRadius: 2.5,
-                    bgcolor: deleteModal.deleteCheckins ? '#ecfdf5' : '#f1f5f9',
+                    bgcolor: deleteModal.deleteCheckins ? 'var(--coop-success-bg)' : 'var(--coop-surface-nested)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: deleteModal.deleteCheckins ? '#059669' : '#64748b',
+                    color: deleteModal.deleteCheckins ? 'var(--coop-success)' : 'var(--coop-muted)',
                     flexShrink: 0
                   }}>
                     <CalendarIcon style={{ width: 22, height: 22 }} />
                   </Box>
                   <Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--coop-text)' }}>
                       ลบรายงานประจำวัน
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                    <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block' }}>
                       ประวัติการลงเวลาและบันทึกสมุดรายงานประจำวัน
                     </Typography>
                   </Box>
@@ -1026,7 +1026,7 @@ const StudentListPage = () => {
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
                   bgcolor: deleteModal.deletePayments ? 'var(--coop-surface)' : 'var(--coop-surface-nested)',
-                  border: deleteModal.deletePayments ? '2px solid #ef4444' : '1.5px solid var(--coop-border)',
+                  border: deleteModal.deletePayments ? '2px solid var(--coop-danger)' : '1.5px solid var(--coop-border)',
                   boxShadow: deleteModal.deletePayments ? '0 4px 14px rgba(239, 68, 68, 0.12)' : 'none',
                   display: 'flex',
                   alignItems: 'center',
@@ -1041,28 +1041,28 @@ const StudentListPage = () => {
                       setDeleteModal(prev => ({ ...prev, deletePayments: e.target.checked }));
                     }}
                     sx={{
-                      color: '#94a3b8',
-                      '&.Mui-checked': { color: '#ef4444' }
+                      color: 'var(--coop-muted)',
+                      '&.Mui-checked': { color: 'var(--coop-danger)' }
                     }}
                   />
                   <Box sx={{
                     width: 40,
                     height: 40,
                     borderRadius: 2.5,
-                    bgcolor: deleteModal.deletePayments ? '#fef3c7' : '#f1f5f9',
+                    bgcolor: deleteModal.deletePayments ? 'var(--coop-warning-bg)' : 'var(--coop-surface-nested)',
                     display: 'flex',
                     alignItems: 'center',
                     justify: 'center',
-                    color: deleteModal.deletePayments ? '#d97706' : '#64748b',
+                    color: deleteModal.deletePayments ? 'var(--coop-warning)' : 'var(--coop-muted)',
                     flexShrink: 0
                   }}>
                     <CreditCardIcon style={{ width: 22, height: 22 }} />
                   </Box>
                   <Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--coop-text)' }}>
                       ลบหลักฐานการชำระเงิน
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                    <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block' }}>
                       สลิปโอนเงินและประวัติการชำระเงินค่าฝึกงาน
                     </Typography>
                   </Box>
@@ -1090,12 +1090,12 @@ const StudentListPage = () => {
         <Dialog open={slipModal.open} onClose={() => setSlipModal({ open: false, imageUrl: '', paymentId: null, studentCode: null, studentName: null, paymentStatus: null })} maxWidth="sm" fullWidth>
           <DialogTitle sx={{ fontWeight: 800, color: 'var(--coop-text)', borderBottom: '1px solid var(--coop-divider)', pb: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <CreditCardIcon style={{ width: 20, height: 20, color: '#6d28d9' }} />
+              <CreditCardIcon style={{ width: 20, height: 20, color: 'var(--coop-primary)' }} />
               <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
                 หลักฐานการชำระเงิน {slipModal.studentName ? `(${slipModal.studentName})` : ''}
               </Typography>
             </Box>
-            <Button size="small" onClick={() => setSlipModal({ open: false, imageUrl: '', paymentId: null, studentCode: null, studentName: null, paymentStatus: null })} sx={{ color: '#64748b' }}>
+            <Button size="small" onClick={() => setSlipModal({ open: false, imageUrl: '', paymentId: null, studentCode: null, studentName: null, paymentStatus: null })} sx={{ color: 'var(--coop-muted)' }}>
               ปิด
             </Button>
           </DialogTitle>
@@ -1129,7 +1129,7 @@ const StudentListPage = () => {
                   handleExportReceipts([{ ...s, paymentSlip: slipModal.imageUrl }]);
                 }}
                 startIcon={<PrinterIcon style={{ width: 16, height: 16 }} />}
-                sx={{ borderColor: '#166534', color: '#166534', '&:hover': { bgcolor: '#f0fdf4' }, textTransform: 'none', fontWeight: 700, borderRadius: 2 }}
+                sx={{ borderColor: 'var(--coop-success)', color: 'var(--coop-success)', '&:hover': { bgcolor: 'var(--coop-success-bg)' }, textTransform: 'none', fontWeight: 700, borderRadius: 2 }}
               >
                 พิมพ์ใบสำคัญรับเงิน (PDF)
               </Button>
@@ -1178,14 +1178,14 @@ const StudentListPage = () => {
           <Link
             to={`/dashboard/student/${activeMenuStudent.student_code || activeMenuStudent.username}`}
             onClick={closeActionMenu}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition text-left no-underline cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)] rounded-xl transition text-left no-underline cursor-pointer"
           >
-            <Eye className="w-4 h-4 text-slate-400" />
+            <Eye className="w-4 h-4 text-[var(--coop-muted)]" />
             <span>ดูรายละเอียด</span>
           </Link>
 
           {/* เส้นคั่นบางๆ */}
-          <div className="border-t border-slate-100 my-0.5" />
+          <div className="border-t border-[var(--coop-border)] my-0.5" />
 
           {/* รายการที่ 2: ลบข้อมูล (เปิด Confirmation Dialog ยืนยันก่อนลบทุกครั้ง) */}
           <button
@@ -1194,9 +1194,9 @@ const StudentListPage = () => {
               closeActionMenu();
               handleOpenDeleteSingle(activeMenuStudent);
             }}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition text-left cursor-pointer border-none bg-transparent outline-none"
+            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-danger)] hover:bg-[var(--coop-danger-bg)] rounded-xl transition text-left cursor-pointer border-none bg-transparent outline-none"
           >
-            <Trash2 className="w-4 h-4 text-rose-500" />
+            <Trash2 className="w-4 h-4 text-[var(--coop-danger)]" />
             <span>ลบข้อมูล</span>
           </button>
         </div>,

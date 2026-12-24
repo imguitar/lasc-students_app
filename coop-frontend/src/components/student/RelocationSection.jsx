@@ -49,14 +49,14 @@ const RelocationSection = ({ request, daysTrained = 0, items: itemsProp }) => {
     : '';
 
   return (
-    <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-5 sm:p-6">
+    <div className="rounded-2xl bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-sm p-5 sm:p-6">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-base font-bold text-slate-900 m-0 flex items-center gap-2">
-          <ArrowRightLeft className="w-4.5 h-4.5 text-purple-600" style={{ width: 18, height: 18 }} />
+        <h3 className="text-base font-bold text-[var(--coop-text)] m-0 flex items-center gap-2">
+          <ArrowRightLeft className="w-4.5 h-4.5 text-[var(--coop-primary)]" style={{ width: 18, height: 18 }} />
           คำร้องขอเปลี่ยนสถานที่ฝึกงาน
         </h3>
         {active && (
-          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 bg-violet-50 text-violet-600 border border-violet-200/60">
+          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]">
             รอบที่ {roundOf(active)} — {RELOCATION_STATUS_LABEL[active.status] || active.status}
           </span>
         )}
@@ -65,9 +65,9 @@ const RelocationSection = ({ request, daysTrained = 0, items: itemsProp }) => {
 
       {active ? (
         <>
-          <div className="rounded-xl bg-slate-50/70 border border-slate-100 p-3.5 mb-4">
-            <p className="text-xs text-slate-500 m-0">
-              รอบที่ {roundOf(active)} — ขอย้ายไป <span className="font-semibold text-slate-800">{active.new_company_name}</span>
+          <div className="rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] p-3.5 mb-4">
+            <p className="text-xs text-[var(--coop-muted)] m-0">
+              รอบที่ {roundOf(active)} — ขอย้ายไป <span className="font-semibold text-[var(--coop-text)]">{active.new_company_name}</span>
               {' '}• ยื่นเมื่อ {new Date(active.created_at).toLocaleDateString('th-TH')}
             </p>
           </div>
@@ -75,16 +75,16 @@ const RelocationSection = ({ request, daysTrained = 0, items: itemsProp }) => {
 
           {/* การ์ดลิงก์/QR สำหรับสถานประกอบการเดิม (ใช้ได้ครั้งเดียว) */}
           {active.status === 'submitted_waiting_company' && active.company_token && (
-            <div className="mt-4 rounded-xl border border-violet-200 bg-violet-50/60 p-4">
-              <p className="text-xs font-bold text-violet-900 m-0 flex items-center gap-1.5">
+            <div className="mt-4 rounded-xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] p-4">
+              <p className="text-xs font-bold text-[var(--coop-primary)] m-0 flex items-center gap-1.5">
                 <QrCode style={{ width: 14, height: 14 }} className="shrink-0" />
                 ลิงก์และ QR Code สำหรับสถานประกอบการเดิม
               </p>
-              <p className="text-[11px] text-violet-700 mt-1 mb-3 leading-relaxed">
+              <p className="text-[11px] text-[var(--coop-primary)] mt-1 mb-3 leading-relaxed">
                 เปิด QR ให้ผู้มีอำนาจสแกน หรือคัดลอกลิงก์ส่งให้ลงนามยินยอมออนไลน์ — ลิงก์ใช้ได้ครั้งเดียวและจะหมดอายุทันทีเมื่อลงนาม
               </p>
               <div className="flex flex-col sm:flex-row items-center gap-3">
-                <div className="bg-white p-2.5 rounded-xl border border-violet-100 shadow-sm shrink-0">
+                <div className="bg-[var(--coop-surface)] p-2.5 rounded-xl border border-[var(--coop-primary-soft-border)] shadow-sm shrink-0">
                   <QRCodeCanvas value={approvalLink} size={120} />
                 </div>
                 <div className="w-full min-w-0">
@@ -93,7 +93,7 @@ const RelocationSection = ({ request, daysTrained = 0, items: itemsProp }) => {
                       readOnly
                       value={approvalLink}
                       onFocus={(e) => e.target.select()}
-                      className="flex-1 min-w-0 h-9 px-3 text-[11px] text-slate-600 bg-white border border-violet-200 rounded-lg focus:outline-none"
+                      className="flex-1 min-w-0 h-9 px-3 text-[11px] text-[var(--coop-text-secondary)] bg-[var(--coop-surface)] border border-[var(--coop-primary-soft-border)] rounded-lg focus:outline-none"
                     />
                     <button
                       type="button"
@@ -109,7 +109,7 @@ const RelocationSection = ({ request, daysTrained = 0, items: itemsProp }) => {
                       {copied ? 'คัดลอกแล้ว' : 'คัดลอก'}
                     </button>
                   </div>
-                  <p className="text-[10px] text-violet-500 mt-1.5 m-0">หรือพิมพ์ QR แนบไปกับหนังสือส่งตัวกลับเพื่อให้บริษัทสแกนลงนาม</p>
+                  <p className="text-[10px] text-[var(--coop-primary)] mt-1.5 m-0">หรือพิมพ์ QR แนบไปกับหนังสือส่งตัวกลับเพื่อให้บริษัทสแกนลงนาม</p>
                 </div>
               </div>
             </div>
@@ -118,35 +118,35 @@ const RelocationSection = ({ request, daysTrained = 0, items: itemsProp }) => {
           {/* ขั้นรอสถานประกอบการใหม่ตอบรับ — แสดงตามวิธีนำส่งที่แอดมินเลือก */}
           {active.status === 'waiting_company_acceptance' && (
             active.dispatch_method === 'admin_email' ? (
-              <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50/60 p-4">
-                <p className="text-xs font-bold text-sky-900 m-0 flex items-center gap-1.5">
-                  <Mail style={{ width: 14, height: 14 }} className="shrink-0 text-sky-600" />
+              <div className="mt-4 rounded-xl border border-[var(--coop-info-border)] bg-[var(--coop-info-bg)] p-4">
+                <p className="text-xs font-bold text-[var(--coop-info)] m-0 flex items-center gap-1.5">
+                  <Mail style={{ width: 14, height: 14 }} className="shrink-0 text-[var(--coop-info)]" />
                   คณะได้จัดส่งหนังสือส่งตัวไปยังสถานประกอบการใหม่ทางอีเมลแล้ว (รอการตอบรับ)
                 </p>
-                <p className="text-[11px] text-sky-700 mt-1.5 mb-0 leading-relaxed">
+                <p className="text-[11px] text-[var(--coop-info)] mt-1.5 mb-0 leading-relaxed">
                   ส่งถึง <span className="font-semibold">{active.recipient_email || '-'}</span>
                   {active.dispatched_at && ` • ${new Date(active.dispatched_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`}
                 </p>
                 {active.new_request_letter_file && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     <a href={fileUrl(active.new_request_letter_file)} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-white hover:bg-sky-100 text-sky-700 text-xs font-bold no-underline border border-sky-200 transition-colors">
+                      className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[var(--coop-surface)] hover:bg-[var(--coop-info-bg)] text-[var(--coop-info)] text-xs font-bold no-underline border border-[var(--coop-info-border)] transition-colors">
                       <FileText style={{ width: 14, height: 14 }} /> ดูเอกสาร (สำเนา)
                     </a>
                     <button type="button" onClick={() => dlDoc(active.new_request_letter_file, `หนังสือส่งตัว_${active.new_company_name || 'ใหม่'}`)}
-                      className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold border-0 cursor-pointer transition-colors">
+                      className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[var(--coop-info-solid)] hover:bg-[var(--coop-info-solid-hover)] text-white text-xs font-bold border-0 cursor-pointer transition-colors">
                       <Download style={{ width: 14, height: 14 }} /> ดาวน์โหลด
                     </button>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="mt-4 rounded-xl border border-violet-200 bg-violet-50/60 p-4">
-                <p className="text-xs font-bold text-violet-900 m-0 flex items-center gap-1.5">
+              <div className="mt-4 rounded-xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] p-4">
+                <p className="text-xs font-bold text-[var(--coop-primary)] m-0 flex items-center gap-1.5">
                   <QrCode style={{ width: 14, height: 14 }} className="shrink-0" />
                   รอสถานประกอบการใหม่ตอบรับ — ส่งลิงก์/หนังสือให้บริษัท
                 </p>
-                <p className="text-[11px] text-violet-700 mt-1 mb-3 leading-relaxed">
+                <p className="text-[11px] text-[var(--coop-primary)] mt-1 mb-3 leading-relaxed">
                   คัดลอกลิงก์ตอบรับส่งให้ {active.new_company_name} หรือดาวน์โหลดหนังสือขอความอนุเคราะห์ไปมอบให้บริษัท — ลิงก์ใช้ได้ครั้งเดียว
                 </p>
                 {active.acceptance_token && (
@@ -155,7 +155,7 @@ const RelocationSection = ({ request, daysTrained = 0, items: itemsProp }) => {
                       readOnly
                       value={`${window.location.origin}/coop/public/company-acceptance/${active.acceptance_token}`}
                       onFocus={(e) => e.target.select()}
-                      className="flex-1 min-w-0 h-9 px-3 text-[11px] text-slate-600 bg-white border border-violet-200 rounded-lg focus:outline-none"
+                      className="flex-1 min-w-0 h-9 px-3 text-[11px] text-[var(--coop-text-secondary)] bg-[var(--coop-surface)] border border-[var(--coop-primary-soft-border)] rounded-lg focus:outline-none"
                     />
                     <button
                       type="button"
@@ -175,7 +175,7 @@ const RelocationSection = ({ request, daysTrained = 0, items: itemsProp }) => {
                 {active.new_request_letter_file && (
                   <div className="flex flex-wrap gap-2">
                     <a href={fileUrl(active.new_request_letter_file)} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-white hover:bg-violet-100 text-violet-700 text-xs font-bold no-underline border border-violet-200 transition-colors">
+                      className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[var(--coop-surface)] hover:bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] text-xs font-bold no-underline border border-[var(--coop-primary-soft-border)] transition-colors">
                       <FileText style={{ width: 14, height: 14 }} /> ดูเอกสาร (PDF)
                     </a>
                     <button type="button" onClick={() => dlDoc(active.new_request_letter_file, `หนังสือขอความอนุเคราะห์_${active.new_company_name || 'ใหม่'}`)}
@@ -192,10 +192,10 @@ const RelocationSection = ({ request, daysTrained = 0, items: itemsProp }) => {
       ) : interning && (
         <>
           {lastRejected && (
-            <div className="rounded-xl bg-red-50 border border-red-100 px-3.5 py-2.5 mb-3">
-              <p className="text-xs font-semibold text-red-600 m-0">คำร้องรอบก่อนไม่ได้รับอนุมัติ — ยื่นใหม่ได้</p>
+            <div className="rounded-xl bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] px-3.5 py-2.5 mb-3">
+              <p className="text-xs font-semibold text-[var(--coop-danger)] m-0">คำร้องรอบก่อนไม่ได้รับอนุมัติ — ยื่นใหม่ได้</p>
               {(lastRejected.advisor_comment || lastRejected.admin_comment) && (
-                <p className="text-[11px] text-red-500 mt-0.5 m-0">{lastRejected.advisor_comment || lastRejected.admin_comment}</p>
+                <p className="text-[11px] text-[var(--coop-danger)] mt-0.5 m-0">{lastRejected.advisor_comment || lastRejected.admin_comment}</p>
               )}
             </div>
           )}
@@ -207,37 +207,37 @@ const RelocationSection = ({ request, daysTrained = 0, items: itemsProp }) => {
             <ArrowRightLeft style={{ width: 14, height: 14 }} />
             {history.length > 0 ? 'ยื่นคำร้องขอเปลี่ยนแหล่งฝึกงานอีกครั้ง' : 'ยื่นคำร้องขอเปลี่ยนสถานที่ฝึกงาน'}
           </button>
-          <p className="text-[10px] text-slate-400 mt-1.5 m-0">ฝึกสะสมแล้ว {daysTrained} วัน — แบบฟอร์มบันทึกข้อความจะดึงข้อมูลสถานที่เดิมมาให้อัตโนมัติ</p>
+          <p className="text-[10px] text-[var(--coop-muted)] mt-1.5 m-0">ฝึกสะสมแล้ว {daysTrained} วัน — แบบฟอร์มบันทึกข้อความจะดึงข้อมูลสถานที่เดิมมาให้อัตโนมัติ</p>
         </>
       )}
 
       {/* ประวัติการย้ายสถานที่ฝึกงาน — รอบที่จบแล้วทุกรอบ */}
       {history.length > 0 && (
-        <div className="mt-4 rounded-xl border border-slate-200/80 overflow-hidden">
+        <div className="mt-4 rounded-xl border border-[var(--coop-border)] overflow-hidden">
           <button
             type="button"
             onClick={() => setHistoryOpen(!historyOpen)}
-            className="w-full flex items-center justify-between gap-2 px-4 py-2.5 bg-slate-50/80 hover:bg-slate-100/80 transition border-0 cursor-pointer"
+            className="w-full flex items-center justify-between gap-2 px-4 py-2.5 bg-[var(--coop-surface-nested)] hover:bg-[var(--coop-surface-hover)] transition border-0 cursor-pointer"
           >
-            <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
-              <History style={{ width: 14, height: 14 }} className="text-slate-400" />
+            <span className="text-xs font-bold text-[var(--coop-text-secondary)] flex items-center gap-1.5">
+              <History style={{ width: 14, height: 14 }} className="text-[var(--coop-muted)]" />
               ประวัติการย้ายสถานที่ฝึกงาน ({history.length} รอบ)
             </span>
-            <ChevronDown style={{ width: 15, height: 15 }} className={`text-slate-400 transition-transform ${historyOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown style={{ width: 15, height: 15 }} className={`text-[var(--coop-muted)] transition-transform ${historyOpen ? 'rotate-180' : ''}`} />
           </button>
           {historyOpen && (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[var(--coop-divider)]">
               {history.map((r) => (
-                <div key={r.id} className="px-4 py-3 bg-white">
+                <div key={r.id} className="px-4 py-3 bg-[var(--coop-surface)]">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <p className="text-xs font-bold text-slate-800 m-0">
+                    <p className="text-xs font-bold text-[var(--coop-text)] m-0">
                       รอบที่ {roundOf(r)}: ย้ายไป {r.new_company_name}
                     </p>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${r.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/60' : 'bg-red-50 text-red-500 border border-red-200/60'}`}>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${r.status === 'completed' ? 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)]' : 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)]'}`}>
                       {r.status === 'completed' ? 'เสร็จสิ้น' : 'ไม่ได้รับอนุมัติ'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1 m-0">
+                  <p className="text-[11px] text-[var(--coop-muted)] mt-1 m-0">
                     ยื่น {new Date(r.created_at).toLocaleDateString('th-TH')}
                     {' '}• {r.status === 'completed' ? 'เสร็จสิ้น' : 'ปิดรอบ'} {new Date(r.updated_at || r.created_at).toLocaleDateString('th-TH')}
                     {r.old_company && ` • จาก ${r.old_company}`}
@@ -251,7 +251,7 @@ const RelocationSection = ({ request, daysTrained = 0, items: itemsProp }) => {
                         href={fileUrl(r.new_dispatch_letter_file)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold no-underline border border-purple-200/70 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] text-xs font-bold no-underline border border-[var(--coop-primary-soft-border)] transition-colors"
                       >
                         <FileText style={{ width: 14, height: 14 }} />
                         หนังสือส่งตัวรอบนี้

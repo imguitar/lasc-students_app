@@ -305,7 +305,7 @@ const PaymentProofPage = () => {
               <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-8">
               <div className="lg:col-span-3 min-w-0">
               <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>อัพโหลดใบเสร็จ</Typography>
-              <Typography className="instruction-text" sx={{ color: '#475569', mb: 2 }}>
+              <Typography className="instruction-text" sx={{ color: 'var(--coop-text-secondary)', mb: 2 }}>
                 กรุณาแนบไฟล์รูปภาพ (JPG, PNG) ของหลักฐานการชำระเงิน (ขนาดไม่เกิน 20MB)
               </Typography>
               
@@ -353,12 +353,12 @@ const PaymentProofPage = () => {
               </div>
 
               {/* คำแนะนำการแนบหลักฐาน (คอลัมน์ขวา / ใต้ฟอร์มบนมือถือ) */}
-              <aside className="lg:col-span-2 min-w-0 rounded-2xl bg-violet-50/60 border border-violet-100 p-5 self-start">
-                <div className="flex items-center gap-2 text-violet-800">
+              <aside className="lg:col-span-2 min-w-0 rounded-2xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] p-5 self-start">
+                <div className="flex items-center gap-2 text-[var(--coop-primary)]">
                   <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <h3 className="m-0 text-sm font-bold">คำแนะนำการแนบหลักฐาน</h3>
                 </div>
-                <ul className="m-0 mt-3 pl-5 text-xs sm:text-sm text-slate-600 leading-relaxed flex flex-col gap-1.5 list-disc">
+                <ul className="m-0 mt-3 pl-5 text-xs sm:text-sm text-[var(--coop-text-secondary)] leading-relaxed flex flex-col gap-1.5 list-disc">
                   <li>ไฟล์รูปภาพ JPG หรือ PNG ขนาดไม่เกิน 20MB</li>
                   <li>เห็นจำนวนเงิน วันที่และเวลาที่โอนชัดเจน</li>
                   <li>ภาพไม่เบลอและไม่ตัดขอบเอกสาร</li>

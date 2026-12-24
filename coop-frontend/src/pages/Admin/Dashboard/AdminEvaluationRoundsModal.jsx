@@ -143,11 +143,11 @@ const AdminEvaluationRoundsModal = ({ open, onClose, embedded = false }) => {
       PaperProps={{ sx: { m: 2, borderRadius: '1rem', p: 0, boxShadow: 24 } }}>
       <DialogTitle sx={embedded ? { p: 0, pb: 1.5, display: 'flex', justifyContent: 'flex-end' } : { px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 2.5 }, pb: 1.5 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
-          <Typography component="span" style={{ display: embedded ? 'none' : undefined }} sx={{ fontWeight: 700, fontSize: { xs: '1rem', sm: '1.125rem' }, color: '#1e293b', lineHeight: 1.4 }}>
+          <Typography component="span" style={{ display: embedded ? 'none' : undefined }} sx={{ fontWeight: 700, fontSize: { xs: '1rem', sm: '1.125rem' }, color: 'var(--coop-text)', lineHeight: 1.4 }}>
             จัดการรอบการประเมินนักศึกษา
-            <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500 }}>(Evaluation Rounds)</Box>
+            <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', color: 'var(--coop-muted)', fontWeight: 500 }}>(Evaluation Rounds)</Box>
           </Typography>
-          <IconButton size="small" onClick={onClose} style={{ display: embedded ? 'none' : undefined }} aria-label="ปิด" sx={{ color: '#94a3b8', flexShrink: 0 }}>
+          <IconButton size="small" onClick={onClose} style={{ display: embedded ? 'none' : undefined }} aria-label="ปิด" sx={{ color: 'var(--coop-muted)', flexShrink: 0 }}>
             <XMarkIcon style={{ width: 20, height: 20 }} />
           </IconButton>
         </Box>
@@ -295,7 +295,7 @@ const AdminEvaluationRoundsModal = ({ open, onClose, embedded = false }) => {
                               aria-haspopup="menu"
                               title="จัดการ"
                               onClick={(e) => { e.stopPropagation(); setActionMenu({ anchor: e.currentTarget, round: r }); }}
-                              sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                              sx={{ p: 0.75, color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
                             >
                               <MoreVertical className="w-4 h-4" />
                             </IconButton>
@@ -314,9 +314,9 @@ const AdminEvaluationRoundsModal = ({ open, onClose, embedded = false }) => {
                   transformOrigin={{ vertical: 'top', horizontal: 'right' }}
                 >
                   <MenuItem onClick={() => { handleOpenForm(actionMenu.round); setActionMenu({ anchor: null, round: null }); }}>
-                    <PencilSquareIcon style={{ width: 16, height: 16, marginRight: 10, color: '#6d28d9' }} /> แก้ไข
+                    <PencilSquareIcon style={{ width: 16, height: 16, marginRight: 10, color: 'var(--coop-primary)' }} /> แก้ไข
                   </MenuItem>
-                  <MenuItem onClick={() => { handleDeleteRound(actionMenu.round?.id); setActionMenu({ anchor: null, round: null }); }} sx={{ color: '#ef4444' }}>
+                  <MenuItem onClick={() => { handleDeleteRound(actionMenu.round?.id); setActionMenu({ anchor: null, round: null }); }} sx={{ color: 'var(--coop-danger)' }}>
                     <TrashIcon style={{ width: 16, height: 16, marginRight: 10 }} /> ลบ
                   </MenuItem>
                 </Menu>
@@ -343,7 +343,7 @@ const AdminEvaluationRoundsModal = ({ open, onClose, embedded = false }) => {
                       <Stack direction="row" spacing={1}>
                         <Button size="small" variant="outlined" onClick={() => handleOpenForm(r)}
                           startIcon={<PencilSquareIcon style={{ width: 14, height: 14 }} />}
-                          sx={{ fontSize: '0.7rem', fontWeight: 600, borderRadius: 1.5, textTransform: 'none', color: '#475569', borderColor: '#e2e8f0' }}>
+                          sx={{ fontSize: '0.7rem', fontWeight: 600, borderRadius: 1.5, textTransform: 'none', color: 'var(--coop-text-secondary)', borderColor: 'var(--coop-border)' }}>
                           แก้ไข
                         </Button>
                         <Button size="small" variant="outlined" color="error" onClick={() => handleDeleteRound(r.id)}
