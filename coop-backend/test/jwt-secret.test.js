@@ -31,12 +31,13 @@ test('ไม่ตั้งค่าหรือเป็นค่าตัว�
   assert.equal(verify(forged), 401);
 });
 
-test('ใช้ COOP_JWT_SECRET ก่อน JWT_SECRET และยังรองรับชื่อเดิม', () => {
+test('ใช้เฉพาะ COOP_JWT_SECRET ไม่ใช้ JWT_SECRET แทน', () => {
   setSecret('primary-value', 'legacy-value');
   assert.equal(verify(jwt.sign({ id: 1 }, 'primary-value')), 'next');
   assert.equal(verify(jwt.sign({ id: 1 }, 'legacy-value')), 401);
   setSecret(undefined, 'legacy-value');
-  assert.equal(verify(jwt.sign({ id: 1 }, 'legacy-value')), 'next');
+  assert.throws(getJwtSecret, /COOP_JWT_SECRET/);
+  assert.equal(verify(jwt.sign({ id: 1 }, 'legacy-value')), 401);
 });
 
 test('เซิร์ฟเวอร์ไม่เริ่มทำงานถ้าไม่มีค่าลับ', () => {

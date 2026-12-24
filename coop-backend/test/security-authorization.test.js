@@ -1,5 +1,5 @@
 // ทดสอบสิทธิ์ของ route จริงผ่าน HTTP โดยแทน pool ด้วยข้อมูลในหน่วยความจำ — ไม่ต่อฐานข้อมูลและไม่อ่าน .env
-process.env.JWT_SECRET = 'test-only-secret';
+process.env.COOP_JWT_SECRET = 'test-only-secret';
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
@@ -57,7 +57,7 @@ beforeEach(() => {
 const call = async (method, path, as, body) => {
   const headers = { 'Content-Type': 'application/json' };
   const user = as && users.find((u) => u.id === as);
-  if (user) headers.Authorization = `Bearer ${jwt.sign({ id: user.id, username: user.username, role: user.role }, process.env.JWT_SECRET)}`;
+  if (user) headers.Authorization = `Bearer ${jwt.sign({ id: user.id, username: user.username, role: user.role }, process.env.COOP_JWT_SECRET)}`;
   const res = await fetch(base + path, { method, headers, body: body && JSON.stringify(body) });
   return { status: res.status, body: await res.json().catch(() => null) };
 };
