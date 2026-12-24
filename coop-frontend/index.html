@@ -10,11 +10,11 @@
     <title>Professional Internship - LASC SSKRU</title>
     <style>
       html, body { margin: 0; min-height: 100%; }
-      html[data-boot-theme="light"], html[data-boot-theme="light"] body {
+      html[data-theme="light"], html[data-theme="light"] body {
         background: #ffffff;
         color: #0f172a;
       }
-      html[data-boot-theme="dark"], html[data-boot-theme="dark"] body {
+      html[data-theme="dark"], html[data-theme="dark"] body {
         background: #0f071f;
         color: #f8fafc;
       }
@@ -25,7 +25,7 @@
         place-items: center;
         background: radial-gradient(420px 420px at 50% 46%, rgba(167, 139, 250, 0.2), transparent 70%), linear-gradient(160deg, #ffffff 0%, #f5f1fc 100%);
       }
-      html[data-boot-theme="dark"] .coop-boot-loader {
+      html[data-theme="dark"] .coop-boot-loader {
         background: radial-gradient(420px 420px at 50% 46%, rgba(139, 92, 246, 0.24), transparent 70%), linear-gradient(160deg, #0f071f 0%, #160b30 55%, #24114a 100%);
       }
       .coop-boot-ring {
@@ -36,7 +36,7 @@
         border-top-color: #6d28d9;
         animation: coop-boot-spin 0.85s linear infinite;
       }
-      html[data-boot-theme="dark"] .coop-boot-ring {
+      html[data-theme="dark"] .coop-boot-ring {
         border-color: rgba(216, 180, 254, 0.18);
         border-top-color: #c084fc;
       }
@@ -49,24 +49,30 @@
       (function () {
         var root = document.documentElement;
         try {
-          var saved = localStorage.getItem('coop.theme');
-          var theme = saved === 'light' || saved === 'dark'
-            ? saved
-            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          var key = 'coop.theme';
+          var url = new URL(location.href);
+          var ft = url.searchParams.get('from_theme');
+          var theme;
+          if (ft === 'light' || ft === 'dark') {
+            theme = ft;
+            localStorage.setItem(key, ft);
+            url.searchParams.delete('from_theme');
+            history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+          } else {
+            var saved = localStorage.getItem(key);
+            theme = saved === 'light' || saved === 'dark'
+              ? saved
+              : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          }
+          delete root.dataset.bootTheme;
+          delete root.dataset.fromTheme;
           root.dataset.theme = theme;
           root.classList.toggle('dark', theme === 'dark');
           root.style.colorScheme = theme;
-
-          var ft = new URLSearchParams(location.search).get('from_theme');
-          if (ft === 'light' || ft === 'dark') {
-            root.dataset.fromTheme = ft;
-            root.dataset.bootTheme = ft;
-          } else {
-            root.dataset.bootTheme = theme;
-          }
         } catch (e) {
           root.dataset.theme = 'light';
-          root.dataset.bootTheme = 'light';
+          root.classList.remove('dark');
+          root.style.colorScheme = 'light';
         }
       })();
     </script>
