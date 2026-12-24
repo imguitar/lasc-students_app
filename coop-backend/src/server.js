@@ -99,17 +99,22 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 //   /coop/api/ → backend /          → request มาที่ /uploads/...
 //   /coop/api/ → backend /api/      → request มาที่ /api/uploads/...
 //   proxy ส่ง URI เต็ม              → request มาที่ /coop/api/uploads/...
+const { buildContentDisposition } = require('./utils/seaweedStorage');
+const fileRoutes = require('./routes/fileRoutes');
 const uploadsDir = require('path').join(__dirname, '..', 'uploads');
-// headers ตาม mobile-document-download skill — PDF เปิด inline (iOS กด Share/Save ได้) + cache กันจอขาวตอน reload
+// headers ตาม mobile-document-download skill — PDF เปิด inline (iOS กด Share/Save ได้) + nosniff + UTF-8 filename
 const uploadsStaticOpts = {
   setHeaders: (res, filePath) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     if (/\.pdf$/i.test(filePath)) {
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(require('path').basename(filePath))}"`);
+      res.setHeader('Content-Disposition', buildContentDisposition(require('path').basename(filePath), 'inline'));
     }
     res.setHeader('Cache-Control', 'public, max-age=3600');
   }
 };
+app.use('/api/files', fileRoutes);
+app.use('/coop/api/files', fileRoutes);
 app.use('/uploads', express.static(uploadsDir, uploadsStaticOpts));
 app.use('/api/uploads', express.static(uploadsDir, uploadsStaticOpts));
 app.use('/coop/api/uploads', express.static(uploadsDir, uploadsStaticOpts));
