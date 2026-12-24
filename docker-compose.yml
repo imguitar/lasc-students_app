@@ -43,6 +43,9 @@ services:
       COOP_PUBLIC_URL: ${COOP_PUBLIC_URL:-http://127.0.0.1:5173/coop}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://127.0.0.1:3000,http://127.0.0.1:5173}
       CHOKIDAR_USEPOLLING: "true"
+      # ไฟล์ของข่าว: เก็บที่ SeaweedFS filer (เช่น http://seaweed-filer:8888) ไม่ตั้งค่า = เก็บใน profile-backend/uploads
+      SEAWEED_FILER_URL: ${SEAWEED_FILER_URL:-}
+      SEAWEED_PROFILE_PREFIX: ${SEAWEED_PROFILE_PREFIX:-profile}
       # ===== Email Notification Service =====
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-}
       EMAIL_API_KEY: ${EMAIL_API_KEY:-}

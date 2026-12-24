@@ -60,7 +60,6 @@ const overviewItems = (isStaff) => [
 ];
 
 const NEWS_LIMIT = 4;
-const isPinned = (item) => Boolean(item.is_pinned);
 
 /** ลิงก์ภายในระบบ: ผู้ที่ยังไม่เข้าสู่ระบบจะไปหน้าเข้าสู่ระบบก่อน แล้วกลับมาหน้าที่เลือก */
 function AppLink({ user, to, children, ...props }) {
@@ -70,8 +69,8 @@ function AppLink({ user, to, children, ...props }) {
 
 function NewsCover({ item }) {
   const [failed, setFailed] = useState(false);
-  if (item.image_url && !failed) {
-    return <img src={fileUrl(item.image_url)} alt="" loading="lazy" onError={() => setFailed(true)} />;
+  if (item.cover_image && !failed) {
+    return <img src={fileUrl(item.cover_image)} alt="" loading="lazy" onError={() => setFailed(true)} />;
   }
   return (
     <span className="profile-home-news-fallback">
@@ -89,11 +88,9 @@ function NewsSection({ user, sectionRef }) {
   const load = useCallback(async () => {
     setStatus('loading');
     try {
-      const res = await newsEventService.getAll({ is_published: true });
-      // อาจารย์ได้ฉบับร่างของตนเองติดมาด้วย หน้าแรกแสดงเฉพาะที่เผยแพร่แล้ว
-      const published = (res?.data || []).filter((item) => item.is_published);
-      published.sort((a, b) => isPinned(b) - isPinned(a) || new Date(b.created_at) - new Date(a.created_at));
-      setNews(published.slice(0, NEWS_LIMIT));
+      // API ส่งเฉพาะข่าวที่เผยแพร่ เรียงปักหมุดก่อนแล้วใหม่ไปเก่า
+      const res = await newsEventService.getAll();
+      setNews((res?.data || []).slice(0, NEWS_LIMIT));
       setStatus('ready');
     } catch {
       setStatus('error');
@@ -144,16 +141,16 @@ function NewsSection({ user, sectionRef }) {
             <div className="profile-home-news-cover"><NewsCover item={item} /></div>
             <div className="profile-home-news-body">
               <div className="profile-home-news-meta">
-                <span className="profile-home-news-type">{item.type || 'ประกาศ'}</span>
-                {isPinned(item) && (
+                <span className="profile-home-news-type">{item.category}</span>
+                {item.is_pinned && (
                   <span className="profile-home-news-pin"><Pin aria-hidden="true" />ปักหมุด</span>
                 )}
               </div>
               <h3>{item.title}</h3>
-              {item.description && <p>{item.description}</p>}
+              {item.summary && <p>{item.summary}</p>}
               <span className="profile-home-news-date">
                 <Calendar aria-hidden="true" />
-                เผยแพร่ {formatThaiDate(item.created_at)}
+                เผยแพร่ {formatThaiDate(item.published_at)}
               </span>
             </div>
           </Link>

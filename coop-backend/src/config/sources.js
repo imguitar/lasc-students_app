@@ -65,8 +65,6 @@ const RELOCATIONS = `(SELECT q.id, q.internship_id AS internship_request_id, s.s
 const COMPANIES = `(SELECT id, name, business_type AS "businessType", address, province, contact_person AS "contactPerson", phone, email, website, positions, benefits, image_url AS "imageUrl", note,
     department, departments, created_at AS "createdAt", updated_at AS "updatedAt" FROM coop.companies)`;
 
-const ANNOUNCEMENTS = `(SELECT id, title, content, category, cover_image AS "coverImage", link_url, is_pinned, is_active, author, created_at, updated_at FROM coop.announcements)`;
-
 // บัญชีกลางของ lasc-erp (student_app.users) โดยคง view กลางไว้เหมือนเดิมเพื่อไม่ให้กระทบ ERP และ profile
 // สิทธิ์ใน coop มาจาก iam.role_grants (module 'coop') ที่ยังไม่ถูกถอนและไม่หมดอายุ: coop_admin > coop_staff > coop_advisor → admin / staff / advisor
 // นับเฉพาะสิทธิ์ที่ให้ในระดับมหาวิทยาลัยหรือคณะที่มีสาขาของนักศึกษา; แอดมิน ERP และบุคลากรที่ไม่มีสิทธิ์ coop เป็น 'advisor'
@@ -92,5 +90,5 @@ const USERS = `(SELECT id, username, email, role, is_active AS "isActive", creat
     prefix, student_status, student_updated_at, is_program_chair AS "isDepartmentHead", chair_department_name AS "headOfDepartment" FROM ${COOP_USERS} coop_u)`;
 
 module.exports = {
-  ANNOUNCEMENTS, COOP_USERS, USERS, APPOINTMENT, REQUESTS, HAS_EVALUATIONS, CHECKINS, PAYMENTS, EVALUATIONS, ADVISOR_EVALUATIONS, EVALUATION_ROUNDS, INTERNSHIP_ROUNDS, RELOCATIONS, COMPANIES, range,
+  COOP_USERS, USERS, APPOINTMENT, REQUESTS, HAS_EVALUATIONS, CHECKINS, PAYMENTS, EVALUATIONS, ADVISOR_EVALUATIONS, EVALUATION_ROUNDS, INTERNSHIP_ROUNDS, RELOCATIONS, COMPANIES, range,
 };

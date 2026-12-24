@@ -1,273 +1,152 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Pencil, Trash2, Pin, Megaphone, Calendar } from 'lucide-react';
+import { Eye, Mail, Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { newsEventService } from '../services';
-import { fileUrl } from '../services/api';
+import { NEWS_CATEGORIES, NEWS_STATUSES, NEWS_SYSTEMS, errorMessage, newsStatus, statusLabel, systemsLabel } from '../constants/news';
+import { formatThaiDate } from './MonthlyNewsSection';
+import { useToast } from './ui/use-toast';
 import ConfirmDialog from './ConfirmDialog';
 import UnifiedNewsDialog from './UnifiedNewsDialog';
+import NewsEmailDialog from './news/NewsEmailDialog';
+import { NewsBadges, NewsCover } from './news/NewsCard';
+import './news/news.css';
 
-const CATEGORIES = ['ประชาสัมพันธ์', 'ฝึกประสบการณ์วิชาชีพ', 'กิจกรรม', 'วิชาการ', 'ศิษย์เก่า', 'ด่วน'];
-const STATUS_LABELS = {
-  draft: { label: 'แบบร่าง', className: 'bg-amber-50 text-amber-700 border-amber-200' },
-  published: { label: 'เผยแพร่แล้ว', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  archived: { label: 'เก็บถาวร', className: 'bg-slate-100 text-slate-600 border-slate-200' },
-};
-
-/**
- * แผงจัดการข่าวรวมศูนย์สำหรับผู้ดูแลระบบ / อาจารย์ / เจ้าหน้าที่
- * ใช้ student_app.news_events เป็น Single Source of Truth ร่วมกับระบบฝึกประสบการณ์วิชาชีพ
- */
-export default function UnifiedNewsManager({ canManage = true, canCoop = false, autoOpenCreate = false, onChanged, onSelect }) {
+/** ตารางจัดการข่าวของทั้งสองระบบ แสดงเฉพาะข่าวที่ผู้ใช้มีสิทธิ์จัดการ (backend คัดให้) */
+export default function UnifiedNewsManager({ systems, isAdmin, onView }) {
+  const { toast } = useToast();
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ALL');
-  const [categoryFilter, setCategoryFilter] = useState('ALL');
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
+  const [status, setStatus] = useState('loading');
+  const [filters, setFilters] = useState({ search: '', category: '', system: '', status: '' });
+  const [editing, setEditing] = useState(null); // null = ปิด, { id } = แก้ไข, {} = สร้าง
   const [deleting, setDeleting] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [emailing, setEmailing] = useState(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
-      const res = canManage
-        ? await newsEventService.getManaged()
-        : await newsEventService.getAll();
-      setItems(Array.isArray(res?.data) ? res.data : []);
+      setItems((await newsEventService.getManaged()).data);
+      setStatus('ready');
     } catch {
-      setItems([]);
-    } finally {
-      setLoading(false);
+      setStatus('error');
     }
-  }, [canManage]);
-
+  }, []);
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    if (canManage && autoOpenCreate) {
-      setEditing(null);
-      setDialogOpen(true);
-    }
-  }, [canManage, autoOpenCreate]);
-
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return items.filter((item) => {
-      if (canManage && statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-      const cat = item.category || item.type;
-      if (categoryFilter !== 'ALL' && cat !== categoryFilter) return false;
-      if (!q) return true;
-      return (item.title || '').toLowerCase().includes(q)
-        || (item.summary || '').toLowerCase().includes(q);
-    });
-  }, [items, search, statusFilter, categoryFilter, canManage]);
+    const query = filters.search.normalize('NFC').trim().toLowerCase();
+    return items.filter((item) => (!filters.category || item.category === filters.category)
+      && (!filters.system || item.target_systems.includes(filters.system))
+      && (!filters.status || newsStatus(item) === filters.status)
+      && (!query || `${item.title} ${item.summary || ''}`.normalize('NFC').toLowerCase().includes(query)));
+  }, [items, filters]);
 
-  const handleTogglePin = async (id) => {
+  const pin = async (item) => {
     try {
-      await newsEventService.togglePin(id);
-      await load();
-      onChanged?.();
-    } catch {
-      // ignore
+      const { message } = await newsEventService.togglePin(item.id);
+      toast({ title: message });
+      load();
+    } catch (err) {
+      toast({ variant: 'destructive', title: errorMessage(err, 'เปลี่ยนการปักหมุดไม่สำเร็จ') });
     }
   };
-
-  const handleConfirmDelete = async () => {
-    if (!deleting) return;
+  const remove = async () => {
     setDeleteBusy(true);
     setDeleteError('');
     try {
       await newsEventService.delete(deleting.id);
       setDeleting(null);
-      await load();
-      onChanged?.();
+      toast({ title: 'ลบข่าวเรียบร้อยแล้ว' });
+      load();
     } catch (err) {
-      setDeleteError(err.response?.data?.message || 'ลบข่าวไม่สำเร็จ');
+      setDeleteError(errorMessage(err, 'ลบข่าวไม่สำเร็จ'));
     } finally {
       setDeleteBusy(false);
     }
   };
 
-  return (
-    <section className="rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-surface)] shadow-sm overflow-hidden">
-      <div className="p-4 sm:p-5 border-b border-[var(--pf-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-[var(--pf-soft)] text-[var(--pf-primary)] flex items-center justify-center shrink-0">
-            <Megaphone size={20} />
-          </div>
-          <div className="min-w-0">
-            <h2 className="m-0 text-base font-bold text-[var(--pf-text)] truncate">
-              {canManage ? 'จัดการข่าวสารรวมศูนย์' : 'รายการข่าวสารและประกาศ'}
-            </h2>
-            <p className="m-0 text-xs text-[var(--pf-muted)]">
-              {canManage
-                ? 'สร้าง/แก้ไขข่าวสำหรับระบบฐานข้อมูลนักศึกษาและระบบฝึกประสบการณ์วิชาชีพ'
-                : 'ค้นหาและกรองข่าวสาร ประกาศ และกิจกรรมตามหมวดหมู่'}
-            </p>
-          </div>
-        </div>
-        {canManage && (
-          <button
-            type="button"
-            onClick={() => { setEditing(null); setDialogOpen(true); }}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[var(--pf-primary)] text-white text-sm font-semibold cursor-pointer hover:opacity-90 shrink-0"
-          >
-            <Plus size={16} />
-            <span>สร้างข่าวใหม่</span>
-          </button>
-        )}
-      </div>
-
-      {/* Filters */}
-      <div className="p-4 border-b border-[var(--pf-border)] bg-[var(--pf-bg)] flex flex-col sm:flex-row gap-2.5">
-        <div className="relative flex-1">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pf-muted)]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="ค้นหาหัวข้อหรือสรุปข่าว..."
-            className="w-full h-10 pl-9 pr-3 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-xs sm:text-sm text-[var(--pf-text)] focus:outline-none focus:ring-2 focus:ring-[var(--pf-primary)]/30"
-          />
-        </div>
-        <select
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="h-10 px-3 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-xs sm:text-sm text-[var(--pf-text)]"
-        >
-          <option value="ALL">ทุกหมวดหมู่</option>
-          {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        {canManage && (
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-10 px-3 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-xs sm:text-sm text-[var(--pf-text)]"
-          >
-            <option value="ALL">ทุกสถานะ</option>
-            <option value="published">เผยแพร่แล้ว</option>
-            <option value="draft">แบบร่าง</option>
-            <option value="archived">เก็บถาวร</option>
-          </select>
-        )}
-      </div>
-
-      {/* List */}
-      {loading ? (
-        <div className="p-8 text-center text-sm text-[var(--pf-muted)]">กำลังโหลดรายการข่าว...</div>
-      ) : filtered.length === 0 ? (
-        <div className="p-8 text-center text-sm text-[var(--pf-muted)]">ยังไม่มีข่าวที่ตรงเงื่อนไข</div>
-      ) : (
-        <ul className="divide-y divide-[var(--pf-border)] m-0 p-0 list-none">
-          {filtered.map((item) => {
-            const st = STATUS_LABELS[item.status] || STATUS_LABELS.draft;
-            const dateVal = item.publish_at || item.created_at;
-            return (
-              <li key={item.id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 hover:bg-[var(--pf-bg)] transition-colors">
-                {item.cover_image ? (
-                  <img
-                    src={fileUrl(item.cover_image)}
-                    alt={item.title}
-                    onClick={() => onSelect?.(item)}
-                    className={`w-full sm:w-20 h-32 sm:h-14 rounded-xl object-cover border border-[var(--pf-border)] shrink-0${onSelect ? ' cursor-pointer' : ''}`}
-                  />
-                ) : (
-                  <div
-                    onClick={() => onSelect?.(item)}
-                    className={`w-full sm:w-20 h-14 rounded-xl bg-[var(--pf-soft)] text-[var(--pf-primary)] flex items-center justify-center shrink-0${onSelect ? ' cursor-pointer' : ''}`}
-                  >
-                    <Megaphone size={18} />
-                  </div>
-                )}
-                <div
-                  onClick={() => onSelect?.(item)}
-                  className={`min-w-0 flex-1 space-y-1${onSelect ? ' cursor-pointer' : ''}`}
-                >
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {item.is_pinned && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                        <Pin size={10} /> ปักหมุด
-                      </span>
-                    )}
-                    {canManage && (
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${st.className}`}>{st.label}</span>
-                    )}
-                    {(item.category || item.type) && (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--pf-soft)] text-[var(--pf-primary)]">{item.category || item.type}</span>
-                    )}
-                    {canManage && (
-                      <span className="text-[11px] text-[var(--pf-muted)]">
-                        {(item.target_systems || []).map((s) => (s === 'coop' ? 'ฝึกประสบการณ์' : 'ฐานข้อมูลนักศึกษา')).join(' + ')}
-                      </span>
-                    )}
-                    {dateVal && (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--pf-muted)]">
-                        <Calendar size={11} /> {new Date(dateVal).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
-                      </span>
-                    )}
-                  </div>
-                  <p className="m-0 text-sm font-bold text-[var(--pf-text)] truncate">{item.title}</p>
-                  {item.summary && (
-                    <p className="m-0 text-xs text-[var(--pf-muted)] line-clamp-1">{item.summary}</p>
-                  )}
-                </div>
-                {canManage && (
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePin(item.id)}
-                      title={item.is_pinned ? 'เลิกปักหมุด' : 'ปักหมุด'}
-                      className={`w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition ${
-                        item.is_pinned ? 'bg-amber-50 border-amber-200 text-amber-700' : 'bg-[var(--pf-surface)] border-[var(--pf-border)] text-[var(--pf-muted)] hover:text-[var(--pf-primary)]'
-                      }`}
-                    >
-                      <Pin size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setEditing(item); setDialogOpen(true); }}
-                      title="แก้ไข"
-                      className="w-9 h-9 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-[var(--pf-text-secondary)] hover:text-[var(--pf-primary)] flex items-center justify-center cursor-pointer"
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setDeleteError(''); setDeleting(item); }}
-                      title="ลบ"
-                      className="w-9 h-9 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+  const filter = (name, label, options) => (
+    <select aria-label={label} className="news-input" value={filters[name]} onChange={(event) => setFilters({ ...filters, [name]: event.target.value })}>
+      <option value="">{label}</option>
+      {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+  );
+  const actions = (item) => (
+    <div className="flex items-center gap-1.5">
+      <button type="button" className={`news-icon-btn${item.is_pinned ? ' is-on' : ''}`} aria-pressed={item.is_pinned} title={item.is_pinned ? 'เลิกปักหมุด' : 'ปักหมุด'} aria-label={`${item.is_pinned ? 'เลิกปักหมุด' : 'ปักหมุด'} ${item.title}`} onClick={() => pin(item)}><Pin aria-hidden="true" /></button>
+      <button type="button" className="news-icon-btn" title="เปิดอ่าน" aria-label={`เปิดอ่าน ${item.title}`} onClick={() => onView(item.id)}><Eye aria-hidden="true" /></button>
+      {isAdmin && item.target_systems.includes('profile') && newsStatus(item) === 'published' && (
+        <button type="button" className="news-icon-btn" title="ส่งอีเมลแจ้งข่าว" aria-label={`ส่งอีเมลแจ้งข่าว ${item.title}`} onClick={() => setEmailing(item)}><Mail aria-hidden="true" /></button>
       )}
+      <button type="button" className="news-icon-btn" title="แก้ไข" aria-label={`แก้ไข ${item.title}`} onClick={() => setEditing({ id: item.id })}><Pencil aria-hidden="true" /></button>
+      <button type="button" className="news-icon-btn is-danger" title="ลบ" aria-label={`ลบ ${item.title}`} onClick={() => { setDeleteError(''); setDeleting(item); }}><Trash2 aria-hidden="true" /></button>
+    </div>
+  );
+  const badge = (item) => <span className={`news-badge is-${newsStatus(item)}`}>{statusLabel(newsStatus(item))}</span>;
+  const period = (item) => `${formatThaiDate(item.published_at)}${item.expire_at ? ` ถึง ${formatThaiDate(item.expire_at)}` : ''}`;
 
-      <UnifiedNewsDialog
-        open={dialogOpen}
-        item={editing}
-        canCoop={canCoop}
-        onClose={() => setDialogOpen(false)}
-        onSaved={() => { load(); onChanged?.(); }}
-      />
+  return (
+    <section className="space-y-4" aria-label="จัดการข่าว">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_repeat(3,190px)_auto]">
+        <div className="relative sm:col-span-2 lg:col-span-1">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pf-muted)] pointer-events-none" aria-hidden="true" />
+          <input type="search" aria-label="ค้นหาข่าว" placeholder="ค้นหาหัวข้อหรือสรุปข่าว" className="news-input !pl-10" value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} />
+        </div>
+        {filter('category', 'ทุกหมวดหมู่', NEWS_CATEGORIES.map((value) => ({ value, label: value })))}
+        {filter('system', 'ทุกระบบ', NEWS_SYSTEMS.map(({ value, short }) => ({ value, label: short })))}
+        {filter('status', 'ทุกสถานะ', NEWS_STATUSES)}
+        <button type="button" className="news-btn-primary" onClick={() => setEditing({})}><Plus aria-hidden="true" />สร้างข่าว</button>
+      </div>
 
+      <div className="rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-surface)] overflow-hidden">
+        {status !== 'ready' || !filtered.length ? (
+          <div className="py-14 px-4 flex flex-col items-center gap-3 text-center text-sm text-[var(--pf-text-secondary)]" role={status === 'error' ? 'alert' : 'status'}>
+            {status === 'loading' && 'กำลังโหลดรายการข่าว...'}
+            {status === 'error' && <>โหลดรายการข่าวไม่สำเร็จ<button type="button" className="news-btn" onClick={() => { setStatus('loading'); load(); }}>ลองใหม่</button></>}
+            {status === 'ready' && (items.length
+              ? <>ไม่พบข่าวตามตัวกรอง<button type="button" className="news-btn" onClick={() => setFilters({ search: '', category: '', system: '', status: '' })}>ล้างตัวกรอง</button></>
+              : 'ยังไม่มีข่าว กด “สร้างข่าว” เพื่อเริ่มต้น')}
+          </div>
+        ) : (
+          <>
+            <table className="hidden md:table w-full text-sm text-left border-collapse">
+              <thead><tr className="bg-[var(--pf-surface-nested)] text-xs text-[var(--pf-text-secondary)]">{['ข่าว', 'แสดงในระบบ', 'สถานะ', ''].map((head) => <th key={head} scope="col" className="px-4 py-3 font-semibold whitespace-nowrap">{head || <span className="sr-only">จัดการ</span>}</th>)}</tr></thead>
+              <tbody>
+                {filtered.map((item) => (
+                  <tr key={item.id} className="border-t border-[var(--pf-border)] align-middle">
+                    <td className="px-4 py-3"><div className="flex items-center gap-3"><div className="w-24 shrink-0 rounded-lg overflow-hidden"><NewsCover url={item.cover_image} /></div><div className="min-w-0 space-y-1"><p className="m-0 font-semibold text-[var(--pf-text)] line-clamp-2 [overflow-wrap:anywhere]">{item.title}</p><NewsBadges news={item} /></div></div></td>
+                    <td className="px-4 py-3 text-[var(--pf-text-secondary)]">{systemsLabel(item.target_systems)}</td>
+                    <td className="px-4 py-3">{badge(item)}<p className="m-0 mt-1 text-xs text-[var(--pf-muted)]">{period(item)}</p></td>
+                    <td className="px-4 py-3 w-px">{actions(item)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="md:hidden m-0 p-0 list-none">
+              {filtered.map((item) => (
+                <li key={item.id} className="p-4 space-y-3 border-t first:border-t-0 border-[var(--pf-border)]">
+                  <NewsBadges news={item}>{badge(item)}</NewsBadges>
+                  <p className="m-0 text-[15px] font-semibold text-[var(--pf-text)] [overflow-wrap:anywhere]">{item.title}</p>
+                  <p className="m-0 text-xs leading-relaxed text-[var(--pf-muted)]">{systemsLabel(item.target_systems)}<br />{period(item)}</p>
+                  {actions(item)}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+
+      {editing && <UnifiedNewsDialog itemId={editing.id} systems={systems} isAdmin={isAdmin} onClose={() => setEditing(null)} onSaved={(saved) => { toast({ title: `บันทึกข่าวแล้ว: ${statusLabel(newsStatus(saved))}` }); load(); }} />}
+      {emailing && <NewsEmailDialog event={emailing} onClose={() => setEmailing(null)} onSent={load} />}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="ยืนยันการลบข่าวสาร"
-        message={deleting ? `ต้องการลบข่าว “${deleting.title}” ออกจากระบบหรือไม่? ข่าวนี้จะหายจากทั้งสองระบบที่เลือกแสดงผลไว้` : ''}
+        icon={Trash2}
+        title="ลบข่าวนี้?"
+        message={deleting ? `“${deleting.title}” พร้อมรูปและไฟล์แนบจะถูกลบถาวรจาก ${systemsLabel(deleting.target_systems)}` : ''}
         confirmLabel="ลบข่าว"
-        cancelLabel="ยกเลิก"
-        danger
         busy={deleteBusy}
         error={deleteError}
-        icon={Trash2}
-        onConfirm={handleConfirmDelete}
-        onClose={() => { if (!deleteBusy) setDeleting(null); }}
+        onConfirm={remove}
+        onClose={() => setDeleting(null)}
       />
     </section>
   );

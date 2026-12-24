@@ -304,7 +304,7 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     await ok(200, 'GET', '/relocations', 'office');
     await ok(200, 'GET', `/users/${users.s2.id}/student-profile`, 'office');
     for (const [method, target, body] of [
-      ['DELETE', path], ['POST', '/admin/delete-student-data', {}], ['GET', '/settings'], ['PUT', '/settings/x', { value: '1' }], ['GET', '/announcements'], ['GET', '/banners'],
+      ['DELETE', path], ['POST', '/admin/delete-student-data', {}], ['GET', '/settings'], ['PUT', '/settings/x', { value: '1' }], ['GET', '/banners'],
       ['POST', '/public/companies', { name: 'x' }], ['POST', '/admin/holidays', { date: '2030-01-02', name: 'x' }], ['POST', '/admin/internship-rounds', {}], ['POST', '/admin/evaluation-rounds', {}],
       ['GET', '/evaluations/analytics'], ['GET', `/admin/requests/${requests.s2}/evaluation-link`], ['GET', `/evaluations/request/${requests.s2}`],
       ['POST', '/supervisions', { requestIds: [requests.s2] }], ['POST', '/checkins', { studentId: users.s2.code, date: day(-1) }], ['POST', '/payments', { studentId: users.s2.code }],
@@ -560,7 +560,46 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     assert.equal(refused.status, 403);
   });
 
-  test('ข้อมูลที่แอดมินดูแล: บริษัท ประกาศ แบนเนอร์ วันหยุด รอบฝึก ค่าระบบ', async () => {
+  test('ข่าวจากแหล่งเดียวกับ profile: เฉพาะที่เผยแพร่ใน coop, ปักหมุด/เรียง/ซ่อนเฉพาะ coop และแก้เนื้อหาไม่ได้', async () => {
+    const make = async (title, extra = {}) => {
+      const row = { status: 'published', systems: ['coop'], roles: ['all'], pinned: false, publish: null, expire: null, ...extra };
+      const [[{ id }]] = await pool.query(
+        `INSERT INTO student_app.news_events (title, description, summary, content, type, category, target_type, target_systems, target_roles, status, is_published, is_pinned, publish_at, expire_at, image_url, attachments, notified_at, updated_at)
+         VALUES ($1, 'ก', 'สรุป', '<p>ก</p>', 'ด่วน', 'ด่วน', 'all', $2, $3, $4, $5, $6, now() + $7::interval, now() + $8::interval, '/uploads/news/a.png', $9, now(), now()) RETURNING id`,
+        [title, row.systems, row.roles, row.status, row.status === 'published', row.pinned, row.publish, row.expire, JSON.stringify([{ url: '/uploads/news/b.pdf', name: 'ประกาศ 1.pdf' }])]);
+      return id;
+    };
+    const pinned = await make('ปักหมุด', { publish: '-2 days' });
+    const both = await make('สองระบบ', { systems: ['profile', 'coop'] });
+    const advisors = await make('อาจารย์', { roles: ['advisor'] });
+    const hidden = [await make('profile', { systems: ['profile'] }), await make('ร่าง', { status: 'draft' }), await make('เก็บ', { status: 'archived' }), await make('ตั้งเวลา', { publish: '1 hour' }), await make('หมดอายุ', { publish: '-2 hours', expire: '-1 hour' })];
+    const list = async (as) => (await ok(200, 'GET', '/public/announcements', as)).data;
+    const mine = (rows) => rows.map((row) => row.id).filter((id) => [pinned, both, advisors, ...hidden].includes(id));
+    assert.deepEqual(mine(await list()), [both, pinned]);
+    const display = (as, body, status = 200) => ok(status, 'PATCH', `/announcements/${pinned}/coop-display`, as, body);
+    await display('advisor', { coop_is_pinned: true }, 403);
+    await display('office', { coop_is_pinned: true }, 403);
+    await display('admin', { coop_is_pinned: true });
+    assert.equal((await pool.query('SELECT is_pinned FROM student_app.news_events WHERE id = $1', [pinned]))[0][0].is_pinned, 0);
+    assert.deepEqual(mine(await list()), [pinned, both]);
+    assert.deepEqual(mine(await list('s1')), [pinned, both]);
+    assert.deepEqual(mine(await list('advisor')), [pinned, advisors, both]);
+    assert.equal((await list())[0].content, undefined);
+    for (const id of [...hidden, advisors]) await ok(404, 'GET', `/public/announcements/${id}`);
+    const { data } = await ok(200, 'GET', `/public/announcements/${both}`);
+    const base = 'http://127.0.0.1:3000/student-profile';
+    assert.deepEqual([data.content, data.cover_image, data.attachments[0].download_url],
+      ['<p>ก</p>', `${base}/uploads/news/a.png`, `${base}/api/files/download?key=${encodeURIComponent('/uploads/news/b.pdf')}&name=${encodeURIComponent('ประกาศ 1.pdf')}`]);
+    await ok(403, 'PATCH', '/announcements/coop-order', 'advisor', { ids: [both] });
+    await ok(400, 'PATCH', '/announcements/coop-order', 'admin', { ids: ['x'] });
+    await display('admin', { coop_is_pinned: false, coop_hidden_on_home: true });
+    await ok(200, 'PATCH', '/announcements/coop-order', 'admin', { ids: [advisors, pinned, both] });
+    assert.deepEqual(mine(await list('advisor')), [advisors, pinned, both]);
+    assert.deepEqual(mine((await ok(200, 'GET', '/public/announcements?home=1')).data), [both]);
+    for (const [method, path] of [['POST', '/announcements'], ['PUT', `/announcements/${both}`], ['DELETE', `/announcements/${both}`]]) await ok(404, method, path, 'admin', { title: 'x', content: 'x' });
+  });
+
+  test('ข้อมูลที่แอดมินดูแล: บริษัท แบนเนอร์ วันหยุด รอบฝึก ค่าระบบ', async () => {
     const name = `บริษัททดสอบ ${users.admin.id}`;
     await ok(401, 'POST', '/public/companies', null, { name });
     await ok(403, 'POST', '/public/companies', 'advisor', { name });
@@ -569,13 +608,6 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     await ok(200, 'PUT', `/public/companies/${companyId}`, 'admin', { name, phone: '045000000' });
     await ok(200, 'POST', '/public/companies/import', 'admin', { companies: [{ name }, { name: `${name} 2` }] });
     await ok(200, 'DELETE', `/public/companies/${companyId}`, 'admin');
-
-    const news = await ok(201, 'POST', '/announcements', 'admin', { title: 'ประกาศทดสอบ', content: 'เนื้อหา', category: 'ทั่วไป' });
-    await ok(200, 'PUT', `/announcements/${news.data.id}`, 'admin', { title: 'ประกาศทดสอบ 2', content: 'เนื้อหา' });
-    await ok(200, 'PATCH', `/announcements/${news.data.id}/pin`, 'admin');
-    await ok(200, 'PATCH', `/announcements/${news.data.id}/toggle`, 'admin');
-    await ok(200, 'GET', '/announcements', 'admin');
-    await ok(200, 'DELETE', `/announcements/${news.data.id}`, 'admin');
 
     const banner = await ok(201, 'POST', '/banners', 'admin', { title: 'แบนเนอร์ทดสอบ', image_url: 'https://example.test/a.png' });
     await ok(200, 'PUT', `/banners/${banner.data.id}`, 'admin', { title: 'แบนเนอร์ทดสอบ 2', image_url: 'https://example.test/a.png' });

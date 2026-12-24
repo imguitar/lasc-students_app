@@ -7,9 +7,9 @@ export const newsEventService = {
     return response.data;
   },
 
-  // Get managed news (admin / advisor / staff scope)
-  getManaged: async (params = {}) => {
-    const response = await api.get('/news-events/manage', { params });
+  // Get managed news (ตามสิทธิ์ของผู้ใช้ รวมแบบร่าง ไม่มีเนื้อหาเต็ม)
+  getManaged: async () => {
+    const response = await api.get('/news-events/manage');
     return response.data;
   },
 
@@ -43,11 +43,6 @@ export const newsEventService = {
     return response.data;
   },
 
-  // Toggle publish status (Admin only)
-  togglePublish: async (id) => {
-    const response = await api.patch(`/news-events/${id}/publish`);
-    return response.data;
-  },
 
   // Email Notifications (Admin only)
   getEmailRecipients: async (id, params = {}) => {

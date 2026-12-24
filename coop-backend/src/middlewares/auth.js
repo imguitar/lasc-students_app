@@ -69,6 +69,14 @@ const authenticate = async (req, res, next) => {
   }
 };
 
+/** รหัสบัญชีของผู้ที่เปิดหน้าสาธารณะ; null = ไม่ได้ล็อกอินหรือเซสชันหมดอายุ (ไม่ตอบ 401) */
+const sessionAccountId = async (req) => {
+  const cookie = readCookie(req);
+  if (!cookie) return null;
+  const [rows] = await pool.query('SELECT user_id FROM iam.sessions WHERE token = $1 AND expires_at > now()', [cookie.token]);
+  return rows[0]?.user_id || null;
+};
+
 const signOut = async (req, res) => {
   const cookie = readCookie(req);
   if (!cookie) return;
@@ -83,4 +91,4 @@ const authorize = (...roles) => (req, res, next) => {
   next();
 };
 
-module.exports = { authenticate, authorize, signOut };
+module.exports = { authenticate, authorize, sessionAccountId, signOut };

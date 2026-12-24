@@ -210,17 +210,7 @@ const createBatchNotifications = async (items) => {
   }
 };
 
-/** ผู้ที่เคยได้รับแจ้งเตือนเรื่องนี้แล้ว (กันส่งซ้ำ) */
-const findNotifiedUserIds = async ({ types, requestId }) => {
-  const rows = await prisma.inbox.findMany({
-    where: { reference_id: String(requestId), type: { in: types.map((type) => TYPE_PREFIX + type) } },
-    select: { account_id: true }
-  });
-  return new Set(rows.map((row) => row.account_id));
-};
-
 module.exports = {
-  findNotifiedUserIds,
   getUserNotifications,
   getUnreadCount,
   markAsRead,

@@ -1,593 +1,356 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  X, Eye, Pencil, UploadCloud, Trash2, Pin, Calendar, FileText,
-  Image as ImageIcon, LoaderCircle, Check, ExternalLink, Megaphone
-} from 'lucide-react';
-import { uploadService, newsEventService } from '../services';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, FileText, Image as ImageIcon, LoaderCircle, Pencil, Paperclip, Trash2, TriangleAlert, X } from 'lucide-react';
+import { departmentService, facultyService, newsEventService, uploadService } from '../services';
 import { fileUrl } from '../services/api';
+import { NEWS_CATEGORIES, NEWS_ROLES, NEWS_SYSTEMS, NEWS_TARGETS, errorMessage, newsStatus, plainText } from '../constants/news';
+import ConfirmDialog from './ConfirmDialog';
+import ThaiTimeInput from './ThaiTimeInput';
+import NewsArticle, { Lightbox } from './news/NewsArticle';
+import NewsCard from './news/NewsCard';
+import './news/news.css';
 
-const CATEGORIES = ['ประชาสัมพันธ์', 'ฝึกประสบการณ์วิชาชีพ', 'กิจกรรม', 'วิชาการ', 'ศิษย์เก่า', 'ด่วน'];
-const ROLE_OPTIONS = [
-  { value: 'all', label: 'ทุกคน' },
-  { value: 'student', label: 'นักศึกษา' },
-  { value: 'advisor', label: 'อาจารย์' },
-  { value: 'alumni', label: 'ศิษย์เก่า' },
-  { value: 'staff', label: 'เจ้าหน้าที่' },
-];
-const STATUS_OPTIONS = [
-  { value: 'draft', label: 'แบบร่าง' },
-  { value: 'published', label: 'เผยแพร่แล้ว' },
-  { value: 'archived', label: 'เก็บถาวร' },
-];
+const NewsEditor = lazy(() => import('./news/NewsEditor'));
 
-const toInputDateTime = (val) => {
-  if (!val) return '';
-  const d = new Date(val);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const LIMITS = { gallery: 12, attachments: 10 };
+const YEARS = [1, 2, 3, 4, 5];
+
+const toInputDateTime = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
+const toISO = (value) => (value ? new Date(value).toISOString() : null);
 
-const emptyForm = (canCoop) => ({
-  title: '',
-  summary: '',
-  content: '',
-  category: 'ประชาสัมพันธ์',
-  target_systems: canCoop ? ['profile', 'coop'] : ['profile'],
-  target_roles: ['all'],
-  cover_image: '',
-  gallery: [],
-  attachments: [],
-  status: 'draft',
-  publish_at: '',
-  expire_at: '',
-  is_pinned: false,
-  external_url: '',
-  cta_label: '',
+const toForm = (item, systems) => ({
+  title: item?.title || '',
+  summary: item?.summary || '',
+  content: item?.content || '',
+  category: item?.category || NEWS_CATEGORIES[0],
+  target_systems: item?.target_systems || (systems.length === 1 ? systems : []),
+  target_roles: item?.target_roles || ['all'],
+  target_type: item?.target_type || 'all',
+  faculty_id: item?.faculty_id || '',
+  department_id: item?.department_id || '',
+  year_level: item?.year_level || '',
+  cover_image: item?.cover_image || '',
+  gallery: item?.gallery || [],
+  attachments: item?.attachments || [],
+  external_url: item?.external_url || '',
+  cta_label: item?.cta_label || '',
+  status: item?.status || 'draft',
+  publish_at: toInputDateTime(item?.publish_at),
+  expire_at: toInputDateTime(item?.expire_at),
+  is_pinned: Boolean(item?.is_pinned),
+  event_date: item?.event_date?.slice(0, 10) || '',
+  end_date: item?.end_date?.slice(0, 10) || '',
+  start_time: item?.start_time || '',
+  end_time: item?.end_time || '',
+  location: item?.location || '',
 });
 
+const move = (list, from, to) => {
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+};
+
+function Field({ label, htmlFor, className = '', children }) {
+  return <div className={className}><label className="news-label" htmlFor={htmlFor}>{label}</label>{children}</div>;
+}
+
+function UploadButton({ icon: Icon, label, busy, disabled, ...input }) {
+  return (
+    <label className={`news-btn ${busy || disabled ? 'opacity-60 !cursor-not-allowed' : ''}`}>
+      {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Icon aria-hidden="true" />}
+      {busy ? 'กำลังอัปโหลด...' : label}
+      <input type="file" className="sr-only" disabled={busy || disabled} {...input} />
+    </label>
+  );
+}
+
+/** ปุ่มเลื่อนลำดับและลบ ใช้ร่วมกันทั้งรูปประกอบและไฟล์แนบ */
+function OrderButtons({ list, index, name, vertical, onChange }) {
+  const [Back, Next] = vertical ? [ArrowUp, ArrowDown] : [ArrowLeft, ArrowRight];
+  return (
+    <>
+      <button type="button" className="news-icon-btn" aria-label={`เลื่อน ${name} ไปก่อนหน้า`} disabled={index === 0} onClick={() => onChange(move(list, index, index - 1))}><Back aria-hidden="true" /></button>
+      <button type="button" className="news-icon-btn" aria-label={`เลื่อน ${name} ไปถัดไป`} disabled={index === list.length - 1} onClick={() => onChange(move(list, index, index + 1))}><Next aria-hidden="true" /></button>
+      <button type="button" className="news-icon-btn is-danger" aria-label={`ลบ ${name}`} onClick={() => onChange(list.filter((_, at) => at !== index))}><Trash2 aria-hidden="true" /></button>
+    </>
+  );
+}
+
 /**
- * ฟอร์มสร้าง/แก้ไขข่าวรวมศูนย์ (Single Source of Truth: student_app.news_events)
- * ใช้ var(--pf-*) รองรับ Light/Dark และมือถือ ~390px พร้อม Preview การ์ดข่าวก่อนเผยแพร่
+ * ฟอร์มสร้าง/แก้ไขข่าวของทั้งสองระบบ (student_app.news_events)
+ * เปิด = mount ใหม่ทุกครั้ง ข้อมูลของข่าวก่อนหน้าจึงไม่ค้างในฟอร์มหรือตัวแก้ไข
+ * systems = ระบบที่ผู้ใช้เผยแพร่ได้จาก /auth/me; สิทธิ์จริงตรวจซ้ำที่ backend ทุกครั้ง
  */
-export default function UnifiedNewsDialog({ open, item, canCoop = false, onClose, onSaved }) {
-  const [form, setForm] = useState(() => emptyForm(canCoop));
-  const [mode, setMode] = useState('edit'); // 'edit' | 'preview'
+export default function UnifiedNewsDialog({ itemId, systems = ['profile'], isAdmin = false, onClose, onSaved }) {
+  const [item, setItem] = useState(null);
+  const [form, setForm] = useState(null); // null = กำลังโหลด
+  const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState('');
   const [error, setError] = useState('');
+  const [image, setImage] = useState(null);
+  const [leaving, setLeaving] = useState(false);
+  const [departments, setDepartments] = useState([]);
+  const [faculties, setFaculties] = useState([]);
+  const initial = useRef('');
+  const bodyRef = useRef(null);
+  const systemsKey = systems.join();
 
   useEffect(() => {
-    if (!open) return;
-    setError('');
-    setMode('edit');
-    if (item) {
-      setForm({
-        title: item.title || '',
-        summary: item.summary || '',
-        content: item.content || item.description || '',
-        category: CATEGORIES.includes(item.category) ? item.category : 'ประชาสัมพันธ์',
-        target_systems: Array.isArray(item.target_systems) && item.target_systems.length > 0 ? item.target_systems : ['profile'],
-        target_roles: Array.isArray(item.target_roles) && item.target_roles.length > 0 ? item.target_roles : ['all'],
-        cover_image: item.cover_image || item.image_url || '',
-        gallery: Array.isArray(item.gallery) ? item.gallery : [],
-        attachments: Array.isArray(item.attachments) ? item.attachments : [],
-        status: ['draft', 'published', 'archived'].includes(item.status) ? item.status : (item.is_published ? 'published' : 'draft'),
-        publish_at: toInputDateTime(item.publish_at),
-        expire_at: toInputDateTime(item.expire_at),
-        is_pinned: Boolean(item.is_pinned),
-        external_url: item.external_url || '',
-        cta_label: item.cta_label || '',
-      });
-    } else {
-      setForm(emptyForm(canCoop));
-    }
-  }, [open, item, canCoop]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e) => { if (e.key === 'Escape' && !saving) onClose?.(); };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener('keydown', onKey);
+    let active = true;
+    const start = (news) => {
+      const next = toForm(news, systemsKey.split(','));
+      initial.current = JSON.stringify(next);
+      setItem(news);
+      setForm(next);
     };
-  }, [open, saving, onClose]);
+    // รายการในตารางไม่มีเนื้อหาเต็ม จึงโหลดข่าวฉบับเต็มก่อนแก้ไขเสมอ
+    if (itemId) newsEventService.getById(itemId).then((res) => { if (active) start(res.data); }).catch((err) => { if (active) setError(errorMessage(err, 'โหลดข่าวไม่สำเร็จ')); });
+    else start(null);
+    departmentService.getAll().then((res) => { if (active) setDepartments(res.data || []); }).catch(() => {});
+    facultyService.getAll().then((res) => { if (active) setFaculties(res.data || []); }).catch(() => {});
+    return () => { active = false; };
+  }, [itemId, systemsKey]);
 
-  if (!open) return null;
+  const requestClose = () => {
+    if (saving) return;
+    if (form && JSON.stringify(form) !== initial.current) setLeaving(true);
+    else onClose();
+  };
+  const closeRef = useRef(requestClose);
+  closeRef.current = requestClose;
 
-  const toggleSystem = (sys) => {
-    setForm((prev) => {
-      const has = prev.target_systems.includes(sys);
-      const next = has ? prev.target_systems.filter((s) => s !== sys) : [...prev.target_systems, sys];
-      return { ...prev, target_systems: next };
-    });
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event) => { if (event.key === 'Escape' && !leaving) closeRef.current(); };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', onKey); };
+  }, [leaving]);
+
+  useEffect(() => { if (error) bodyRef.current?.scrollTo({ top: 0 }); }, [error]);
+
+  const set = (patch) => setForm((current) => ({ ...current, ...patch }));
+  const bind = (name) => ({ id: `news-${name}`, value: form[name], onChange: (event) => set({ [name]: event.target.value }) });
+  const toggle = (name, value) => set({ [name]: form[name].includes(value) ? form[name].filter((entry) => entry !== value) : [...form[name], value] });
+  const toggleRole = (value) => {
+    if (value === 'all') { set({ target_roles: ['all'] }); return; }
+    const roles = form.target_roles.filter((role) => role !== 'all');
+    const next = roles.includes(value) ? roles.filter((role) => role !== value) : [...roles, value];
+    set({ target_roles: next.length ? next : ['all'] });
   };
 
-  const toggleRole = (role) => {
-    setForm((prev) => {
-      if (role === 'all') return { ...prev, target_roles: ['all'] };
-      const withoutAll = prev.target_roles.filter((r) => r !== 'all');
-      const next = withoutAll.includes(role)
-        ? withoutAll.filter((r) => r !== role)
-        : [...withoutAll, role];
-      return { ...prev, target_roles: next.length > 0 ? next : ['all'] };
-    });
-  };
+  // ข่าวที่ไม่แสดงใน coop ผู้ที่ไม่ใช่แอดมินเผยแพร่ได้เฉพาะสาขาของตนเอง (backend กำหนดสาขาให้)
+  const ownDepartment = Boolean(form) && !isAdmin && !form.target_systems.includes('coop');
+  const targetType = form && (ownDepartment ? (form.year_level ? 'department_year' : 'department') : form.target_type);
+  const restricted = form && (targetType !== 'all' || !form.target_roles.includes('all'));
 
-  const handleUploadCover = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setUploading('cover');
+  const upload = async (kind, files, send, add) => {
+    setUploading(kind);
     setError('');
     try {
-      const res = await uploadService.uploadNewsImage(file);
-      const url = res?.data?.file_path || res?.data?.url || res?.url;
-      if (!url) throw new Error('อัปโหลดรูปปกไม่สำเร็จ');
-      setForm((prev) => ({ ...prev, cover_image: url }));
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || 'อัปโหลดรูปปกไม่สำเร็จ');
-    } finally {
-      setUploading('');
-    }
-  };
-
-  const handleUploadGallery = async (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
-    if (files.length === 0) return;
-    setUploading('gallery');
-    setError('');
-    try {
-      const added = [];
       for (const file of files) {
-        if (form.gallery.length + added.length >= 12) break;
-        const res = await uploadService.uploadNewsImage(file);
-        const url = res?.data?.file_path || res?.data?.url || res?.url;
-        if (url) added.push({ url, name: res?.data?.original_name || file.name, size: file.size });
+        const { data } = await send(file);
+        add({ url: data.file_path, name: data.original_name, size: data.file_size });
       }
-      setForm((prev) => ({ ...prev, gallery: [...prev.gallery, ...added] }));
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'อัปโหลดรูปประกอบไม่สำเร็จ');
+      setError(errorMessage(err, 'อัปโหลดไฟล์ไม่สำเร็จ'));
     } finally {
       setUploading('');
     }
   };
-
-  const handleUploadAttachments = async (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
-    if (files.length === 0) return;
-    setUploading('attachment');
-    setError('');
-    try {
-      const added = [];
-      for (const file of files) {
-        if (form.attachments.length + added.length >= 10) break;
-        const res = await uploadService.uploadNewsAttachment(file);
-        const url = res?.data?.file_path || res?.data?.url || res?.url;
-        if (url) added.push({ url, name: res?.data?.original_name || file.name, size: file.size });
-      }
-      setForm((prev) => ({ ...prev, attachments: [...prev.attachments, ...added] }));
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || 'อัปโหลดไฟล์แนบไม่สำเร็จ');
-    } finally {
-      setUploading('');
-    }
+  const pick = (kind, send) => (event) => {
+    const files = [...event.target.files];
+    event.target.value = '';
+    if (!files.length) return;
+    if (kind === 'cover_image') { upload(kind, files.slice(0, 1), send, (file) => set({ cover_image: file.url })); return; }
+    if (form[kind].length + files.length > LIMITS[kind]) { setError(`เพิ่มได้ไม่เกิน ${LIMITS[kind]} ไฟล์`); return; }
+    upload(kind, files, send, (file) => setForm((current) => ({ ...current, [kind]: [...current[kind], file] })));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    if (!form.title.trim()) return setError('กรุณากรอกหัวข้อข่าว');
-    if (form.target_systems.length === 0) return setError('กรุณาเลือกระบบปลายทางอย่างน้อย 1 ระบบ');
-    if (form.status !== 'draft' && !form.content.trim()) return setError('กรุณากรอกเนื้อหาข่าวก่อนเผยแพร่');
-
+  const problem = () => {
+    if (!form.title.trim()) return 'กรุณากรอกหัวข้อข่าว';
+    if (!form.target_systems.length) return 'กรุณาเลือกระบบที่จะแสดงข่าวอย่างน้อย 1 ระบบ';
+    if (form.status !== 'draft' && !plainText(form.content)) return 'กรุณากรอกเนื้อหาข่าวก่อนเผยแพร่';
+    if (targetType === 'faculty' && !form.faculty_id) return 'กรุณาเลือกคณะ';
+    if (!ownDepartment && targetType.startsWith('department') && !form.department_id) return 'กรุณาเลือกสาขาวิชา';
+    if (targetType.endsWith('year') && !form.year_level) return 'กรุณาเลือกชั้นปี';
+    return '';
+  };
+  const save = async (event) => {
+    event.preventDefault();
+    const message = problem();
+    if (message) { setPreview(false); setError(message); return; }
     setSaving(true);
+    setError('');
     try {
-      const payload = {
-        ...form,
-        title: form.title.trim(),
-        summary: form.summary.trim() || null,
-        content: form.content,
-        publish_at: form.publish_at ? new Date(form.publish_at).toISOString() : null,
-        expire_at: form.expire_at ? new Date(form.expire_at).toISOString() : null,
-        external_url: form.external_url.trim() || null,
-        cta_label: form.external_url.trim() ? (form.cta_label.trim() || null) : null,
-        cover_image: form.cover_image || null,
-      };
-      const res = item?.id
-        ? await newsEventService.update(item.id, payload)
-        : await newsEventService.create(payload);
-      onSaved?.(res?.data || res);
-      onClose?.();
+      const payload = { ...form, target_type: targetType, publish_at: toISO(form.publish_at), expire_at: toISO(form.expire_at) };
+      const res = item ? await newsEventService.update(item.id, payload) : await newsEventService.create(payload);
+      onSaved(res.data);
+      onClose();
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'บันทึกข่าวไม่สำเร็จ');
+      setPreview(false);
+      setError(errorMessage(err, 'บันทึกข่าวไม่สำเร็จ'));
     } finally {
       setSaving(false);
     }
   };
 
-  const inputClass = 'w-full rounded-xl border border-[var(--pf-border)] bg-[var(--pf-bg)] px-3.5 py-2.5 text-sm text-[var(--pf-text)] focus:outline-none focus:ring-2 focus:ring-[var(--pf-primary)]/30 focus:border-[var(--pf-primary)]';
-  const labelClass = 'block text-xs font-semibold text-[var(--pf-text-secondary)] mb-1.5';
+  const scheduled = form && newsStatus(form) === 'scheduled';
+  const saveLabel = !form ? 'บันทึก' : form.status === 'draft' ? 'บันทึกแบบร่าง' : form.status === 'archived' ? 'บันทึกและเก็บถาวร'
+    : scheduled ? 'ตั้งเวลาเผยแพร่' : item?.status === 'published' ? 'บันทึกการแก้ไข' : 'เผยแพร่ข่าว';
+  const shown = form && { ...form, summary: form.summary || plainText(form.content).slice(0, 200), published_at: form.publish_at || item?.published_at || new Date().toISOString(), author: item?.author };
 
-  const modal = (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/50 backdrop-blur-sm"
-      onClick={() => { if (!saving) onClose?.(); }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="unified-news-dialog-title"
-        className="w-full max-w-3xl max-h-[92vh] rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-surface)] shadow-2xl flex flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-[var(--pf-border)] flex items-center justify-between gap-3 shrink-0">
-          <div className="min-w-0">
-            <h2 id="unified-news-dialog-title" className="m-0 text-base sm:text-lg font-bold text-[var(--pf-text)] truncate">
-              {item ? 'แก้ไขข่าวสารและประกาศ' : 'สร้างข่าวสารและประกาศใหม่'}
-            </h2>
-            <p className="m-0 text-xs text-[var(--pf-muted)]">บันทึกครั้งเดียว แสดงผลได้ทั้งระบบฐานข้อมูลนักศึกษาและระบบฝึกประสบการณ์วิชาชีพ</p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setMode(mode === 'edit' ? 'preview' : 'edit')}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-soft)] text-xs font-semibold text-[var(--pf-primary)] cursor-pointer hover:opacity-90"
-            >
-              {mode === 'edit' ? <><Eye size={14} /> ตัวอย่าง</> : <><Pencil size={14} /> กลับไปแก้ไข</>}
-            </button>
-            <button
-              type="button"
-              onClick={() => { if (!saving) onClose?.(); }}
-              aria-label="ปิดหน้าต่าง"
-              className="w-9 h-9 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-bg)] text-[var(--pf-muted)] hover:text-[var(--pf-text)] flex items-center justify-center cursor-pointer"
-            >
-              <X size={18} />
-            </button>
-          </div>
-        </div>
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-5 bg-black/55 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby="unified-news-dialog-title" className="w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-[var(--pf-text)] shadow-2xl flex flex-col overflow-hidden">
+        <header className="px-4 sm:px-5 py-3 border-b border-[var(--pf-border)] flex items-center justify-between gap-3 shrink-0">
+          <h2 id="unified-news-dialog-title" className="m-0 text-base sm:text-lg font-bold truncate">{preview ? 'ตัวอย่างก่อนเผยแพร่' : itemId ? 'แก้ไขข่าว' : 'สร้างข่าวใหม่'}</h2>
+          <button type="button" className="news-icon-btn" onClick={requestClose} aria-label="ปิดหน้าต่าง"><X aria-hidden="true" /></button>
+        </header>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
-          {error && (
-            <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
-              {error}
+        <div ref={bodyRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
+          {error && <div role="alert" className="news-alert mb-4">{error}</div>}
+          {!form && !error && <p role="status" className="py-16 text-center text-sm text-[var(--pf-muted)]">กำลังโหลดข่าว...</p>}
+
+          {preview && form && (
+            <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] items-start">
+              <div className="w-full max-w-[340px] mx-auto"><span className="news-label">การ์ดข่าว</span><NewsCard news={shown} /></div>
+              <div className="min-w-0"><span className="news-label">หน้าอ่านข่าว</span><NewsArticle news={shown} /></div>
             </div>
           )}
 
-          {mode === 'preview' ? (
-            <div className="space-y-4">
-              <p className="m-0 text-xs font-semibold text-[var(--pf-muted)]">ตัวอย่างการ์ดข่าวก่อนเผยแพร่</p>
-              <article className="max-w-md mx-auto rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-surface)] overflow-hidden shadow-md">
-                {form.cover_image ? (
-                  <img src={fileUrl(form.cover_image)} alt={form.title || 'รูปปกข่าว'} className="w-full h-44 object-cover" />
-                ) : (
-                  <div className="w-full h-36 bg-[var(--pf-soft)] text-[var(--pf-primary)] flex items-center justify-center">
-                    <Megaphone size={36} />
-                  </div>
-                )}
-                <div className="p-4 space-y-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {form.is_pinned && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
-                        <Pin size={11} /> ปักหมุด
-                      </span>
-                    )}
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--pf-soft)] text-[var(--pf-primary)]">
-                      {form.category}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--pf-border)] text-[var(--pf-muted)]">
-                      {STATUS_OPTIONS.find((s) => s.value === form.status)?.label}
-                    </span>
-                  </div>
-                  <h3 className="m-0 text-base font-bold text-[var(--pf-text)] leading-snug">
-                    {form.title || 'หัวข้อข่าวสาร...'}
-                  </h3>
-                  <p className="m-0 text-xs text-[var(--pf-text-secondary)] line-clamp-3">
-                    {form.summary || form.content?.replace(/<[^>]+>/g, '') || 'สรุปเนื้อหาข่าว...'}
-                  </p>
-                  <div className="pt-2 border-t border-[var(--pf-border)] flex items-center justify-between text-[11px] text-[var(--pf-muted)]">
-                    <span className="inline-flex items-center gap-1"><Calendar size={12} /> {form.publish_at ? new Date(form.publish_at).toLocaleDateString('th-TH') : 'เผยแพร่ทันที'}</span>
-                    <span>{form.target_systems.map((s) => (s === 'coop' ? 'ฝึกประสบการณ์' : 'ฐานข้อมูลนักศึกษา')).join(' + ')}</span>
-                  </div>
-                </div>
-              </article>
-            </div>
-          ) : (
-            <form id="unified-news-form" onSubmit={handleSubmit} className="space-y-5">
-              {/* Main Info */}
-              <div className="space-y-3.5">
-                <div>
-                  <label className={labelClass} htmlFor="news-title">หัวข้อข่าว *</label>
-                  <input
-                    id="news-title"
-                    type="text"
-                    required
-                    maxLength={250}
-                    value={form.title}
-                    onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                    placeholder="เช่น เปิดรับสมัครนักศึกษาฝึกงาน ภาคการศึกษาที่ 1/2569"
-                    className={inputClass}
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className={labelClass} htmlFor="news-category">หมวดหมู่ *</label>
-                    <select
-                      id="news-category"
-                      value={form.category}
-                      onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
-                      className={inputClass}
-                    >
-                      {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className={labelClass} htmlFor="news-status">สถานะการเผยแพร่</label>
-                    <select
-                      id="news-status"
-                      value={form.status}
-                      onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
-                      className={inputClass}
-                    >
-                      {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label className={labelClass} htmlFor="news-summary">สรุปสั้น (แสดงบนการ์ดข่าว)</label>
-                  <input
-                    id="news-summary"
-                    type="text"
-                    maxLength={300}
-                    value={form.summary}
-                    onChange={(e) => setForm((p) => ({ ...p, summary: e.target.value }))}
-                    placeholder="สรุปใจความสำคัญ 1–2 บรรทัด"
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className={labelClass} htmlFor="news-content">เนื้อหาแบบละเอียด (ระบบกรอง XSS อัตโนมัติ)</label>
-                  <textarea
-                    id="news-content"
-                    rows={5}
-                    value={form.content}
-                    onChange={(e) => setForm((p) => ({ ...p, content: e.target.value }))}
-                    placeholder="กรอกรายละเอียดข่าว ประกาศ หรือกำหนดการ..."
-                    className={inputClass}
-                  />
-                </div>
+          {form && (
+            <form id="unified-news-form" onSubmit={save} noValidate className={preview ? 'hidden' : 'space-y-5'}>
+              <Field label="หัวข้อข่าว *" htmlFor="news-title"><input {...bind('title')} type="text" maxLength={250} className="news-input" placeholder="เช่น เปิดรับคำร้องฝึกประสบการณ์วิชาชีพ ภาคเรียนที่ 1/2570" /></Field>
+              <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
+                <Field label="หมวดหมู่ *" htmlFor="news-category"><select {...bind('category')} className="news-input">{NEWS_CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select></Field>
+                <Field label="สรุปสั้นบนการ์ดข่าว (เว้นว่าง = ใช้ต้นเนื้อหา)" htmlFor="news-summary"><input {...bind('summary')} type="text" maxLength={300} className="news-input" /></Field>
+              </div>
+              <div>
+                <span id="news-content-label" className="news-label">เนื้อหาข่าว *</span>
+                <Suspense fallback={<div className="news-editor min-h-[280px]" aria-busy="true" />}>
+                  <NewsEditor key={item?.id || 'new'} value={form.content} labelledBy="news-content-label" onChange={(content) => set({ content })} />
+                </Suspense>
               </div>
 
-              {/* Scope: Systems & Roles */}
-              <div className="rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-bg)] p-4 space-y-3.5">
+              <fieldset className="news-panel min-w-0 space-y-4">
                 <div>
-                  <span className={labelClass}>แสดงผลในระบบปลายทาง *</span>
-                  <div className="flex flex-wrap gap-3">
-                    <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-[var(--pf-text)] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={form.target_systems.includes('profile')}
-                        onChange={() => toggleSystem('profile')}
-                        className="w-4 h-4 accent-[var(--pf-primary)]"
-                      />
-                      <span>แสดงในระบบฐานข้อมูลนักศึกษา</span>
-                    </label>
-                    {canCoop && (
-                      <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-[var(--pf-text)] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={form.target_systems.includes('coop')}
-                          onChange={() => toggleSystem('coop')}
-                          className="w-4 h-4 accent-[var(--pf-primary)]"
-                        />
-                        <span>แสดงในระบบฝึกประสบการณ์วิชาชีพ</span>
-                      </label>
-                    )}
+                  <span className="news-label">แสดงข่าวในระบบ *</span>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {NEWS_SYSTEMS.filter(({ value }) => systems.includes(value)).map(({ value, label }) => (
+                      <label key={value} className="news-check"><input type="checkbox" checked={form.target_systems.includes(value)} onChange={() => toggle('target_systems', value)} />{label}</label>
+                    ))}
                   </div>
                 </div>
                 <div>
-                  <span className={labelClass}>กลุ่มเป้าหมาย</span>
-                  <div className="flex flex-wrap gap-2">
-                    {ROLE_OPTIONS.map((r) => {
-                      const active = form.target_roles.includes(r.value);
-                      return (
-                        <button
-                          key={r.value}
-                          type="button"
-                          onClick={() => toggleRole(r.value)}
-                          className={`inline-flex items-center gap-1 min-h-[34px] px-3 rounded-full text-xs font-semibold border cursor-pointer transition ${
-                            active
-                              ? 'bg-[var(--pf-primary)] text-white border-[var(--pf-primary)]'
-                              : 'bg-[var(--pf-surface)] text-[var(--pf-text-secondary)] border-[var(--pf-border)] hover:border-[var(--pf-primary)]'
-                          }`}
-                        >
-                          {active && <Check size={12} />}
-                          {r.label}
-                        </button>
-                      );
-                    })}
+                  <span className="news-label">ผู้อ่าน</span>
+                  <div className="grid gap-2 grid-cols-2 sm:grid-cols-5">
+                    {NEWS_ROLES.map(({ value, label }) => (
+                      <label key={value} className="news-check"><input type="checkbox" checked={form.target_roles.includes(value)} onChange={() => toggleRole(value)} />{label}</label>
+                    ))}
                   </div>
                 </div>
-              </div>
-
-              {/* Publish Window & Pin */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
-                <div>
-                  <label className={labelClass} htmlFor="news-publish-at">วันที่เริ่มแสดงผล (เว้นว่าง = ทันที)</label>
-                  <input
-                    id="news-publish-at"
-                    type="datetime-local"
-                    value={form.publish_at}
-                    onChange={(e) => setForm((p) => ({ ...p, publish_at: e.target.value }))}
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className={labelClass} htmlFor="news-expire-at">วันที่สิ้นสุดการแสดงผล</label>
-                  <input
-                    id="news-expire-at"
-                    type="datetime-local"
-                    value={form.expire_at}
-                    onChange={(e) => setForm((p) => ({ ...p, expire_at: e.target.value }))}
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              <label className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--pf-text)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.is_pinned}
-                  onChange={(e) => setForm((p) => ({ ...p, is_pinned: e.target.checked }))}
-                  className="w-4 h-4 accent-[var(--pf-primary)]"
-                />
-                <Pin size={15} className="text-amber-500" />
-                <span>ปักหมุดข่าวสำคัญไว้ด้านบนสุด</span>
-              </label>
-
-              {/* Media & Attachments */}
-              <div className="rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-bg)] p-4 space-y-4">
-                {/* Cover */}
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                  <div className="flex-1 min-w-0">
-                    <span className={labelClass}>รูปปก (Cover Image)</span>
-                    <label className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-xs font-semibold text-[var(--pf-text)] cursor-pointer hover:border-[var(--pf-primary)]">
-                      {uploading === 'cover' ? <LoaderCircle size={15} className="animate-spin" /> : <ImageIcon size={15} />}
-                      <span>{form.cover_image ? 'เปลี่ยนรูปปก' : 'อัปโหลดรูปปก'}</span>
-                      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={handleUploadCover} />
-                    </label>
-                  </div>
-                  {form.cover_image && (
-                    <div className="relative w-28 h-16 rounded-xl overflow-hidden border border-[var(--pf-border)] shrink-0">
-                      <img src={fileUrl(form.cover_image)} alt="รูปปก" className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => setForm((p) => ({ ...p, cover_image: '' }))}
-                        aria-label="ลบรูปปก"
-                        className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {!ownDepartment && (
+                    <Field label="ขอบเขตผู้อ่าน" htmlFor="news-target_type"><select {...bind('target_type')} className="news-input">{NEWS_TARGETS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></Field>
+                  )}
+                  {targetType === 'faculty' && (
+                    <Field label="คณะ *" htmlFor="news-faculty_id"><select {...bind('faculty_id')} className="news-input"><option value="">เลือกคณะ</option>{faculties.map((row) => <option key={row.id} value={row.id}>{row.faculty_name}</option>)}</select></Field>
+                  )}
+                  {!ownDepartment && targetType.startsWith('department') && (
+                    <Field label="สาขาวิชา *" htmlFor="news-department_id"><select {...bind('department_id')} className="news-input"><option value="">เลือกสาขาวิชา</option>{departments.map((row) => <option key={row.id} value={row.id}>{row.department_name}</option>)}</select></Field>
+                  )}
+                  {(ownDepartment || targetType.endsWith('year')) && (
+                    <Field label="ชั้นปี" htmlFor="news-year_level"><select {...bind('year_level')} className="news-input"><option value="">{ownDepartment ? 'ทุกชั้นปีในสาขาของคุณ' : 'เลือกชั้นปี'}</option>{YEARS.map((year) => <option key={year} value={year}>ชั้นปีที่ {year}</option>)}</select></Field>
                   )}
                 </div>
+                {ownDepartment && <p className="news-hint">ข่าวนี้แสดงเฉพาะผู้ใช้ในสาขาวิชาของคุณ</p>}
+                {restricted && form.target_systems.includes('coop') && <p className="news-hint">ผู้ที่ยังไม่เข้าสู่ระบบจะไม่เห็นข่าวนี้ในระบบฝึกประสบการณ์วิชาชีพ</p>}
+              </fieldset>
 
-                {/* Gallery */}
+              <fieldset className="news-panel min-w-0 space-y-4">
                 <div>
-                  <span className={labelClass}>รูปประกอบเพิ่มเติม ({form.gallery.length}/12)</span>
-                  <label className="inline-flex items-center gap-2 min-h-[38px] px-3.5 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-xs font-semibold text-[var(--pf-text)] cursor-pointer hover:border-[var(--pf-primary)]">
-                    {uploading === 'gallery' ? <LoaderCircle size={14} className="animate-spin" /> : <UploadCloud size={14} />}
-                    <span>เพิ่มรูปประกอบ</span>
-                    <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={handleUploadGallery} />
-                  </label>
+                  <span className="news-label">รูปปก (JPG, PNG, WebP, GIF ไม่เกิน 10 MB)</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {form.cover_image && <button type="button" onClick={() => setImage({ url: form.cover_image, name: 'รูปปก' })} aria-label="ดูรูปปก" className="w-40 aspect-video overflow-hidden rounded-xl border border-[var(--pf-border)] cursor-zoom-in"><img src={fileUrl(form.cover_image)} alt="" className="w-full h-full object-cover" /></button>}
+                    <UploadButton icon={ImageIcon} label={form.cover_image ? 'เปลี่ยนรูปปก' : 'เลือกรูปปก'} busy={uploading === 'cover_image'} disabled={Boolean(uploading)} accept="image/jpeg,image/png,image/webp,image/gif" onChange={pick('cover_image', uploadService.uploadNewsImage)} />
+                    {form.cover_image && <button type="button" className="news-icon-btn is-danger" aria-label="ลบรูปปก" onClick={() => set({ cover_image: '' })}><Trash2 aria-hidden="true" /></button>}
+                  </div>
+                </div>
+                <div>
+                  <span className="news-label">รูปประกอบ ({form.gallery.length}/{LIMITS.gallery})</span>
                   {form.gallery.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-2">
-                      {form.gallery.map((g, i) => (
-                        <div key={g.url || i} className="relative w-16 h-16 rounded-lg overflow-hidden border border-[var(--pf-border)]">
-                          <img src={fileUrl(g.url)} alt={g.name || ''} className="w-full h-full object-cover" />
-                          <button
-                            type="button"
-                            onClick={() => setForm((p) => ({ ...p, gallery: p.gallery.filter((_, idx) => idx !== i) }))}
-                            className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
-                          >
-                            <X size={10} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Attachments */}
-                <div>
-                  <span className={labelClass}>ไฟล์แนบเอกสาร PDF / DOC / DOCX ({form.attachments.length}/10)</span>
-                  <label className="inline-flex items-center gap-2 min-h-[38px] px-3.5 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-xs font-semibold text-[var(--pf-text)] cursor-pointer hover:border-[var(--pf-primary)]">
-                    {uploading === 'attachment' ? <LoaderCircle size={14} className="animate-spin" /> : <FileText size={14} />}
-                    <span>แนบเอกสาร</span>
-                    <input type="file" multiple accept=".pdf,.doc,.docx" className="hidden" onChange={handleUploadAttachments} />
-                  </label>
-                  {form.attachments.length > 0 && (
-                    <ul className="mt-2.5 space-y-1.5 list-none p-0 m-0">
-                      {form.attachments.map((f, i) => (
-                        <li key={f.url || i} className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-[var(--pf-border)] bg-[var(--pf-surface)] text-xs text-[var(--pf-text)]">
-                          <span className="truncate">{f.name || f.url}</span>
-                          <button
-                            type="button"
-                            onClick={() => setForm((p) => ({ ...p, attachments: p.attachments.filter((_, idx) => idx !== i) }))}
-                            className="text-rose-600 hover:text-rose-700 cursor-pointer shrink-0"
-                            aria-label="ลบไฟล์แนบ"
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                    <ul className="m-0 mb-3 p-0 list-none grid gap-3 grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-4">
+                      {form.gallery.map((file, index) => (
+                        <li key={file.url} className="min-w-0">
+                          <button type="button" onClick={() => setImage(file)} aria-label={`ดูรูปที่ ${index + 1}`} className="block w-full aspect-[4/3] overflow-hidden rounded-xl border border-[var(--pf-border)] cursor-zoom-in"><img src={fileUrl(file.url)} alt="" className="w-full h-full object-cover" /></button>
+                          <div className="mt-1.5 flex justify-between gap-1"><OrderButtons list={form.gallery} index={index} name={`รูปที่ ${index + 1}`} onChange={(gallery) => set({ gallery })} /></div>
                         </li>
                       ))}
                     </ul>
                   )}
+                  <UploadButton icon={ImageIcon} label="เพิ่มรูปประกอบ" busy={uploading === 'gallery'} disabled={Boolean(uploading) || form.gallery.length >= LIMITS.gallery} multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={pick('gallery', uploadService.uploadNewsImage)} />
                 </div>
-              </div>
+                <div>
+                  <span className="news-label">ไฟล์แนบ PDF, DOC, DOCX ไม่เกิน 25 MB ({form.attachments.length}/{LIMITS.attachments})</span>
+                  {form.attachments.length > 0 && (
+                    <ul className="m-0 mb-3 p-0 list-none space-y-2">
+                      {form.attachments.map((file, index) => (
+                        <li key={file.url} className="flex flex-wrap items-center justify-end gap-1.5 p-2 pl-3 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-sm">
+                          <FileText size={18} className="shrink-0 text-[var(--pf-primary)]" aria-hidden="true" />
+                          <span className="flex-1 basis-[160px] min-w-0 [overflow-wrap:anywhere]">{file.name}</span>
+                          <a className="news-icon-btn" href={fileUrl(file.url)} target="_blank" rel="noopener noreferrer" aria-label={`เปิดดู ${file.name}`}><Eye aria-hidden="true" /></a>
+                          <OrderButtons vertical list={form.attachments} index={index} name={file.name} onChange={(attachments) => set({ attachments })} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <UploadButton icon={Paperclip} label="เพิ่มไฟล์แนบ" busy={uploading === 'attachments'} disabled={Boolean(uploading) || form.attachments.length >= LIMITS.attachments} multiple accept=".pdf,.doc,.docx" onChange={pick('attachments', uploadService.uploadNewsAttachment)} />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="ลิงก์เพิ่มเติม" htmlFor="news-external_url"><input {...bind('external_url')} type="url" className="news-input" placeholder="https://..." /></Field>
+                  <Field label="ข้อความบนปุ่มลิงก์" htmlFor="news-cta_label"><input {...bind('cta_label')} type="text" maxLength={60} className="news-input" placeholder="เช่น ลงทะเบียนเข้าร่วม" /></Field>
+                </div>
+              </fieldset>
 
-              {/* Optional External Link */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className={labelClass} htmlFor="news-ext-url">ลิงก์เพิ่มเติม (https://...)</label>
-                  <input
-                    id="news-ext-url"
-                    type="url"
-                    value={form.external_url}
-                    onChange={(e) => setForm((p) => ({ ...p, external_url: e.target.value }))}
-                    placeholder="https://..."
-                    className={inputClass}
-                  />
+              <details className="news-panel" open={Boolean(item?.event_date) || undefined}>
+                <summary className="cursor-pointer text-sm font-semibold">วันเวลาและสถานที่จัดกิจกรรม (ถ้ามี)</summary>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <Field label="วันที่จัด" htmlFor="news-event_date"><input {...bind('event_date')} type="date" className="news-input" /></Field>
+                  <Field label="วันสิ้นสุด" htmlFor="news-end_date"><input {...bind('end_date')} type="date" min={form.event_date} disabled={!form.event_date} className="news-input disabled:opacity-60" /></Field>
+                  <div><span className="news-label">เวลาเริ่ม</span><ThaiTimeInput className="!h-11" ariaLabel="เวลาเริ่ม" value={form.start_time} onChange={(start_time) => set({ start_time })} /></div>
+                  <div><span className="news-label">เวลาสิ้นสุด</span><ThaiTimeInput className="!h-11" ariaLabel="เวลาสิ้นสุด" value={form.end_time} onChange={(end_time) => set({ end_time })} /></div>
+                  <Field label="สถานที่" htmlFor="news-location" className="sm:col-span-2"><input {...bind('location')} type="text" maxLength={200} className="news-input" /></Field>
                 </div>
-                <div>
-                  <label className={labelClass} htmlFor="news-cta">ข้อความบนปุ่มลิงก์</label>
-                  <input
-                    id="news-cta"
-                    type="text"
-                    maxLength={60}
-                    value={form.cta_label}
-                    onChange={(e) => setForm((p) => ({ ...p, cta_label: e.target.value }))}
-                    placeholder="เช่น สมัครเข้าร่วมกิจกรรม"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
+              </details>
+
+              <fieldset className="news-panel min-w-0 grid gap-3 sm:grid-cols-3">
+                <Field label="สถานะ" htmlFor="news-status">
+                  <select {...bind('status')} className="news-input"><option value="draft">แบบร่าง (ยังไม่แสดง)</option><option value="published">เผยแพร่</option><option value="archived">เก็บถาวร (ซ่อนข่าว)</option></select>
+                </Field>
+                <Field label="เริ่มแสดง (เว้นว่าง = ทันที)" htmlFor="news-publish_at"><input {...bind('publish_at')} type="datetime-local" className="news-input" /></Field>
+                <Field label="หยุดแสดง (เว้นว่าง = ไม่กำหนด)" htmlFor="news-expire_at"><input {...bind('expire_at')} type="datetime-local" className="news-input" /></Field>
+                <label className="news-check sm:col-span-3"><input type="checkbox" checked={form.is_pinned} onChange={(event) => set({ is_pinned: event.target.checked })} />ปักหมุดไว้บนสุดในระบบฐานข้อมูลนักศึกษา</label>
+              </fieldset>
             </form>
           )}
         </div>
 
-        {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-[var(--pf-border)] bg-[var(--pf-bg)] flex items-center justify-end gap-2.5 shrink-0">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => onClose?.()}
-            className="min-h-[42px] px-4 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-sm font-semibold text-[var(--pf-text-secondary)] cursor-pointer hover:opacity-90"
-          >
-            ยกเลิก
-          </button>
-          <button
-            type="submit"
-            form="unified-news-form"
-            disabled={saving || Boolean(uploading)}
-            onClick={(e) => { if (mode === 'preview') { e.preventDefault(); setMode('edit'); } }}
-            className="inline-flex items-center justify-center gap-2 min-h-[42px] px-5 rounded-xl bg-[var(--pf-primary)] text-white text-sm font-semibold cursor-pointer hover:opacity-90 disabled:opacity-60"
-          >
-            {saving && <LoaderCircle size={15} className="animate-spin" />}
-            <span>{mode === 'preview' ? 'กลับไปแก้ไขเพื่อบันทึก' : (item ? 'บันทึกการแก้ไข' : 'บันทึกข่าว')}</span>
-          </button>
-        </div>
+        <footer className="px-4 sm:px-5 py-3 border-t border-[var(--pf-border)] flex flex-wrap items-center justify-end gap-2 shrink-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <button type="button" className="news-btn mr-auto" disabled={!form} onClick={() => { setPreview(!preview); bodyRef.current?.scrollTo({ top: 0 }); }}>{preview ? <><Pencil aria-hidden="true" />กลับไปแก้ไข</> : <><Eye aria-hidden="true" />ดูตัวอย่าง</>}</button>
+          <button type="button" className="news-btn max-sm:hidden" disabled={saving} onClick={requestClose}>ยกเลิก</button>
+          <button type="submit" form="unified-news-form" className="news-btn-primary" disabled={!form || saving || Boolean(uploading)}>{saving && <LoaderCircle className="animate-spin" aria-hidden="true" />}{saving ? 'กำลังบันทึก...' : saveLabel}</button>
+        </footer>
       </div>
-    </div>
+      {image && <Lightbox image={image} onClose={() => setImage(null)} />}
+      <ConfirmDialog open={leaving} icon={TriangleAlert} title="ออกโดยไม่บันทึก?" message="ข้อมูลที่แก้ไขในฟอร์มนี้จะหายไป" confirmLabel="ออกโดยไม่บันทึก" cancelLabel="กลับไปแก้ไข" onConfirm={onClose} onClose={() => setLeaving(false)} />
+    </div>,
+    document.body
   );
-
-  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

@@ -67,15 +67,6 @@ const MOCK_BANNERS = [
   },
 ];
 
-// ข่าวสำรองสำหรับดูหน้าตา (ใช้เมื่อยังไม่มีประกาศในฐานข้อมูล) — รูปปกอยู่ใน public/news
-const MOCK_NEWS = [
-  { id: 'mock-news-1', isMock: true, title: 'เปิดรับคำร้องฝึกประสบการณ์วิชาชีพ ภาคการศึกษาที่ 1/2569', content: 'ตั้งแต่วันนี้ถึง 20 พฤศจิกายน 2569 นักศึกษาสามารถยื่นคำร้องฝึกประสบการณ์วิชาชีพผ่านระบบออนไลน์', coverImage: `${BANNER_BASE}news/news-people-1.svg`, created_at: '2026-11-03', is_pinned: 1, category: 'ประกาศ' },
-  { id: 'mock-news-2', isMock: true, title: 'กำหนดการอบรมเตรียมความพร้อมก่อนออกฝึกงาน', content: 'นักศึกษาที่จะออกฝึกงานต้องเข้าร่วมกิจกรรมเตรียมความพร้อมตามกำหนดการที่แจ้งไว้', coverImage: `${BANNER_BASE}news/news-people-2.svg`, created_at: '2026-11-01', is_pinned: 0, category: 'กิจกรรม' },
-  { id: 'mock-news-3', isMock: true, title: 'อัปเดตขั้นตอนการส่งหนังสือตอบรับจากสถานประกอบการ', content: 'สถานประกอบการตอบรับนักศึกษาผ่านลิงก์ทางอีเมล กรุณาตรวจสอบกล่องจดหมายของท่าน', coverImage: `${BANNER_BASE}news/news-people-3.svg`, created_at: '2026-10-28', is_pinned: 0, category: 'แจ้งเตือน' },
-  { id: 'mock-news-4', isMock: true, title: 'อาจารย์ที่ปรึกษานัดนิเทศนักศึกษาฝึกงานรอบเดือนพฤศจิกายน', content: 'อาจารย์ที่ปรึกษาจะเข้านิเทศนักศึกษาตามตารางที่ประสานไว้ล่วงหน้า', coverImage: `${BANNER_BASE}news/news-people-4.svg`, created_at: '2026-10-25', is_pinned: 0, category: 'นิเทศ' },
-  { id: 'mock-news-5', isMock: true, title: 'ขอบคุณสถานประกอบการที่ร่วมรับนักศึกษาฝึกงานปีการศึกษา 2569', content: 'ขอขอบคุณสถานประกอบการทุกแห่งที่ให้โอกาสนักศึกษาได้เรียนรู้และพัฒนาทักษะในการทำงานจริง', coverImage: `${BANNER_BASE}news/news-people-5.svg`, created_at: '2026-10-20', is_pinned: 0, category: 'ขอบคุณ' },
-];
-
 // แปลง HEX เป็น rgba() สำหรับสร้าง overlay จากค่าที่แอดมินตั้งไว้ต่อแบนเนอร์
 const hexToRgba = (hex, alpha) => {
   const v = String(hex || '').replace('#', '');
@@ -210,10 +201,9 @@ const HomePage = () => {
   useEffect(() => {
     api.get('/public/announcements?home=1')
       .then(res => {
-        const list = res.data?.data || [];
-        setAnnouncements(list.length > 0 ? list : MOCK_NEWS);
+        setAnnouncements(res.data?.data || []);
       })
-      .catch(() => setAnnouncements(MOCK_NEWS));
+      .catch(() => setAnnouncements([]));
 
     api.get('/public/stats')
       .then(res => {
@@ -551,12 +541,12 @@ const HomePage = () => {
                   >
                     <article
                       className="home-news-card group flex flex-col min-h-[480px] sm:min-h-[540px] lg:min-h-[587px] h-full overflow-hidden cursor-pointer"
-                      onClick={() => navigate(news.isMock ? '/news' : '/news/' + news.id)}
+                      onClick={() => navigate('/news/' + news.id)}
                     >
                       <div className="relative h-[240px] sm:h-[300px] lg:h-[360px] w-full shrink-0 overflow-hidden bg-[var(--coop-surface-nested)]">
-                        {news.coverImage ? (
+                        {news.cover_image ? (
                           <img
-                            src={news.coverImage}
+                            src={news.cover_image}
                             alt={news.title}
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
@@ -573,14 +563,16 @@ const HomePage = () => {
                       </div>
                       <div className="flex flex-1 flex-col p-4 sm:p-6">
                         <div className="mb-4 inline-flex w-fit max-w-full items-center gap-2 bg-[var(--coop-surface-nested)] px-2 py-1 text-xs text-[var(--coop-text-secondary)]">
+                          <span className="shrink-0 font-semibold text-[var(--coop-primary)]">{news.category}</span>
+                          <span className="h-4 w-px shrink-0 bg-[var(--coop-border-strong)]" aria-hidden="true" />
                           <span className="truncate">{news.author || 'ผู้ดูแลระบบ'}</span>
                           <span className="h-4 w-px shrink-0 bg-[var(--coop-border-strong)]" aria-hidden="true" />
-                          <span className="shrink-0">{new Date(news.created_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                          <span className="shrink-0">{new Date(news.published_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                         </div>
                         <h3 className="home-news-title mb-4 line-clamp-2 min-h-[3.25rem] text-lg sm:text-xl font-bold leading-snug text-[var(--coop-text)] transition-colors group-hover:text-[var(--coop-primary)]">
                           {news.title}
                         </h3>
-                        <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-[var(--coop-muted)]">{news.content}</p>
+                        <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-[var(--coop-muted)]">{news.summary}</p>
                         <div className="mt-auto pt-2 text-sm font-semibold text-[var(--coop-text)] transition-colors group-hover:text-[var(--coop-primary)]">
                           <span>อ่านต่อ</span>
                         </div>

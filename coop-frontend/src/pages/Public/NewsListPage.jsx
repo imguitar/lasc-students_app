@@ -84,8 +84,7 @@ const NewsListPage = () => {
     let list = news.filter(n => {
       const matchesSearch = !q
         || (n.title || '').toLowerCase().includes(q)
-        || (n.summary || '').toLowerCase().includes(q)
-        || (n.content || '').toLowerCase().includes(q);
+        || (n.summary || '').toLowerCase().includes(q);
       const matchesCategory = category === 'all' || n.category === category;
       const newsDept = normalizeDept(n.department || n.major || '');
       const matchesDept = department === 'all'
@@ -258,10 +257,10 @@ const NewsListPage = () => {
                     onClick={() => navigate(`/news/${item.id}`)}
                     className="group rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface)] hover:border-[var(--coop-primary-soft-border)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer"
                   >
-                    {(item.cover_image || item.coverImage) ? (
+                    {item.cover_image ? (
                       <div className="aspect-[16/9] overflow-hidden">
                         <img
-                          src={item.cover_image || item.coverImage}
+                          src={item.cover_image}
                           alt={item.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
@@ -302,7 +301,7 @@ const NewsListPage = () => {
                       </h3>
 
                       <p className="m-0 line-clamp-2 text-[var(--coop-muted)] text-sm leading-relaxed flex-1">
-                        {item.summary || item.content}
+                        {item.summary}
                       </p>
 
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--coop-primary)] group-hover:text-[var(--coop-primary)] mt-1 transition-colors">

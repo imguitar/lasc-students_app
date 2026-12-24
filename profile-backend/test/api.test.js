@@ -21,6 +21,8 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
     return form;
   };
 
+  const newsBody = { title: 'ข่าว', content: '<p>รายละเอียด</p>', category: 'ประชาสัมพันธ์', target_systems: ['profile'], target_roles: ['all'], status: 'published' };
+
   before(async () => {
     t = await start();
     ({ call, users } = t);
@@ -34,6 +36,7 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
     await t.addUser('friend', { student: true });
     await t.addUser('outsider', { student: true, department: 1 });
     await t.addUser('nobody', {});
+    await t.addUser('coop', { staff: true, grant: ['coop', 'coop_admin'] });
   });
   after(() => t?.stop());
 
@@ -302,7 +305,7 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
   });
 
   test('ข่าวสาร: เห็นตามกลุ่มเป้าหมาย และแจ้งเตือนเข้ากล่องกลางเฉพาะของ profile', async () => {
-    const body = { title: 'ข่าวทดสอบ', description: 'รายละเอียด', type: 'news', event_date: '2026-12-30', end_date: '2026-12-31', start_time: '09:00' };
+    const body = { ...newsBody, title: 'ข่าวทดสอบ', event_date: '2026-12-30', end_date: '2026-12-31', start_time: '09:00' };
     await refused(403, 'POST', '/news-events', 'student', body);
     const event = (await ok('POST', '/news-events', 'advisor', body)).data;
     assert.equal(event.target_type, 'department');
@@ -347,11 +350,95 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
       await call('POST', `/news-events/${event.id}/send-email`, 'admin', { target_type: 'specific', specific_user_ids: [users.advisor.id] }, { Origin: 'http://127.0.0.1:3000' });
     } finally { emailService.sendNewsEventEmail = send; }
     assert.deepEqual(links, ['http://127.0.0.1:3000/student-profile']);
-    await ok('PATCH', `/news-events/${event.id}/publish`, 'advisor');
+    await ok('PUT', `/news-events/${event.id}`, 'advisor', { status: 'draft' });
+    await refused(400, 'POST', `/news-events/${event.id}/send-email`, 'admin', {});
     assert.equal(await sees('student'), false);
     await ok('DELETE', `/news-events/${event.id}`, 'advisor');
-    await ok('POST', '/upload/news-image', 'advisor', file('a.png', 'x', 'image/png', 'image'));
-    await ok('POST', '/upload/news-attachment', 'advisor', file('a.pdf', 'x', 'application/pdf'));
+  });
+
+  test('ข่าวชุดเดียวของ profile และ coop: ระบบปลายทาง บทบาท เวลาเผยแพร่ และสิทธิ์จัดการ', async () => {
+    const make = async (as, extra) => (await ok('POST', '/news-events', as, { ...newsBody, target_type: 'all', ...extra })).data;
+    const sees = async (as, id) => (await ok('GET', '/news-events', as)).data.some((row) => row.id === id);
+    const coopSees = async (account, id) => (await t.prisma.$queryRaw`SELECT id FROM student_app.visible_news(${account}, 'coop')`).some((row) => row.id === id);
+    const hour = (n) => new Date(Date.now() + n * 3600000).toISOString();
+
+    const both = await make('admin', { target_systems: ['profile', 'coop'] });
+    const coopOnly = await make('admin', { target_systems: ['coop'] });
+    const profileOnly = await make('admin', {});
+    const hidden = [await make('admin', { status: 'draft' }), await make('admin', { status: 'archived' }), await make('admin', { publish_at: hour(2) }),
+      await make('admin', { publish_at: hour(-2), expire_at: hour(-1) })];
+    assert.deepEqual([await sees('student', both.id), await sees('student', coopOnly.id), await sees('student', profileOnly.id)], [true, false, true]);
+    assert.deepEqual([await coopSees(null, both.id), await coopSees(null, coopOnly.id), await coopSees(null, profileOnly.id)], [true, true, false]);
+    for (const { id } of hidden) {
+      assert.deepEqual([await sees('student', id), await sees('admin', id), await coopSees(users.student.id, id)], [false, false, false]);
+      await refused(404, 'GET', `/news-events/${id}`, 'student');
+      await ok('GET', `/news-events/${id}`, 'admin');
+    }
+    await refused(404, 'GET', `/news-events/${coopOnly.id}`, 'student');
+
+    const staffOnly = await make('admin', { target_systems: ['profile', 'coop'], target_roles: ['advisor'] });
+    assert.deepEqual([await sees('student', staffOnly.id), await sees('advisor', staffOnly.id), await coopSees(null, staffOnly.id), await coopSees(users.advisor.id, staffOnly.id)], [false, true, false, true]);
+    const department = await make('admin', { target_systems: ['profile', 'coop'], target_type: 'department', department_id: t.departments[1].id });
+    assert.deepEqual([await sees('outsider', department.id), await coopSees(null, department.id), await coopSees(users.outsider.id, department.id)], [true, false, true]);
+    await refused(400, 'POST', '/news-events', 'admin', { ...newsBody, target_type: 'department' });
+
+    // แจ้งเตือนเฉพาะข่าวที่แสดงใน profile แล้ว และไม่ซ้ำเมื่อแก้ไข
+    const notices = async (id) => (await t.prisma.$queryRaw`SELECT count(*)::int AS n FROM notification.inbox WHERE reference_id = ${String(id)} AND account_id = ${users.student.id} AND type LIKE 'profile:%'`)[0].n;
+    await ok('PUT', `/news-events/${both.id}`, 'admin', { title: 'แก้ไข' });
+    await require('../controllers/newsEvent.controller').notifyLiveNews();
+    for (let i = 0; i < 40 && !(await notices(both.id)); i++) await new Promise((resolve) => { setTimeout(resolve, 100); });
+    assert.deepEqual([await notices(both.id), await notices(coopOnly.id), await notices(hidden[2].id)], [1, 0, 0]);
+    await t.prisma.$executeRaw`UPDATE student_app.news_events SET publish_at = now() WHERE id = ${hidden[2].id}`;
+    await require('../controllers/newsEvent.controller').notifyLiveNews();
+    assert.equal(await notices(hidden[2].id), 1);
+
+    // ผู้ดูแล coop จัดการข่าว coop ได้ อาจารย์ทั่วไปเผยแพร่ได้เฉพาะ profile ในสาขาตนเอง
+    await refused(403, 'POST', '/news-events', 'advisor', { ...newsBody, target_systems: ['coop'] });
+    const byCoop = await make('coop', { target_systems: ['coop'] });
+    assert.equal(byCoop.target_type, 'all');
+    assert.equal((await make('coop', {})).target_type, 'department');
+    await ok('PUT', `/news-events/${coopOnly.id}`, 'coop', { title: 'ผู้ดูแล coop แก้' });
+    await refused(403, 'PUT', `/news-events/${profileOnly.id}`, 'coop', { title: 'x' });
+    for (const as of ['student', 'other']) await refused(403, 'DELETE', `/news-events/${byCoop.id}`, as);
+    await refused(403, 'GET', '/news-events/manage', 'student');
+    const managed = (await ok('GET', '/news-events/manage', 'coop')).data.map((row) => row.id);
+    assert.ok(managed.includes(coopOnly.id) && !managed.includes(profileOnly.id));
+    const systems = async (as) => (await ok('GET', '/auth/me', as)).data.news_systems;
+    assert.deepEqual([await systems('admin'), await systems('coop'), await systems('advisor'), await systems('student')], [['profile', 'coop'], ['profile', 'coop'], ['profile'], []]);
+  });
+
+  test('ข่าว: กรอง HTML และไฟล์แนบเป็นชนิดจริงพร้อมชื่อเดิม', async () => {
+    const news = (await ok('POST', '/news-events', 'admin', { ...newsBody, status: 'draft',
+      content: '<h2>หัว</h2><p onclick="x()">ก &lt;b&gt;<script>alert(1)</script><img src=x onerror=alert(1)><a href="javascript:alert(1)">ร้าย</a><a href="https://example.test/?a=1&amp;b=2">ดี</a></p>' })).data;
+    assert.ok(!/script|onclick|onerror|<img|javascript/i.test(news.content));
+    assert.match(news.content, /<a href="https:\/\/example\.test\/\?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">ดี<\/a>/);
+    assert.equal(news.description, 'หัว\nก <b>ร้ายดี');
+    for (const bad of [{ external_url: 'javascript:alert(1)' }, { category: 'x' }, { target_systems: [] }, { target_roles: ['root'] }, { status: 'x' }, { status: 'published', content: '<p></p>' },
+      { cover_image: '/uploads/news/../../server.js' }, { cover_image: 'https://evil.test/a.png' }, { publish_at: '2030-01-02', expire_at: '2030-01-01' }]) {
+      await refused(400, 'PUT', `/news-events/${news.id}`, 'admin', bad);
+    }
+
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('test')]);
+    await refused(403, 'POST', '/upload/news-image', 'student', file('a.png', png, 'image/png', 'image'));
+    await refused(400, 'POST', '/upload/news-image', 'advisor', file('a.png', '<svg onload=1>', 'image/png', 'image'));
+    await refused(400, 'POST', '/upload/news-attachment', 'advisor', file('a.html', '<b>', 'application/pdf'));
+    const cover = (await ok('POST', '/upload/news-image', 'advisor', file('ปก.png', png, 'image/png', 'image'))).data;
+    const pdf = (await ok('POST', '/upload/news-attachment', 'advisor', file('ประกาศ 1.pdf', '%PDF-1.4 test', 'application/pdf'))).data;
+    assert.equal(pdf.original_name, 'ประกาศ 1.pdf');
+    const saved = (await ok('PUT', `/news-events/${news.id}`, 'admin', { cover_image: cover.file_path, gallery: [{ url: cover.file_path, name: 'ปก.png' }], attachments: [{ url: pdf.file_path, name: pdf.original_name, size: pdf.file_size }] })).data;
+    assert.equal(saved.title, newsBody.title);
+    const [attachment] = saved.attachments;
+    const download = await call('GET', attachment.download_url.replace('/api', ''));
+    assert.equal(download.status, 200);
+    assert.equal(download.headers.get('content-type'), 'application/pdf');
+    assert.equal(download.headers.get('content-disposition'), `attachment; filename="______ 1.pdf"; filename*=UTF-8''${encodeURIComponent('ประกาศ 1.pdf')}`);
+    assert.equal((await call('GET', attachment.download_url.replace('/api', ''), null, undefined, { Range: 'bytes=0-3' })).text, '%PDF');
+    for (const key of ['/uploads/news/../../server.js', '/uploads/avatars/a.png', 'private/documents/x.pdf', 'public/news/..%2Fx']) await refused(404, 'GET', `/files/download?key=${encodeURIComponent(key)}`);
+    // ไฟล์ที่ไม่ใช้แล้วถูกลบไปพร้อมข่าว
+    await ok('PUT', `/news-events/${news.id}`, 'admin', { attachments: [] });
+    await refused(404, 'GET', attachment.download_url.replace('/api', ''));
+    await ok('DELETE', `/news-events/${news.id}`, 'admin');
+    await refused(404, 'GET', `/files/download?key=${encodeURIComponent(cover.file_path)}`);
   });
 
   test('ห้องแชทและกระทู้: เฉพาะสาขาตนเอง เจ้าของแก้ได้คนเดียว', async () => {
@@ -474,7 +561,7 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
       assert.equal((await refused(403, method, path, 'admin', {})).code, 'MANAGED_IN_ERP');
     }
     const list = (await ok('GET', '/advisors?department_id=1', 'student')).data;
-    assert.equal(list.find((a) => a.advisor_id === users.advisor.code).name.includes('ทดสอบ'), true);
+    assert.match(list.find((a) => a.name.includes(`advisor${t.run}`)).advisor_id, /^AD\d{4,}$/);
     assert.ok((await ok('GET', '/departments/1', 'admin')).data.eligible_advisors.some((a) => a.profile_id === users.advisor.code));
   });
 

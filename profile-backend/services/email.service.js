@@ -172,18 +172,20 @@ const buildRawEmail = async ({ from, to, subject, html, text }) => {
     .replace(/=+$/, '');
 };
 
+const escapeHtml = (value) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
 /**
  * สร้าง HTML Template สำหรับอีเมลแจ้งเตือนกิจกรรม
  */
 const buildEmailHtml = ({ recipientName, event, eventUrl }) => {
-  const title = event.title || 'กิจกรรมใหม่';
-  const description = event.description ? event.description.replace(/\n/g, '<br />') : 'ไม่มีรายละเอียดเพิ่มเติม';
+  const title = escapeHtml(event.title || 'กิจกรรมใหม่');
+  const description = event.description ? escapeHtml(event.description).replace(/\n/g, '<br />') : 'ไม่มีรายละเอียดเพิ่มเติม';
   const eventDateStr = formatThaiDate(event.event_date);
   const endDateStr = event.end_date ? ` ถึง ${formatThaiDate(event.end_date)}` : '';
   const timeStr = event.start_time
     ? (event.end_time ? `${event.start_time} - ${event.end_time} น.` : `${event.start_time} น.`)
     : (event.time || 'ไม่ระบุเวลา');
-  const locationStr = event.location ? event.location.trim() : 'ไม่ระบุสถานที่';
+  const locationStr = event.location ? escapeHtml(event.location.trim()) : 'ไม่ระบุสถานที่';
   const typeStr = event.type || 'กิจกรรม';
 
   return `

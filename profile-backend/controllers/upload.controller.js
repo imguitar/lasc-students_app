@@ -1,5 +1,7 @@
 const prisma = require('../prismaClient');
-const { updateStudent, sendError } = require('../utils/registry');
+const { HttpError, updateStudent, sendError } = require('../utils/registry');
+const { saveNewsFile } = require('../utils/newsFiles');
+const { newsScope } = require('./newsEvent.controller');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -80,34 +82,9 @@ const projectUpload = multer({
   }
 }).single('file');
 
-// News image storage
-const newsImageStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, path.join(UPLOAD_DIR, 'news')),
-  filename: (req, file, cb) => cb(null, generateFileName(file.originalname))
-});
-
-const newsImageUpload = multer({
-  storage: newsImageStorage,
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    if (['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error('อนุญาตเฉพาะไฟล์รูปภาพ JPG, PNG, WebP, GIF เท่านั้น'));
-    }
-  }
-}).single('image');
-
-// News attachment storage
-const newsAttachmentStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, path.join(UPLOAD_DIR, 'news')),
-  filename: (req, file, cb) => cb(null, generateFileName(file.originalname))
-});
-
-const newsAttachmentUpload = multer({
-  storage: newsAttachmentStorage,
-  limits: { fileSize: 25 * 1024 * 1024 }
-}).single('file');
+// News files: ตรวจและเก็บใน utils/newsFiles.js (SeaweedFS หรือ /uploads/news)
+const newsImageUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } }).single('image');
+const newsAttachmentUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } }).single('file');
 
 // ============================================================
 // Helper: Check ownership
@@ -352,50 +329,26 @@ exports.getProjectFiles = async (req, res) => {
   }
 };
 
-// @desc    Upload news image
-// @route   POST /api/upload/news-image
-// @access  Private
-exports.uploadNewsImage = (req, res) => {
-  newsImageUpload(req, res, async (err) => {
-    if (err) {
-      return res.status(400).json({ success: false, message: err.message });
+const uploadNewsFile = (upload, kind, maxMb) => async (req, res) => {
+  try {
+    if (!await newsScope(req.user)) throw new HttpError(403, 'คุณไม่มีสิทธิ์จัดการข่าวสาร');
+    await new Promise((resolve, reject) => { upload(req, res, (error) => (error ? reject(error) : resolve())); });
+    if (!req.file) throw new HttpError(400, kind === 'image' ? 'กรุณาเลือกไฟล์รูปภาพ' : 'กรุณาเลือกไฟล์แนบ');
+    res.status(200).json({ success: true, data: await saveNewsFile(req.file, kind) });
+  } catch (error) {
+    if (error instanceof multer.MulterError) {
+      return res.status(400).json({ success: false, message: error.code === 'LIMIT_FILE_SIZE' ? `ไฟล์มีขนาดเกิน ${maxMb} MB` : 'อัปโหลดไฟล์ไม่สำเร็จ' });
     }
-    if (!req.file) {
-      return res.status(400).json({ success: false, message: 'กรุณาเลือกไฟล์รูปภาพ' });
-    }
-    const relativePath = `/uploads/news/${req.file.filename}`;
-    return res.status(200).json({
-      success: true,
-      data: {
-        file_path: relativePath,
-        file_name: req.file.filename,
-        original_name: sanitizeOriginalName(req.file.originalname),
-        file_size: req.file.size
-      }
-    });
-  });
+    sendError(res, error, 'อัปโหลดไฟล์ไม่สำเร็จ');
+  }
 };
+
+// @desc    Upload news image (รูปปกและแกลเลอรี)
+// @route   POST /api/upload/news-image
+// @access  Private (ผู้มีสิทธิ์จัดการข่าว)
+exports.uploadNewsImage = uploadNewsFile(newsImageUpload, 'image', 10);
 
 // @desc    Upload news attachment
 // @route   POST /api/upload/news-attachment
-// @access  Private
-exports.uploadNewsAttachment = (req, res) => {
-  newsAttachmentUpload(req, res, async (err) => {
-    if (err) {
-      return res.status(400).json({ success: false, message: err.message });
-    }
-    if (!req.file) {
-      return res.status(400).json({ success: false, message: 'กรุณาเลือกไฟล์แนบ' });
-    }
-    const relativePath = `/uploads/news/${req.file.filename}`;
-    return res.status(200).json({
-      success: true,
-      data: {
-        file_path: relativePath,
-        file_name: req.file.filename,
-        original_name: sanitizeOriginalName(req.file.originalname),
-        file_size: req.file.size
-      }
-    });
-  });
-};
+// @access  Private (ผู้มีสิทธิ์จัดการข่าว)
+exports.uploadNewsAttachment = uploadNewsFile(newsAttachmentUpload, 'document', 25);

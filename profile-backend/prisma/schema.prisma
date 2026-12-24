@@ -443,9 +443,25 @@ model DepartmentComment {
 model NewsEvent {
   id              Int       @id @default(autoincrement())
   title           String
+  // เนื้อหาเต็มอยู่ใน content (HTML ที่กรองแล้ว); description เป็นข้อความล้วนของเนื้อหาเดียวกัน
   description     String
+  summary         String?
+  content         String?
   type            String
-  event_date      DateTime  @db.Date
+  category        String?
+  target_systems  String[]
+  target_roles    String[]
+  gallery         Json      @default("[]")
+  attachments     Json      @default("[]")
+  external_url    String?
+  cta_label       String?
+  status          String?
+  publish_at      DateTime? @db.Timestamptz(6)
+  expire_at       DateTime? @db.Timestamptz(6)
+  notified_at     DateTime? @db.Timestamptz(6)
+  author_name     String?
+  legacy_announcement_id Int? @unique
+  event_date      DateTime? @db.Date
   start_time      String?
   end_time        String?
   location        String?

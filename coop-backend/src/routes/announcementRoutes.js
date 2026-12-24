@@ -79,27 +79,19 @@ router.patch('/announcements/coop-order', authenticate, authorize('admin'), asyn
     return res.status(400).json({ success: false, message: 'รหัสข่าวไม่ถูกต้อง' });
   }
 
-  const conn = await pool.getConnection();
   try {
-    await conn.beginTransaction();
-    for (let i = 0; i < ids.length; i += 1) {
-      await conn.query(
+    await pool.transaction(async (db) => {
+      await db.query(
         `INSERT INTO coop.news_display (news_id, coop_sort_order, updated_at)
-         VALUES ($1, $2, now())
-         ON CONFLICT (news_id) DO UPDATE
-           SET coop_sort_order = EXCLUDED.coop_sort_order,
-               updated_at = now()`,
-        [ids[i], i + 1]
+         SELECT n.id, o.position, now() FROM unnest($1::int[]) WITH ORDINALITY o(id, position) JOIN student_app.news_events n ON n.id = o.id
+         ON CONFLICT (news_id) DO UPDATE SET coop_sort_order = EXCLUDED.coop_sort_order, updated_at = now()`,
+        [[...new Set(ids)]]
       );
-    }
-    await conn.commit();
+    });
     res.json({ success: true, message: 'บันทึกลำดับข่าวเรียบร้อยแล้ว' });
   } catch (error) {
-    await conn.rollback().catch(() => {});
     console.error('[News Order]', error.message);
     res.status(500).json({ success: false, message: 'บันทึกลำดับข่าวไม่สำเร็จ' });
-  } finally {
-    conn.release();
   }
 });
 

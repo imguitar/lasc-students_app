@@ -56,6 +56,8 @@ const newsEventRoutes = require('./routes/newsEvent.routes');
 const chatBoardRoutes = require('./routes/chatBoard.routes');
 const promotionRoutes = require('./routes/promotion.routes');
 const notificationRoutes = require('./routes/notification.routes');
+const { downloadNewsFile } = require('./utils/newsFiles');
+const { notifyLiveNews } = require('./controllers/newsEvent.controller');
 
 // Use Routes
 app.use('/api/auth', authRoutes);
@@ -75,6 +77,7 @@ app.use('/api/news-events', newsEventRoutes);
 app.use('/api/chat-board', chatBoardRoutes);
 app.use('/api/admin/student-promotion', promotionRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.get('/api/files/download', downloadNewsFile);
 
 // Serve uploaded files as static assets
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -120,6 +123,8 @@ if (require.main === module) {
   server.listen(PORT, () => {
     console.log(`🚀 Server is running on port ${PORT} (with Socket.IO)`);
   });
+  // ข่าวที่ตั้งเวลาเผยแพร่ไว้: แจ้งเตือนเมื่อถึงเวลา
+  setInterval(() => notifyLiveNews().catch((error) => console.error('[News] แจ้งเตือนไม่สำเร็จ:', error.message)), 60000);
 }
 
 module.exports = server;

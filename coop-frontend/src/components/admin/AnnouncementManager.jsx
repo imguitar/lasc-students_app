@@ -137,9 +137,9 @@ const AnnouncementManager = () => {
         <a
           href={withFromTheme(getManageNewsUrl())}
           onClick={handleOpenProfileNews}
-          className="inline-flex items-center justify-center gap-2 shrink-0 min-h-[44px] px-5 rounded-xl bg-[var(--coop-primary)] hover:opacity-90 text-white text-sm font-semibold no-underline transition cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 shrink-0 min-h-[44px] px-5 rounded-xl bg-[linear-gradient(135deg,#4c1d95,#6d28d9)] hover:opacity-90 text-white text-sm font-semibold no-underline transition cursor-pointer"
         >
-          <span>จัดการข่าว / สร้างข่าว</span>
+          <span>สร้าง/จัดการข่าว</span>
           <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
         </a>
       </div>
@@ -173,7 +173,7 @@ const AnnouncementManager = () => {
                 type="button"
                 disabled={savingOrder}
                 onClick={handleSaveOrder}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 rounded-xl bg-[var(--coop-primary)] text-white text-xs font-semibold cursor-pointer hover:opacity-90 disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 rounded-xl bg-[linear-gradient(135deg,#4c1d95,#6d28d9)] text-white text-xs font-semibold cursor-pointer hover:opacity-90 disabled:opacity-60"
               >
                 {savingOrder ? <LoaderCircle className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                 <span>บันทึกลำดับข่าว</span>
@@ -195,12 +195,12 @@ const AnnouncementManager = () => {
           <div className="p-10 text-center space-y-2">
             <Megaphone className="w-8 h-8 mx-auto text-[var(--coop-muted)] opacity-60" />
             <p className="m-0 text-sm font-semibold text-[var(--coop-text)]">ยังไม่มีข่าวที่เผยแพร่ในระบบนี้</p>
-            <p className="m-0 text-xs text-[var(--coop-muted)]">กดปุ่ม “จัดการข่าว / สร้างข่าว” เพื่อสร้างข่าวใหม่และเลือกแสดงในระบบฝึกประสบการณ์วิชาชีพ</p>
+            <p className="m-0 text-xs text-[var(--coop-muted)]">กดปุ่ม “สร้าง/จัดการข่าว” เพื่อสร้างข่าวใหม่และเลือกแสดงในระบบฝึกประสบการณ์วิชาชีพ</p>
           </div>
         ) : (
           <ul className="divide-y divide-[var(--coop-border)] m-0 p-0 list-none">
             {announcements.map((item, idx) => {
-              const cover = item.cover_image || item.coverImage;
+              const cover = item.cover_image;
               const dateVal = item.published_at || item.created_at;
               const dateText = dateVal ? new Date(dateVal).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
               const badge = categoryBadge[item.category] || 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border-[var(--coop-border)]';

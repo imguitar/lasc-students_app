@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import DOMPurify from 'dompurify';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import {
@@ -54,6 +55,9 @@ const AnnouncementDetailPage = () => {
       .catch(() => setRelated([]));
   }, [id]);
 
+  // profile-backend กรอง HTML ก่อนบันทึกแล้ว กรองซ้ำก่อนแสดง
+  const html = useMemo(() => DOMPurify.sanitize(news?.content || '', { ADD_ATTR: ['target'], FORBID_TAGS: ['style', 'img', 'form', 'input'], FORBID_ATTR: ['style'] }), [news]);
+
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -93,11 +97,9 @@ const AnnouncementDetailPage = () => {
   const authorName = news.author && news.author.toLowerCase() !== 'admin'
     ? news.author
     : 'งานฝึกประสบการณ์วิชาชีพ';
-  const coverImage = news.cover_image || news.coverImage || null;
+  const coverImage = news.cover_image;
   const gallery = Array.isArray(news.gallery) ? news.gallery : [];
-  const attachments = Array.isArray(news.attachments) && news.attachments.length > 0
-    ? news.attachments
-    : (news.attachment_url || news.attachment ? [{ url: news.attachment_url || news.attachment, download_url: news.attachment_url || news.attachment, name: (news.attachment_url || news.attachment).split('/').pop() }] : []);
+  const attachments = Array.isArray(news.attachments) ? news.attachments : [];
   const isHtmlContent = typeof news.content === 'string' && /<[a-z][\s\S]*>/i.test(news.content);
 
   return (
@@ -183,11 +185,10 @@ const AnnouncementDetailPage = () => {
               </p>
             )}
 
-            {/* Body (sanitized HTML from profile-backend or plain text fallback) */}
             {isHtmlContent ? (
               <div
-                className="text-[var(--coop-text-secondary)] text-base sm:text-lg leading-relaxed font-normal min-h-[120px] py-4 space-y-3 [&_a]:text-[var(--coop-primary)] [&_a]:underline [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[var(--coop-primary-soft-border)] [&_blockquote]:pl-4 [&_blockquote]:italic"
-                dangerouslySetInnerHTML={{ __html: news.content }}
+                className="text-[var(--coop-text-secondary)] text-base sm:text-lg leading-relaxed font-normal min-h-[120px] py-4 space-y-3 [overflow-wrap:anywhere] [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-[var(--coop-text)] [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-[var(--coop-text)] [&_a]:text-[var(--coop-primary)] [&_a]:underline [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[var(--coop-primary-soft-border)] [&_blockquote]:pl-4 [&_blockquote]:italic"
+                dangerouslySetInnerHTML={{ __html: html }}
               />
             ) : (
               <div className="text-[var(--coop-text-secondary)] text-base sm:text-lg leading-relaxed font-normal min-h-[120px] py-4 whitespace-pre-wrap">
@@ -227,7 +228,7 @@ const AnnouncementDetailPage = () => {
                   href={news.external_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[var(--coop-primary)] text-white text-sm font-semibold no-underline hover:opacity-90 transition"
+                  className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[linear-gradient(135deg,#4c1d95,#6d28d9)] text-white text-sm font-semibold no-underline hover:opacity-90 transition"
                 >
                   <LinkIcon className="w-4 h-4" />
                   <span>{news.cta_label || 'เปิดลิงก์เพิ่มเติม'}</span>
@@ -258,7 +259,7 @@ const AnnouncementDetailPage = () => {
                         </div>
                         <div className="text-xs text-[var(--coop-muted)] mt-0.5">เอกสารแนบประกอบประกาศ</div>
                       </div>
-                      <span className="shrink-0 text-xs font-bold text-[var(--coop-primary)] bg-[var(--coop-surface)] border border-[var(--coop-primary-soft-border)] group-hover:bg-[var(--coop-primary)] group-hover:text-white px-3.5 py-2 rounded-xl transition-all">
+                      <span className="shrink-0 text-xs font-bold text-[var(--coop-primary)] bg-[var(--coop-surface)] border border-[var(--coop-primary-soft-border)] px-3.5 py-2 rounded-xl transition-all">
                         ดาวน์โหลด
                       </span>
                     </a>
@@ -300,8 +301,8 @@ const AnnouncementDetailPage = () => {
                   onClick={() => navigate(`/news/${item.id}`)}
                   className="group rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface)] hover:border-[var(--coop-primary-soft-border)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer"
                 >
-                  {(item.cover_image || item.coverImage) ? (
-                    <img src={item.cover_image || item.coverImage} alt={item.title} referrerPolicy="no-referrer" className="w-full h-32 object-cover" />
+                  {item.cover_image ? (
+                    <img src={item.cover_image} alt={item.title} referrerPolicy="no-referrer" className="w-full h-32 object-cover" />
                   ) : (
                     <div className="w-full h-32 bg-gradient-to-br from-[var(--coop-primary-soft)] via-[var(--coop-primary-soft)] to-[var(--coop-primary-soft)] flex items-center justify-center text-purple-400">
                       <MegaphoneIcon className="w-8 h-8" />
