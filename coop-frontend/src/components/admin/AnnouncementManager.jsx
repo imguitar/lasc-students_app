@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Megaphone, Calendar, Pin, ArrowRight } from 'lucide-react';
+import {
+  ExternalLink, Megaphone, Calendar, Pin, ArrowRight,
+  ArrowUp, ArrowDown, Eye, EyeOff, Save, LoaderCircle, CheckCircle2, AlertCircle
+} from 'lucide-react';
 import api from '../../api/axios';
 import CoopSplashScreen from '../CoopSplashScreen';
 import { getProfileUrl } from '../../utils/sso';
@@ -18,25 +21,45 @@ const categoryBadge = {
 const getManageNewsUrl = () => `${getProfileUrl().replace(/\/+$/, '')}/news-events?manage=1`;
 
 /**
- * ข่าวสารใน coop อ่านอย่างเดียวจากแหล่งข้อมูลกลาง (student_app.news_events)
- * การสร้าง/แก้ไข/ลบข่าวทำที่หน้าเดียวในระบบฐานข้อมูลนักศึกษา (profile-frontend)
+ * จัดการการแสดงผลข่าวเฉพาะหน้าเว็บ coop (ปักหมุด, ลำดับ, ซ่อนจากหน้าแรก)
+ * ไม่กระทบเนื้อหาหรือการปักหมุดในระบบฐานข้อมูลนักศึกษา (profile-frontend)
  */
 const AnnouncementManager = () => {
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [orderDirty, setOrderDirty] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const [feedback, setFeedback] = useState(null); // { type: 'success' | 'error', text: string }
   const [redirectStatus, setRedirectStatus] = useState(null);
   const timerRef = useRef(null);
+  const toastRef = useRef(null);
 
   useEffect(() => () => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
+    if (toastRef.current) window.clearTimeout(toastRef.current);
   }, []);
 
-  useEffect(() => {
-    api.get('/public/announcements')
-      .then((res) => setAnnouncements(res.data?.data || []))
-      .catch(() => setAnnouncements([]))
-      .finally(() => setLoading(false));
+  const showFeedback = useCallback((type, text) => {
+    setFeedback({ type, text });
+    if (toastRef.current) window.clearTimeout(toastRef.current);
+    toastRef.current = window.setTimeout(() => setFeedback(null), 3500);
   }, []);
+
+  const fetchAnnouncements = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get('/public/announcements');
+      setAnnouncements(res.data?.data || []);
+      setOrderDirty(false);
+    } catch {
+      setAnnouncements([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchAnnouncements(); }, [fetchAnnouncements]);
 
   const handleOpenProfileNews = (e) => {
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) {
@@ -50,6 +73,46 @@ const AnnouncementManager = () => {
     timerRef.current = window.setTimeout(() => {
       window.location.assign(target);
     }, reduced ? 0 : 900);
+  };
+
+  const handleToggleDisplay = async (item, patch, successMsg) => {
+    setBusyId(item.id);
+    try {
+      await api.patch(`/announcements/${item.id}/coop-display`, patch);
+      showFeedback('success', successMsg);
+      await fetchAnnouncements();
+    } catch (err) {
+      showFeedback('error', err.response?.data?.message || 'อัปเดตไม่สำเร็จ');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const moveItem = (index, delta) => {
+    const nextIndex = index + delta;
+    if (nextIndex < 0 || nextIndex >= announcements.length) return;
+    setAnnouncements((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(nextIndex, 0, moved);
+      return copy;
+    });
+    setOrderDirty(true);
+  };
+
+  const handleSaveOrder = async () => {
+    setSavingOrder(true);
+    try {
+      const ids = announcements.map((a) => a.id);
+      await api.patch('/announcements/coop-order', { ids });
+      setOrderDirty(false);
+      showFeedback('success', 'บันทึกลำดับข่าวหน้าเว็บฝึกประสบการณ์วิชาชีพเรียบร้อยแล้ว');
+      await fetchAnnouncements();
+    } catch (err) {
+      showFeedback('error', err.response?.data?.message || 'บันทึกลำดับข่าวไม่สำเร็จ');
+    } finally {
+      setSavingOrder(false);
+    }
   };
 
   return (
@@ -67,7 +130,7 @@ const AnnouncementManager = () => {
               จัดการข่าวสารและประกาศรวมศูนย์ที่ระบบฐานข้อมูลนักศึกษา
             </h2>
             <p className="m-0 mt-1 text-xs sm:text-sm text-[var(--coop-muted)] leading-relaxed">
-              ข่าวที่สร้างและเผยแพร่ในระบบฐานข้อมูลนักศึกษา โดยเลือกแสดงในระบบฝึกประสบการณ์วิชาชีพ จะแสดงที่นี่โดยอัตโนมัติ
+              สร้าง/แก้ไขเนื้อหาข่าวได้ที่ระบบฐานข้อมูลนักศึกษา และจัดลำดับ/ปักหมุดเฉพาะหน้าเว็บนี้ได้ด้านล่างโดยไม่กระทบระบบอื่น
             </p>
           </div>
         </div>
@@ -81,19 +144,49 @@ const AnnouncementManager = () => {
         </a>
       </div>
 
-      {/* Read-only list of live announcements synced to coop */}
+      {/* Inline Toast Feedback */}
+      {feedback && (
+        <div
+          role="status"
+          className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-medium ${
+            feedback.type === 'success'
+              ? 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border-[var(--coop-success-border)]'
+              : 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border-[var(--coop-danger-border)]'
+          }`}
+        >
+          {feedback.type === 'success'
+            ? <CheckCircle2 className="w-4 h-4 shrink-0" />
+            : <AlertCircle className="w-4 h-4 shrink-0" />}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {/* Coop-specific Pin / Reorder / Hide-on-home Manager */}
       <div className="rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface)] overflow-hidden shadow-sm">
-        <div className="px-5 py-4 border-b border-[var(--coop-border)] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-[var(--coop-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="m-0 text-sm font-bold text-[var(--coop-text)]">
             ข่าวที่เผยแพร่ในระบบฝึกประสบการณ์วิชาชีพ ({announcements.length})
           </h3>
-          <Link
-            to="/news"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--coop-primary)] no-underline hover:underline"
-          >
-            <span>ดูหน้ารวมข่าว</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {orderDirty && (
+              <button
+                type="button"
+                disabled={savingOrder}
+                onClick={handleSaveOrder}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 rounded-xl bg-[var(--coop-primary)] text-white text-xs font-semibold cursor-pointer hover:opacity-90 disabled:opacity-60"
+              >
+                {savingOrder ? <LoaderCircle className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                <span>บันทึกลำดับข่าว</span>
+              </button>
+            )}
+            <Link
+              to="/news"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--coop-primary)] no-underline hover:underline"
+            >
+              <span>ดูหน้ารวมข่าว</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
 
         {loading ? (
@@ -106,53 +199,132 @@ const AnnouncementManager = () => {
           </div>
         ) : (
           <ul className="divide-y divide-[var(--coop-border)] m-0 p-0 list-none">
-            {announcements.map((item) => {
+            {announcements.map((item, idx) => {
               const cover = item.cover_image || item.coverImage;
               const dateVal = item.published_at || item.created_at;
               const dateText = dateVal ? new Date(dateVal).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
               const badge = categoryBadge[item.category] || 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border-[var(--coop-border)]';
+              const isPinned = Boolean(item.coop_is_pinned);
+              const isHidden = Boolean(item.coop_hidden_on_home);
+              const isBusy = busyId === item.id;
+
               return (
-                <li key={item.id} className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center gap-4 hover:bg-[var(--coop-surface-nested)] transition-colors">
-                  {cover ? (
-                    <img
-                      src={cover}
-                      alt={item.title}
-                      className="w-full sm:w-20 h-36 sm:h-14 rounded-xl object-cover border border-[var(--coop-border)] shrink-0"
-                    />
-                  ) : (
-                    <div className="w-full sm:w-20 h-20 sm:h-14 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0">
-                      <Megaphone className="w-5 h-5" />
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {item.is_pinned && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]">
-                          <Pin className="w-3 h-3" /> ปักหมุด
-                        </span>
-                      )}
-                      {item.category && (
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badge}`}>
-                          {item.category}
-                        </span>
-                      )}
-                      {dateText && (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-[var(--coop-muted)]">
-                          <Calendar className="w-3 h-3" /> {dateText}
-                        </span>
-                      )}
-                    </div>
-                    <p className="m-0 text-sm font-bold text-[var(--coop-text)] truncate">{item.title}</p>
-                    {item.summary && (
-                      <p className="m-0 text-xs text-[var(--coop-muted)] line-clamp-1">{item.summary}</p>
+                <li
+                  key={item.id}
+                  className={`p-4 sm:px-5 flex flex-col lg:flex-row lg:items-center gap-3 sm:gap-4 transition-colors ${
+                    isHidden ? 'opacity-65 bg-[var(--coop-surface-nested)]' : 'hover:bg-[var(--coop-surface-nested)]'
+                  }`}
+                >
+                  {/* Order index + thumbnail + content */}
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <span className="w-7 text-center text-xs font-bold text-[var(--coop-muted)] shrink-0">
+                      #{idx + 1}
+                    </span>
+                    {cover ? (
+                      <img
+                        src={cover}
+                        alt={item.title}
+                        className="w-16 h-12 rounded-xl object-cover border border-[var(--coop-border)] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-12 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0">
+                        <Megaphone className="w-4 h-4" />
+                      </div>
                     )}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {isPinned && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]">
+                            <Pin className="w-3 h-3" /> ปักหมุดหน้าแรก
+                          </span>
+                        )}
+                        {isHidden && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-[var(--coop-surface)] text-[var(--coop-muted)] border-[var(--coop-border)]">
+                            <EyeOff className="w-3 h-3" /> ซ่อนจากหน้าแรก
+                          </span>
+                        )}
+                        {item.category && (
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badge}`}>
+                            {item.category}
+                          </span>
+                        )}
+                        {dateText && (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--coop-muted)]">
+                            <Calendar className="w-3 h-3" /> {dateText}
+                          </span>
+                        )}
+                      </div>
+                      <p className="m-0 text-sm font-bold text-[var(--coop-text)] truncate">{item.title}</p>
+                    </div>
                   </div>
-                  <Link
-                    to={`/news/${item.id}`}
-                    className="inline-flex items-center justify-center gap-1 shrink-0 min-h-[38px] px-3.5 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface)] text-xs font-semibold text-[var(--coop-text-secondary)] hover:text-[var(--coop-primary)] hover:border-[var(--coop-primary-soft-border)] no-underline transition"
-                  >
-                    เปิดอ่าน
-                  </Link>
+
+                  {/* Action Controls */}
+                  <div className="flex items-center gap-1.5 flex-wrap lg:flex-nowrap shrink-0 pl-10 lg:pl-0">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleToggleDisplay(
+                        item,
+                        { coop_is_pinned: !isPinned },
+                        !isPinned ? 'ปักหมุดข่าวเฉพาะหน้าเว็บนี้แล้ว' : 'เลิกปักหมุดข่าวเฉพาะหน้าเว็บนี้แล้ว'
+                      )}
+                      title={isPinned ? 'เลิกปักหมุดหน้าแรก' : 'ปักหมุดหน้าแรก'}
+                      className={`w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition disabled:opacity-50 ${
+                        isPinned
+                          ? 'bg-[var(--coop-warning-bg)] border-[var(--coop-warning-border)] text-[var(--coop-warning)]'
+                          : 'bg-[var(--coop-surface)] border-[var(--coop-border)] text-[var(--coop-muted)] hover:text-[var(--coop-primary)]'
+                      }`}
+                    >
+                      <Pin className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleToggleDisplay(
+                        item,
+                        { coop_hidden_on_home: !isHidden },
+                        !isHidden ? 'ซ่อนข่าวจากหน้าแรกแล้ว' : 'แสดงข่าวบนหน้าแรกแล้ว'
+                      )}
+                      title={isHidden ? 'แสดงบนหน้าแรก' : 'ซ่อนจากหน้าแรก'}
+                      className={`w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition disabled:opacity-50 ${
+                        isHidden
+                          ? 'bg-[var(--coop-surface-nested)] border-[var(--coop-border)] text-[var(--coop-text-secondary)]'
+                          : 'bg-[var(--coop-surface)] border-[var(--coop-border)] text-[var(--coop-muted)] hover:text-[var(--coop-primary)]'
+                      }`}
+                    >
+                      {isHidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveItem(idx, -1)}
+                      title="เลื่อนขึ้น"
+                      aria-label="เลื่อนขึ้น"
+                      className="w-9 h-9 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface)] text-[var(--coop-text-secondary)] hover:text-[var(--coop-primary)] flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <ArrowUp className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={idx === announcements.length - 1}
+                      onClick={() => moveItem(idx, 1)}
+                      title="เลื่อนลง"
+                      aria-label="เลื่อนลง"
+                      className="w-9 h-9 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface)] text-[var(--coop-text-secondary)] hover:text-[var(--coop-primary)] flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <ArrowDown className="w-4 h-4" />
+                    </button>
+
+                    <Link
+                      to={`/news/${item.id}`}
+                      className="inline-flex items-center justify-center gap-1 shrink-0 min-h-[36px] px-3 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface)] text-xs font-semibold text-[var(--coop-text-secondary)] hover:text-[var(--coop-primary)] hover:border-[var(--coop-primary-soft-border)] no-underline transition"
+                    >
+                      เปิดอ่าน
+                    </Link>
+                  </div>
                 </li>
               );
             })}

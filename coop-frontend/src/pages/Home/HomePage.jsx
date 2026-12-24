@@ -208,7 +208,7 @@ const HomePage = () => {
   }, []);
 
   useEffect(() => {
-    api.get('/public/announcements')
+    api.get('/public/announcements?home=1')
       .then(res => {
         const list = res.data?.data || [];
         setAnnouncements(list.length > 0 ? list : MOCK_NEWS);
