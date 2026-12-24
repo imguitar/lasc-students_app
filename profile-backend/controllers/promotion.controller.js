@@ -72,37 +72,14 @@ exports.previewPromotion = async (req, res) => {
       prefixMap[item.prefix] = item.year;
     });
 
-    // ค้นหา User ที่ role = student, isActive = true, username ขึ้นต้นด้วย prefix
-    const users = await prisma.user.findMany({
-      where: {
-        role: 'student',
-        isActive: true,
-        OR: targetPrefixes.map(item => ({ username: { startsWith: item.prefix } }))
-      },
-      select: { id: true, username: true, email: true, isActive: true }
-    });
-
-    if (users.length === 0) {
-      return res.json({
-        success: true,
-        data: {
-          academic_year: academicYear,
-          from_year: isAllYears ? 'all' : fromYear,
-          to_year: isAllYears ? 'all' : toYear,
-          students: [],
-          total: 0,
-          eligible_count: 0,
-          ineligible_count: 0
-        }
-      });
-    }
-
-    const userUsernames = users.map(u => u.username);
-
-    // ค้นหา Profile ที่ตรงกัน
+    // นักศึกษาในทะเบียนกลางที่รหัสตรงรุ่นและกำลังศึกษา มีบัญชีหรือไม่ก็ได้ (ยกเว้นบัญชีที่ถูกปิด)
     const profileWhere = {
-      profile_id: { in: userUsernames },
-      student_status: 'active' // ต้องเป็น active เท่านั้น (ไม่ใช่ graduated, inactive, suspended, withdrawn)
+      student_id: { not: null },
+      student_status: 'active', // ต้องเป็น active เท่านั้น (ไม่ใช่ graduated, inactive, suspended, withdrawn)
+      AND: [
+        { OR: targetPrefixes.map(item => ({ profile_id: { startsWith: item.prefix } })) },
+        { OR: [{ account_id: null }, { user: { isActive: true } }] }
+      ]
     };
 
     // กรองตาม department ถ้าระบุ
@@ -154,13 +131,7 @@ exports.previewPromotion = async (req, res) => {
     }
 
     // สร้างรายชื่อพร้อมสถานะ
-    const userMap = {};
-    users.forEach(u => { userMap[u.username] = u; });
-
     const students = profiles.map(p => {
-      const user = userMap[p.profile_id];
-      if (!user) return null;
-
       const prefix = p.profile_id.substring(0, 2);
       const studentFromYear = prefixMap[prefix] || (academicYear - (2500 + parseInt(prefix, 10)) + 1);
       const studentToYear = studentFromYear + 1;
@@ -192,7 +163,7 @@ exports.previewPromotion = async (req, res) => {
         eligibility_reason: eligibilityReason,
         student_status: p.student_status
       };
-    }).filter(Boolean);
+    });
 
     res.json({
       success: true,

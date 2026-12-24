@@ -15,7 +15,7 @@ const PROJECT_INCLUDE = {
   approvedBy: true,
   rejectedBy: true,
   advisors: {
-    include: { profile: { include: { department: true } } },
+    include: { profile: { include: { department: true, user: { select: { email: true } } } } },
     orderBy: [{ role: 'desc' }, { id: 'asc' }] // main ก่อน co
   },
   members: { include: { profile: true }, orderBy: { id: 'asc' } },
@@ -68,7 +68,7 @@ const mapAdvisor = (a) => ({
   department: a.profile?.department?.department_name || '',
   faculty_id: a.profile?.faculty_id ? String(a.profile.faculty_id) : '',
   department_id: a.profile?.department_id ? String(a.profile.department_id) : '',
-  email: a.profile?.phone || '',
+  email: a.profile?.user?.email || '',
   role: a.role // 'main' or 'co'
 });
 

@@ -1370,11 +1370,8 @@ const Students = () => {
                               </span>
                             </td>
                             <td className="py-4 px-6 leading-tight space-y-1 hidden lg:table-cell">
-                              <div className="text-xs text-gray-500 font-medium">
-                                {(student.email && !student.email.includes('@student.sskru.ac.th'))
-                                  ? student.email
-                                  : `stu${student.student_id}@sskru.ac.th`}
-                              </div>
+                              {/* API ไม่ส่งข้อมูลติดต่อของคนอื่นให้นักศึกษาและศิษย์เก่า */}
+                              <div className="text-xs text-gray-500 font-medium">{student.email || 'ไม่เปิดเผย'}</div>
                               {student.phone && (
                                 <div className="text-xs text-gray-400 font-medium">📞 {student.phone}</div>
                               )}

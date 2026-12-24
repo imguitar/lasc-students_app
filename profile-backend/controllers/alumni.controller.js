@@ -1,5 +1,6 @@
 const prisma = require('../prismaClient');
 const { HttpError, updateStudent, registerStudent, updateStudentAccount, sendError } = require('../utils/registry');
+const { visibleTo } = require('../utils/privacy');
 const { projectsOf, PROJECT_INCLUDE, mapProject } = require('./project.controller');
 
 const findStudent = async (code, include) => {
@@ -102,7 +103,7 @@ exports.getAllAlumni = async (req, res) => {
       const hasJob = !!currentJob;
       const calculatedEmploymentStatus = hasJob ? 'employed' : 'unemployed';
 
-      return {
+      return visibleTo(req.user, p.student_id, {
         id: p.id,
         alumni_id: p.profile_id,
         first_name: p.firstname,
@@ -143,7 +144,7 @@ exports.getAllAlumni = async (req, res) => {
         },
         userId: user?.id || null,
         updated_at: p.updated_at
-      };
+      });
     });
 
     // 1. Filter by Faculty
@@ -302,7 +303,7 @@ exports.getAlumni = async (req, res) => {
       } : null
     };
 
-    res.json({ success: true, data });
+    res.json({ success: true, data: visibleTo(req.user, profile.student_id, data) });
   } catch (error) {
     sendError(res, error, 'Error fetching alumni details');
   }
@@ -331,7 +332,7 @@ exports.createAlumni = async (req, res) => {
     const code = String(alumniId).trim();
     const existing = await prisma.profile.findFirst({ where: { profile_id: code, student_id: { not: null } } });
 
-    await prisma.$transaction((tx) => existing
+    await prisma.$transaction((tx) => existing?.account_id
       ? updateStudent(tx, { studentId: existing.student_id, fields, actorId: req.user.id })
       : registerStudent(tx, {
           code,

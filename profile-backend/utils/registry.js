@@ -59,26 +59,33 @@ const audit = (db, actorId, action, studentId, details) => db.$executeRaw`
   INSERT INTO audit.events (id, actor_account_id, module, action, resource_id, provenance)
   VALUES (gen_random_uuid(), ${actorId}, 'core', ${action}, ${studentId}, ${JSON.stringify(details)}::jsonb)`;
 
-/** ลงทะเบียนนักศึกษาใหม่: บุคคล + บัญชี (ไม่มีรหัสผ่าน เข้าระบบผ่านช่องทางของ lasc-erp) + ทะเบียนกลาง */
+/**
+ * ลงทะเบียนนักศึกษา ถ้ารหัสอยู่ในทะเบียนกลางแล้ว (เช่น มาจากหมู่เรียนใน lasc-erp) และยังไม่มีบัญชี จะเปิดบัญชีบนรายการเดิมเมื่อชื่อ-นามสกุลตรงกัน
+ * ชื่อไม่ตรง = อาจเป็นคนละคน จึงตอบ 409 ให้เจ้าหน้าที่ตรวจ ไม่เดาให้
+ * บุคคล + บัญชี (ไม่มีรหัสผ่าน เข้าระบบผ่านช่องทางของ lasc-erp) + ทะเบียนกลาง */
 const registerStudent = async (db, { code, email, fields, actorId }) => {
   const patch = toPatch(fields);
   const username = code.toLowerCase();
   if (!/^[a-z0-9._-]{3,20}$/.test(username)) throw new HttpError(400, 'รหัสนักศึกษาไม่ถูกต้อง');
+  const name = [patch.first_name_th, patch.last_name_th].filter(Boolean).join(' ').trim();
+  const [listed] = await db.$queryRaw`
+    SELECT id, student_code, account_id, person_id, student_app.bare_name(first_name_th || coalesce(last_name_th, '')) = student_app.bare_name(${name}) AS same_name
+    FROM public.students WHERE lower(student_code) = ${username} FOR UPDATE`;
+  if (listed?.account_id) throw new HttpError(400, 'รหัสนักศึกษานี้มีอยู่แล้ว');
+  if (listed && !listed.same_name) throw new HttpError(409, 'รหัสนักศึกษานี้อยู่ในทะเบียนกลางด้วยชื่ออื่น กรุณาตรวจสอบรหัสและชื่อก่อนเปิดบัญชี');
   const [taken] = await db.$queryRaw`
-    SELECT EXISTS (SELECT 1 FROM public.students WHERE lower(student_code) = ${username}) AS student,
-      EXISTS (SELECT 1 FROM iam.accounts WHERE username = ${username} OR lower(email) = ${email.toLowerCase()}) AS account`;
-  if (taken.student) throw new HttpError(400, 'รหัสนักศึกษานี้มีอยู่แล้ว');
+    SELECT EXISTS (SELECT 1 FROM iam.accounts WHERE username = ${username} OR lower(email) = ${email.toLowerCase()}) AS account`;
   if (taken.account) throw new HttpError(409, 'ชื่อผู้ใช้หรืออีเมลนี้ถูกใช้งานแล้ว');
 
-  const ids = { student: randomUUID(), person: randomUUID(), account: randomUUID() };
-  const name = [patch.first_name_th, patch.last_name_th].filter(Boolean).join(' ').trim();
+  const ids = { student: listed?.id || randomUUID(), person: listed?.person_id || randomUUID(), account: randomUUID() };
   const entryYear = /^\d{10}$/.test(code) ? 2500 + Number(code.slice(0, 2)) : null;
-  await db.$executeRaw`INSERT INTO core.persons (id, thai_name, source_system, source_reference) VALUES (${ids.person}::uuid, ${name}, 'lasc_students', ${code})`;
+  if (!listed?.person_id) await db.$executeRaw`INSERT INTO core.persons (id, thai_name, source_system, source_reference) VALUES (${ids.person}::uuid, ${name}, 'lasc_students', ${code})`;
   await db.$executeRaw`INSERT INTO iam.accounts (id, name, email, username, display_username, person_id, active) VALUES (${ids.account}, ${name}, ${email.toLowerCase()}, ${username}, ${code}, ${ids.person}::uuid, true)`;
-  await db.$executeRaw`INSERT INTO public.students (id, student_code, account_id, person_id, first_name_th, entry_year) VALUES (${ids.student}::uuid, ${code}, ${ids.account}, ${ids.person}::uuid, ${patch.first_name_th}, ${entryYear}::smallint)`;
+  if (listed) await db.$executeRaw`UPDATE public.students SET account_id = ${ids.account}, person_id = ${ids.person}::uuid, updated_at = greatest(clock_timestamp(), updated_at + interval '1 millisecond') WHERE id = ${ids.student}::uuid`;
+  else await db.$executeRaw`INSERT INTO public.students (id, student_code, account_id, person_id, first_name_th, entry_year) VALUES (${ids.student}::uuid, ${code}, ${ids.account}, ${ids.person}::uuid, ${patch.first_name_th}, ${entryYear}::smallint)`;
   await updateStudent(db, { studentId: ids.student, fields, actorId });
   await db.$executeRaw`SELECT student_app.link_cohort_students(${code})`;
-  await audit(db, actorId, 'student.registered', ids.student, { source: 'profile' });
+  await audit(db, actorId, listed ? 'student.account_opened' : 'student.registered', ids.student, { source: 'profile' });
   return ids.student;
 };
 

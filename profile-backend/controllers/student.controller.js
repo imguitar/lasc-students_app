@@ -1,5 +1,6 @@
 const prisma = require('../prismaClient');
 const { updateStudent, registerStudent, updateStudentAccount, sendError } = require('../utils/registry');
+const { visibleTo, educationsVisibleTo, internshipsVisibleTo } = require('../utils/privacy');
 const { projectsOf, PROJECT_INCLUDE, mapProject } = require('./project.controller');
 
 // นักศึกษาในทะเบียนกลาง ค้นด้วยรหัสนักศึกษา (id ของโปรไฟล์คือรหัสเดียวกัน)
@@ -203,7 +204,7 @@ exports.getAllStudents = async (req, res) => {
         return null;
       }
 
-      return {
+      return visibleTo(req.user, p.student_id, {
         id: p.id,
         student_id: p.profile_id,
         prefix: p.prefix,
@@ -225,7 +226,7 @@ exports.getAllStudents = async (req, res) => {
         avatar_url: p.avatar_url || '',
         userId: user?.id || null,
         updated_at: p.updated_at
-      };
+      });
     }).filter(Boolean);
 
     res.json({
@@ -341,7 +342,7 @@ exports.getStudent = async (req, res) => {
       } : null
     };
 
-    res.json({ success: true, data });
+    res.json({ success: true, data: visibleTo(req.user, profile.student_id, data) });
   } catch (error) {
     sendError(res, error, 'Error fetching student details');
   }
@@ -368,7 +369,7 @@ exports.getStudentByCode = async (req, res) => {
 
     res.json({
       success: true,
-      data: {
+      data: visibleTo(req.user, profile.student_id, {
         id: profile.id,
         student_id: profile.profile_id,
         prefix: profile.prefix || '',
@@ -385,7 +386,7 @@ exports.getStudentByCode = async (req, res) => {
           : `stu${profile.profile_id}@sskru.ac.th`,
         phone: profile.phone || '',
         graduation_year: profile.graduation_year || null
-      }
+      })
     });
   } catch (error) {
     sendError(res, error, 'Error fetching student by code');
@@ -1062,7 +1063,7 @@ exports.getStudentInternships = async (req, res) => {
       orderBy: { start_date: { sort: 'desc', nulls: 'last' } }
     });
 
-    res.json({ success: true, count: internships.length, data: internships });
+    res.json({ success: true, count: internships.length, data: internshipsVisibleTo(req.user, profile.student_id, internships) });
   } catch (error) {
     sendError(res, error, 'Error fetching internships');
   }
@@ -1178,7 +1179,7 @@ exports.getStudentEducations = async (req, res) => {
       orderBy: { order_index: 'asc' }
     });
 
-    res.json({ success: true, count: educations.length, data: educations });
+    res.json({ success: true, count: educations.length, data: educationsVisibleTo(req.user, profile.student_id, educations) });
   } catch (error) {
     sendError(res, error, 'Error fetching educations');
   }
@@ -1446,7 +1447,8 @@ exports.createStudent = async (req, res) => {
     const code = String(data.student_id).trim();
     const existing = req.query.upsert === 'true' ? await findProfileByIdOrCode(code) : null;
 
-    await prisma.$transaction((tx) => existing
+    // มีในทะเบียนแล้วแต่ยังไม่มีบัญชี: registerStudent เปิดบัญชีบนรายการเดิมเมื่อชื่อตรงกัน
+    await prisma.$transaction((tx) => existing?.account_id
       ? updateStudent(tx, { studentId: existing.student_id, fields, actorId: req.user.id })
       : registerStudent(tx, { code, email: studentEmail, fields, actorId: req.user.id }));
     const profile = await prisma.profile.findUnique({ where: { profile_id: existing?.profile_id || code } });

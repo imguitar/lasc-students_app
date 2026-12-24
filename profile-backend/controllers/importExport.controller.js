@@ -95,8 +95,8 @@ const importPeople = async (req, res, { graduated }) => {
         ...(graduated ? { student_status: 'graduated', graduation_year: data.graduation_year && Number(data.graduation_year) < 2400 ? Number(data.graduation_year) + 543 : data.graduation_year } : {})
       };
       await prisma.$transaction(async (tx) => {
-        const studentId = existing?.student_id || await registerStudent(tx, { code: data.code, email: data.email || `stu${data.code}@sskru.ac.th`, fields, actorId: req.user.id });
-        if (existing) await updateStudent(tx, { studentId, fields, actorId: req.user.id });
+        const studentId = existing?.account_id ? existing.student_id : await registerStudent(tx, { code: data.code, email: data.email || `stu${data.code}@sskru.ac.th`, fields, actorId: req.user.id });
+        if (existing?.account_id) await updateStudent(tx, { studentId, fields, actorId: req.user.id });
         if (graduated && data.workplace && !(await tx.alumniEmployment.findFirst({ where: { student_id: studentId, company_name: data.workplace } }))) {
           await tx.alumniEmployment.create({ data: { student_id: studentId, company_name: data.workplace, position: data.position || 'พนักงาน', is_current: true } });
         }

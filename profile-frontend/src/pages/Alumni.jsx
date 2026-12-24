@@ -1557,6 +1557,7 @@ const Alumni = () => {
                                 }
                                 return (
                                   <>
+                                    {!contact && <span className="text-[11px] text-gray-500">ไม่เปิดเผย</span>}
                                     {contact?.email && (
                                       <div className="text-[11px] text-gray-500 font-medium truncate max-w-[150px]">
                                         ✉️ {contact.email}
@@ -2257,7 +2258,7 @@ const Alumni = () => {
                         </a>
                       )}
                       {!email && !phone && !linkedin && !portfolio && (
-                        <p className="text-gray-400 text-xs">ยังไม่มีข้อมูลช่องทางติดต่อ</p>
+                        <p className="text-gray-500 text-xs">{contact ? 'ยังไม่มีข้อมูลช่องทางติดต่อ' : 'ไม่เปิดเผย เฉพาะเจ้าของข้อมูล อาจารย์ และผู้ดูแลระบบดูได้'}</p>
                       )}
                     </div>
                   </div>
