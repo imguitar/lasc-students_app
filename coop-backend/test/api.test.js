@@ -342,11 +342,31 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     const [[{ before }]] = await pool.query('SELECT count(*) AS before FROM iam.accounts');
     assert.ok([401, 403].includes((await call('GET', `/public/requests/${id}?responseToken=wrong`)).status));
     await ok(200, 'GET', `/public/requests/${id}?responseToken=${token}`);
+    // ไม่อนุญาตให้ส่งสถานะมั่วหรือสถานะข้ามขั้นตอนผ่านลิงก์สาธารณะ (ต้องได้ 400 และโทเค็นยังไม่ถูกใช้)
+    for (const invalid of [
+      { status: 'อนุมัติแล้ว' },
+      { status: 'ออกฝึกงาน' },
+      { status: 'สถานะมั่ว' },
+      { status: '' },
+      {},
+      { status: 'ปฏิเสธ', statusCode: 'COMPANY_ACCEPTED' },
+      { status: 'สถานประกอบการตอบรับแล้ว', statusCode: 'COMPANY_REJECTED' },
+      { status: 'สถานประกอบการตอบรับแล้ว', statusCode: 'INVALID_CODE' },
+    ]) {
+      await ok(400, 'PATCH', `/public/requests/${id}/status?responseToken=${token}`, null, invalid);
+    }
     await ok(200, 'PATCH', `/public/requests/${id}/status?responseToken=${token}`, null, { status: 'สถานประกอบการตอบรับแล้ว', statusCode: 'COMPANY_ACCEPTED', signature: PNG, signerName: 'พี่เลี้ยง สมมติ', signerPosition: 'หัวหน้า', acceptanceDocument: { fileName: 'a.png', dataUrl: PNG } });
     // บริษัทเปิดเอกสารที่ตัวเองแนบได้จากหน้าผลลัพธ์ จนกว่าลิงก์จะหมดอายุ
     const [[{ file }]] = await pool.query("SELECT details #>> '{acceptanceDocument,url}' AS file FROM coop.internships WHERE id = $1", [id]);
     for (const [query, as, status] of [['', null, 401], [`?token=${token}`, null, 200], ['', 's3', 200], ['', 's1', 403]]) assert.equal((await open(file, as, query)).status, status);
     await ok(403, 'GET', `/public/requests/${id}?responseToken=${token}`); // ใช้ได้ครั้งเดียว
+    // ทดสอบสถานประกอบการปฏิเสธผ่านลิงก์ใหม่ (ไม่ต้องเซ็น)
+    const rejectId = await submit('s2');
+    await pool.query("UPDATE coop.internships SET status = 'รอสถานประกอบการตอบรับ' WHERE id = $1", [rejectId]);
+    const { data: rejectQr } = await ok(200, 'POST', `/requests/${rejectId}/response-qr`, 'admin');
+    const rejectToken = new URL(rejectQr.responseUrl, 'http://x').searchParams.get('responseToken');
+    await ok(200, 'PATCH', `/public/requests/${rejectId}/status?responseToken=${rejectToken}`, null, { status: 'ปฏิเสธ', company_comment: 'รับครบแล้ว' });
+    await ok(403, 'GET', `/public/requests/${rejectId}?responseToken=${rejectToken}`); // ใช้ได้ครั้งเดียว
     const [[{ now }]] = await pool.query('SELECT count(*) AS now FROM iam.accounts');
     assert.equal(now, before);
     await ok(200, 'PATCH', `/requests/${id}/status`, 'admin', { status: 'ออกฝึกงาน' });
