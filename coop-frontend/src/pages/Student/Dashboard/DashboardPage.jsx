@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import lascLogo from '../../../assets/LASC-SSKRU-1.png';
+import StudentPageHeader from '../../../components/student/StudentPageHeader';
+import useAsyncData from '../../../hooks/useAsyncData';
+import { LoadingBlock, ErrorRetry } from '../../../components/common/AsyncStates';
 import api from '../../../api/axios';
-import { openDocumentInNewTab, downloadDocument } from '../../../utils/documentViewer';
+import { openDocumentInNewTab, downloadDocument, downloadFileSmart } from '../../../utils/documentViewer';
+import { getUploadUrl } from '../../../utils/fileUrl';
 import './DashboardPage.css';
 import {
   Card,
@@ -20,7 +23,6 @@ import {
   DialogContent,
   DialogActions,
 } from '@mui/material';
-import { STAT_ICON } from '../../../utils/statIcons';
 import './ProcessTracker.css';
 import {
   PencilSquareIcon,
@@ -35,17 +37,12 @@ import {
   CheckIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
-import StudentSidebar from '../../../components/StudentSidebar';
-import UserProfileMenu from '../../../components/UserProfileMenu';
-import NotificationBell from '../../../components/NotificationBell';
-import DateTimeIndicator from '../../../components/DateTimeIndicator';
 import { getEffectiveInternshipStatus } from '../../../utils/internshipStatus';
-import StatCard from '../../../components/StatCard';
 import StatusBadge from '../../../components/StatusBadge';
-import { MessageSquareQuote, Info, ArrowRight, CalendarX, User, Video, MapPin } from 'lucide-react';
+import { MessageSquareQuote, Info, ArrowRight, CalendarX, User, Video, MapPin, LayoutDashboard } from 'lucide-react';
 
 const handleDownloadFile = (dataUrl, fileName = 'หนังสือส่งตัวฝึกงาน.pdf') => {
-  downloadDocument(dataUrl, fileName);
+  downloadFileSmart(dataUrl, fileName);
 };
 
 const handleViewDocument = (dataUrl, fileName = 'หนังสือส่งตัวฝึกงาน.pdf') => {
@@ -59,60 +56,58 @@ const DashboardPage = () => {
   const [studentName, setStudentName] = useState('');
   const [studentAvatar, setStudentAvatar] = useState(null);
   const [internshipRequests, setInternshipRequests] = useState([]);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [relocations, setRelocations] = useState([]);
   // chart refs removed
 
-  useEffect(() => {
-    const fetchData = async () => {
-        try {
-            const userStr = localStorage.getItem('user');
-            if (userStr) {
-              const user = JSON.parse(userStr);
+  // ดึงคำร้อง/รอบย้าย: ยกเลิกอัตโนมัติเมื่อออกจากหน้า, โหลดไม่สำเร็จมีปุ่มลองใหม่
+  const { loading, error: loadError, reload } = useAsyncData(async (signal) => {
+    const userStr = localStorage.getItem('user');
+    if (!userStr) {
+      navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));
+      return null;
+    }
+    const user = JSON.parse(userStr);
+    if (user.role === 'admin') { navigate('/admin-dashboard'); return null; }
+    if (user.role === 'advisor') { navigate('/advisor-dashboard'); return null; }
+    if (user.role !== 'student') {
+      navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));
+      return null;
+    }
 
-              if (user.role === 'admin') {
-                 navigate('/admin-dashboard'); 
-                 return;
-              }
-              if (user.role === 'advisor') {
-                 navigate('/advisor-dashboard'); 
-                 return;
-              }
-              if (user.role !== 'student') {
-                 navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/')); 
-                 return;
-              }
+    const studentId = user.student_code || user.studentId || user.username;
+    const [requestsRes, relocRes] = await Promise.allSettled([
+      api.get(`/requests?studentId=${studentId}`, { signal }),
+      // รอบย้ายเสร็จสิ้น → แสดงหนังสือส่งตัวฉบับใหม่ (ล้มเหลวได้โดยไม่ทำให้ทั้งหน้าล้ม)
+      api.get('/relocations', { signal }),
+    ]);
+    signal.throwIfAborted();
+    if (requestsRes.status === 'rejected') throw requestsRes.reason;
 
-              setStudentName(user.full_name || user.name);
-              setStudentAvatar(user.avatar);
-        
-              const studentId = user.student_code || user.studentId || user.username;
-              const requestsRes = await api.get(`/requests?studentId=${studentId}`);
-
-              const myRequests = (requestsRes.data.data || []).map(req => {
-                const effectiveStatus = getEffectiveInternshipStatus(req);
-                const dispatchLetter = req.dispatchLetter || req.details?.dispatchLetter;
-                return {
-                  ...req,
-                  status: effectiveStatus || req.status,
-                  dispatchLetter,
-                  companyName: req.company || req.companyName,
-                };
-              });
-              setInternshipRequests(myRequests);
-            } else {
-              navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));
-            }
-        } catch (error) {
-            console.error(error);
-        }
+    const myRequests = (requestsRes.value.data.data || []).map((req) => {
+      const effectiveStatus = getEffectiveInternshipStatus(req);
+      const dispatchLetter = req.dispatchLetter || req.details?.dispatchLetter;
+      return {
+        ...req,
+        status: effectiveStatus || req.status,
+        dispatchLetter,
+        companyName: req.active_company_name || req.company || req.companyName,
+        has_completed_relocation: req.has_completed_relocation,
+      };
+    });
+    return {
+      user,
+      myRequests,
+      relocations: relocRes.status === 'fulfilled' ? relocRes.value.data?.data || [] : [],
     };
-    fetchData();
-  }, [navigate]);
-
-  const handleLogout = () => {
-    localStorage.removeItem('user');
-    navigate('/');
-  };
+  }, 'student-dashboard', {
+    onSuccess: (d) => {
+      if (!d) return;
+      setStudentName(d.user.full_name || d.user.name);
+      setStudentAvatar(d.user.avatar);
+      setInternshipRequests(d.myRequests);
+      setRelocations(d.relocations);
+    },
+  });
 
   const currentRequest = useMemo(() => {
     if (!internshipRequests.length) return null;
@@ -133,18 +128,7 @@ const DashboardPage = () => {
     return internshipRequests[0];
   }, [internshipRequests]);
 
-  const pendingStatuses = [
-    'รออาจารย์ที่ปรึกษาอนุมัติ',
-    'รอผู้ดูแลระบบตรวจสอบ',
-    'รอผู้ดูแลระบบอนุมัติ',
-    'รอสถานประกอบการตอบรับ',
-    'รออาจารย์อนุมัติเริ่มฝึกงาน',
-    'COMPANY_ACCEPTED',
-    'รอแอดมินออกใบส่งตัว',
-    'อนุมัติแล้ว (รอออกฝึกงาน)',
-  ];
-  
-    // Map extended status to steps (0-5)
+  // Map extended status to steps (0-5)
   const getStepIndex = (status) => {
       if (!status) return 0;
       if (['รออาจารย์ที่ปรึกษาอนุมัติ', 'รอผู้ดูแลระบบตรวจสอบ', 'รอผู้ดูแลระบบอนุมัติ'].includes(status)) return 1;
@@ -191,17 +175,6 @@ const DashboardPage = () => {
     !['ไม่อนุมัติ (อาจารย์)', 'ไม่อนุมัติ (Admin)', 'ปฏิเสธ'].includes(req.status)
   );
 
-  const summaryCards = useMemo(() => {
-    const total = internshipRequests.length;
-    const pending = internshipRequests.filter((request) => pendingStatuses.includes(request.status)).length;
-    const latestStatus = currentRequest?.status || 'ยังไม่มีคำร้อง';
-    return [
-      { label: 'คำร้องทั้งหมด', value: total, color: '#4f46e5', icon: STAT_ICON.DOCUMENT },
-      { label: 'คำร้องที่รอดำเนินการ', value: pending, color: '#d97706', icon: STAT_ICON.PENDING },
-      { label: 'สถานะล่าสุด', value: latestStatus, color: '#0284c7', icon: STAT_ICON.STATUS, isText: true },
-    ];
-  }, [internshipRequests, currentRequest]);
-
   const documentDeadlineInfo = useMemo(() => {
     if (!currentRequest) return null;
     const deadlineValue = currentRequest.documentDeadline || currentRequest.startDate || currentRequest.endDate;
@@ -220,10 +193,20 @@ const DashboardPage = () => {
     };
   }, [currentRequest]);
 
+  // รอบย้ายสถานที่ฝึกงานที่เสร็จสิ้นล่าสุดของคำร้องปัจจุบัน — ใช้เป็น single source ของช่วงฝึกใหม่
+  const latestCompletedReloc = useMemo(() => {
+    if (!currentRequest) return null;
+    return relocations
+      .filter((r) => Number(r.internship_request_id) === Number(currentRequest.id) && r.status === 'completed')
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0] || null;
+  }, [relocations, currentRequest]);
+
   const scheduleData = useMemo(() => {
     if (!currentRequest) return null;
-    const startDate = currentRequest.startDate || currentRequest.internship_start_date || currentRequest.details?.startDate;
-    const endDate = currentRequest.endDate || currentRequest.internship_end_date || currentRequest.details?.endDate;
+    const startDate = latestCompletedReloc?.new_start_date
+      || currentRequest.startDate || currentRequest.internship_start_date || currentRequest.details?.startDate;
+    const endDate = latestCompletedReloc?.new_end_date
+      || currentRequest.endDate || currentRequest.internship_end_date || currentRequest.details?.endDate;
     const documentDeadline = currentRequest.documentDeadline || currentRequest.reportDeadline || currentRequest.details?.documentDeadline;
     const academicYear = currentRequest.internshipTerm || currentRequest.academicYear || currentRequest.academic_year || null;
 
@@ -236,7 +219,7 @@ const DashboardPage = () => {
       };
     }
     return null;
-  }, [currentRequest]);
+  }, [currentRequest, latestCompletedReloc]);
 
   const hasSchedule = Boolean(scheduleData?.startDate && scheduleData?.endDate);
 
@@ -293,31 +276,19 @@ const DashboardPage = () => {
   // Chart rendering removed for Student Dashboard
 
   return (
-    <div className="dashboard-container">
-      <div className="mobile-top-navbar flex h-16 w-full items-center justify-between px-4 sm:px-6 bg-white/90 border-b border-slate-100 backdrop-blur-md sticky top-0 z-40">
-        <div className="flex items-center gap-3">
-          <button className="mobile-menu-btn" onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label="Toggle menu"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor" style={{ width: 24, height: 24, display: "block" }}><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg></button>
-          <Link to="/" className="mobile-top-logo flex items-center shrink-0" aria-label="LASC Home">
-            <img src={lascLogo} alt="LASC Logo" style={{ height: '36px', width: 'auto', objectFit: 'contain' }} />
-            <span className="hidden sm:inline text-base md:text-lg font-extrabold text-slate-900 tracking-tight whitespace-nowrap ml-2" style={{ fontFamily: '"Prompt", "Kanit", "Inter", sans-serif' }}>
-              ระบบฝึกประสบการณ์วิชาชีพ
-            </span>
-          </Link>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <DateTimeIndicator />
-          <NotificationBell />
-          <UserProfileMenu />
-        </div>
-      </div>
-      <StudentSidebar
-        isMenuOpen={isMenuOpen}
-        setIsMenuOpen={setIsMenuOpen}
-        currentPath="/dashboard"
-        handleLogout={handleLogout}
-      />
+    <>
 
       <main className="dashboard-main">
+        <div className="w-full max-w-7xl mx-auto">
+        <div className="unified-card">
+          <StudentPageHeader icon={LayoutDashboard} title="แดชบอร์ดนักศึกษา" subtitle="ติดตามสถานะคำร้องและกำหนดการฝึกประสบการณ์วิชาชีพของคุณ" />
+          <div className="unified-card-body">
+        {loading ? (
+          <LoadingBlock rows={5} variant="list" label="กำลังโหลดแดชบอร์ด..." />
+        ) : loadError ? (
+          <ErrorRetry message="โหลดข้อมูลแดชบอร์ดไม่สำเร็จ" onRetry={reload} />
+        ) : (
+        <>
         {/* Timeline & Important Schedule Card */}
         <div
           className="rounded-[24px] bg-white border border-violet-100 shadow-[0_8px_30px_rgba(124,58,237,0.04)] p-6 mb-6"
@@ -422,7 +393,9 @@ const DashboardPage = () => {
                     {formatThaiDate(scheduleData.startDate)} – {formatThaiDate(scheduleData.endDate)}
                   </Typography>
                   <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mt: 0.5 }}>
-                    ปฏิบัติงานจริง ณ สถานประกอบการที่ได้รับการอนุมัติ
+                    {latestCompletedReloc?.new_company_name
+                      ? `ปฏิบัติงานจริง ณ ${latestCompletedReloc.new_company_name} (ย้ายสถานที่ฝึกงาน)`
+                      : 'ปฏิบัติงานจริง ณ สถานประกอบการที่ได้รับการอนุมัติ'}
                   </Typography>
                 </div>
               </div>
@@ -595,26 +568,6 @@ const DashboardPage = () => {
           );
         })()}
 
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
-            gap: 2,
-            mb: 3,
-          }}
-        >
-          {summaryCards.map((card) => (
-            <StatCard
-              key={card.label}
-              title={card.label}
-              value={card.value}
-              icon={card.icon}
-              color={card.color}
-              isText={card.isText}
-            />
-          ))}
-        </Box>
-
         {documentDeadlineInfo && documentDeadlineInfo.isUrgent && (
           <Alert severity="warning" sx={{ mb: 2 }}>
             <span style={{display:'inline-flex', alignItems:'center', gap:'4px'}}><ExclamationTriangleIcon style={{width:20, height:20}}/> ใกล้ครบกำหนดส่งเอกสาร</span> (ภายใน {documentDeadlineInfo.daysLeft} วัน) — กำหนดวันที่ {documentDeadlineInfo.date}
@@ -689,6 +642,9 @@ const DashboardPage = () => {
           <div className="requests-list">
             {internshipRequests.length > 0 ? (
               internshipRequests.map((request) => {
+                const doneReloc = relocations
+                  .filter((r) => Number(r.internship_request_id) === Number(request.id) && r.status === 'completed')
+                  .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0] || null;
                 return (
                   <div
                     key={request.id}
@@ -772,8 +728,45 @@ const DashboardPage = () => {
                       </div>
                     )}
 
-                    {/* Dispatch Letter Box */}
-                    {request.dispatchLetter && (
+                    {/* หนังสือส่งตัวฉบับใหม่จากการย้ายที่อนุมัติแล้ว — แสดงเหนือฉบับเดิม */}
+                    {doneReloc?.new_dispatch_letter_file && (
+                      <div className="mt-3.5 p-3.5 rounded-2xl border border-emerald-100 bg-emerald-50/30 flex items-center justify-between flex-wrap gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-emerald-100/70 text-emerald-700 flex items-center justify-center shrink-0">
+                            <DocumentTextIcon style={{ width: 20, height: 20 }} />
+                          </div>
+                          <div>
+                            <div className="text-sm font-bold text-slate-800">หนังสือส่งตัวฉบับใหม่ ({doneReloc.new_company_name})</div>
+                            <div className="text-xs text-emerald-600/80 font-medium">ออกหลังอนุมัติการย้ายสถานที่ฝึกงาน</div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={getUploadUrl(doneReloc.new_dispatch_letter_file)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-11 px-4 rounded-xl shadow-xs transition flex items-center gap-1.5 no-underline"
+                          >
+                            <EyeIcon style={{ width: 14, height: 14 }} />
+                            <span>ดูเอกสาร</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const url = getUploadUrl(doneReloc.new_dispatch_letter_file);
+                              downloadFileSmart(url, `หนังสือส่งตัว_${doneReloc.new_company_name || 'ใหม่'}${(url.match(/\.[a-z]+$/i) || ['.pdf'])[0]}`);
+                            }}
+                            className="bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-xs h-11 px-4 rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <ArrowDownTrayIcon style={{ width: 14, height: 14 }} />
+                            <span>ดาวน์โหลด</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Dispatch Letter Box — ซ่อนเมื่อมีหนังสือส่งตัวฉบับใหม่จากการย้ายแล้ว */}
+                    {request.dispatchLetter && !doneReloc?.new_dispatch_letter_file && (
                       <div className="mt-3.5 p-3.5 rounded-2xl border border-violet-100 bg-violet-50/30 flex items-center justify-between flex-wrap gap-3">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-xl bg-violet-100/70 text-violet-700 flex items-center justify-center shrink-0">
@@ -797,7 +790,7 @@ const DashboardPage = () => {
                                 const letter = request.dispatchLetter;
                                 handleViewDocument(letter.dataUrl, letter.fileName || 'หนังสือส่งตัวฝึกงาน.pdf');
                               }}
-                              className="bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs py-1.5 px-3 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer border-none"
+                              className="bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs h-11 px-4 rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer border-none"
                               style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none' }}
                             >
                               <EyeIcon style={{ width: 14, height: 14 }} />
@@ -809,7 +802,7 @@ const DashboardPage = () => {
                                 const letter = request.dispatchLetter;
                                 handleDownloadFile(letter.dataUrl, letter.fileName || 'หนังสือส่งตัวฝึกงาน.pdf');
                               }}
-                              className="border border-violet-200 text-violet-700 hover:bg-violet-50 font-semibold text-xs py-1.5 px-3 rounded-lg transition flex items-center gap-1.5 cursor-pointer bg-white"
+                              className="border border-violet-200 text-violet-700 hover:bg-violet-50 font-semibold text-xs h-11 px-4 rounded-xl transition flex items-center gap-1.5 cursor-pointer bg-white"
                               style={{ border: '1px solid #ddd6fe', color: '#6d28d9', backgroundColor: '#ffffff' }}
                             >
                               <ArrowDownTrayIcon style={{ width: 14, height: 14 }} />
@@ -853,12 +846,13 @@ const DashboardPage = () => {
             )}
           </div>
         </div>
-
-        <footer className="dashboard-footer">
-          <div className="footer-inner">© 2026 ระบบคำร้องฝึกงานวิชาชีพ. All rights reserved.</div>
-        </footer>
+        </>
+        )}
+          </div>
+        </div>
+        </div>
       </main>
-    </div>
+    </>
   );
 };
 

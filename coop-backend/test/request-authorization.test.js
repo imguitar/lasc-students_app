@@ -31,7 +31,10 @@ const pool = {
 };
 const stub = (file, exports) => { const id = require.resolve(file); require.cache[id] = { id, filename: id, loaded: true, exports }; };
 stub('../src/config/db', pool);
-stub('../src/utils/mailer', { sendStatusNotifyEmail: async () => {}, findStudentEmail: async () => null });
+stub('../src/utils/mailer', {
+  sendStatusNotifyEmail: async () => {}, findStudentEmail: async () => null, notifyStudentStatusChange: async () => {},
+  notifyAdvisorsNewRequest: async () => {}, notifyAdminsPendingReview: async () => {}, notifyAdminsCompanyResponse: async () => {},
+});
 stub('../src/utils/notificationService', { createNotification: async () => {}, findUserIdByUsername: async () => null, findUserIdsByRole: async () => [] });
 
 let server; let base;

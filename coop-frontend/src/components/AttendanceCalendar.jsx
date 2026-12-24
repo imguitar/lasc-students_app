@@ -1,3 +1,4 @@
+import { ModalActions, ModalCancelButton, ModalConfirmButton } from './ModalActions';
 import { useState, useMemo, useRef } from 'react';
 import {
   Box,
@@ -39,6 +40,7 @@ const AttendanceCalendar = ({
   readOnly = false,
   accentTheme,
   onDayClick,
+  splitLayout = false,
 }) => {
   // Accent palette: violet (advisor view / default theme) or rose
   const theme = accentTheme || (readOnly ? 'violet' : 'rose');
@@ -286,15 +288,11 @@ const AttendanceCalendar = ({
     return `${parseInt(d)} ${monthNamesThai[parseInt(m) - 1]} ${thaiYear}`;
   };
 
-  return (
-    <Box className="attendance-calendar-container" sx={{ width: '100%', pt: 1 }}>
-      {/* Toast alert */}
-      {toastMessage && (
-        <Alert severity="success" sx={{ mb: 2, borderRadius: 2, fontWeight: 700 }}>
-          {toastMessage}
-        </Alert>
-      )}
-
+  // ส่วนประกอบของปฏิทิน แยกเป็นบล็อกเพื่อจัดวางได้ 2 แบบ:
+  //  - ค่าเริ่มต้น (แอดมิน/อาจารย์): หัว + ปฏิทิน + รายละเอียด ตามเดิม
+  //  - splitLayout (นักศึกษา): การ์ดปฏิทินซ้าย (หัว/ปุ่ม/Legend/ตาราง) + การ์ดรายละเอียดวันที่เลือกขวา สูงเท่ากัน
+  const topBlock = (
+    <>
       {/* Calendar Header Bar & Actions */}
       <Paper
         elevation={0}
@@ -481,11 +479,12 @@ const AttendanceCalendar = ({
           display: 'flex', 
           flexWrap: 'wrap', 
           alignItems: 'center',
-          gap: { xs: 1, sm: 2 }, 
-          mb: 2, 
+          gap: { xs: 0.75, sm: 1.5 }, 
+          rowGap: { xs: 0.5 },
+          my: 1,
           px: 0.5,
           justifyContent: { xs: 'center', sm: 'flex-start' },
-          fontSize: { xs: '0.75rem', sm: '0.825rem' },
+          fontSize: { xs: '0.625rem', sm: '0.825rem' },
           color: '#475569',
           fontWeight: 600
         }}
@@ -522,16 +521,21 @@ const AttendanceCalendar = ({
           <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: '#94a3b8' }} />
           <span>ไม่ได้เช็คชื่อ</span>
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+        <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.5 }}>
           <PencilSquareIcon style={{ width: 14, height: 14, color: accent.main }} />
           <span style={{ color: accent.main }}>มีลายเซ็นพี่เลี้ยง</span>
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: { xs: '100%', sm: 'auto' }, ml: { sm: 'auto' } }}>
+        <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.5, ml: { sm: 'auto' } }}>
           <Box sx={{ width: 10, height: 10, borderRadius: '3px', border: '1.5px dashed #cbd5e1' }} />
           <span>ก่อนเริ่มฝึก / อนาคต</span>
         </Box>
       </Box>
 
+    </>
+  );
+  const daysBlock = (
+    <>
+      <Box sx={{ minWidth: 0 }}>
       {/* Days of Week Header */}
       <Box 
         sx={{ 
@@ -569,7 +573,7 @@ const AttendanceCalendar = ({
                 key={item.key} 
                 sx={{ 
                   aspectRatio: { xs: '1 / 1', sm: 'auto' },
-                  minHeight: { sm: 68 }, 
+                  minHeight: { sm: 56, lg: 64 }, 
                   bgcolor: '#f8fafc', 
                   borderRadius: { xs: 1.5, sm: 2.5 }, 
                   border: '1px border-dashed #f1f5f9',
@@ -681,14 +685,17 @@ const AttendanceCalendar = ({
                   if (isBatchMode) {
                     if (item.isSelectable) toggleDateSelection(item);
                   } else if (onDayClick) {
-                    if (item.isSelectable || item.entry) onDayClick(item);
+                    if (item.isSelectable || item.entry) {
+                      onDayClick(item);
+                      if (splitLayout) setSelectedDay(item); // การ์ดรายละเอียดฝั่งขวาแสดงวันที่เลือก
+                    }
                   } else {
                     setSelectedDay(item);
                   }
                 }}
                 sx={{
                   aspectRatio: { xs: '1 / 1', sm: 'auto' },
-                  minHeight: { sm: 70 },
+                  minHeight: { sm: 56, lg: 64 },
                   p: { xs: 0.4, sm: 0.75 },
                   borderRadius: { xs: 1.75, sm: 2.5 },
                   bgcolor: isSelectedInBatch ? accent.bg : bgColor,
@@ -847,21 +854,28 @@ const AttendanceCalendar = ({
           );
         })}
       </Box>
+      </Box>
 
-      {/* Selected Day Detail Box (Normal Mode) — fixed height + scroll ภายใน กัน layout shift */}
-      {!isBatchMode && (
+    </>
+  );
+  const detailBlock = (
+    <>
+      {/* Selected Day Detail Box (Normal Mode) — วางเคียงปฏิทินบน lg, ไม่ fix ความสูงกัน scroll ซ้อน */}
+      {(splitLayout || !isBatchMode) && (
         <Paper
           elevation={0}
           sx={{
-            mt: 2.5,
-            p: 2.5,
+            mt: splitLayout ? 0 : { xs: 2.5, lg: 0 },
+            p: { xs: 2, lg: 1.75 },
             borderRadius: 3,
             bgcolor: '#f8fafc',
             border: '1px solid #e2e8f0',
-            height: { xs: 'auto', sm: 220 },
+            height: splitLayout ? 'auto' : { xs: 'auto', sm: 220, lg: 'auto' },
+            minHeight: splitLayout ? 160 : undefined,
             display: 'flex',
             flexDirection: 'column',
-            overflowY: { xs: 'visible', sm: 'auto' },
+            overflowY: splitLayout ? 'visible' : { xs: 'visible', sm: 'auto', lg: 'visible' },
+            ...(splitLayout ? { '@media (min-width:768px)': { height: '100%', minHeight: 0, overflowY: 'auto' } } : {}),
             flexShrink: 0,
           }}
         >
@@ -1011,6 +1025,56 @@ const AttendanceCalendar = ({
           )}
         </Paper>
       )}
+    </>
+  );
+
+  return (
+    <Box className="attendance-calendar-container" sx={{ width: '100%', pt: 1 }}>
+      {/* Toast alert */}
+      {toastMessage && (
+        <Alert severity="success" sx={{ mb: 2, borderRadius: 2, fontWeight: 700 }}>
+          {toastMessage}
+        </Alert>
+      )}
+
+      {splitLayout ? (
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: '1fr',
+            gap: 2,
+            '@media (min-width:768px)': { gridTemplateColumns: 'minmax(0, 8fr) minmax(0, 4fr)', gap: 2.5 },
+            alignItems: 'stretch',
+          }}
+        >
+          <Paper
+            elevation={0}
+            sx={{ minWidth: 0, p: { xs: 1.5, sm: 2.5 }, borderRadius: 4, border: '1px solid #e2e8f0', bgcolor: '#fff' }}
+          >
+            {topBlock}
+            {daysBlock}
+          </Paper>
+          <Box sx={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            {detailBlock}
+          </Box>
+        </Box>
+      ) : (
+        <>
+          {topBlock}
+      {/* Calendar + Detail — side-by-side บนจอ lg ขึ้นไป */}
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: '7fr 5fr' },
+          gap: { lg: 2.5 },
+          alignItems: 'start',
+        }}
+      >
+          {daysBlock}
+          {detailBlock}
+        </Box>
+        </>
+      )}
 
       {/* Batch Mentor Signature Modal Dialog */}
       <Dialog
@@ -1127,33 +1191,20 @@ const AttendanceCalendar = ({
           </Box>
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, py: 2, borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', bgcolor: '#ffffff' }}>
-          <Button
-            variant="outlined"
-            onClick={() => setSignModalOpen(false)}
-            disabled={submitting}
-            sx={{ borderRadius: 2, color: '#64748b', borderColor: '#cbd5e1', textTransform: 'none' }}
-          >
-            ยกเลิก
-          </Button>
-
-          <Button
-            variant="contained"
-            onClick={handleSubmitBatchSign}
-            disabled={submitting || selectedDates.length === 0}
-            startIcon={<CheckBadgeIcon style={{ width: 18, height: 18 }} />}
-            sx={{
-              bgcolor: accent.main,
-              '&:hover': { bgcolor: accent.dark },
-              fontWeight: 800,
-              borderRadius: 2,
-              textTransform: 'none',
-              px: 3,
-              boxShadow: `0 2px 8px ${accent.main}40`
-            }}
-          >
-            {submitting ? 'กำลังบันทึก...' : `ยืนยันเซ็นรับรอง (${selectedDates.length} วัน)`}
-          </Button>
+        <DialogActions sx={{ px: 3, py: 2, bgcolor: '#ffffff' }}>
+          <ModalActions className="!pt-0 !mt-0 !border-0">
+            <ModalCancelButton onClick={() => setSignModalOpen(false)} disabled={submitting}>
+              ยกเลิก
+            </ModalCancelButton>
+            <ModalConfirmButton
+              tone="confirm"
+              onClick={handleSubmitBatchSign}
+              disabled={selectedDates.length === 0}
+              loading={submitting}
+            >
+              {submitting ? 'กำลังบันทึก...' : `ยืนยันเซ็นรับรอง (${selectedDates.length} วัน)`}
+            </ModalConfirmButton>
+          </ModalActions>
         </DialogActions>
       </Dialog>
     </Box>

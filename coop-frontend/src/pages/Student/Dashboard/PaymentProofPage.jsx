@@ -1,15 +1,13 @@
+import { Receipt } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import lascLogo from '../../../assets/LASC-SSKRU-1.png';
 import { Button, Alert, Typography, Stack, Paper, Box, Chip } from '@mui/material';
 import { CheckCircleIcon, ClockIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import StudentPageHeader from '../../../components/student/StudentPageHeader';
+import { Info } from 'lucide-react';
 import api from '../../../api/axios';
 import './DashboardPage.css'; // Reusing layout
 import './PaymentProofPage.css'; // New styles
-import StudentSidebar from '../../../components/StudentSidebar';
-import UserProfileMenu from '../../../components/UserProfileMenu';
-import NotificationBell from '../../../components/NotificationBell';
-import DateTimeIndicator from '../../../components/DateTimeIndicator';
 
 const compressImage = (file, maxWidth = 1920, maxHeight = 1920, quality = 0.85) =>
   new Promise((resolve, reject) => {
@@ -56,14 +54,12 @@ const compressImage = (file, maxWidth = 1920, maxHeight = 1920, quality = 0.85) 
 
 const PaymentProofPage = () => {
   const navigate = useNavigate();
-  const [studentName, setStudentName] = useState('');
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [activePayment, setActivePayment] = useState(null);
   const [paymentStatus, setPaymentStatus] = useState(null); // 'pending', 'approved', 'rejected', null
   const [uploadError, setUploadError] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const fetchPaymentStatus = (studentId, mounted) => {
     api.get(`/payments?studentId=${studentId}`)
@@ -85,7 +81,6 @@ const PaymentProofPage = () => {
     const userStr = localStorage.getItem('user');
     if (userStr) {
       const user = JSON.parse(userStr);
-      setStudentName(user.full_name || user.name);
       
       const studentId = user.student_code || user.studentId || user.username;
       if (studentId) {
@@ -96,11 +91,6 @@ const PaymentProofPage = () => {
     }
     return () => { mounted = false; };
   }, [navigate]);
-
-  const handleLogout = () => {
-    localStorage.removeItem('user');
-    navigate('/');
-  };
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
@@ -151,41 +141,13 @@ const PaymentProofPage = () => {
   };
 
   return (
-    <div className="dashboard-container">
-      <div className="mobile-top-navbar flex h-16 w-full items-center justify-between px-4 sm:px-6 bg-white/90 border-b border-slate-100 backdrop-blur-md sticky top-0 z-40">
-        <div className="flex items-center gap-3">
-          <button className="mobile-menu-btn" onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label="Toggle menu"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor" style={{ width: 24, height: 24, display: "block" }}><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg></button>
-          <Link to="/" className="mobile-top-logo flex items-center shrink-0" aria-label="LASC Home">
-            <img src={lascLogo} alt="LASC Logo" style={{ height: '36px', width: 'auto', objectFit: 'contain' }} />
-            <span className="hidden sm:inline text-base md:text-lg font-extrabold text-slate-900 tracking-tight whitespace-nowrap ml-2" style={{ fontFamily: '"Prompt", "Kanit", "Inter", sans-serif' }}>
-              ระบบฝึกประสบการณ์วิชาชีพ
-            </span>
-          </Link>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <DateTimeIndicator />
-          <NotificationBell />
-          <UserProfileMenu />
-        </div>
-      </div>
-      <StudentSidebar
-        isMenuOpen={isMenuOpen}
-        setIsMenuOpen={setIsMenuOpen}
-        currentPath="/dashboard/payment-proof"
-        handleLogout={handleLogout}
-      />
+    <>
 
       <main className="dashboard-main">
-        <header className="dashboard-header">
-          <div>
-            <h1>หลักฐานการชำระค่าธรรมเนียมออกฝึก</h1>
-            <p>อัพโหลดใบเสร็จหรือสลิปการโอนเงินเพื่อยืนยัน</p>
-          </div>
-          <div className="user-info">
-            <span>{studentName}</span>
-          </div>
-        </header>
-
+        <div className="w-full max-w-7xl mx-auto">
+        <div className="unified-card">
+          <StudentPageHeader icon={Receipt} title="หลักฐานการชำระค่าธรรมเนียมออกฝึก" subtitle="อัพโหลดใบเสร็จหรือสลิปการโอนเงินเพื่อยืนยัน" />
+          <div className="unified-card-body">
         <div className="content-wrapper">
           {/* Approved State */}
           {paymentStatus === 'approved' && (
@@ -340,6 +302,8 @@ const PaymentProofPage = () => {
                 </Alert>
               )}
 
+              <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-8">
+              <div className="lg:col-span-3 min-w-0">
               <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>อัพโหลดใบเสร็จ</Typography>
               <Typography className="instruction-text" sx={{ color: '#475569', mb: 2 }}>
                 กรุณาแนบไฟล์รูปภาพ (JPG, PNG) ของหลักฐานการชำระเงิน (ขนาดไม่เกิน 20MB)
@@ -386,6 +350,23 @@ const PaymentProofPage = () => {
                   {uploading ? 'กำลังอัพโหลด...' : 'ยืนยันการส่งหลักฐาน'}
                 </Button>
               </form>
+              </div>
+
+              {/* คำแนะนำการแนบหลักฐาน (คอลัมน์ขวา / ใต้ฟอร์มบนมือถือ) */}
+              <aside className="lg:col-span-2 min-w-0 rounded-2xl bg-violet-50/60 border border-violet-100 p-5 self-start">
+                <div className="flex items-center gap-2 text-violet-800">
+                  <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <h3 className="m-0 text-sm font-bold">คำแนะนำการแนบหลักฐาน</h3>
+                </div>
+                <ul className="m-0 mt-3 pl-5 text-xs sm:text-sm text-slate-600 leading-relaxed flex flex-col gap-1.5 list-disc">
+                  <li>ไฟล์รูปภาพ JPG หรือ PNG ขนาดไม่เกิน 20MB</li>
+                  <li>เห็นจำนวนเงิน วันที่และเวลาที่โอนชัดเจน</li>
+                  <li>ภาพไม่เบลอและไม่ตัดขอบเอกสาร</li>
+                  <li>หลังส่งหลักฐาน เจ้าหน้าที่จะตรวจสอบและแจ้งผลที่หน้านี้</li>
+                  <li>หากถูกปฏิเสธ สามารถแนบหลักฐานใหม่ได้ทันที</li>
+                </ul>
+              </aside>
+              </div>
 
               {uploadError && (
                 <Stack spacing={1} sx={{ mt: 2 }}>
@@ -395,8 +376,11 @@ const PaymentProofPage = () => {
             </div>
           )}
         </div>
+          </div>
+        </div>
+        </div>
       </main>
-    </div>
+    </>
   );
 };
 

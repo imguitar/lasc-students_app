@@ -1,22 +1,20 @@
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import lascLogo from '../../../assets/LASC-SSKRU-1.png';
-import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { IconButton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import StudentPageHeader from '../../../components/student/StudentPageHeader';
+import useAsyncData from '../../../hooks/useAsyncData';
+import { LoadingBlock, ErrorRetry } from '../../../components/common/AsyncStates';
 import api from '../../../api/axios';
-import { openDocumentInNewTab, downloadDocument } from '../../../utils/documentViewer';
+import { openDocumentInNewTab, downloadFileSmart } from '../../../utils/documentViewer';
 import { getUploadUrl } from '../../../utils/fileUrl';
 import './DashboardPage.css'; // Reusing layout styles
 import './MyRequestsPage.css';
 import { ClockIcon, CheckCircleIcon, BuildingOffice2Icon, CalendarDaysIcon, DocumentTextIcon, PaperAirplaneIcon, AcademicCapIcon, EnvelopeIcon } from '@heroicons/react/24/outline'; // Specific styles for this page
-import { MoreVertical, Eye, Download, Pencil, ArrowRightLeft } from 'lucide-react';
+import { MoreVertical, Eye, Download, Pencil, ArrowRightLeft, FileText } from 'lucide-react';
 import AttendanceDonut from '../../../components/student/AttendanceDonut';
 import RelocationSection from '../../../components/student/RelocationSection';
 import { RELOCATION_STATUS_LABEL } from '../../../components/RelocationStepper';
-import StudentSidebar from '../../../components/StudentSidebar';
-import UserProfileMenu from '../../../components/UserProfileMenu';
-import NotificationBell from '../../../components/NotificationBell';
-import DateTimeIndicator from '../../../components/DateTimeIndicator';
 import { getEffectiveInternshipStatus } from '../../../utils/internshipStatus';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -52,17 +50,15 @@ export const isStudentEditableStatus = (status) => {
 };
 
 const handleDownloadFile = (dataUrl, fileName = 'หนังสือส่งตัวฝึกงาน.pdf') => {
-  downloadDocument(dataUrl, fileName);
+  downloadFileSmart(dataUrl, fileName);
 };
 
 const MyRequestsPage = () => {
   const navigate = useNavigate();
-  const [studentName, setStudentName] = useState(''); 
   const [myRequests, setMyRequests] = useState([]);
   const [checkins, setCheckins] = useState([]);
   const [internshipRounds, setInternshipRounds] = useState([]);
   const [relocations, setRelocations] = useState([]);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [actionMenu, setActionMenu] = useState({ id: null, top: 0, left: 0 });
   const menuPanelRef = useRef(null);
 
@@ -117,61 +113,56 @@ const MyRequestsPage = () => {
     openDocumentInNewTab(dataUrl);
   };
 
-  useEffect(() => {
-    const fetchRequests = async () => {
-        try {
-            const userStr = localStorage.getItem('user');
-            if (!userStr) {
-                navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));
-                return;
-            }
-            const user = JSON.parse(userStr);
-            // admin ไม่มีคำร้องของตัวเอง — กันพิมพ์ URL เข้าหน้านี้ตรง ๆ
-            if (String(user.role || '').toLowerCase() === 'admin') {
-                navigate('/admin-dashboard', { replace: true });
-                return;
-            }
-            setStudentName(user.full_name || user.name || '');
+  // ดึงคำร้อง + ข้อมูลประกอบ: ยกเลิกอัตโนมัติเมื่อออกจากหน้า, โหลดไม่สำเร็จมีปุ่มลองใหม่
+  const { loading, error: loadError, reload } = useAsyncData(async (signal) => {
+    const userStr = localStorage.getItem('user');
+    if (!userStr) {
+      navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));
+      return null;
+    }
+    const user = JSON.parse(userStr);
+    // admin ไม่มีคำร้องของตัวเอง — กันพิมพ์ URL เข้าหน้านี้ตรงๆ
+    if (String(user.role || '').toLowerCase() === 'admin') {
+      navigate('/admin-dashboard', { replace: true });
+      return null;
+    }
 
-            const studentId = user.student_code || user.studentId || user.username;
-            const res = await api.get(`/requests?studentId=${studentId}`);
-            const myReqs = (res.data.data || []).map(req => {
-              const effectiveStatus = getEffectiveInternshipStatus(req);
-              const dispatchLetter = req.dispatchLetter || req.details?.dispatchLetter;
-              return {
-                ...req,
-                status: effectiveStatus || req.status,
-                dispatchLetter,
-                companyName: req.companyName || req.company || 'Unknown Company',
-                position: req.position || 'Unknown Position'
-              };
-            });
-            setMyRequests(myReqs);
+    const studentId = user.student_code || user.studentId || user.username;
+    const res = await api.get(`/requests?studentId=${studentId}`, { signal });
+    const reqs = (res.data.data || []).map((req) => {
+      const effectiveStatus = getEffectiveInternshipStatus(req);
+      const dispatchLetter = req.dispatchLetter || req.details?.dispatchLetter;
+      return {
+        ...req,
+        status: effectiveStatus || req.status,
+        dispatchLetter,
+        companyName: req.companyName || req.company || 'Unknown Company',
+        position: req.position || 'Unknown Position',
+      };
+    });
 
-            api.get('/checkins', { params: { studentId } })
-              .then((res) => setCheckins(res.data.data || []))
-              .catch(() => setCheckins([]));
-
-            api.get('/internship-rounds/active')
-              .then((res) => setInternshipRounds(res.data?.data || []))
-              .catch(() => {});
-
-            api.get('/relocations')
-              .then((res) => setRelocations(res.data?.data || []))
-              .catch(() => {});
-        } catch (error) {
-            console.error('Error fetching requests:', error);
-            setMyRequests([]);
-        }
+    // ข้อมูลประกอบ: ล้มเหลวได้โดยไม่ทำให้ทั้งหน้าล้ม (แต่ถ้าถูกยกเลิกให้หยุดทันที)
+    const [ck, rounds, relocs] = await Promise.allSettled([
+      api.get('/checkins', { params: { studentId }, signal }),
+      api.get('/internship-rounds/active', { signal }),
+      api.get('/relocations', { signal }),
+    ]);
+    signal.throwIfAborted();
+    return {
+      reqs,
+      checkins: ck.status === 'fulfilled' ? ck.value.data.data || [] : [],
+      rounds: rounds.status === 'fulfilled' ? rounds.value.data?.data || [] : [],
+      relocs: relocs.status === 'fulfilled' ? relocs.value.data?.data || [] : [],
     };
-    
-    fetchRequests();
-  }, [navigate]);
-
-  const handleLogout = () => {
-    localStorage.removeItem('user');
-    navigate('/');
-  };
+  }, 'my-requests', {
+    onSuccess: (d) => {
+      if (!d) return;
+      setMyRequests(d.reqs);
+      setCheckins(d.checkins);
+      setInternshipRounds(d.rounds);
+      setRelocations(d.relocs);
+    },
+  });
 
   const filteredRequests = myRequests;
 
@@ -211,9 +202,10 @@ const MyRequestsPage = () => {
   const relocationStatus = activeRelocationFor(primaryRequest?.id)?.status || null;
 
   // รอบย้ายที่เสร็จสิ้นล่าสุด = สถานประกอบการที่ฝึกอยู่ปัจจุบัน (รองรับย้ายหลายรอบ)
-  const latestCompletedReloc = relocations
-    .filter((r) => Number(r.internship_request_id) === Number(primaryRequest?.id) && r.status === 'completed')
+  const completedRelocFor = (requestId) => relocations
+    .filter((r) => Number(r.internship_request_id) === Number(requestId) && r.status === 'completed')
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0] || null;
+  const latestCompletedReloc = completedRelocFor(primaryRequest?.id);
   const currentCompanyName = latestCompletedReloc?.new_company_name || primaryRequest?.companyName;
   const currentMentor = latestCompletedReloc?.mentor_name || primaryDetails.contactPerson || primaryDetails.evaluatorName || '-';
   const currentMentorEmail = latestCompletedReloc?.mentor_email || primaryDetails.contactEmail || '-';
@@ -268,40 +260,12 @@ const MyRequestsPage = () => {
 
 
   return (
-    <div className="dashboard-container">
-      <div className="mobile-top-navbar flex h-16 w-full items-center justify-between px-4 sm:px-6 bg-white/90 border-b border-slate-100 backdrop-blur-md sticky top-0 z-40">
-        <div className="flex items-center gap-3">
-          <button className="mobile-menu-btn" onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label="Toggle menu"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor" style={{ width: 24, height: 24, display: "block" }}><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg></button>
-          <Link to="/" className="mobile-top-logo flex items-center shrink-0" aria-label="LASC Home">
-            <img src={lascLogo} alt="LASC Logo" style={{ height: '36px', width: 'auto', objectFit: 'contain' }} />
-            <span className="hidden sm:inline text-base md:text-lg font-extrabold text-slate-900 tracking-tight whitespace-nowrap ml-2" style={{ fontFamily: '"Prompt", "Kanit", "Inter", sans-serif' }}>
-              ระบบฝึกประสบการณ์วิชาชีพ
-            </span>
-          </Link>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <DateTimeIndicator />
-          <NotificationBell />
-          <UserProfileMenu />
-        </div>
-      </div>
-      <StudentSidebar
-        isMenuOpen={isMenuOpen}
-        setIsMenuOpen={setIsMenuOpen}
-        currentPath="/dashboard/my-requests"
-        handleLogout={handleLogout}
-      />
+    <>
 
       <main className="dashboard-main">
-        <header className="dashboard-header">
-          <div>
-            <h1>คำร้องของฉัน</h1>
-            <p>ประวัติและสถานะการยื่นคำร้องทั้งหมด</p>
-          </div>
-          <div className="user-info">
-             <span>{studentName}</span>
-          </div>
-        </header>
+        <div className="w-full max-w-7xl mx-auto">
+        <div className="unified-card">
+        <StudentPageHeader icon={FileText} title="คำร้องของฉัน" subtitle="ประวัติและสถานะการยื่นคำร้องทั้งหมด" />
 
         <div className="content-wrapper" style={{ display: 'flex', flexDirection: 'column' }}>
             {/* ============ Internship Progress & Status Hub (order-last → อยู่ใต้รายการคำร้อง) ============ */}
@@ -393,8 +357,8 @@ const MyRequestsPage = () => {
                       {primaryRequest.dispatchLetter?.dataUrl ? (
                         <button
                           type="button"
-                          onClick={() => handleDocumentAction(primaryRequest.dispatchLetter.dataUrl, primaryRequest.dispatchLetter.fileName || 'หนังสือส่งตัวฝึกงาน.pdf')}
-                          className="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white border-0 cursor-pointer transition-colors shrink-0"
+                          onClick={() => handleDownloadFile(primaryRequest.dispatchLetter.dataUrl, primaryRequest.dispatchLetter.fileName || 'หนังสือส่งตัวฝึกงาน.pdf')}
+                          className="text-xs font-bold px-4 h-11 rounded-xl bg-purple-700 hover:bg-purple-800 text-white border-0 cursor-pointer transition-colors shrink-0"
                         >
                           ดาวน์โหลด
                         </button>
@@ -508,18 +472,32 @@ const MyRequestsPage = () => {
               </div>
             )}
 
-            {/* 1) คำร้องของฉัน — ส่วนแรกที่เห็น */}
-            <h3 className="text-base font-bold text-slate-900 m-0 mb-3">คำร้องของฉัน</h3>
+            {/* 1) คำร้องของฉัน — การ์ดสีขาวมาตรฐานครอบหัวข้อและรายการทั้งหมด */}
+            <section className="w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+            <h3 className="text-base font-bold text-slate-900 m-0 mb-1">คำร้องของฉัน</h3>
+            <div className="h-1 w-10 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full mb-4" />
 
+            {loading ? (
+              <LoadingBlock rows={4} variant="table" label="กำลังโหลดคำร้อง..." />
+            ) : loadError ? (
+              <ErrorRetry message="โหลดรายการคำร้องไม่สำเร็จ" onRetry={reload} />
+            ) : (
+            <>
             {/* Mobile: Compact Card View */}
             <div className="flex flex-col gap-2.5 md:hidden">
               {filteredRequests.length > 0 ? (
                 filteredRequests.map((req) => {
                   const submitted = formatThaiDateTime(getSubmittedAt(req));
+                  const doneReloc = completedRelocFor(req.id);
                   return (
                     <div key={req.id} className="w-full rounded-xl bg-white border border-slate-100 shadow-sm p-3.5">
                       <div className="flex flex-col gap-1.5">
-                        <span className="text-sm font-bold text-slate-800 leading-snug min-w-0 break-words">{req.companyName}</span>
+                        <span className="text-sm font-bold text-slate-800 leading-snug min-w-0 break-words">
+                          {doneReloc?.new_company_name || req.companyName}
+                        </span>
+                        {doneReloc && (
+                          <span className="text-[10px] text-slate-400 -mt-1">ย้ายจาก {doneReloc.old_company || req.companyName}</span>
+                        )}
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StatusBadge status={getEffectiveInternshipStatus(req)} />
                           <RelocationStatusChip status={activeRelocationFor(req.id)?.status} />
@@ -530,14 +508,15 @@ const MyRequestsPage = () => {
                           <div className="text-xs text-slate-600 truncate">{req.position}</div>
                           <div className="text-[11px] text-slate-400 mt-0.5">{submitted.date} • {submitted.time}</div>
                         </div>
-                        <button
-                          type="button"
+                        <IconButton
+                          size="small"
                           onClick={(e) => handleToggleActionMenu(e, req.id)}
-                          className="action-menu-trigger w-9 h-9 rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50 transition cursor-pointer border-none bg-transparent inline-flex items-center justify-center shrink-0"
+                          className="action-menu-trigger"
                           aria-label="จัดการคำร้อง"
+                          sx={{ p: 0.75, flexShrink: 0, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
                         >
                           <MoreVertical className="w-4 h-4 stroke-[2]" />
-                        </button>
+                        </IconButton>
                       </div>
                     </div>
                   );
@@ -563,7 +542,14 @@ const MyRequestsPage = () => {
                         {filteredRequests.length > 0 ? (
                             filteredRequests.map((req) => (
                       <TableRow key={req.id} hover>
-                        <TableCell className="company-name"><span className="compact-text">{req.companyName}</span></TableCell>
+                        <TableCell className="company-name">
+                          {(() => { const doneReloc = completedRelocFor(req.id); return (
+                            <span className="compact-text">
+                              {doneReloc?.new_company_name || req.companyName}
+                              {doneReloc && <span className="block text-[10px] text-slate-400 font-normal">ย้ายจาก {doneReloc.old_company || req.companyName}</span>}
+                            </span>
+                          ); })()}
+                        </TableCell>
                         <TableCell><span className="compact-text">{req.position}</span></TableCell>
                         <TableCell>
                           {(() => {
@@ -611,6 +597,11 @@ const MyRequestsPage = () => {
                 </TableBody>
               </Table>
             </TableContainer>
+            </>
+            )}
+            </section>
+        </div>
+        </div>
         </div>
       </main>
 
@@ -644,7 +635,7 @@ const MyRequestsPage = () => {
               type="button"
               onClick={() => {
                 closeActionMenu();
-                handleDocumentAction(
+                handleDownloadFile(
                   activeMenuRequest.dispatchLetter.dataUrl,
                   activeMenuRequest.dispatchLetter.fileName || `หนังสือส่งตัว_${activeMenuRequest.companyName || 'ฝึกงาน'}.pdf`
                 );
@@ -683,7 +674,7 @@ const MyRequestsPage = () => {
         </div>,
         document.body
       )}
-    </div>
+    </>
   );
 };
 

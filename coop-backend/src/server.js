@@ -1,6 +1,25 @@
 require('dotenv').config();
 // ไม่มีค่าลับ JWT ที่ใช้ได้ → หยุดตั้งแต่เริ่ม ก่อนต่อฐานข้อมูลหรือเปิดพอร์ต
 require('./config/jwt').getJwtSecret();
+
+// docker-compose ส่ง GMAIL_* / ADMIN_EMAIL เข้ามาเป็นสตริงว่างเมื่อ .env ที่ root ไม่ได้ตั้งค่า
+// และ dotenv จะไม่เขียนทับตัวแปรที่มีอยู่แล้ว — จึงเติมเฉพาะตัวที่ว่างจาก coop-backend/.env
+// (ไม่ใช้ override ทั้งไฟล์ เพราะจะทับ DB_HOST ฯลฯ ที่ docker ตั้งไว้)
+{
+  const fs = require('fs');
+  const path = require('path');
+  const envPath = path.resolve(__dirname, '../.env');
+  if (fs.existsSync(envPath)) {
+    const fileEnv = require('dotenv').parse(fs.readFileSync(envPath));
+    for (const [key, value] of Object.entries(fileEnv)) {
+      const isEmailKey = key.startsWith('GMAIL_') || key === 'ADMIN_EMAIL';
+      if (isEmailKey && value && !String(process.env[key] || '').trim()) {
+        process.env[key] = value;
+      }
+    }
+  }
+}
+
 const express = require('express');
 const cors = require('cors');
 const pool = require('./config/db');
@@ -23,6 +42,7 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const internshipRoutes = require('./routes/internshipRoutes');
 const relocationRoutes = require('./routes/relocationRoutes');
 const internshipRoundRoutes = require('./routes/internshipRoundRoutes');
+const holidayRoutes = require('./routes/holidayRoutes');
 
 // Import Cron
 const initCronJobs = require('./cron/internshipCron');
@@ -49,7 +69,9 @@ const allowedOrigins = [
   'http://localhost:5174',
   toOrigin(process.env.FRONTEND_URL),
   toOrigin(process.env.COOP_PUBLIC_URL),
-  ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()) : []),
+  ...(process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(',').map(toOrigin)
+    : []),
 ].filter(Boolean);
 
 app.use(cors({
@@ -72,9 +94,20 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 //   /coop/api/ → backend /api/      → request มาที่ /api/uploads/...
 //   proxy ส่ง URI เต็ม              → request มาที่ /coop/api/uploads/...
 const uploadsDir = require('path').join(__dirname, '..', 'uploads');
-app.use('/uploads', express.static(uploadsDir));
-app.use('/api/uploads', express.static(uploadsDir));
-app.use('/coop/api/uploads', express.static(uploadsDir));
+// headers ตาม mobile-document-download skill — PDF เปิด inline (iOS กด Share/Save ได้) + cache กันจอขาวตอน reload
+const uploadsStaticOpts = {
+  setHeaders: (res, filePath) => {
+    if (/\.pdf$/i.test(filePath)) {
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(require('path').basename(filePath))}"`);
+    }
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+  }
+};
+app.use('/uploads', express.static(uploadsDir, uploadsStaticOpts));
+app.use('/api/uploads', express.static(uploadsDir, uploadsStaticOpts));
+app.use('/coop/api/uploads', express.static(uploadsDir, uploadsStaticOpts));
+
 
 // =============================================
 // Health Check
@@ -118,6 +151,7 @@ app.use('/api/relocations', authenticate, relocationRoutes);
 app.use('/api/public/relocations', relocationRoutes.publicRouter); // one-time link บริษัทเดิมลงนาม ไม่ต้อง login
 app.use('/api', evaluationRoutes);
 app.use('/api', internshipRoundRoutes);
+app.use('/api', holidayRoutes);
 app.use('/api', announcementRoutes);
 app.use('/api', bannerRoutes);
 app.use('/api', settingsRoutes);

@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { ModalActions, ModalCancelButton, ModalConfirmButton } from '../../../components/ModalActions';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import lascLogo from '../../../assets/LASC-SSKRU-1.png';
 import {
   TextField,
   Button,
@@ -27,44 +27,39 @@ import {
   ClipboardDocumentListIcon,
 } from '@heroicons/react/24/outline';
 import asyncStorage from '../../../utils/asyncStorage';
+import { UserCircle } from 'lucide-react';
+import { ProfileField, ProfileSectionTitle as SectionTitle } from '../../../components/profile/ProfileFields';
 import api from '../../../api/axios';
 import './DashboardPage.css';
-import StudentSidebar from '../../../components/StudentSidebar';
-import UserProfileMenu from '../../../components/UserProfileMenu';
-import NotificationBell from '../../../components/NotificationBell';
-import DateTimeIndicator from '../../../components/DateTimeIndicator';
 
-const DEPARTMENT_OPTIONS = [
-  'สาขาวิชาวิทยาการคอมพิวเตอร์',
-  'สาขาวิชาเทคโนโลยีคอมพิวเตอร์และดิจิทัล',
-  'สาขาวิชาสาธารณสุขชุมชน',
-  'สาขาวิชาวิทยาศาสตร์การกีฬา',
-  'สาขาวิชาเทคโนโลยีการเกษตร',
-  'สาขาวิชาเทคโนโลยีและนวัตกรรมอาหาร',
-  'สาขาวิชาอาชีวอนามัยและความปลอดภัย',
-  'สาขาวิชาวิศวกรรมซอฟต์แวร์และปัญญาประดิษฐ์',
-  'สาขาวิชาวิศวกรรมโลจิสติกส์',
-  'สาขาวิชาวิศวกรรมการจัดการอุตสาหกรรมและสิ่งแวดล้อม',
-  'สาขาวิชาการออกแบบผลิตภัณฑ์และนวัตกรรมวัสดุ',
-  'สาขาวิชาเทคโนโลยีโยธาและสถาปัตยกรรม'
-];
+const readStoredStudent = () => {
+  try {
+    const raw = localStorage.getItem('user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+// นักศึกษาแก้ได้เฉพาะเบอร์โทรศัพท์และที่อยู่ปัจจุบัน (user.phone/profile.phone และ profile.address)
+// ชื่อ-นามสกุล คำนำหน้า และอีเมลผูกกับระบบทะเบียนกลาง/SSO จึงเป็น Read-Only
+const buildForm = (d) => ({
+  phone: d?.phone || '',
+  address: d?.address || '',
+});
 
 const ProfilePage = () => {
-  const [user, setUser] = useState(null);
+  const initialUser = readStoredStudent();
+  const [user, setUser] = useState(initialUser);
   const [editing, setEditing] = useState(false);
-  const [requestStatus, setRequestStatus] = useState('');
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    username: '',
-    phone: '',
-    studentId: '',
-    major: ''
-  });
-  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [data, setData] = useState(null);
+  const [loadState, setLoadState] = useState('loading'); // loading | ready | error
+  const [formError, setFormError] = useState('');
+  const [form, setForm] = useState(() => buildForm(null));
+  const [avatarPreview, setAvatarPreview] = useState(() => initialUser?.avatar || null);
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const [passModal, setPassModal] = useState({
     open: false,
@@ -75,59 +70,50 @@ const ProfilePage = () => {
     error: ''
   });
 
+  const loadProfile = useCallback(async (userId) => {
+    setLoadState('loading');
+    try {
+      const res = await api.get(`/users/${userId}/student-profile`);
+      const d = res.data?.data;
+      if (!d) throw new Error('empty');
+      setData(d);
+      setForm(buildForm(d));
+      setLoadState('ready');
+    } catch (err) {
+      console.error('Failed to load student profile:', err);
+      setLoadState('error');
+    }
+  }, []);
+
   useEffect(() => {
     let mounted = true;
     asyncStorage.getItem('user').then((raw) => {
       if (!mounted) return;
-      if (raw) {
-        try {
-          const u = JSON.parse(raw);
-          setUser(u);
-          const sid = u.student_code || u.studentId || u.username || '';
-          setForm({
-            name: u.full_name || u.name || '',
-            email: (u.email && !u.email.includes('@student.sskru.ac.th'))
-              ? u.email
-              : (sid ? `stu${sid}@sskru.ac.th` : ''),
-            username: u.username || '',
-            phone: u.phone || '',
-            studentId: u.studentId || u.student_code || '',
-            major: u.major || u.department || ''
-          });
-          setAvatarPreview(u.avatar || null);
-
-          const studentId = u.student_code || u.studentId || u.username;
-          if (studentId) {
-            api.get(`/requests?studentId=${studentId}`)
-              .then(res => {
-                const list = res.data.data || [];
-                if (list.length > 0) {
-                  const latest = [...list].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
-                  setRequestStatus(latest.status || '');
-                } else {
-                  setRequestStatus('ยังไม่ยื่นคำร้อง');
-                }
-              })
-              .catch(() => {});
-          }
-        } catch (e) {
-          setUser(null);
-        }
-      } else {
+      if (!raw) {
         navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));
+        return;
+      }
+      try {
+        const u = JSON.parse(raw);
+        setUser(u);
+        setAvatarPreview(u.avatar || null);
+        if (u.id) loadProfile(u.id);
+        else setLoadState('error');
+      } catch {
+        setUser(null);
+        setLoadState('error');
       }
     });
-    return () => (mounted = false);
-  }, [navigate]);
+    return () => { mounted = false; };
+  }, [navigate, loadProfile]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    if (name === 'phone') {
-      const numericValue = value.replace(/\D/g, '').slice(0, 10);
-      setForm(prev => ({ ...prev, [name]: numericValue }));
-    } else {
-      setForm(prev => ({ ...prev, [name]: value }));
-    }
+    setFormError('');
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === 'phone' ? value.replace(/\D/g, '').slice(0, 10) : value,
+    }));
   };
 
   const handleFileChange = (e) => {
@@ -141,68 +127,79 @@ const ProfilePage = () => {
     }
   };
 
+  const handleCancel = () => {
+    setEditing(false);
+    setFormError('');
+    setForm(buildForm(data));
+    setAvatarPreview(user?.avatar || null);
+  };
+
+  const validateForm = () => {
+    if (form.phone && !/^[0-9]{9,10}$/.test(form.phone)) return 'เบอร์โทรศัพท์ต้องเป็นตัวเลข 9-10 หลัก';
+    return '';
+  };
+
   const handleSave = async () => {
+    const problem = validateForm();
+    if (problem) {
+      setFormError(problem);
+      return;
+    }
+    setSaving(true);
+    setFormError('');
     try {
-      let updatedUser = {
-        ...user,
-        email: form.email,
+      // ส่งเฉพาะ phone/address ที่มีค่าจริง (ไม่ส่ง id/username/password/role/is_active/student_code/ชื่อ/อีเมล และไม่ส่งค่าว่างไปทับของเดิม)
+      const candidate = {
         phone: form.phone,
-        name: form.name,
-        full_name: form.name,
-        major: form.major,
+        address: form.address.trim(),
+      };
+      const payload = Object.fromEntries(
+        Object.entries(candidate).filter(([, v]) => typeof v === 'string' && v !== '')
+      );
+      if (Object.keys(payload).length === 0) {
+        setEditing(false);
+        return;
+      }
+      const res = await api.put(`/users/${user.id}`, payload);
+      const saved = res.data?.data || {};
+      const updatedUser = {
+        ...user,
+        ...saved,
+        phone: payload.phone ?? user.phone,
         avatar: avatarPreview,
       };
-
-      if (user.id) {
-        try {
-          const res = await api.put(`/users/${user.id}`, {
-            name: form.name,
-            email: form.email,
-            phone: form.phone,
-            studentId: form.studentId,
-            department: form.major
-          });
-          if (res.data && res.data.data) {
-            updatedUser = { ...updatedUser, ...res.data.data };
-          }
-        } catch (apiErr) {
-          console.error("Failed to update user profile on server:", apiErr);
-        }
-      }
-
       await asyncStorage.setItem('user', JSON.stringify(updatedUser));
       localStorage.setItem('user', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+      setData((prev) => ({ ...prev, ...payload }));
 
-      const studentId = updatedUser.student_code || updatedUser.studentId || updatedUser.username;
-      if (studentId) {
+      // ซิงก์เบอร์โทรลงคำร้องที่ยื่นไว้ (ไม่ให้ความล้มเหลวตรงนี้ทำให้การบันทึกโปรไฟล์ล้มเหลว)
+      const code = data?.student_code || updatedUser.student_code || updatedUser.username;
+      if (code) {
         try {
-          const reqRes = await api.get(`/requests?studentId=${studentId}`);
-          const requests = reqRes.data.data || [];
-          for (const reqItem of requests) {
+          const reqRes = await api.get(`/requests?studentId=${code}`);
+          for (const reqItem of reqRes.data.data || []) {
             let details = reqItem.details || {};
             if (typeof details === 'string') {
-              try { details = JSON.parse(details); } catch (e) { }
+              try { details = JSON.parse(details); } catch { details = {}; }
             }
-            details.studentPhone = form.phone;
-            if (!details.student_info) details.student_info = {};
-            details.student_info.phone = form.phone;
-            details.student_info.email = form.email;
-
-            await api.put(`/requests/${reqItem.id}`, {
-              details: JSON.stringify(details)
-            });
+            if (!payload.phone) continue;
+            details.studentPhone = payload.phone;
+            details.student_info = { ...(details.student_info || {}), phone: payload.phone };
+            await api.put(`/requests/${reqItem.id}`, { details: JSON.stringify(details) });
           }
-        } catch (reqSyncErr) {
-          console.log("Notice: Request details sync status:", reqSyncErr.message);
+        } catch (syncErr) {
+          console.warn('Request details sync skipped:', syncErr.message);
         }
       }
 
-      setUser(updatedUser);
       setEditing(false);
       alert('บันทึกข้อมูลเสร็จสิ้น');
     } catch (error) {
-      console.error("Failed to save profile:", error);
-      alert('เกิดข้อผิดพลาดในการบันทึกข้อมูลโปรไฟล์');
+      console.error('Failed to save profile:', error);
+      setFormError(error.response?.data?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูลโปรไฟล์');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -251,54 +248,69 @@ const ProfilePage = () => {
     }
   };
 
-  const handleLogout = async () => {
-    await asyncStorage.removeItem('user');
-    setUser(null);
-    navigate('/');
-  };
+  if (!user) {
+    return (
+      <>
+        <main className="dashboard-main">
+          <div className="content-wrapper">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pulse">
+              <div className="rounded-3xl border border-purple-100 shadow-sm p-8 text-center bg-white">
+                <div className="w-28 h-28 rounded-full bg-slate-200 mx-auto mb-4" />
+                <div className="h-6 w-36 bg-slate-200 rounded-lg mx-auto mb-2" />
+                <div className="h-4 w-24 bg-slate-100 rounded-md mx-auto" />
+              </div>
+              <div className="lg:col-span-2 rounded-2xl border border-[#E9E5F5] p-6 sm:p-8 bg-white">
+                <div className="h-6 w-44 bg-slate-200 rounded-lg mb-6" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {[...Array(6)].map((_, i) => (
+                    <div key={i} className="space-y-2">
+                      <div className="h-3.5 w-24 bg-slate-200 rounded" />
+                      <div className="h-10 bg-slate-100 rounded-xl w-full" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </>
+    );
+  }
 
-  if (!user) return null;
-
-  const inputClass = (editable) =>
-    `w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 transition focus:bg-white focus:border-purple-600 focus:ring-4 focus:ring-purple-500/10 focus:outline-none ${editing && editable ? 'bg-white' : 'bg-gray-50/70'}`;
+  const ready = loadState === 'ready' && data;
+  const displayName = ready
+    ? `${data.prefix || ''}${data.firstname} ${data.lastname}`.trim()
+    : (user.full_name || user.name || user.username);
+  const requestStatusText = loadState === 'loading'
+    ? 'กำลังโหลด...'
+    : loadState === 'error'
+      ? 'โหลดไม่สำเร็จ'
+      : (data?.has_request ? data.latest_request_status || '-' : 'ยังไม่ยื่นคำร้อง');
 
   return (
-    <div className="dashboard-container">
-      <div className="mobile-top-navbar flex h-16 w-full items-center justify-between px-4 sm:px-6 bg-white/90 border-b border-slate-100 backdrop-blur-md sticky top-0 z-40">
-        <div className="flex items-center gap-3">
-          <button className="mobile-menu-btn" onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label="Toggle menu"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor" style={{ width: 24, height: 24, display: "block" }}><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg></button>
-          <Link to="/" className="mobile-top-logo flex items-center shrink-0" aria-label="LASC Home">
-            <img src={lascLogo} alt="LASC Logo" style={{ height: '36px', width: 'auto', objectFit: 'contain' }} />
-            <span className="hidden sm:inline text-base md:text-lg font-extrabold text-slate-900 tracking-tight whitespace-nowrap ml-2" style={{ fontFamily: '"Prompt", "Kanit", "Inter", sans-serif' }}>
-              ระบบฝึกประสบการณ์วิชาชีพ
-            </span>
-          </Link>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <DateTimeIndicator />
-          <NotificationBell />
-          <UserProfileMenu />
-        </div>
-      </div>
-      <StudentSidebar
-        isMenuOpen={isMenuOpen}
-        setIsMenuOpen={setIsMenuOpen}
-        currentPath="/dashboard/profile"
-        handleLogout={handleLogout}
-      />
+    <>
 
       <main className="dashboard-main">
-        <header className="dashboard-header">
-          <div>
-            <h1>ข้อมูลส่วนตัว</h1>
-            <p>จัดการข้อมูลส่วนตัว บัญชีผู้ใช้งาน และการตั้งค่าความปลอดภัย</p>
-          </div>
-        </header>
-
+        <div className="w-full max-w-7xl mx-auto">
+        <div className="unified-card">
+          <header className="unified-card-head">
+            <div className="unified-card-title-wrap">
+              <span className="unified-card-icon"><UserCircle className="w-5 h-5" aria-hidden="true" /></span>
+              <div className="min-w-0">
+                <h1 className="unified-card-title">ข้อมูลส่วนตัวนักศึกษา</h1>
+                <p className="unified-card-sub">จัดการข้อมูลส่วนตัว บัญชีผู้ใช้งาน และการตั้งค่าความปลอดภัย</p>
+              </div>
+            </div>
+            <div className="unified-card-user">
+              <span className="unified-card-dot" aria-hidden="true" />
+              <span className="truncate">{user.full_name || user.name || user.username}{user.username ? " (" + user.username + ")" : ""}</span>
+            </div>
+          </header>
+          <div className="unified-card-body">
         <div className="content-wrapper">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
             {/* Left: Profile Card */}
-            <div className="rounded-3xl border border-purple-100 shadow-sm p-8 text-center relative overflow-hidden bg-white">
+            <div className="rounded-2xl border border-[#E9E5F5] p-6 sm:p-8 text-center relative overflow-hidden bg-white min-w-0">
               <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-r from-purple-500/15 via-indigo-400/15 to-purple-500/15" />
 
               <div className="relative">
@@ -308,7 +320,7 @@ const ProfilePage = () => {
                       <img src={avatarPreview} alt="Profile" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-4xl font-extrabold">
-                        {(user.full_name || user.name || user.username || 'U').charAt(0).toUpperCase()}
+                        {(data?.firstname || user.full_name || user.name || user.username || 'U').charAt(0).toUpperCase()}
                       </span>
                     )}
                   </div>
@@ -329,8 +341,8 @@ const ProfilePage = () => {
                   />
                 </div>
 
-                <h3 className="m-0 mt-4 text-xl font-bold text-gray-800">
-                  {user.full_name || user.name || user.username}
+                <h3 className="m-0 mt-4 text-xl font-bold text-gray-800 break-words">
+                  {displayName}
                 </h3>
                 <span className="bg-purple-50 text-purple-700 border border-purple-200/60 font-semibold px-3 py-1 rounded-full text-xs inline-flex items-center gap-1.5 mt-2">
                   <AcademicCapIcon className="w-3.5 h-3.5" /> นักศึกษา
@@ -340,23 +352,23 @@ const ProfilePage = () => {
               <div className="mt-6 pt-5 border-t border-purple-50 flex flex-col gap-2.5 text-left">
                 <span className="inline-flex items-center gap-2 text-xs text-slate-600">
                   <CheckCircleIcon className="w-4 h-4 text-emerald-500 shrink-0" />
-                  สถานะบัญชี: <span className="font-semibold text-emerald-600">กำลังใช้งาน</span>
+                  สถานะบัญชี: <span className="font-semibold text-emerald-600">{data && Number(data.is_active) === 0 ? 'ปิดใช้งาน' : 'กำลังใช้งาน'}</span>
                 </span>
-                <span className="inline-flex items-center gap-2 text-xs text-slate-600">
-                  <ClipboardDocumentListIcon className="w-4 h-4 text-purple-500 shrink-0" />
-                  สถานะคำร้อง: <span className="font-semibold text-purple-700">{requestStatus || 'กำลังโหลด...'}</span>
+                <span className="inline-flex items-start gap-2 text-xs text-slate-600">
+                  <ClipboardDocumentListIcon className="w-4 h-4 text-purple-500 shrink-0 mt-px" />
+                  <span>สถานะคำร้อง: <span className="font-semibold text-purple-700 break-words">{requestStatusText}</span></span>
                 </span>
-                {form.major && (
+                {ready && data.department && (
                   <span className="inline-flex items-start gap-2 text-xs text-slate-600">
                     <AcademicCapIcon className="w-4 h-4 text-purple-500 shrink-0 mt-px" />
-                    {form.major}
+                    {data.department}
                   </span>
                 )}
               </div>
             </div>
 
             {/* Right: Account Details Card */}
-            <div className="lg:col-span-2 rounded-3xl border border-purple-100 shadow-sm p-6 sm:p-8 bg-white">
+            <div className="lg:col-span-2 rounded-2xl border border-[#E9E5F5] p-6 sm:p-8 bg-white min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="m-0 text-lg font-bold text-gray-800">รายละเอียดบัญชี</h3>
@@ -374,7 +386,8 @@ const ProfilePage = () => {
                     <button
                       type="button"
                       onClick={() => setEditing(true)}
-                      className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl px-4 py-2 text-sm font-medium shadow-md shadow-purple-500/20 transition flex items-center gap-2 cursor-pointer border-none"
+                      disabled={!ready}
+                      className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl px-4 py-2 text-sm font-medium shadow-md shadow-purple-500/20 transition flex items-center gap-2 cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <PencilSquareIcon className="w-4 h-4" /> แก้ไขข้อมูล
                     </button>
@@ -382,108 +395,91 @@ const ProfilePage = () => {
                     <>
                       <button
                         type="button"
-                        onClick={() => {
-                          setEditing(false);
-                          setForm({
-                            name: user.full_name || user.name || '',
-                            email: user.email || '',
-                            username: user.username || '',
-                            phone: user.phone || '',
-                            studentId: user.studentId || user.student_code || '',
-                            major: user.major || user.department || ''
-                          });
-                          setAvatarPreview(user.avatar || null);
-                        }}
-                        className="border border-gray-200 text-gray-500 hover:bg-gray-50 rounded-xl px-4 py-2 text-sm font-medium transition cursor-pointer bg-white"
+                        onClick={handleCancel}
+                        disabled={saving}
+                        className="border border-gray-200 text-gray-500 hover:bg-gray-50 rounded-xl px-4 py-2 text-sm font-medium transition cursor-pointer bg-white disabled:opacity-50"
                       >
                         ยกเลิก
                       </button>
                       <button
                         type="button"
                         onClick={handleSave}
-                        className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl px-4 py-2 text-sm font-bold shadow-md shadow-purple-500/20 transition cursor-pointer border-none"
+                        disabled={saving}
+                        className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl px-4 py-2 text-sm font-bold shadow-md shadow-purple-500/20 transition cursor-pointer border-none disabled:opacity-60"
                       >
-                        บันทึกการเปลี่ยนแปลง
+                        {saving ? 'กำลังบันทึก...' : 'บันทึกการเปลี่ยนแปลง'}
                       </button>
                     </>
                   )}
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5">รหัสนักศึกษา</label>
-                  <input
-                    type="text"
-                    name="studentId"
-                    value={form.studentId}
-                    disabled
-                    className={inputClass(false)}
-                  />
+              {loadState === 'loading' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-6 animate-pulse" aria-busy="true">
+                  {[...Array(8)].map((_, i) => (
+                    <div key={i} className="h-10 bg-slate-100 rounded-xl" />
+                  ))}
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5">ชื่อ-นามสกุล</label>
-                  <input
-                    type="text"
-                    name="name"
-                    value={form.name}
-                    onChange={handleChange}
-                    disabled={!editing}
-                    className={inputClass(true)}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5">สาขาวิชา</label>
-                  <select
-                    name="major"
-                    value={form.major}
-                    onChange={handleChange}
-                    disabled={!editing}
-                    className={`${inputClass(true)} cursor-pointer disabled:cursor-default`}
-                  >
-                    <option value="">เลือกสาขา</option>
-                    {DEPARTMENT_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}
-                    {form.major && !DEPARTMENT_OPTIONS.includes(form.major) && (
-                      <option value={form.major}>{form.major}</option>
-                    )}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5">ชื่อผู้ใช้ (Username)</label>
-                  <input
-                    type="text"
-                    name="username"
-                    value={form.username}
-                    disabled
-                    className={inputClass(false)}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5">อีเมล</label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={form.email}
-                    onChange={handleChange}
-                    disabled={!editing}
-                    className={inputClass(true)}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5">เบอร์โทรศัพท์</label>
-                  <input
-                    type="text"
+              )}
+
+              {loadState === 'error' && (
+                <Alert
+                  severity="error"
+                  sx={{ mt: 3, borderRadius: 2 }}
+                  action={
+                    <Button color="inherit" size="small" onClick={() => user?.id && loadProfile(user.id)}>
+                      ลองใหม่
+                    </Button>
+                  }
+                >
+                  โหลดข้อมูลโปรไฟล์ไม่สำเร็จ
+                </Alert>
+              )}
+
+              {ready && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5 mt-5">
+                  {formError && (
+                    <Alert severity="error" className="sm:col-span-2" sx={{ borderRadius: 2, fontSize: '0.85rem' }}>
+                      {formError}
+                    </Alert>
+                  )}
+
+                  <SectionTitle hint="(ข้อมูลจากระบบทะเบียน แก้ไขไม่ได้) หากข้อมูลไม่ถูกต้องกรุณาติดต่อเจ้าหน้าที่หรือผู้ดูแลระบบ">
+                    ข้อมูลจากระบบทะเบียน
+                  </SectionTitle>
+                  <ProfileField locked label="รหัสนักศึกษา" value={data.student_code} />
+                  <ProfileField locked label="ชั้นปี" value={data.year_level ? `ปีที่ ${data.year_level}` : '-'} />
+                  <ProfileField locked label="ชื่อ-นามสกุล" value={displayName || '-'} />
+                  <ProfileField locked label="อีเมลสถาบัน" value={data.email || '-'} />
+                  <ProfileField locked className="sm:col-span-2" label="สาขาวิชา" value={data.department || '-'} />
+
+                  <div className="sm:col-span-2 mt-1" />
+                  <SectionTitle hint="แก้ไขได้เฉพาะ 2 ช่องนี้ กดปุ่ม แก้ไขข้อมูล เพื่อเริ่มพิมพ์">
+                    ข้อมูลติดต่อ
+                  </SectionTitle>
+                  <ProfileField
+                    editing={editing}
+                    label="เบอร์โทรศัพท์"
                     name="phone"
                     value={form.phone}
                     onChange={handleChange}
-                    disabled={!editing}
-                    placeholder="09xxxxxxxx (สูงสุด 10 หลัก)"
-                    maxLength={10}
-                    inputMode="numeric"
-                    className={inputClass(true)}
+                    placeholder="09xxxxxxxx"
+                    inputProps={{ maxLength: 10, inputMode: 'numeric', autoComplete: 'tel' }}
+                  />
+                  <ProfileField
+                    editing={editing}
+                    className="sm:col-span-2"
+                    label="ที่อยู่ปัจจุบัน"
+                    name="address"
+                    value={form.address}
+                    onChange={handleChange}
+                    multiline
+                    minRows={2}
+                    maxRows={4}
+                    placeholder="บ้านเลขที่ หมู่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"
                   />
                 </div>
-              </div>
+              )}
 
               <div className="mt-7 pt-5 border-t border-purple-50 flex flex-wrap items-center gap-x-6 gap-y-2.5">
                 <span className="inline-flex items-center gap-2 text-xs text-slate-500">
@@ -609,34 +605,20 @@ const ProfilePage = () => {
             </Box>
           </DialogContent>
 
-          <DialogActions sx={{ p: 2, pt: 1, justifyContent: 'space-between' }}>
-            <Button
-              onClick={() => setPassModal(prev => ({ ...prev, open: false }))}
-              disabled={passModal.submitting}
-              color="inherit"
-              sx={{ borderRadius: 2, fontWeight: 700, px: 2.5 }}
-            >
-              ยกเลิก
-            </Button>
-            <Button
-              variant="contained"
-              onClick={handleSavePassword}
-              disabled={passModal.submitting}
-              sx={{
-                borderRadius: 2,
-                fontWeight: 800,
-                px: 3,
-                background: 'linear-gradient(90deg, #9333ea, #4f46e5)',
-                color: '#ffffff',
-                '&:hover': { background: 'linear-gradient(90deg, #7e22ce, #4338ca)' }
-              }}
-            >
-              {passModal.submitting ? 'กำลังบันทึก...' : 'บันทึกรหัสผ่านใหม่'}
-            </Button>
+          <DialogActions sx={{ p: 2, pt: 1 }}>
+            <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
+              <ModalCancelButton onClick={() => setPassModal(prev => ({ ...prev, open: false }))} disabled={passModal.submitting}>ยกเลิก</ModalCancelButton>
+              <ModalConfirmButton tone="confirm" onClick={handleSavePassword} loading={passModal.submitting}>
+                {passModal.submitting ? 'กำลังบันทึก...' : 'บันทึกรหัสผ่านใหม่'}
+              </ModalConfirmButton>
+            </ModalActions>
           </DialogActions>
         </Dialog>
+          </div>
+        </div>
+        </div>
       </main>
-    </div>
+    </>
   );
 };
 

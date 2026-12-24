@@ -44,11 +44,11 @@ beforeEach(() => {
   writes = []; dupOnUpdate = false;
   users = [
     { id: 1, username: 'admin', email: 'admin@x.test', role: 'admin', isActive: 1 },
-    { id: 2, username: '6600001', email: 's1@x.test', role: 'student', isActive: 1, phone: '081' },
+    { id: 2, username: '6600001', email: 's1@x.test', role: 'student', isActive: 1, phone: '0810000000' },
     { id: 3, username: 'AD001', email: 'head@x.test', role: 'advisor', isActive: 1 },
   ];
   profiles = [
-    { id: 20, profile_id: '6600001', firstname: 'หนึ่ง', lastname: 'ทดสอบ', phone: '081' },
+    { id: 20, profile_id: '6600001', firstname: 'หนึ่ง', lastname: 'ทดสอบ', phone: '0810000000' },
     { id: 30, profile_id: 'AD001', firstname: 'หัวหน้า', lastname: 'สาขา' },
     { id: 40, profile_id: 'AD777', firstname: 'ไม่มี', lastname: 'บัญชี' },
   ];
@@ -63,28 +63,29 @@ const call = async (method, path, as, body) => {
 };
 
 test('PUT /users/:id: ไม่ล็อกอิน 401, แก้ของคนอื่น 403', async () => {
-  assert.equal((await call('PUT', '/api/users/2', null, { phone: '1' })).status, 401);
+  assert.equal((await call('PUT', '/api/users/2', null, { phone: '0811111111' })).status, 401);
   assert.equal((await call('PUT', '/api/users/3', 2, { password: 'hacked' })).status, 403);
-  assert.equal((await call('PUT', '/api/users/2', 3, { phone: '1' })).status, 403);
-  assert.equal((await call('PUT', '/api/users/2abc', 2, { phone: '1' })).status, 403);
+  assert.equal((await call('PUT', '/api/users/2', 3, { phone: '0811111111' })).status, 403);
+  assert.equal((await call('PUT', '/api/users/2abc', 2, { phone: '0811111111' })).status, 403);
   assert.equal(writes.length, 0);
 });
 
 test('PUT /users/:id: เจ้าของเปลี่ยน role / isActive / username ไม่ได้', async () => {
   for (const body of [{ role: 'admin' }, { isActive: 0 }, { username: 'AD001', name: 'ปลอม ชื่อ' }, { role: ['admin'] }]) {
-    assert.equal((await call('PUT', '/api/users/2', 2, { phone: '1', ...body })).status, 403, JSON.stringify(body));
+    assert.equal((await call('PUT', '/api/users/2', 2, { phone: '0811111111', ...body })).status, 403, JSON.stringify(body));
   }
   assert.equal(writes.length, 0);
-  assert.equal((await call('PUT', '/api/users/2', 2, { role: 'student', isActive: true, phone: '099' })).status, 200);
+  assert.equal((await call('PUT', '/api/users/2', 2, { role: 'student', isActive: true, phone: '0990000000' })).status, 200);
   assert.equal(users[1].role, 'student');
-  assert.equal(users[1].phone, '099');
+  assert.equal(users[1].phone, '0990000000');
 });
 
-test('PUT /users/:id: เจ้าของแก้ข้อมูลและรหัสผ่านตามปกติ', async () => {
-  const res = await call('PUT', '/api/users/2', 2, { name: 'ใหม่ นามสกุล', email: 'new@x.test', phone: '082', studentId: '6600001', department: 'วิทยาการคอมพิวเตอร์' });
+test('PUT /users/:id: เจ้าของแก้ได้เฉพาะเบอร์ ที่อยู่ และรหัสผ่าน', async () => {
+  const res = await call('PUT', '/api/users/2', 2, { name: 'ใหม่ นามสกุล', email: 'new@x.test', phone: '0820000000', address: 'ศรีสะเกษ', studentId: '6600001', department: 'วิทยาการคอมพิวเตอร์' });
   assert.equal(res.status, 200);
-  assert.equal(users[1].email, 'new@x.test');
-  assert.equal(profiles[0].firstname, 'ใหม่');
+  assert.deepEqual([users[1].phone, users[1].email, users[1].department], ['0820000000', 's1@x.test', undefined]);
+  assert.deepEqual([profiles[0].firstname, profiles[0].address], ['หนึ่ง', 'ศรีสะเกษ']);
+  assert.equal((await call('PUT', '/api/users/2', 2, { phone: 'abc' })).status, 400);
   assert.equal((await call('PUT', '/api/users/2', 2, { password: 'NewPass1' })).status, 200);
   assert.match(users[1].password, /^\$2/);
 });
@@ -92,20 +93,22 @@ test('PUT /users/:id: เจ้าของแก้ข้อมูลและ�
 test('PUT /users/:id: ค่าว่างไม่ทับข้อมูลเดิม', async () => {
   assert.equal((await call('PUT', '/api/users/2', 2, { email: '', phone: ' ', firstname: '', lastname: null, department: '' })).status, 200);
   assert.equal((await call('PUT', '/api/users/2', 2, { name: 'ชื่อเดียว' })).status, 200);
-  assert.deepEqual([users[1].email, users[1].phone, profiles[0].firstname, profiles[0].lastname], ['s1@x.test', '081', 'ชื่อเดียว', 'ทดสอบ']);
+  assert.deepEqual([users[1].email, users[1].phone, profiles[0].firstname, profiles[0].lastname], ['s1@x.test', '0810000000', 'หนึ่ง', 'ทดสอบ']);
 });
 
-test('PUT /users/:id: ข้อมูลซ้ำได้ 409', async () => {
-  for (const email of ['head@x.test', 'AD001', 'AD777']) assert.equal((await call('PUT', '/api/users/2', 2, { email })).status, 409, email);
+test('PUT /users/:id: admin ตั้งข้อมูลซ้ำกับคนอื่นได้ 409', async () => {
+  assert.equal((await call('PUT', '/api/users/2', 1, { email: 'head@x.test' })).status, 409);
+  assert.equal((await call('PUT', '/api/users/2', 1, { username: 'AD001' })).status, 409);
+  assert.equal((await call('PUT', '/api/users/2', 1, { email: 'AD777' })).status, 400);
   assert.equal(writes.length, 0);
   dupOnUpdate = true;
-  assert.equal((await call('PUT', '/api/users/2', 2, { email: 'race@x.test' })).status, 409);
+  assert.equal((await call('PUT', '/api/users/2', 1, { email: 'race@x.test' })).status, 409);
 });
 
 test('PUT /users/:id: admin แก้บัญชีอื่นและ role ได้ตามเดิม', async () => {
   assert.equal((await call('PUT', '/api/users/2', 1, { role: 'alumni', isActive: false })).status, 200);
   assert.deepEqual([users[1].role, users[1].isActive], ['alumni', false]);
-  assert.equal((await call('PUT', '/api/users/99', 1, { phone: '1' })).status, 404);
+  assert.equal((await call('PUT', '/api/users/99', 1, { phone: '0811111111' })).status, 404);
 });
 
 test('/public/companies: อ่านได้ทุกคน เขียนได้เฉพาะ admin', async () => {

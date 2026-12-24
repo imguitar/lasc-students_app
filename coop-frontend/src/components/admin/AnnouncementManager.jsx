@@ -1,15 +1,17 @@
+import { ModalActions, ModalCancelButton, ModalConfirmButton } from '../ModalActions';
 import { useEffect, useState } from 'react';
 import {
   Box, Button, Chip, Dialog, DialogTitle, DialogContent, DialogActions,
   TextField, Typography, Snackbar, Alert as MuiAlert, Switch,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, FormControlLabel,
-  Avatar, IconButton, InputBase, Zoom
+  Avatar, IconButton, InputBase, Zoom, Menu, MenuItem
 } from '@mui/material';
 import api from '../../api/axios';
 import ImageEditorModal from '../ImageEditorModal';
+import { MoreVertical } from 'lucide-react';
 import {
   MapPinIcon, PencilIcon, PhotoIcon, XMarkIcon, GlobeAltIcon,
-  ChevronDownIcon, LinkIcon, NewspaperIcon
+  ChevronDownIcon, LinkIcon, NewspaperIcon, TrashIcon
 } from '@heroicons/react/24/outline';
 
 const categories = ['รับสมัคร', 'ประกาศ', 'กิจกรรม', 'ทั่วไป'];
@@ -31,6 +33,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
   const [formData, setFormData] = useState(emptyForm);
   const [deleteDialog, setDeleteDialog] = useState({ open: false, id: null, title: '' });
   const [editorModalOpen, setEditorModalOpen] = useState(false);
+  const [actionMenu, setActionMenu] = useState({ anchor: null, item: null });
 
   const fetchAnnouncements = async () => {
     try {
@@ -149,7 +152,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
           <NewspaperIcon style={{ width: 22, height: 22, color: '#7c3aed', flexShrink: 0 }} />
           <Typography sx={{ fontWeight: 700, fontSize: '1.05rem' }}>{title}</Typography>
         </Box>
-        <Button variant="contained" onClick={openCreateDialog} sx={{ bgcolor: '#111', '&:hover': { bgcolor: '#000' }, fontWeight: 700, borderRadius: 2, textTransform: 'none', whiteSpace: 'nowrap' }}>
+        <Button variant="contained" onClick={openCreateDialog} sx={{ bgcolor: '#3B0764', '&:hover': { bgcolor: '#4c1d95' }, fontWeight: 700, borderRadius: 2, textTransform: 'none', whiteSpace: 'nowrap', width: { xs: '100%', sm: 'auto' }, minHeight: 44 }}>
           + เพิ่มข่าวสาร/ประกาศ
         </Button>
       </Box>
@@ -218,11 +221,17 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
                         </Typography>
                       </Box>
                     </TableCell>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', gap: 1 }}>
-                        <Button size="small" variant="outlined" onClick={() => openEditDialog(item)} sx={{ borderRadius: 999, fontWeight: 600 }}>แก้ไข</Button>
-                        <Button size="small" variant="outlined" color="error" onClick={() => setDeleteDialog({ open: true, id: item.id, title: item.title })} sx={{ borderRadius: 999, fontWeight: 600 }}>ลบ</Button>
-                      </Box>
+                    <TableCell align="center">
+                      <IconButton
+                        size="small"
+                        aria-label={`จัดการข่าว ${item.title}`}
+                        aria-haspopup="menu"
+                        title="จัดการ"
+                        onClick={(e) => { e.stopPropagation(); setActionMenu({ anchor: e.currentTarget, item }); }}
+                        sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </IconButton>
                     </TableCell>
                   </TableRow>
                 );
@@ -230,6 +239,21 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
             </TableBody>
           </Table>
         </TableContainer>
+
+        <Menu
+          anchorEl={actionMenu.anchor}
+          open={Boolean(actionMenu.anchor)}
+          onClose={() => setActionMenu({ anchor: null, item: null })}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        >
+          <MenuItem onClick={() => { openEditDialog(actionMenu.item); setActionMenu({ anchor: null, item: null }); }}>
+            <PencilIcon style={{ width: 16, height: 16, marginRight: 10, color: '#6d28d9' }} /> แก้ไข
+          </MenuItem>
+          <MenuItem onClick={() => { setDeleteDialog({ open: true, id: actionMenu.item?.id, title: actionMenu.item?.title }); setActionMenu({ anchor: null, item: null }); }} sx={{ color: '#ef4444' }}>
+            <TrashIcon style={{ width: 16, height: 16, marginRight: 10 }} /> ลบ
+          </MenuItem>
+        </Menu>
 
         {/* มุมมองการ์ด — เฉพาะหน้าจอมือถือ (กันตารางล้นจอ) */}
         <Box sx={{ display: { xs: 'block', md: 'none' } }}>
@@ -415,25 +439,16 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
           </Box>
         </DialogContent>
         <DialogActions sx={{ p: 2, borderTop: '1px solid #f3f4f6', bgcolor: '#f9fafb', flexShrink: 0 }}>
-          <Button
-            variant="contained"
-            fullWidth
-            disableElevation
-            onClick={handleSubmit}
-            disabled={!formData.title.trim() || !formData.content.trim()}
-            sx={{
-              bgcolor: (!formData.title.trim() || !formData.content.trim()) ? '#e5e7eb !important' : '#111111',
-              color: (!formData.title.trim() || !formData.content.trim()) ? '#9ca3af !important' : '#ffffff',
-              fontWeight: 700,
-              py: 1.25,
-              borderRadius: 2,
-              textTransform: 'none',
-              fontSize: '1rem',
-              '&:hover': { bgcolor: '#000000' }
-            }}
-          >
-            {formDialog.mode === 'create' ? 'เผยแพร่' : 'บันทึกการแก้ไข'}
-          </Button>
+          <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
+            <ModalCancelButton onClick={handleCloseDialog}>ยกเลิก</ModalCancelButton>
+            <ModalConfirmButton
+              tone="confirm"
+              onClick={handleSubmit}
+              disabled={!formData.title.trim() || !formData.content.trim()}
+            >
+              {formDialog.mode === 'create' ? 'เผยแพร่' : 'บันทึกการแก้ไข'}
+            </ModalConfirmButton>
+          </ModalActions>
         </DialogActions>
       </Dialog>
 
@@ -454,8 +469,10 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
           <Typography>คุณต้องการลบข่าว <strong>"{deleteDialog.title}"</strong> ใช่หรือไม่?</Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setDeleteDialog({ open: false, id: null, title: '' })}>ยกเลิก</Button>
-          <Button variant="contained" color="error" onClick={handleDeleteConfirm}>ลบ</Button>
+          <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
+            <ModalCancelButton onClick={() => setDeleteDialog({ open: false, id: null, title: '' })}>ยกเลิก</ModalCancelButton>
+            <ModalConfirmButton tone="danger" onClick={handleDeleteConfirm}>ลบ</ModalConfirmButton>
+          </ModalActions>
         </DialogActions>
       </Dialog>
 

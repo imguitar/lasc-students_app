@@ -2,6 +2,7 @@
   display: flex;
   min-height: 100vh;
   min-height: 100dvh;
+  min-height: 100dvh;
   background: #f8f9fc;
   padding-top: 60px;
 }
@@ -602,7 +603,7 @@ tbody tr:hover {
   display: block;
 }
 
-@media (max-width: 1199px) {
+@media (max-width: 1023px) {
   .mobile-menu-btn {
     display: flex;
     margin-left: 0;

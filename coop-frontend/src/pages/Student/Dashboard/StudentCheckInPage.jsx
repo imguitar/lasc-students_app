@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import lascLogo from '../../../assets/LASC-SSKRU-1.png';
 import { InformationCircleIcon } from '@heroicons/react/24/outline';
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Box, Typography } from '@mui/material';
 import SignatureCanvas from 'react-signature-canvas';
 import {
+  AlertCircle,
   CalendarDays,
   Menu as MenuIcon,
   X,
@@ -13,19 +13,35 @@ import {
   Clock,
   XCircle,
   FileText,
-  CalendarCheck,
 } from 'lucide-react';
+import StudentPageHeader from '../../../components/student/StudentPageHeader';
+import useAsyncData from '../../../hooks/useAsyncData';
+import { LoadingBlock, ErrorRetry } from '../../../components/common/AsyncStates';
 import api from '../../../api/axios';
-import { getThaiHoliday } from '../../../utils/thaiHolidays';
+import { getThaiHoliday, getHolidaySet } from '../../../utils/thaiHolidays';
+import { listWorkingDays, addDays } from '../../../utils/workingDays';
 import './DashboardPage.css';
 import '../../Admin/Shared/CheckInPage.css';
-import StudentSidebar from '../../../components/StudentSidebar';
-import UserProfileMenu from '../../../components/UserProfileMenu';
-import NotificationBell from '../../../components/NotificationBell';
-import DateTimeIndicator from '../../../components/DateTimeIndicator';
-import StatusBadge from '../../../components/StatusBadge';
-import ModernButton from '../../../components/ModernButton';
 import AttendanceCalendar from '../../../components/AttendanceCalendar';
+import DailyReportLockedCard from '../../../components/DailyReportLockedCard';
+
+// รายงานที่กดส่งหลังวันที่ของรายงาน (backend คำนวณ isBackfill จากเวลาที่บันทึกจริง)
+const isBackfillEntry = (e) => Number(e?.isBackfill) === 1 || e?.isBackfill === true;
+// 'YYYY-MM-DD HH:mm:ss' (เวลาไทยจากฐานข้อมูล) → '6 พ.ย. 2569 19:45 น.'
+const formatSubmittedAt = (value) => {
+  const m = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (!m) return '-';
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return `${d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })} ${m[4]}:${m[5]} น.`;
+};
+// ค่าวันที่จาก API อาจเป็น 'YYYY-MM-DD' หรือ ISO → 'YYYY-MM-DD' ตามเวลาไทย
+const toYMD = (value) => {
+  if (!value) return null;
+  const str = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const d = new Date(str);
+  return Number.isNaN(d.getTime()) ? null : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(d);
+};
 
 const STATUS_OPTIONS = [
   { value: 'present', label: 'มา' },
@@ -63,14 +79,22 @@ const StudentCheckInPage = () => {
   const navigate = useNavigate();
   const todayDate = new Date().toISOString().slice(0, 10);
   const sigCanvas = useRef(null);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [user, setUser] = useState(null);
   const [entries, setEntries] = useState([]);
   const [message, setMessage] = useState('');
   const [canCheckIn, setCanCheckIn] = useState(false);
-  const [currentRequestStatus, setCurrentRequestStatus] = useState('ไม่มีคำร้อง');
+  const [currentRequestStatus, setCurrentRequestStatus] = useState('ยังไม่มีคำร้อง');
   const [internshipStartDate, setInternshipStartDate] = useState(null);
+  const [internshipEndDate, setInternshipEndDate] = useState(null);
+  // นับวันขาดบันทึกใหม่เมื่อรายการวันหยุดจากเซิร์ฟเวอร์โหลดเสร็จ
+  const [holidayVersion, setHolidayVersion] = useState(0);
+  useEffect(() => {
+    const onUpdated = () => setHolidayVersion((v) => v + 1);
+    window.addEventListener('holidays-updated', onUpdated);
+    return () => window.removeEventListener('holidays-updated', onUpdated);
+  }, []);
   const [showSignature, setShowSignature] = useState(false);
+  const [hasSignature, setHasSignature] = useState(false);
   const [dayModal, setDayModal] = useState({ open: false, date: '' });
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
@@ -109,68 +133,65 @@ const StudentCheckInPage = () => {
     });
   };
 
-  useEffect(() => {
+  // โหลดสิทธิ์รายงาน (คำร้อง) + ประวัติเช็คชื่อ: ระหว่างโหลดไม่แสดงการ์ด "ยังไม่สามารถรายงานได้" หลอก
+  const { loading, error: loadError, reload } = useAsyncData(async (signal) => {
     const userStr = localStorage.getItem('user');
     if (!userStr) {
       navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));
-      return;
+      return null;
     }
-
     const parsed = JSON.parse(userStr);
-    if (parsed.role === 'admin') {
-      navigate('/admin-dashboard');
-      return;
-    }
-    if (parsed.role === 'advisor') {
-      navigate('/advisor-dashboard');
-      return;
-    }
+    if (parsed.role === 'admin') { navigate('/admin-dashboard'); return null; }
+    if (parsed.role === 'advisor') { navigate('/advisor-dashboard'); return null; }
     if (parsed.role !== 'student') {
       navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));
-      return;
+      return null;
     }
 
-    setUser(parsed);
     const studentId = parsed.student_code || parsed.studentId || parsed.username || parsed.email;
+    const res = await api.get(`/requests?studentId=${studentId}`, { signal });
+    const ownRequests = res.data.data || [];
+    const latestRequest = [...ownRequests].sort((x, y) => {
+      const dateX = new Date(x.updated_at || x.submittedDate || 0).getTime();
+      const dateY = new Date(y.updated_at || y.submittedDate || 0).getTime();
+      if (dateX !== dateY) return dateY - dateX;
+      return (Number(y.id) || 0) - (Number(x.id) || 0);
+    })[0];
 
-    // Load requests from API
-    api.get(`/requests?studentId=${studentId}`).then(res => {
-      const ownRequests = res.data.data || [];
-      const latestRequest = [...ownRequests].sort((a, b) => {
-        const dateA = new Date(a.updated_at || a.submittedDate || 0).getTime();
-        const dateB = new Date(b.updated_at || b.submittedDate || 0).getTime();
-        if (dateA !== dateB) return dateB - dateA;
-        return (Number(b.id) || 0) - (Number(a.id) || 0);
-      })[0];
+    const activeStatuses = ['ออกฝึกงาน', 'กำลังออกฝึกงาน', 'INTERNING', 'IN_PROGRESS', 'TRAINING', 'START_INTERNSHIP'];
+    const completedStatuses = ['ฝึกงานเสร็จแล้ว', 'ประเมินจากสถานประกอบการแล้ว', 'ประเมินจากอาจารย์แล้ว', 'เสร็จสิ้นสมบูรณ์'];
+    const isInternshipStarted = ownRequests.some((request) => activeStatuses.includes(request.status));
+    const isInternshipCompleted = completedStatuses.includes(latestRequest?.status);
 
-      setCurrentRequestStatus(latestRequest?.status || 'ไม่มีคำร้อง');
-      const activeStatuses = ['ออกฝึกงาน', 'กำลังออกฝึกงาน', 'INTERNING', 'IN_PROGRESS', 'TRAINING', 'START_INTERNSHIP'];
-      const completedStatuses = ['ฝึกงานเสร็จแล้ว', 'ประเมินจากสถานประกอบการแล้ว', 'ประเมินจากอาจารย์แล้ว', 'เสร็จสิ้นสมบูรณ์'];
-      const isInternshipStarted = ownRequests.some((request) => activeStatuses.includes(request.status));
-      const isInternshipCompleted = completedStatuses.includes(latestRequest?.status);
-      setCanCheckIn(isInternshipStarted);
+    const approvedRequest = ownRequests.find((r) => activeStatuses.includes(r.status) || completedStatuses.includes(r.status)) || latestRequest;
+    const startDate = approvedRequest?.internship_start_date
+      || (activeStatuses.includes(approvedRequest?.status) ? String(approvedRequest.updated_at || approvedRequest.submittedDate || '').split('T')[0] : null);
 
-      const approvedRequest = ownRequests.find(r => activeStatuses.includes(r.status) || completedStatuses.includes(r.status)) || latestRequest;
-      const sDate = approvedRequest?.internship_start_date
-        || (activeStatuses.includes(approvedRequest?.status) ? String(approvedRequest.updated_at || approvedRequest.submittedDate || '').split('T')[0] : null);
-      setInternshipStartDate(sDate);
-
-      if (!isInternshipStarted && !isInternshipCompleted) {
-        setMessage('ยังไม่สามารถใช้งานรายงานประจำวันได้ กรุณารอให้ผู้ดูแลระบบกดเริ่มฝึกงานก่อน');
-        return;
-      }
-      if (isInternshipCompleted) {
-        setMessage('การฝึกงานของคุณเสร็จสมบูรณ์เรียบร้อยแล้ว');
-      }
-
-      // Load checkins from API
-      api.get(`/checkins?studentId=${studentId}`).then(checkinRes => {
-        const ownEntries = checkinRes.data.data || [];
-        ownEntries.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-        setEntries(ownEntries);
-      }).catch(err => console.error('Failed to load checkins:', err));
-    }).catch(err => console.error('Failed to load requests:', err));
-  }, [navigate]);
+    let ownEntries = [];
+    if (isInternshipStarted || isInternshipCompleted) {
+      const checkinRes = await api.get(`/checkins?studentId=${studentId}`, { signal });
+      ownEntries = checkinRes.data.data || [];
+      ownEntries.sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')));
+    }
+    return {
+      parsed,
+      status: latestRequest?.status || 'ยังไม่มีคำร้อง',
+      canCheckIn: isInternshipStarted,
+      startDate,
+      endDate: approvedRequest?.internship_end_date || null,
+      entries: ownEntries,
+    };
+  }, 'student-checkin', {
+    onSuccess: (d) => {
+      if (!d) return;
+      setUser(d.parsed);
+      setCurrentRequestStatus(d.status);
+      setCanCheckIn(d.canCheckIn);
+      setInternshipStartDate(d.startDate);
+      setInternshipEndDate(d.endDate);
+      setEntries(d.entries);
+    },
+  });
 
   const entriesByDate = useMemo(() => {
     const map = {};
@@ -194,15 +215,32 @@ const StudentCheckInPage = () => {
     return s;
   }, [entries]);
 
-  const handleLogout = () => {
-    localStorage.removeItem('user');
-    navigate('/');
-  };
+  // สถิติการปฏิบัติงาน 4 ช่อง: ตรงเวลา / ลงย้อนหลัง / ลา / ขาดบันทึก
+  const attendance = useMemo(() => {
+    const a = { onTime: 0, backfill: 0, leave: 0, missing: 0 };
+    entries.forEach((e) => {
+      if (['sick', 'personal'].includes(e.status)) a.leave += 1;
+      else if (e.status === 'holiday') return;
+      else if (isBackfillEntry(e)) a.backfill += 1;
+      else a.onTime += 1;
+    });
+    // ขาดบันทึก = วันทำการ (จ.-ศ. ไม่รวมวันหยุด) ตั้งแต่วันเริ่มฝึกถึงเมื่อวาน (หรือวันสิ้นสุดถ้ามาก่อน) ที่ไม่มีรายงาน
+    const start = toYMD(internshipStartDate);
+    if (start) {
+      const yesterday = addDays(todayDate, -1);
+      const end = toYMD(internshipEndDate);
+      const until = end && end < yesterday ? end : yesterday;
+      a.missing = listWorkingDays(start, until, getHolidaySet()).filter((d) => !entriesByDate[d]).length;
+    }
+    return a;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, entriesByDate, internshipStartDate, internshipEndDate, todayDate, holidayVersion]);
 
   const clearSignature = () => {
     if (sigCanvas.current) {
       sigCanvas.current.clear();
     }
+    setHasSignature(false);
   };
 
   const openDayModal = (dateStr) => {
@@ -213,7 +251,9 @@ const StudentCheckInPage = () => {
     // วันหยุดนักขัตฤกษ์ → prefill สถานะวันหยุดให้เลย (เปลี่ยนกลับได้)
     const holidayName = getThaiHoliday(dateStr);
     setDayModal({ open: true, date: dateStr });
-    setShowSignature(false);
+    // วันย้อนหลังที่ยังไม่ได้บันทึก → บังคับลายเซ็นพี่เลี้ยง → เปิดช่องเซ็นไว้เลย
+    setShowSignature(!entry && dateStr < todayDate);
+    setHasSignature(false);
     setForm({
       date: dateStr,
       status: holidayName && !entry ? 'holiday' : 'present',
@@ -283,6 +323,7 @@ const StudentCheckInPage = () => {
       setForm((prev) => ({ ...prev, workExperience: '', note: '' }));
       if (sigCanvas.current) sigCanvas.current.clear();
       setShowSignature(false);
+      setHasSignature(false);
 
       // Auto-advance to the next unsubmitted day so back-filling stays in flow
       // (compute before setEntries — selectedEntry resolves from the updated map)
@@ -312,6 +353,11 @@ const StudentCheckInPage = () => {
   };
 
   const selectedEntry = dayModal.date ? entriesByDate[dayModal.date] : null;
+  // วันที่ในอดีตที่ยังไม่มีรายงาน → โหมดบันทึกย้อนหลัง (บังคับลายเซ็นพี่เลี้ยง)
+  const isBackfillDay = Boolean(dayModal.date) && dayModal.date < todayDate;
+  const isSubmitDisabled = submitting
+    || (!LEAVE_DEFAULT_TEXT[form.status] && !form.workExperience.trim())
+    || (isBackfillDay && !hasSignature);
 
   // Called by AttendanceCalendar after a successful mentor batch-sign
   const handleBatchSigned = (updated) => {
@@ -322,206 +368,115 @@ const StudentCheckInPage = () => {
     setMessage('บันทึกลายเซ็นพี่เลี้ยงรับรองเรียบร้อยแล้ว');
   };
 
-  if (!user) return null;
+  if (!user && !loading && !loadError) return null; // กำลังพาไปหน้าอื่น
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: '#ffffff', pt: '60px' }}>
-      {/* Mobile top navbar */}
-      <div className="mobile-top-navbar flex h-16 w-full items-center justify-between px-4 sm:px-6 bg-white/90 border-b border-slate-100 backdrop-blur-md sticky top-0 z-40">
-        <div className="flex items-center gap-3">
-          <button className="mobile-menu-btn" onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label="Toggle menu"><MenuIcon className="w-5 h-5" /></button>
-          <Link to="/" className="mobile-top-logo flex items-center shrink-0" aria-label="LASC Home">
-            <img src={lascLogo} alt="LASC Logo" style={{ height: '36px', width: 'auto', objectFit: 'contain' }} />
-            <span className="hidden sm:inline text-base md:text-lg font-extrabold text-slate-900 tracking-tight whitespace-nowrap ml-2" style={{ fontFamily: '"Prompt", "Kanit", "Inter", sans-serif' }}>
-              ระบบฝึกประสบการณ์วิชาชีพ
-            </span>
-          </Link>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <DateTimeIndicator />
-          <NotificationBell />
-          <UserProfileMenu />
-        </div>
-      </div>
-
-      <StudentSidebar
-        isMenuOpen={isMenuOpen}
-        setIsMenuOpen={setIsMenuOpen}
-        currentPath="/dashboard/check-in"
-        handleLogout={handleLogout}
-      />
+    <>
 
       {/* Main content — natural document scroll (works on iOS/iPad) */}
       <Box
         component="main"
-        sx={{
-          flex: 1,
-          /* sidebar shows only at lg (≥1200px) — match that breakpoint */
-          ml: { xs: 0, lg: '260px' },
-          p: { xs: 2, sm: 3 },
-          pb: { xs: '6rem', sm: '6rem' },
-          /* outer Box already has pt:'60px' for the fixed navbar — just add breathing room */
-          pt: { xs: 2, sm: 3 },
-          minWidth: 0,
-        }}
+        className="dashboard-main"
       >
-        <Box component="header" sx={{ maxWidth: '1024px', mx: 'auto', width: '100%', mb: 3 }}>
-          {/* Breadcrumb */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1, fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8' }}>
-            <Link to="/dashboard" style={{ color: '#7c3aed', textDecoration: 'none' }}>แดชบอร์ด</Link>
-            <span>/</span>
-            <span style={{ color: '#475569' }}>รายงานประจำวัน</span>
-          </Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
-            <Box>
-              <Typography variant="h4" sx={{ fontWeight: 800, color: '#1e1b4b', fontSize: { xs: '1.4rem', sm: '1.9rem' }, lineHeight: 1.25 }}>
-                บันทึกรายงานประจำวัน
-              </Typography>
-              <Typography variant="body2" sx={{ color: '#64748b', mt: 0.5 }}>
-                เช็คชื่อและบันทึกประสบการณ์การฝึกงานในแต่ละวัน
-              </Typography>
-            </Box>
-            <Box className="user-info">
-              <span>{user.full_name || user.name || user.username}</span>
-            </Box>
-          </Box>
-        </Box>
+        <div className="w-full max-w-7xl mx-auto">
+          <StudentPageHeader icon={CalendarDays} title="บันทึกรายงานประจำวัน" subtitle="เช็คชื่อและบันทึกประสบการณ์การฝึกงานในแต่ละวัน" />
+        </div>
+        {loading ? (
+          <div className="w-full max-w-7xl mx-auto">
+            <LoadingBlock rows={5} variant="list" label="กำลังโหลดรายงานประจำวัน..." />
+          </div>
+        ) : loadError ? (
+          <div className="w-full max-w-7xl mx-auto">
+            <ErrorRetry message="โหลดข้อมูลรายงานประจำวันไม่สำเร็จ" onRetry={reload} />
+          </div>
+        ) : !canCheckIn ? (
+          <DailyReportLockedCard
+            requestStatus={currentRequestStatus}
+            isCompleted={['ฝึกงานเสร็จแล้ว', 'ประเมินจากสถานประกอบการแล้ว', 'ประเมินจากอาจารย์แล้ว', 'เสร็จสิ้นสมบูรณ์'].includes(currentRequestStatus)}
+          />
+        ) : (
+          <div className="w-full max-w-7xl mx-auto flex flex-col gap-5 min-w-0">
+            {/* แถบแนะนำแนวนอนแบบกะทัดรัด */}
+            <div
+              role="note"
+              className="flex items-start gap-2.5 rounded-xl border border-violet-100 bg-violet-50/70 px-4 py-2.5"
+            >
+              <InformationCircleIcon className="w-5 h-5 text-violet-600 shrink-0 mt-px" aria-hidden="true" />
+              <p className="m-0 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <span className="font-bold text-violet-800">ข้อแนะนำการเช็คชื่อรายงานประจำวัน: </span>
+                คลิกที่ช่องวันที่ในปฏิทินเพื่อบันทึกรายงานของวันนั้น ระบบจะรีเซ็ตสิทธิ์วันใหม่ทุกวันเวลา <strong>07:00 น.</strong>
+              </p>
+            </div>
 
-        <div className="content-wrapper max-w-5xl mx-auto w-full overflow-x-hidden">
-          {!canCheckIn ? (
-            ['ฝึกงานเสร็จแล้ว', 'ประเมินจากสถานประกอบการแล้ว', 'ประเมินจากอาจารย์แล้ว', 'เสร็จสิ้นสมบูรณ์'].includes(currentRequestStatus) ? (
-              <div className="checkin-card">
-                <h3>การฝึกงานเสร็จสิ้นแล้ว</h3>
-                <Box sx={{ mt: 1, mb: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography variant="body2" color="text.secondary">สถานะคำร้องปัจจุบัน:</Typography>
-                  <StatusBadge status={currentRequestStatus} />
-                </Box>
-                <p>คุณได้ผ่านการฝึกงานเรียบร้อยแล้ว ไม่จำเป็นต้องรายงานประจำวันอีกต่อไป</p>
-                <div className="checkin-actions" style={{ marginTop: '1.25rem' }}>
-                  <Link to="/dashboard/my-requests" style={{ textDecoration: 'none' }}>
-                    <ModernButton customVariant="primary">ไปที่คำร้องของฉัน</ModernButton>
-                  </Link>
-                </div>
-                {message && <div className="checkin-message" style={{ background: '#dcfce7', color: '#166534', border: '1px solid #bbf7d0' }}>{message}</div>}
-              </div>
-            ) : (
-              <div className="checkin-card">
-                <h3>ยังไม่สามารถรายงานประจำวันได้</h3>
-                <Box sx={{ mt: 1, mb: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography variant="body2" color="text.secondary">สถานะคำร้องปัจจุบัน:</Typography>
-                  <StatusBadge status={currentRequestStatus} />
-                </Box>
-                <p>หน้านี้จะใช้งานได้เมื่อผู้ดูแลระบบกด "เริ่มฝึกงาน" ให้คุณแล้วเท่านั้น</p>
-                <div className="checkin-actions" style={{ marginTop: '1.25rem' }}>
-                  <Link to="/dashboard/my-requests" style={{ textDecoration: 'none' }}>
-                    <ModernButton customVariant="primary">ไปที่คำร้องของฉัน</ModernButton>
-                  </Link>
-                </div>
-                {message && <div className="checkin-message">{message}</div>}
-              </div>
-            )
-          ) : (
-            <>
-              {/* Notice Banner */}
-              <Box sx={{ mb: 2.5, p: 2, borderRadius: 3, bgcolor: '#f5f3ff', border: '1px solid #ddd6fe', color: '#5b21b6', display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
-                <InformationCircleIcon style={{ width: 22, height: 22, flexShrink: 0, marginTop: 2, color: '#7c3aed' }} />
-                <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#5b21b6' }}>
-                    ข้อแนะนำการเช็คชื่อรายงานประจำวัน
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontSize: '0.85rem', mt: 0.5, color: '#6d28d9' }}>
-                    คลิกที่ช่องวันที่ในปฏิทินเพื่อบันทึกรายงานของวันนั้น ระบบจะรีเซ็ตสิทธิ์วันใหม่ทุกวันเวลา <strong>07:00 น.</strong>
-                  </Typography>
-                </Box>
-              </Box>
-
-              {/* Dashboard grid: calendar (main) + summary stats (rail) */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
-              {/* Calendar Dashboard — same calendar component the advisor views */}
-              <div className="lg:col-span-2 bg-white rounded-[24px] border border-slate-100 shadow-xs overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-2xl bg-violet-50 border border-violet-100/80 flex items-center justify-center shrink-0">
-                      <CalendarDays className="w-5 h-5 text-violet-600" />
-                    </div>
+            {/* แถว KPI เดียว: สถิติทั้งหมดรวมที่เดียว */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              {[
+                { key: 'total', label: 'ส่งรายงานแล้ว', value: stats.total, Icon: FileText, box: 'bg-violet-50 text-violet-600', num: 'text-violet-700' },
+                { key: 'onTime', label: 'มาตรงเวลา', value: attendance.onTime, Icon: CheckCircle2, box: 'bg-emerald-50 text-emerald-600', num: 'text-emerald-700' },
+                { key: 'backfill', label: 'ลงย้อนหลัง / สาย', value: attendance.backfill, Icon: Clock, box: 'bg-amber-50 text-amber-600', num: 'text-amber-700' },
+                { key: 'leave', label: 'ลา / วันหยุด', value: stats.leave, Icon: CalendarDays, box: 'bg-sky-50 text-sky-600', num: 'text-sky-700' },
+                {
+                  key: 'missing', label: 'ขาดบันทึก', value: attendance.missing, Icon: XCircle, box: 'bg-rose-50 text-rose-500', num: 'text-rose-600',
+                  hint: 'วันทำการ (จ.-ศ. ไม่รวมวันหยุด) ที่ผ่านมาแล้วแต่ยังไม่มีรายงาน',
+                },
+                { key: 'signed', label: 'เซ็นรับรองแล้ว', value: stats.signed, Icon: PenTool, box: 'bg-indigo-50 text-indigo-600', num: 'text-indigo-700' },
+              ].map((kpi) => {
+                const KpiIcon = kpi.Icon;
+                return (
+                  <div
+                    key={kpi.key}
+                    title={kpi.hint}
+                    className="flex items-center gap-3 min-w-0 rounded-2xl border border-slate-200 bg-white px-3.5 py-3 shadow-sm"
+                  >
+                    <span className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${kpi.box}`} aria-hidden="true">
+                      <KpiIcon className="w-5 h-5" />
+                    </span>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-base font-bold text-slate-800 m-0">ปฏิทินรายงานประจำวัน</h2>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          กำลังออกฝึกงาน
-                        </span>
+                      <div className={`text-xl font-extrabold leading-none ${kpi.num}`}>
+                        {kpi.value}<span className="text-[11px] font-semibold text-slate-400 ml-1">วัน</span>
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5 m-0">สถานะคำร้องปัจจุบัน: {currentRequestStatus}</p>
+                      <p className="m-0 mt-1 text-[11px] font-semibold text-slate-500 leading-tight">{kpi.label}</p>
                     </div>
                   </div>
-                </div>
+                );
+              })}
+            </div>
 
-                <div className="px-1.5 sm:px-4 pb-4">
-                  <AttendanceCalendar
-                    entries={entries}
-                    studentId={user.student_code || user.studentId || user.username || user.email}
-                    studentName={user.full_name || user.name || user.username || 'นักศึกษา'}
-                    internshipStartDate={internshipStartDate}
-                    accentTheme="violet"
-                    onDayClick={(item) => openDayModal(item.dateKey)}
-                    onBatchSign={handleBatchSigned}
-                  />
-                </div>
-              </div>
+            {message && <div className="checkin-message">{message}</div>}
 
-              {/* Summary Stats Rail */}
-              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 sm:p-5">
-                <h3 className="text-sm font-bold text-slate-800 m-0">สรุปการเช็คชื่อ</h3>
-                <p className="text-[11px] text-slate-400 m-0 mt-0.5">สถิติรายงานประจำวันทั้งหมดของคุณ</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5 mt-3.5">
-                  <div className="rounded-xl bg-violet-50/70 border border-violet-100 p-3">
-                    <div className="flex items-center gap-1.5 text-violet-600 mb-1"><FileText className="w-3.5 h-3.5" /><span className="text-[11px] font-semibold">ส่งรายงานแล้ว</span></div>
-                    <div className="text-xl font-extrabold text-violet-700 leading-none">{stats.total}<span className="text-[11px] font-semibold text-violet-400 ml-1">วัน</span></div>
-                  </div>
-                  <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 p-3">
-                    <div className="flex items-center gap-1.5 text-emerald-600 mb-1"><CheckCircle2 className="w-3.5 h-3.5" /><span className="text-[11px] font-semibold">มา</span></div>
-                    <div className="text-xl font-extrabold text-emerald-700 leading-none">{stats.present}<span className="text-[11px] font-semibold text-emerald-400 ml-1">วัน</span></div>
-                  </div>
-                  <div className="rounded-xl bg-amber-50/70 border border-amber-100 p-3">
-                    <div className="flex items-center gap-1.5 text-amber-600 mb-1"><Clock className="w-3.5 h-3.5" /><span className="text-[11px] font-semibold">สาย</span></div>
-                    <div className="text-xl font-extrabold text-amber-700 leading-none">{stats.late}<span className="text-[11px] font-semibold text-amber-400 ml-1">วัน</span></div>
-                  </div>
-                  <div className="rounded-xl bg-rose-50/70 border border-rose-100 p-3">
-                    <div className="flex items-center gap-1.5 text-rose-500 mb-1"><XCircle className="w-3.5 h-3.5" /><span className="text-[11px] font-semibold">ขาด</span></div>
-                    <div className="text-xl font-extrabold text-rose-600 leading-none">{stats.absent}<span className="text-[11px] font-semibold text-rose-300 ml-1">วัน</span></div>
-                  </div>
-                  <div className="rounded-xl bg-sky-50/70 border border-sky-100 p-3">
-                    <div className="flex items-center gap-1.5 text-sky-600 mb-1"><CalendarDays className="w-3.5 h-3.5" /><span className="text-[11px] font-semibold">ลา / หยุด</span></div>
-                    <div className="text-xl font-extrabold text-sky-700 leading-none">{stats.leave}<span className="text-[11px] font-semibold text-sky-400 ml-1">วัน</span></div>
-                  </div>
-                  <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3">
-                    <div className="flex items-center gap-1.5 text-indigo-600 mb-1"><PenTool className="w-3.5 h-3.5" /><span className="text-[11px] font-semibold">เซ็นรับรองแล้ว</span></div>
-                    <div className="text-xl font-extrabold text-indigo-700 leading-none">{stats.signed}<span className="text-[11px] font-semibold text-indigo-400 ml-1">วัน</span></div>
-                  </div>
-                </div>
-                {internshipStartDate && (
-                  <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                    <CalendarCheck className="w-3.5 h-3.5 text-violet-500" />
-                    เริ่มฝึกงาน: <span className="text-violet-700">{formatDateDisplay(internshipStartDate)}</span>
-                  </div>
-                )}
-              </div>
-              </div>
+            {/* ปฏิทิน (ซ้าย) + รายละเอียดวันที่เลือก (ขวา) สูงเท่ากัน */}
+            <AttendanceCalendar
+              splitLayout
+              entries={entries}
+              studentId={user.student_code || user.studentId || user.username || user.email}
+              studentName={user.full_name || user.name || user.username || 'นักศึกษา'}
+              internshipStartDate={internshipStartDate}
+              accentTheme="violet"
+              onDayClick={(item) => {
+                // วันที่มีรายงานแล้วดูรายละเอียดในการ์ดขวา; วันที่ยังไม่มีรายงานเปิดฟอร์มบันทึก
+                if (!entriesByDate[item.dateKey]) openDayModal(item.dateKey);
+              }}
+              onBatchSign={handleBatchSigned}
+            />
 
-              {message && <div className="checkin-message" style={{ marginTop: '1rem' }}>{message}</div>}
+            {/* ประวัติรายงานประจำวัน */}
+            <section className="w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 min-w-0">
+              <h2 className="m-0 mb-4 flex items-center gap-2 text-base sm:text-lg font-extrabold text-slate-900">
+                <FileText className="w-[18px] h-[18px] text-violet-600" aria-hidden="true" />
+                ประวัติรายงานประจำวัน
+              </h2>
 
-              {/* Attendance History */}
-              <Box className="checkin-table-wrapper" sx={{ marginTop: '1.5rem', padding: { xs: '1rem', sm: '1.75rem' }, background: '#fff', borderRadius: '24px', border: '1px solid #f1f5f9', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', fontSize: { xs: '1rem', sm: '1.15rem' }, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <FileText style={{ width: 18, height: 18, color: '#7c3aed' }} />
-                  ประวัติรายงานประจำวัน
-                </Typography>
-
-                {/* Desktop / tablet: table */}
-                <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-                <TableContainer className="checkin-table-container">
-                  <Table size="small" className="checkin-table" stickyHeader>
+              {/* Desktop (md ขึ้นไป): ตารางคอลัมน์คงที่ ไม่มี horizontal scroll */}
+              <div className="hidden md:block">
+                <TableContainer className="checkin-table-container" sx={{ overflowX: 'hidden' }}>
+                  <Table size="small" className="checkin-table" sx={{ tableLayout: 'fixed', width: '100%', minWidth: 0, '&.checkin-table th, &.checkin-table td': { whiteSpace: 'normal', overflow: 'hidden' } }}>
+                    <colgroup>
+                      <col style={{ width: '15%' }} />
+                      <col style={{ width: '15%' }} />
+                      <col style={{ width: '30%' }} />
+                      <col style={{ width: '18%' }} />
+                      <col style={{ width: '22%' }} />
+                    </colgroup>
                     <TableHead>
                       <TableRow>
                         <TableCell>วันที่</TableCell>
@@ -539,29 +494,37 @@ const StudentCheckInPage = () => {
                       ) : (
                         entries.map((entry) => (
                           <TableRow key={entry.id} hover>
-                            <TableCell sx={{ fontWeight: 600, color: '#1e293b', whiteSpace: 'nowrap' }}>
+                            <TableCell sx={{ fontWeight: 600, color: '#1e293b', verticalAlign: 'top' }}>
                               {formatDateDisplay(entry.date)}
-                            </TableCell>
-                            <TableCell>
-                              <span className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold ${STATUS_CHIP_CLASS[entry.status] || 'bg-slate-100 text-slate-500 border-slate-200'}`}>
-                                {STATUS_LABEL[entry.status] || entry.status}
-                              </span>
-                            </TableCell>
-                            <TableCell>{entry.work_experience || entry.workExperience || entry.note || '-'}</TableCell>
-                            <TableCell>
-                              {entry.supervisor_signature || entry.supervisorSignature ? (
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                  <img
-                                    src={entry.supervisor_signature || entry.supervisorSignature}
-                                    alt="Supervisor Signature"
-                                    style={{ maxHeight: 36, maxWidth: 110, objectFit: 'contain', border: '1px solid #ddd6fe', borderRadius: 4, padding: 2, bgcolor: '#fff' }}
-                                  />
-                                </Box>
-                              ) : (
-                                <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>- ยังไม่มีลายเซ็น -</span>
+                              {entry.submittedAt && (
+                                <div className={`checkin-submitted ${isBackfillEntry(entry) ? 'is-late' : ''}`}>
+                                  บันทึกเมื่อ {formatSubmittedAt(entry.submittedAt)}
+                                </div>
                               )}
                             </TableCell>
-                            <TableCell sx={{ fontSize: '0.825rem', color: '#475569' }}>
+                            <TableCell sx={{ verticalAlign: 'top' }}>
+                              <div className="flex flex-col items-start gap-1">
+                                <span className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold ${STATUS_CHIP_CLASS[entry.status] || 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                                  {STATUS_LABEL[entry.status] || entry.status}
+                                </span>
+                                {isBackfillEntry(entry) && <span className="checkin-badge-backfill">ลงย้อนหลัง / ไม่ตรงวัน</span>}
+                              </div>
+                            </TableCell>
+                            <TableCell sx={{ verticalAlign: 'top', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
+                              {entry.work_experience || entry.workExperience || entry.note || '-'}
+                            </TableCell>
+                            <TableCell sx={{ verticalAlign: 'top' }}>
+                              {entry.supervisor_signature || entry.supervisorSignature ? (
+                                <img
+                                  src={entry.supervisor_signature || entry.supervisorSignature}
+                                  alt="ลายเซ็นพี่เลี้ยง"
+                                  style={{ maxHeight: 36, maxWidth: '100%', objectFit: 'contain', border: '1px solid #ddd6fe', borderRadius: 4, padding: 2, background: '#fff' }}
+                                />
+                              ) : (
+                                <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>ยังไม่มีลายเซ็น</span>
+                              )}
+                            </TableCell>
+                            <TableCell sx={{ fontSize: '0.825rem', color: '#475569', verticalAlign: 'top', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
                               {entry.supervisor_name && <div><strong>พี่เลี้ยง:</strong> {entry.supervisor_name}</div>}
                               {entry.supervisor_comment && <div><strong>ความเห็น:</strong> {entry.supervisor_comment}</div>}
                               {!entry.supervisor_name && !entry.supervisor_comment && (entry.note ? entry.note : '-')}
@@ -572,61 +535,74 @@ const StudentCheckInPage = () => {
                     </TableBody>
                   </Table>
                 </TableContainer>
-                </Box>
+              </div>
 
-                {/* Mobile: compact cards — no horizontal scroll */}
-                <div className="sm:hidden space-y-3">
-                  {entries.length === 0 ? (
-                    <div className="text-center py-6 text-sm text-slate-400">ยังไม่มีประวัติรายงานประจำวัน</div>
-                  ) : (
-                    entries.map((entry) => (
-                      <div key={entry.id} className="rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-slate-700">{formatDateDisplay(entry.date)}</span>
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-lg border text-[10px] font-bold ${STATUS_CHIP_CLASS[entry.status] || 'bg-slate-100 text-slate-500 border-slate-200'}`}>
-                            {STATUS_LABEL[entry.status] || entry.status}
-                          </span>
-                        </div>
-                        {(entry.work_experience || entry.workExperience || entry.note) && (
-                          <p className="m-0 mt-2 text-xs text-slate-500 leading-relaxed line-clamp-2 break-words">
-                            {entry.work_experience || entry.workExperience || entry.note}
-                          </p>
-                        )}
-                        <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 flex items-center justify-between gap-2">
-                          {entry.supervisor_signature || entry.supervisorSignature ? (
-                            <div className="flex items-center gap-2">
-                              <img
-                                src={entry.supervisor_signature || entry.supervisorSignature}
-                                alt="ลายเซ็นพี่เลี้ยง"
-                                className="h-8 max-w-[96px] object-contain bg-white border border-violet-100 rounded-md p-0.5"
-                              />
-                              <span className="text-[10px] font-semibold text-violet-600">รับรองแล้ว</span>
-                            </div>
-                          ) : (
-                            <span className="text-[10px] font-medium text-slate-400">ยังไม่มีลายเซ็นพี่เลี้ยง</span>
-                          )}
-                          {entry.supervisor_name && (
-                            <span className="text-[10px] text-slate-500 truncate">พี่เลี้ยง: {entry.supervisor_name}</span>
-                          )}
-                        </div>
+              {/* Mobile (< 768px): Card Stack แนวตั้ง ข้อมูลครบ ไม่มี horizontal scroll */}
+              <div className="md:hidden flex flex-col gap-3">
+                {entries.length === 0 ? (
+                  <div className="text-center py-6 text-sm text-slate-400">ยังไม่มีประวัติรายงานประจำวัน</div>
+                ) : (
+                  entries.map((entry) => (
+                    <div key={entry.id} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 min-w-0">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-sm font-bold text-slate-800">{formatDateDisplay(entry.date)}</span>
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold ${STATUS_CHIP_CLASS[entry.status] || 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                          {STATUS_LABEL[entry.status] || entry.status}
+                        </span>
                       </div>
-                    ))
-                  )}
-                </div>
-              </Box>
-            </>
-          )}
-        </div>
+                      {(entry.submittedAt || isBackfillEntry(entry)) && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {isBackfillEntry(entry) && <span className="checkin-badge-backfill">ลงย้อนหลัง / ไม่ตรงวัน</span>}
+                          {entry.submittedAt && (
+                            <span className={`checkin-submitted ${isBackfillEntry(entry) ? 'is-late' : ''}`}>
+                              บันทึกเมื่อ {formatSubmittedAt(entry.submittedAt)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div className="mt-3">
+                        <div className="text-[11px] font-semibold text-slate-400 mb-0.5">ประสบการณ์ / กิจกรรมที่ทำ</div>
+                        <p className="m-0 text-sm text-slate-700 leading-relaxed break-words whitespace-pre-wrap">
+                          {entry.work_experience || entry.workExperience || entry.note || '-'}
+                        </p>
+                      </div>
+                      <div className="mt-3 pt-3 border-t border-slate-200/80 flex flex-col gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[11px] font-semibold text-slate-400 shrink-0">ลายเซ็นพี่เลี้ยง</span>
+                          {entry.supervisor_signature || entry.supervisorSignature ? (
+                            <img
+                              src={entry.supervisor_signature || entry.supervisorSignature}
+                              alt="ลายเซ็นพี่เลี้ยง"
+                              className="h-9 max-w-[120px] object-contain bg-white border border-violet-100 rounded-md p-0.5"
+                            />
+                          ) : (
+                            <span className="text-xs text-slate-400">ยังไม่มีลายเซ็น</span>
+                          )}
+                        </div>
+                        {(entry.supervisor_name || entry.supervisor_comment) && (
+                          <div className="text-xs text-slate-600 leading-relaxed break-words">
+                            {entry.supervisor_name && <div><strong>ผู้รับรอง:</strong> {entry.supervisor_name}</div>}
+                            {entry.supervisor_comment && <div><strong>ความเห็น:</strong> {entry.supervisor_comment}</div>}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          </div>
+        )}
       </Box>
 
       {/* Day Modal */}
       {dayModal.open && (
         <div
-          className="fixed inset-0 z-[1200] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
+          className="checkin-modal-backdrop fixed inset-0 z-[1200] flex items-center justify-center p-4"
           onClick={closeDayModal}
         >
           <div
-            className="bg-white rounded-[28px] p-6 sm:p-7 max-w-md w-full max-h-[90vh] overflow-y-auto border border-violet-100/80 shadow-[0_20px_60px_rgba(124,58,237,0.12)]"
+            className="checkin-modal-card max-w-md w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -671,7 +647,13 @@ const StudentCheckInPage = () => {
                   <span className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-xs font-bold ${STATUS_CHIP_CLASS[selectedEntry.status] || 'bg-slate-100 text-slate-500 border-slate-200'}`}>
                     {STATUS_LABEL[selectedEntry.status] || selectedEntry.status}
                   </span>
+                  {isBackfillEntry(selectedEntry) && <span className="checkin-badge-backfill">ลงย้อนหลัง / ไม่ตรงวัน</span>}
                 </div>
+                {selectedEntry.submittedAt && (
+                  <div className={`checkin-submitted ${isBackfillEntry(selectedEntry) ? 'is-late' : ''}`}>
+                    บันทึกเมื่อ {formatSubmittedAt(selectedEntry.submittedAt)}
+                  </div>
+                )}
                 {(selectedEntry.work_experience || selectedEntry.workExperience) && (
                   <div>
                     <div className="text-xs font-medium text-slate-500 mb-1">กิจกรรมที่ทำ</div>
@@ -709,6 +691,14 @@ const StudentCheckInPage = () => {
             ) : (
               /* Form Mode: new entry */
               <form onSubmit={handleSubmit} className="space-y-4">
+                {isBackfillDay && (
+                  <div className="rounded-xl bg-amber-50 border border-amber-200/80 px-3.5 py-3 flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                    <p className="text-[11px] font-semibold text-amber-700 m-0 leading-relaxed">
+                      การบันทึกย้อนหลังจำเป็นต้องได้รับการลงนามรับรองจากพี่เลี้ยงสถานประกอบการ
+                    </p>
+                  </div>
+                )}
                 <div>
                   <label className="text-xs font-medium text-slate-600 mb-1.5 block">วันที่รายงาน</label>
                   <input
@@ -758,24 +748,34 @@ const StudentCheckInPage = () => {
                   />
                 </div>
 
-                {/* Supervisor Signature */}
+                {/* Supervisor Signature — บังคับเมื่อบันทึกย้อนหลัง */}
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => setShowSignature(!showSignature)}
-                    className="flex items-center gap-1.5 text-xs font-semibold text-violet-600 hover:text-violet-700 transition cursor-pointer border-none bg-transparent p-0"
-                  >
-                    <PenTool className="w-3.5 h-3.5" />
-                    {showSignature ? 'ซ่อนช่องลายเซ็นพี่เลี้ยง' : 'แนบลายเซ็นยืนยันจากพี่เลี้ยง (ไม่บังคับ)'}
-                  </button>
+                  {isBackfillDay ? (
+                    <label className="text-xs font-medium text-slate-600 mb-1.5 flex items-center gap-1.5">
+                      <PenTool className="w-3.5 h-3.5 text-violet-600" />
+                      ลายมือชื่อพี่เลี้ยงสถานประกอบการ <span className="text-rose-500">*</span>
+                    </label>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowSignature(!showSignature)}
+                      className="flex items-center gap-1.5 text-xs font-semibold text-violet-600 hover:text-violet-700 transition cursor-pointer border-none bg-transparent p-0"
+                    >
+                      <PenTool className="w-3.5 h-3.5" />
+                      {showSignature ? 'ซ่อนช่องลายเซ็นพี่เลี้ยง' : 'แนบลายเซ็นยืนยันจากพี่เลี้ยง (ไม่บังคับ)'}
+                    </button>
+                  )}
 
-                  {showSignature && (
+                  {(isBackfillDay || showSignature) && (
                     <div className="mt-2.5 p-3 rounded-2xl border border-dashed border-violet-200 bg-violet-50/30">
-                      <p className="text-[11px] text-slate-500 m-0 mb-2">ให้พี่เลี้ยงเซ็นกำกับรายงานวันนี้เพื่อความถูกต้อง</p>
+                      <p className="text-[11px] text-slate-500 m-0 mb-2">
+                        {isBackfillDay ? 'ให้พี่เลี้ยงเซ็นรับรองการมาปฏิบัติงานย้อนหลังในวันนี้' : 'ให้พี่เลี้ยงเซ็นกำกับรายงานวันนี้เพื่อความถูกต้อง'}
+                      </p>
                       <div className="rounded-xl border border-slate-200 bg-white h-32 overflow-hidden mb-2">
                         <SignatureCanvas
                           ref={sigCanvas}
                           penColor="#312e81"
+                          onEnd={() => setHasSignature(true)}
                           canvasProps={{ className: 'sigCanvas', style: { width: '100%', height: '100%' } }}
                         />
                       </div>
@@ -800,10 +800,15 @@ const StudentCheckInPage = () => {
                   >
                     ยกเลิก
                   </button>
+                  {isBackfillDay && !hasSignature && (
+                    <p className="w-full text-center sm:text-right text-[10px] text-amber-600 font-medium m-0">
+                      กรุณาให้พี่เลี้ยงลงนามรับรองก่อนบันทึก
+                    </p>
+                  )}
                   <button
                     type="submit"
-                    disabled={submitting || !form.workExperience.trim()}
-                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-[0_4px_14px_rgba(124,58,237,0.25)] transition cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                    disabled={isSubmitDisabled}
+                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl checkin-btn-primary text-white text-xs font-semibold  transition cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                   >
                     {submitting ? 'กำลังบันทึก...' : 'บันทึกรายงาน'}
                   </button>
@@ -813,7 +818,7 @@ const StudentCheckInPage = () => {
           </div>
         </div>
       )}
-    </Box>
+    </>
   );
 };
 

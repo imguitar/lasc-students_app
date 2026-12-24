@@ -1,18 +1,14 @@
+import { ModalActions, ModalCancelButton, ModalConfirmButton } from '../../../components/ModalActions';
 import { useEffect, useState, Fragment } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import lascLogo from '../../../assets/LASC-SSKRU-1.png';
 import api from '../../../api/axios';
 import {
-    Alert, Box, Dialog, DialogContent, Menu, MenuItem, Paper, Snackbar, Table, TableBody,
-    TableCell, TableContainer, TableHead, TableRow, TextField,
+    Alert, Box, Dialog, DialogContent, IconButton, Menu, MenuItem, Paper, Snackbar, Tab, Table, TableBody,
+    TableCell, TableContainer, TableHead, TableRow, Tabs, TextField,
 } from '@mui/material';
-import { Calendar, Check, CheckCircle2, Copy, Download, Eye, FileText, FileSignature, FileCheck, Loader2, MoreVertical, QrCode, Upload, XCircle } from 'lucide-react';
+import { Calendar, Check, CheckCircle2, Copy, Download, Eye, FileText, FileSignature, FileCheck, History, Inbox, Loader2, MoreVertical, QrCode, Upload, XCircle } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import './AdminDashboardPage.css';
-import AdminSidebar from '../../../components/AdminSidebar';
-import UserProfileMenu from '../../../components/UserProfileMenu';
-import NotificationBell from '../../../components/NotificationBell';
-import DateTimeIndicator from '../../../components/DateTimeIndicator';
 import RelocationStepper, { RELOCATION_STATUS_LABEL, RelocationDots } from '../../../components/RelocationStepper';
 import SignaturePad from '../../../components/SignaturePad';
 import { getUploadUrl } from '../../../utils/fileUrl';
@@ -22,7 +18,6 @@ const fileUrl = getUploadUrl;
 // dialog แนบไฟล์ทีละขั้น: request-letter / acceptance / dispatch-letter
 const AdminRelocationsPage = () => {
     const navigate = useNavigate();
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [rows, setRows] = useState([]);
     const [expandedId, setExpandedId] = useState(null);
     const [uploadDialog, setUploadDialog] = useState({ open: false, item: null, endpoint: '', title: '', fileName: '', dataUrl: '', comment: '', startDate: '', endDate: '' });
@@ -33,6 +28,7 @@ const AdminRelocationsPage = () => {
     const [qrModal, setQrModal] = useState({ open: false, row: null, link: '', copied: false });
     const [submitting, setSubmitting] = useState(false);
     const [toast, setToast] = useState({ open: false, message: '', severity: 'success' });
+    const [viewTab, setViewTab] = useState('active');
 
     const load = () => {
         api.get('/relocations').then((res) => setRows(res.data?.data || [])).catch(() => {});
@@ -45,8 +41,6 @@ const AdminRelocationsPage = () => {
         if (user.role !== 'admin') { navigate('/dashboard'); return; }
         load();
     }, [navigate]);
-
-    const handleLogout = () => { localStorage.removeItem('user'); navigate('/'); };
 
     const callApi = async (method, url, body, okMsg) => {
         setSubmitting(true);
@@ -222,6 +216,20 @@ const AdminRelocationsPage = () => {
         : status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-200/60'
         : 'bg-violet-50 text-violet-600 border-violet-200/60';
 
+    // แท็บทำงาน: คำร้องที่จบแล้ว (completed/rejected) ย้ายไปประวัติ — active เหลือคำร้องล่าสุด 1 รายการต่อคำร้องฝึกงาน กันแถวซ้ำ
+    const RELOC_TERMINAL = ['completed', 'rejected'];
+    const sortedRows = [...rows].sort((a, b) => new Date(b.created_at) - new Date(a.created_at) || (b.id - a.id));
+    const seenActiveKeys = new Set();
+    const activeRows = sortedRows.filter((r) => {
+        if (RELOC_TERMINAL.includes(r.status)) return false;
+        const key = String(r.internship_request_id || r.student_id);
+        if (seenActiveKeys.has(key)) return false;
+        seenActiveKeys.add(key);
+        return true;
+    });
+    const historyRows = sortedRows.filter((r) => RELOC_TERMINAL.includes(r.status));
+    const displayRows = viewTab === 'active' ? activeRows : historyRows;
+
     // ปุ่ม action ตามสถานะ step-by-step (mobile = ปุ่มใหญ่เต็มแถวกดง่าย)
     const renderActions = (r, mobile = false) => {
         const btn = `inline-flex items-center gap-1 rounded-lg font-bold border-0 cursor-pointer transition ${mobile ? 'flex-1 justify-center px-3 py-2.5 text-xs' : 'px-2.5 py-1.5 text-[11px]'}`;
@@ -300,24 +308,7 @@ const AdminRelocationsPage = () => {
     ) : null;
 
     return (
-        <div className="admin-dashboard-container">
-            <div className="mobile-top-navbar flex h-16 w-full items-center justify-between px-4 sm:px-6 bg-white/90 border-b border-slate-100 backdrop-blur-md sticky top-0 z-40">
-                <div className="flex items-center gap-3">
-                    <button className="mobile-menu-btn" onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label="Toggle menu">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor" style={{ width: 24, height: 24, display: 'block' }}><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
-                    </button>
-                    <Link to="/" className="mobile-top-logo flex items-center shrink-0" aria-label="LASC Home">
-                        <img src={lascLogo} alt="LASC Logo" style={{ height: '36px', width: 'auto', objectFit: 'contain' }} />
-                        <span className="hidden sm:inline text-base md:text-lg font-extrabold text-slate-900 tracking-tight whitespace-nowrap ml-2" style={{ fontFamily: '"Prompt", "Kanit", "Inter", sans-serif' }}>ระบบฝึกประสบการณ์วิชาชีพ</span>
-                    </Link>
-                </div>
-                <div className="flex items-center gap-2 sm:gap-3">
-                    <DateTimeIndicator />
-                    <NotificationBell />
-                    <UserProfileMenu />
-                </div>
-            </div>
-            <AdminSidebar isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} currentPath="/admin-dashboard/relocations" handleLogout={handleLogout} />
+        <>
 
             <main className="admin-main">
                 <header className="admin-header">
@@ -329,6 +320,47 @@ const AdminRelocationsPage = () => {
 
                 <Paper className="content-section" elevation={0} sx={{ width: '100%' }}>
                     <div className="section-header"><h2 className="!text-base sm:!text-xl">รายการคำร้อง ({rows.length})</h2></div>
+
+                    {/* Segmented Tabs — แยกงานที่ต้องทำออกจากประวัติที่จบแล้ว */}
+                    <Tabs
+                        value={viewTab}
+                        onChange={(_, v) => { if (v) setViewTab(v); }}
+                        sx={{
+                            minHeight: 0, mb: 2, display: 'inline-flex',
+                            bgcolor: 'rgba(241,245,249,0.7)', p: 0.5, borderRadius: 2.5,
+                            '& .MuiTabs-indicator': { display: 'none' },
+                            '& .MuiTabs-flexContainer': { gap: 0.5 },
+                        }}
+                    >
+                        {[
+                            { key: 'active', icon: <Inbox size={14} />, label: 'คำร้องรอดำเนินการ', count: activeRows.length },
+                            { key: 'history', icon: <History size={14} />, label: 'ประวัติเสร็จสิ้น', count: historyRows.length },
+                        ].map((tab) => (
+                            <Tab
+                                key={tab.key}
+                                value={tab.key}
+                                disableRipple
+                                label={
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                                        {tab.icon}
+                                        <span>{tab.label}</span>
+                                        <Box component="span" sx={{
+                                            px: 0.75, py: 0.125, borderRadius: '999px', fontSize: '10px', fontWeight: 700,
+                                            bgcolor: viewTab === tab.key ? '#ede9fe' : 'rgba(226,232,240,0.8)',
+                                            color: viewTab === tab.key ? '#6d28d9' : '#64748b',
+                                        }}>
+                                            {tab.count}
+                                        </Box>
+                                    </Box>
+                                }
+                                sx={{
+                                    minHeight: 0, py: 0.75, px: 1.5, borderRadius: 2,
+                                    textTransform: 'none', fontSize: '0.75rem', fontWeight: 600, color: '#64748b',
+                                    '&.Mui-selected': { bgcolor: '#fff', color: '#6d28d9', boxShadow: '0 1px 2px rgba(15,23,42,0.08)' },
+                                }}
+                            />
+                        ))}
+                    </Tabs>
 
                     {/* Desktop: table เดิม */}
                     <TableContainer
@@ -352,7 +384,7 @@ const AdminRelocationsPage = () => {
                                 </TableRow>
                             </TableHead>
                             <TableBody>
-                                {rows.length > 0 ? rows.map((r) => (
+                                {displayRows.length > 0 ? displayRows.map((r) => (
                                     <Fragment key={r.id}>
                                         <TableRow hover onClick={() => setExpandedId(expandedId === r.id ? null : r.id)} sx={{ cursor: 'pointer' }}>
                                             <TableCell>
@@ -382,14 +414,14 @@ const AdminRelocationsPage = () => {
                                                 </span>
                                             </TableCell>
                                             <TableCell align="right" onClick={(e) => e.stopPropagation()}>
-                                                <button
-                                                    type="button"
+                                                <IconButton
+                                                    size="small"
                                                     aria-label="เมนูจัดการคำร้อง"
                                                     onClick={(e) => { e.stopPropagation(); setMenuAnchor({ el: e.currentTarget, row: r }); }}
-                                                    className="p-1.5 rounded-lg border-0 bg-transparent cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition"
+                                                    sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
                                                 >
                                                     <MoreVertical style={{ width: 16, height: 16 }} />
-                                                </button>
+                                                </IconButton>
                                             </TableCell>
                                         </TableRow>
                                         {expandedId === r.id && (
@@ -401,7 +433,12 @@ const AdminRelocationsPage = () => {
                                         )}
                                     </Fragment>
                                 )) : (
-                                    <TableRow><TableCell colSpan={6} align="center" sx={{ py: 3 }}>ไม่มีคำร้องขอเปลี่ยนสถานที่ฝึกงาน</TableCell></TableRow>
+                                    <TableRow><TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+                                        <Inbox className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                                        <div className="text-sm text-slate-400">
+                                            {viewTab === 'active' ? 'ไม่มีคำร้องขอย้ายที่รอดำเนินการในขณะนี้' : 'ยังไม่มีประวัติคำร้องที่เสร็จสิ้น'}
+                                        </div>
+                                    </TableCell></TableRow>
                                 )}
                             </TableBody>
                         </Table>
@@ -409,7 +446,7 @@ const AdminRelocationsPage = () => {
 
                     {/* Mobile: stacked cards — ไม่มี scroll แนวนอน */}
                     <div className="block md:hidden">
-                        {rows.length > 0 ? rows.map((r) => (
+                        {displayRows.length > 0 ? displayRows.map((r) => (
                             <div key={r.id} className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3 mb-3">
                                 {/* header: ชื่อ + status badge */}
                                 <div className="flex items-start justify-between gap-2">
@@ -453,7 +490,10 @@ const AdminRelocationsPage = () => {
                                 </div>
                             </div>
                         )) : (
-                            <div className="text-center py-6 text-sm text-slate-400">ไม่มีคำร้องขอเปลี่ยนสถานที่ฝึกงาน</div>
+                            <div className="text-center py-8 text-sm text-slate-400 bg-white rounded-2xl border border-slate-200/80">
+                                <Inbox className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                                {viewTab === 'active' ? 'ไม่มีคำร้องขอย้ายที่รอดำเนินการในขณะนี้' : 'ยังไม่มีประวัติคำร้องที่เสร็จสิ้น'}
+                            </div>
                         )}
                     </div>
                 </Paper>
@@ -501,15 +541,17 @@ const AdminRelocationsPage = () => {
                     <TextField fullWidth size="small" label="หมายเหตุ (ไม่บังคับ)" value={deanDialog.comment}
                         onChange={(e) => setDeanDialog((p) => ({ ...p, comment: e.target.value }))} />
 
-                    <div className="flex justify-end gap-2 mt-4">
-                        <button type="button" onClick={() => setDeanDialog((p) => ({ ...p, open: false }))} disabled={submitting}
-                            className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold bg-white cursor-pointer">ยกเลิก</button>
-                        <button type="button" onClick={submitDean} disabled={submitting || !deanDialog.signature}
-                            className={`px-5 py-2 rounded-xl text-white text-xs font-semibold border-0 cursor-pointer flex items-center gap-1.5 disabled:opacity-50 ${deanDialog.decision === 'allow' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'}`}>
-                            {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <ModalActions className="!pt-0 !mt-4 !border-0">
+                        <ModalCancelButton onClick={() => setDeanDialog((p) => ({ ...p, open: false }))} disabled={submitting}>ยกเลิก</ModalCancelButton>
+                        <ModalConfirmButton
+                            tone={deanDialog.decision === 'allow' ? 'approve' : 'danger'}
+                            onClick={submitDean}
+                            disabled={!deanDialog.signature}
+                            loading={submitting}
+                        >
                             {deanDialog.decision === 'allow' ? 'ลงนามอนุญาต' : 'ลงนามไม่อนุญาต'}
-                        </button>
-                    </div>
+                        </ModalConfirmButton>
+                    </ModalActions>
                 </DialogContent>
             </Dialog>
 
@@ -556,15 +598,12 @@ const AdminRelocationsPage = () => {
                         <TextField fullWidth size="small" label="หมายเหตุ (ไม่บังคับ)" value={uploadDialog.comment}
                             onChange={(e) => setUploadDialog((p) => ({ ...p, comment: e.target.value }))} />
                     </div>
-                    <div className="flex justify-end gap-2 mt-4">
-                        <button type="button" onClick={() => setUploadDialog((p) => ({ ...p, open: false }))}
-                            className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold bg-white cursor-pointer">ยกเลิก</button>
-                        <button type="button" onClick={submitUpload} disabled={submitting || !uploadDialog.dataUrl}
-                            className="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold border-0 cursor-pointer flex items-center gap-1.5 disabled:opacity-50">
-                            {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <ModalActions className="!pt-0 !mt-4 !border-0">
+                        <ModalCancelButton onClick={() => setUploadDialog((p) => ({ ...p, open: false }))}>ยกเลิก</ModalCancelButton>
+                        <ModalConfirmButton tone="confirm" onClick={submitUpload} disabled={!uploadDialog.dataUrl} loading={submitting}>
                             ยืนยัน
-                        </button>
-                    </div>
+                        </ModalConfirmButton>
+                    </ModalActions>
                 </DialogContent>
             </Dialog>
 
@@ -595,15 +634,17 @@ const AdminRelocationsPage = () => {
                     {datesDialog.startDate && datesDialog.endDate && datesDialog.endDate < datesDialog.startDate && (
                         <p className="text-[11px] text-rose-600 font-semibold m-0 mt-2">วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น</p>
                     )}
-                    <div className="flex justify-end gap-2 mt-4">
-                        <button type="button" onClick={() => setDatesDialog((p) => ({ ...p, open: false }))}
-                            className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold bg-white cursor-pointer">ยกเลิก</button>
-                        <button type="button" onClick={submitDates}
-                            disabled={submitting || !datesDialog.startDate || !datesDialog.endDate || datesDialog.endDate < datesDialog.startDate}
-                            className="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold border-0 cursor-pointer flex items-center gap-1.5 disabled:opacity-50">
-                            {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}บันทึกวันฝึกงาน
-                        </button>
-                    </div>
+                    <ModalActions className="!pt-0 !mt-4 !border-0">
+                        <ModalCancelButton onClick={() => setDatesDialog((p) => ({ ...p, open: false }))}>ยกเลิก</ModalCancelButton>
+                        <ModalConfirmButton
+                            tone="confirm"
+                            onClick={submitDates}
+                            disabled={!datesDialog.startDate || !datesDialog.endDate || datesDialog.endDate < datesDialog.startDate}
+                            loading={submitting}
+                        >
+                            บันทึกวันฝึกงาน
+                        </ModalConfirmButton>
+                    </ModalActions>
                 </DialogContent>
             </Dialog>
 
@@ -613,14 +654,10 @@ const AdminRelocationsPage = () => {
                     <h3 className="text-base font-bold text-slate-800 mt-0 mb-3">ตีกลับคำร้อง — ระบุเหตุผล</h3>
                     <TextField fullWidth multiline minRows={3} size="small" label="เหตุผล *" value={rejectDialog.comment}
                         onChange={(e) => setRejectDialog((p) => ({ ...p, comment: e.target.value }))} />
-                    <div className="flex justify-end gap-2 mt-4">
-                        <button type="button" onClick={() => setRejectDialog((p) => ({ ...p, open: false }))}
-                            className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold bg-white cursor-pointer">ยกเลิก</button>
-                        <button type="button" onClick={adminReject} disabled={submitting}
-                            className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold border-0 cursor-pointer flex items-center gap-1.5 disabled:opacity-50">
-                            {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}ยืนยันตีกลับ
-                        </button>
-                    </div>
+                    <ModalActions className="!pt-0 !mt-4 !border-0">
+                        <ModalCancelButton onClick={() => setRejectDialog((p) => ({ ...p, open: false }))}>ยกเลิก</ModalCancelButton>
+                        <ModalConfirmButton tone="danger" onClick={adminReject} loading={submitting}>ยืนยันตีกลับ</ModalConfirmButton>
+                    </ModalActions>
                 </DialogContent>
             </Dialog>
 
@@ -743,14 +780,12 @@ const AdminRelocationsPage = () => {
                                     ? 'ลิงก์ใช้งานได้ครั้งเดียว — เมื่อคณบดีลงนามพิจารณาแล้วจะใช้ซ้ำไม่ได้'
                                     : 'ลิงก์ใช้งานได้ครั้งเดียว — เมื่อบริษัทลงนาม/ตอบรับแล้วจะใช้ซ้ำไม่ได้'}
                             </p>
-                            <div className="flex gap-2 mt-4">
-                                <button type="button" onClick={downloadQrPng}
-                                    className="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold border-0 cursor-pointer flex items-center justify-center gap-1.5">
+                            <ModalActions className="!pt-0 !mt-4 !border-0">
+                                <ModalCancelButton onClick={() => setQrModal({ open: false, row: null, link: '', copied: false })}>ปิด</ModalCancelButton>
+                                <ModalConfirmButton tone="confirm" onClick={downloadQrPng}>
                                     <Download className="w-3.5 h-3.5" /> ดาวน์โหลด QR Code
-                                </button>
-                                <button type="button" onClick={() => setQrModal({ open: false, row: null, link: '', copied: false })}
-                                    className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold bg-white cursor-pointer">ปิด</button>
-                            </div>
+                                </ModalConfirmButton>
+                            </ModalActions>
                         </>
                     ) : (
                         <p className="text-xs text-slate-400 text-center m-0 py-6">คำร้องนี้ไม่มีลิงก์ที่ใช้งานได้ (โทเค็นถูกใช้ไปแล้วหรือผ่านขั้นนี้แล้ว)</p>
@@ -761,7 +796,7 @@ const AdminRelocationsPage = () => {
             <Snackbar open={toast.open} autoHideDuration={3000} onClose={() => setToast((p) => ({ ...p, open: false }))} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
                 <Alert onClose={() => setToast((p) => ({ ...p, open: false }))} severity={toast.severity} variant="filled">{toast.message}</Alert>
             </Snackbar>
-        </div>
+        </>
     );
 };
 
