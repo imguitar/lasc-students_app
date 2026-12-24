@@ -209,14 +209,54 @@ router.post('/import', authenticate, authorize('admin'), async (req, res) => {
   }
 });
 
-// PUT /api/users/:id — อัปเดตผู้ใช้
+// ฟิลด์สิทธิ์/ตัวตนของบัญชี — เฉพาะ admin เท่านั้นที่เปลี่ยนได้
+// (username ใช้ผูกกับ profile.profile_id การเปลี่ยนเองจึงเท่ากับสวมโปรไฟล์คนอื่น)
+const ADMIN_ONLY_USER_KEYS = ['role', 'isActive', 'username'];
+// ฟิลด์ข้อความที่ค่าว่างต้องไม่ทับข้อมูลเดิม
+const KEEP_WHEN_BLANK_KEYS = ['username', 'email', 'role', 'isActive', 'phone', 'firstname', 'lastname', 'name', 'address', 'department', 'department_id', 'faculty_id'];
+
+const isBlank = (value) => value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
+const isSameValue = (key, next, current) => (key === 'isActive'
+  ? ['1', 'true'].includes(String(next)) === Boolean(current)
+  : String(next) === String(current));
+
+// PUT /api/users/:id — อัปเดตผู้ใช้ (เจ้าของบัญชี หรือ admin)
 router.put('/:id', authenticate, async (req, res) => {
   try {
+    const isAdmin = req.user.role === 'admin';
+    if (!isAdmin && String(req.user.id) !== String(req.params.id)) {
+      return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์แก้ไขบัญชีของผู้อื่น' });
+    }
+
+    req.body = { ...req.body };
+    for (const key of KEEP_WHEN_BLANK_KEYS) {
+      if (isBlank(req.body[key])) delete req.body[key];
+    }
+
     const [userRows] = await pool.query('SELECT * FROM `user` WHERE id = ?', [req.params.id]);
     if (!userRows[0]) return res.status(404).json({ success: false, message: 'ไม่พบผู้ใช้' });
     const current = userRows[0];
 
-    const allowedUserKeys = ['username', 'email', 'role', 'isActive', 'phone'];
+    if (!isAdmin) {
+      const forbidden = ADMIN_ONLY_USER_KEYS.filter((key) => req.body[key] !== undefined && !isSameValue(key, req.body[key], current[key]));
+      if (forbidden.length > 0) {
+        return res.status(403).json({ success: false, message: `คุณไม่มีสิทธิ์เปลี่ยน ${forbidden.join(', ')}` });
+      }
+      for (const key of ADMIN_ONLY_USER_KEYS) delete req.body[key];
+    }
+
+    // username/email ใช้ทั้งเข้าสู่ระบบและจับคู่โปรไฟล์ (USER_SELECT_SQL) จึงต้องไม่ชนกับของคนอื่นในทุกช่อง
+    for (const key of ['username', 'email']) {
+      const value = req.body[key];
+      if (value === undefined || isSameValue(key, value, current[key])) continue;
+      const [taken] = await pool.query('SELECT id FROM `user` WHERE id <> ? AND (username = ? OR email = ?) LIMIT 1', [current.id, value, value]);
+      const [takenProfile] = await pool.query('SELECT id FROM `profile` WHERE profile_id = ? AND profile_id <> ? LIMIT 1', [value, current.username]);
+      if (taken.length > 0 || (key === 'email' && takenProfile.length > 0)) {
+        return res.status(409).json({ success: false, message: 'Username หรือ Email นี้ถูกใช้งานแล้ว' });
+      }
+    }
+
+    const allowedUserKeys = isAdmin ? ['username', 'email', 'role', 'isActive', 'phone'] : ['email', 'phone'];
     const userUpdates = [];
     const userParams = [];
 
@@ -250,7 +290,7 @@ router.put('/:id', authenticate, async (req, res) => {
     if (req.body.name && (fn === undefined || ln === undefined)) {
       const parts = req.body.name.trim().split(/\s+/);
       fn = parts[0] || '';
-      ln = parts.slice(1).join(' ') || '';
+      ln = parts.slice(1).join(' ') || undefined;
     }
 
     const profileId = req.body.username || current.username;
@@ -281,6 +321,9 @@ router.put('/:id', authenticate, async (req, res) => {
     const [updated] = await pool.query(`${USER_SELECT_SQL} WHERE u.id = ? GROUP BY u.id`, [req.params.id]);
     res.json({ success: true, message: 'อัปเดตข้อมูลสำเร็จ', data: toFrontendUser(updated[0]) });
   } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ success: false, message: 'Username หรือ Email นี้ถูกใช้งานแล้ว' });
+    }
     res.status(500).json({ success: false, message: error.message });
   }
 });

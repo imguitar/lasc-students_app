@@ -1,7 +1,15 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
+const { authenticate, authorize } = require('../middlewares/auth');
 const { normalizeCompanyName, addCompanyEntry } = require('../utils/helpers');
+
+// /companies เปิด public เฉพาะการอ่าน — ทุก method ที่เขียนข้อมูล (รวม route ที่เพิ่มในอนาคต) ต้องเป็น admin
+const requireAdmin = authorize('admin');
+router.use('/companies', (req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD') return next();
+  return authenticate(req, res, () => requireAdmin(req, res, next));
+});
 
 // GET /api/public/companies — แคตตาล็อกสถานประกอบการทั้งหมด (ทั้งจากตาราง companies และคำร้องรุ่นพี่)
 router.get('/companies', async (req, res) => {

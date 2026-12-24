@@ -123,7 +123,7 @@ npm start
 - `GET /api/users/:id` — ดึงข้อมูลผู้ใช้รายบุคคล
 - `POST /api/users` — สร้างผู้ใช้ใหม่ (Admin)
 - `POST /api/users/import` — นำเข้าผู้ใช้แบบกลุ่ม (Admin)
-- `PUT /api/users/:id` — อัปเดตข้อมูลผู้ใช้และโปรไฟล์
+- `PUT /api/users/:id` — อัปเดตข้อมูลผู้ใช้และโปรไฟล์ (เจ้าของบัญชีหรือ Admin; `role`/`isActive`/`username` เฉพาะ Admin)
 - `DELETE /api/users/:id` — ลบผู้ใช้พร้อมข้อมูลที่เกี่ยวข้องทั้งหมด (Cascade)
 
 ### 📝 Requests (คำร้องขอฝึกงาน)

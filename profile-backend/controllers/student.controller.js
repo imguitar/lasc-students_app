@@ -19,6 +19,19 @@ const findProfileByIdOrCode = async (idOrCode) => {
   });
 };
 
+// นักศึกษา/ศิษย์เก่าเขียนได้เฉพาะข้อมูลของตัวเอง (username = profile_id); role อื่นเป็นไปตาม route เดิม
+const canWriteStudentRecord = (user, profileId) =>
+  !['student', 'alumni'].includes(user.role) || user.username === profileId;
+
+const denyStudentWrite = (res) =>
+  res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์แก้ไขข้อมูลของนักศึกษาคนอื่น' });
+
+// ฟิลด์ที่นักศึกษาแก้ไขของตัวเองได้ — role, status, student_status, สาขา และข้อมูลสำเร็จการศึกษาเป็นของ admin
+const STUDENT_EDITABLE_FIELDS = ['prefix', 'first_name', 'last_name', 'first_name_en', 'last_name_en', 'phone', 'bio', 'email'];
+
+const pickFields = (source, fields) =>
+  Object.fromEntries(fields.filter((key) => source?.[key] !== undefined).map((key) => [key, source[key]]));
+
 // @desc    Get all students
 // @route   GET /api/students
 // @access  Private
@@ -1029,6 +1042,7 @@ exports.addStudentSkill = async (req, res) => {
   try {
     const profile = await findProfileByIdOrCode(req.params.id);
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (!canWriteStudentRecord(req.user, profile.profile_id)) return denyStudentWrite(res);
 
     const { skill_id, skill_name, category, level } = req.body;
 
@@ -1093,6 +1107,7 @@ exports.deleteStudentSkill = async (req, res) => {
   try {
     const profile = await findProfileByIdOrCode(req.params.id);
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (!canWriteStudentRecord(req.user, profile.profile_id)) return denyStudentWrite(res);
 
     const skillIdParam = parseInt(req.params.skillId);
 
@@ -1140,6 +1155,7 @@ exports.createInternship = async (req, res) => {
   try {
     const profile = await findProfileByIdOrCode(req.params.id);
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (!canWriteStudentRecord(req.user, profile.profile_id)) return denyStudentWrite(res);
 
     const data = req.body;
     if (!data.company_name || !data.position) {
@@ -1179,6 +1195,9 @@ exports.createInternship = async (req, res) => {
 exports.updateInternship = async (req, res) => {
   try {
     const intId = parseInt(req.params.internshipId);
+    const existing = await prisma.internship.findUnique({ where: { id: intId } });
+    if (!existing) return res.status(404).json({ success: false, message: 'Internship not found' });
+    if (!canWriteStudentRecord(req.user, existing.profile_id)) return denyStudentWrite(res);
     const data = req.body;
 
     const updated = await prisma.internship.update({
@@ -1213,6 +1232,9 @@ exports.updateInternship = async (req, res) => {
 exports.deleteInternship = async (req, res) => {
   try {
     const intId = parseInt(req.params.internshipId);
+    const existing = await prisma.internship.findUnique({ where: { id: intId } });
+    if (!existing) return res.status(404).json({ success: false, message: 'Internship not found' });
+    if (!canWriteStudentRecord(req.user, existing.profile_id)) return denyStudentWrite(res);
     await prisma.internship.delete({ where: { id: intId } });
     res.json({ success: true, message: 'ลบข้อมูลการฝึกงานสำเร็จ' });
   } catch (error) {
@@ -1250,6 +1272,7 @@ exports.createStudentEducation = async (req, res) => {
   try {
     const profile = await findProfileByIdOrCode(req.params.id);
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (!canWriteStudentRecord(req.user, profile.profile_id)) return denyStudentWrite(res);
 
     const { level, institution_name, major, start_year, end_year, gpa, order_index } = req.body;
     if (!level || !institution_name) {
@@ -1282,6 +1305,9 @@ exports.createStudentEducation = async (req, res) => {
 exports.updateStudentEducation = async (req, res) => {
   try {
     const eduId = parseInt(req.params.educationId, 10);
+    const existing = await prisma.studentEducation.findUnique({ where: { id: eduId } });
+    if (!existing) return res.status(404).json({ success: false, message: 'Education not found' });
+    if (!canWriteStudentRecord(req.user, existing.profile_id)) return denyStudentWrite(res);
     const { level, institution_name, major, start_year, end_year, gpa, order_index } = req.body;
 
     const updated = await prisma.studentEducation.update({
@@ -1309,6 +1335,9 @@ exports.updateStudentEducation = async (req, res) => {
 exports.deleteStudentEducation = async (req, res) => {
   try {
     const eduId = parseInt(req.params.educationId, 10);
+    const existing = await prisma.studentEducation.findUnique({ where: { id: eduId } });
+    if (!existing) return res.status(404).json({ success: false, message: 'Education not found' });
+    if (!canWriteStudentRecord(req.user, existing.profile_id)) return denyStudentWrite(res);
     await prisma.studentEducation.delete({ where: { id: eduId } });
     res.json({ success: true, message: 'ลบประวัติการศึกษาสำเร็จ' });
   } catch (error) {
@@ -1564,9 +1593,24 @@ exports.createStudent = async (req, res) => {
 // @access  Private (Admin/Student)
 exports.updateStudent = async (req, res) => {
   try {
-    const data = req.body;
     const profile = await findProfileByIdOrCode(req.params.id);
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (!canWriteStudentRecord(req.user, profile.profile_id)) return denyStudentWrite(res);
+
+    const isAdmin = req.user.role === 'admin';
+    const data = isAdmin ? req.body : pickFields(req.body, STUDENT_EDITABLE_FIELDS);
+
+    // email ใช้เข้าสู่ระบบและจับคู่บัญชีในระบบศูนย์ฝึก นักศึกษาจึงต้องใส่อีเมลจริงเท่านั้น
+    if (!isAdmin && data.email && data.email !== req.user.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email))) {
+      return res.status(400).json({ success: false, message: 'รูปแบบอีเมลไม่ถูกต้อง' });
+    }
+    // ตรวจอีเมลซ้ำก่อนเขียน เพื่อไม่ให้โปรไฟล์ถูกบันทึกไปครึ่งเดียว
+    if (data.email) {
+      const emailOwner = await prisma.user.findUnique({ where: { email: data.email } });
+      if (emailOwner && emailOwner.username !== profile.profile_id) {
+        return res.status(409).json({ success: false, message: 'อีเมลนี้ถูกใช้งานแล้ว' });
+      }
+    }
 
     let facultyId = profile.faculty_id;
     let departmentId = profile.department_id;
@@ -1620,6 +1664,9 @@ exports.updateStudent = async (req, res) => {
 
     res.json({ success: true, message: 'Student updated successfully', data: updated });
   } catch (error) {
+    if (error.code === 'P2002') {
+      return res.status(409).json({ success: false, message: 'อีเมลนี้ถูกใช้งานแล้ว' });
+    }
     res.status(500).json({ success: false, message: 'Error updating student', error: error.message });
   }
 };
