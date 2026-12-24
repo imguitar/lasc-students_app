@@ -156,8 +156,8 @@ const PaymentProofPage = () => {
               sx={{
                 p: { xs: 2.5, sm: 3 },
                 borderRadius: 3,
-                background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
-                border: '1px solid #86efac',
+                bgcolor: 'var(--coop-success-bg)',
+                border: '1px solid var(--coop-success-border)',
                 boxShadow: '0 4px 14px rgba(22, 101, 52, 0.06)',
                 display: 'flex',
                 alignItems: 'flex-start',
@@ -182,7 +182,7 @@ const PaymentProofPage = () => {
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#14532d', lineHeight: 1.2 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'var(--coop-success)', lineHeight: 1.2 }}>
                     อนุมัติหลักฐานการชำระเงินแล้ว
                   </Typography>
                   <Chip
@@ -197,7 +197,7 @@ const PaymentProofPage = () => {
                     }}
                   />
                 </Box>
-                <Typography variant="body2" sx={{ color: '#166534', mb: 1.5, lineHeight: 1.5 }}>
+                <Typography variant="body2" sx={{ color: 'var(--coop-text-secondary)', mb: 1.5, lineHeight: 1.5 }}>
                   เจ้าหน้าที่ได้ทำการตรวจสอบและอนุมัติหลักฐานการชำระค่าธรรมเนียมออกฝึกของคุณเรียบร้อยแล้ว
                 </Typography>
                 {activePayment?.date && (
@@ -206,13 +206,13 @@ const PaymentProofPage = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 0.75,
-                      bgcolor: '#ffffff',
+                      bgcolor: 'var(--coop-success-bg)',
                       p: '4px 12px',
                       borderRadius: 2,
-                      border: '1px solid #bbf7d0',
+                      border: '1px solid var(--coop-success-border)',
                     }}
                   >
-                    <Typography variant="caption" sx={{ color: '#15803d', fontWeight: 700 }}>
+                    <Typography variant="caption" sx={{ color: 'var(--coop-success)', fontWeight: 700 }}>
                       วันที่ยืนยัน: {activePayment.date}
                     </Typography>
                   </Box>
@@ -228,8 +228,8 @@ const PaymentProofPage = () => {
               sx={{
                 p: { xs: 2.5, sm: 3 },
                 borderRadius: 3,
-                background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
-                border: '1px solid #fde68a',
+                bgcolor: 'var(--coop-warning-bg)',
+                border: '1px solid var(--coop-warning-border)',
                 boxShadow: '0 4px 14px rgba(180, 83, 9, 0.06)',
                 display: 'flex',
                 alignItems: 'flex-start',
@@ -254,7 +254,7 @@ const PaymentProofPage = () => {
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#78350f', lineHeight: 1.2 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'var(--coop-warning)', lineHeight: 1.2 }}>
                     ส่งหลักฐานเรียบร้อยแล้ว (รอการตรวจสอบ)
                   </Typography>
                   <Chip
@@ -269,7 +269,7 @@ const PaymentProofPage = () => {
                     }}
                   />
                 </Box>
-                <Typography variant="body2" sx={{ color: '#92400e', mb: 1.5, lineHeight: 1.5 }}>
+                <Typography variant="body2" sx={{ color: 'var(--coop-text-secondary)', mb: 1.5, lineHeight: 1.5 }}>
                   ระบบได้รับหลักฐานการชำระเงินของคุณแล้ว ขณะนี้อยู่ระหว่างรอเจ้าหน้าที่ตรวจสอบความถูกต้อง
                 </Typography>
                 {activePayment?.date && (
@@ -278,13 +278,13 @@ const PaymentProofPage = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 0.75,
-                      bgcolor: '#ffffff',
+                      bgcolor: 'var(--coop-surface)',
                       p: '4px 12px',
                       borderRadius: 2,
-                      border: '1px solid #fef3c7',
+                      border: '1px solid var(--coop-warning-border)',
                     }}
                   >
-                    <Typography variant="caption" sx={{ color: '#b45309', fontWeight: 700 }}>
+                    <Typography variant="caption" sx={{ color: 'var(--coop-warning)', fontWeight: 700 }}>
                       วันที่ส่งหลักฐาน: {activePayment.date}
                     </Typography>
                   </Box>

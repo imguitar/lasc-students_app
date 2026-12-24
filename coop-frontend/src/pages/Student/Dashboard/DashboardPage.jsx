@@ -291,55 +291,26 @@ const DashboardPage = () => {
         <>
         {/* Timeline & Important Schedule Card */}
         <div
-          className="rounded-[24px] bg-white border border-violet-100 shadow-[0_8px_30px_rgba(124,58,237,0.04)] p-6 mb-6"
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '24px',
-            border: '1px solid #ede9fe',
-            boxShadow: '0 8px 30px rgba(124, 58, 237, 0.04)',
-            padding: '24px',
-            marginBottom: '24px',
-          }}
+          className="rounded-[24px] bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-[var(--coop-shadow)] p-6 mb-6"
         >
           <div className="flex items-center justify-between flex-wrap gap-2.5 mb-5">
             <div className="flex items-center gap-3">
               <div
-                className="w-10 h-10 rounded-2xl bg-violet-50 text-violet-600 border border-violet-200/80 flex items-center justify-center shrink-0"
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 16,
-                  backgroundColor: '#f5f3ff',
-                  borderColor: 'rgba(221, 214, 254, 0.8)',
-                  color: '#7c3aed',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
+                className="w-10 h-10 rounded-2xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center shrink-0"
               >
                 <CalendarIcon style={{ width: 22, height: 22 }} />
               </div>
               <div>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.25 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'var(--coop-text)', lineHeight: 1.25 }}>
                   กำหนดการสำคัญการฝึกประสบการณ์วิชาชีพ
                 </Typography>
-                <Typography variant="caption" sx={{ color: '#64748b', mt: 0.5, display: 'block' }}>
+                <Typography variant="caption" sx={{ color: 'var(--coop-muted)', mt: 0.5, display: 'block' }}>
                   ข้อมูลและกรอบระยะเวลาสำคัญที่นักศึกษาต้องติดตาม
                 </Typography>
               </div>
             </div>
             <span
-              className="bg-violet-50 text-violet-700 border border-violet-200 rounded-full px-3 py-1 text-xs font-bold"
-              style={{
-                backgroundColor: '#f5f3ff',
-                color: '#6d28d9',
-                border: '1px solid #ddd6fe',
-                borderRadius: 9999,
-                padding: '4px 12px',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                display: 'inline-block',
-              }}
+              className="bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] rounded-full px-3 py-1 text-xs font-bold inline-block"
             >
               ปีการศึกษา {scheduleData?.academicYear || '2569'}
             </span>
@@ -347,46 +318,19 @@ const DashboardPage = () => {
 
           {hasSchedule ? (
             <div
-              className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-4 border-t border-dashed border-slate-100"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                gap: 14,
-                paddingTop: 16,
-                borderTop: '1px dashed #f1f5f9',
-              }}
+              className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-4 border-t border-dashed border-[var(--coop-divider)]"
             >
               {/* Timeline Item 1 */}
               <div
-                className="rounded-2xl border border-slate-100 bg-slate-50/40 p-4 flex items-start gap-3.5"
-                style={{
-                  borderRadius: 16,
-                  border: '1px solid #f1f5f9',
-                  backgroundColor: 'rgba(248, 250, 252, 0.4)',
-                  padding: 16,
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 14,
-                }}
+                className="rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-4 flex items-start gap-3.5"
               >
                 <div
-                  className="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0 mt-0.5"
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 12,
-                    backgroundColor: '#f5f3ff',
-                    color: '#7c3aed',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
+                  className="w-9 h-9 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0 mt-0.5"
                 >
                   <ClockIcon style={{ width: 18, height: 18 }} />
                 </div>
                 <div>
-                  <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600, display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontWeight: 600, display: 'block' }}>
                     ระยะเวลาฝึกงาน
                   </Typography>
                   <Typography variant="body2" sx={{ fontWeight: 800, color: '#1e293b', mt: 0.25 }}>
@@ -648,14 +592,7 @@ const DashboardPage = () => {
                 return (
                   <div
                     key={request.id}
-                    className="rounded-[24px] bg-white border border-slate-100 shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-6 transition-all hover:shadow-[0_12px_36px_rgba(124,58,237,0.06)]"
-                    style={{
-                      backgroundColor: '#ffffff',
-                      borderRadius: '24px',
-                      border: '1px solid #f1f5f9',
-                      boxShadow: '0 8px 30px rgba(0, 0, 0, 0.04)',
-                      padding: '24px',
-                    }}
+                    className="rounded-[24px] bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-[var(--coop-shadow)] p-6 transition-all"
                   >
                     <div className="flex justify-between items-start gap-4 flex-wrap sm:flex-nowrap mb-2">
                       <div>
@@ -802,8 +739,7 @@ const DashboardPage = () => {
                                 const letter = request.dispatchLetter;
                                 handleDownloadFile(letter.dataUrl, letter.fileName || 'หนังสือส่งตัวฝึกงาน.pdf');
                               }}
-                              className="border border-violet-200 text-violet-700 hover:bg-violet-50 font-semibold text-xs h-11 px-4 rounded-xl transition flex items-center gap-1.5 cursor-pointer bg-white"
-                              style={{ border: '1px solid #ddd6fe', color: '#6d28d9', backgroundColor: '#ffffff' }}
+                              className="border border-[var(--coop-primary-soft-border)] text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] font-semibold text-xs h-11 px-4 rounded-xl transition flex items-center gap-1.5 cursor-pointer bg-[var(--coop-surface)]"
                             >
                               <ArrowDownTrayIcon style={{ width: 14, height: 14 }} />
                               <span>ดาวน์โหลด</span>

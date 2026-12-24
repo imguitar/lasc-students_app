@@ -169,11 +169,7 @@ const NotificationBell = () => {
       {/* 2. กล่อง Dropdown แจ้งเตือน (Notification Dropdown) */}
       {open && (
         <div
-          className="fixed right-3 top-16 sm:absolute sm:right-0 sm:top-12.5 z-50 w-[360px] max-w-[90vw] rounded-[24px] bg-white border border-slate-100 shadow-[0_12px_40px_rgba(0,0,0,0.08)] p-4 flex flex-col gap-4 text-left"
-          style={{
-            backgroundColor: '#ffffff',
-            boxShadow: '0 12px 40px rgba(0, 0, 0, 0.08)',
-          }}
+          className="notification-dropdown fixed right-3 top-16 sm:absolute sm:right-0 sm:top-12.5 z-50 w-[360px] max-w-[90vw] rounded-[24px] bg-[var(--coop-modal-bg)] border border-[var(--coop-border)] shadow-[var(--coop-shadow-lg)] p-4 flex flex-col gap-4 text-left"
         >
           {/* ส่วน Header */}
           <div className="flex items-center justify-between">

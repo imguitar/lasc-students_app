@@ -33,7 +33,8 @@ import {
 import { STAT_ICON } from '../../utils/statIcons';
 import '../Admin/Dashboard/AdminDashboardPage.css'; // Reuse Admin styles
 import { ClockIcon, MapPinIcon } from '@heroicons/react/24/outline';
-import { MoreVertical, Eye, Check, X, BadgeCheck, ArrowRightLeft } from 'lucide-react';
+import { MoreVertical, Eye, Check, X, BadgeCheck, ArrowRightLeft, LayoutDashboard } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import StatCard from '../../components/StatCard';
 
@@ -354,12 +355,11 @@ const AdvisorDashboardPage = () => {
     <>
 
       <main className="admin-main">
-        <header className="admin-header">
-          <div>
-            <h1>สวัสดี, {advisorName}</h1>
-            <p>ติดตามสถานะการฝึกงานของนักศึกษา</p>
-          </div>
-        </header>
+        <PageHeader
+          icon={LayoutDashboard}
+          title={`สวัสดี, ${advisorName}`}
+          subtitle="ติดตามสถานะการฝึกงานของนักศึกษา"
+        />
 
         <Box
           sx={{
@@ -367,6 +367,8 @@ const AdvisorDashboardPage = () => {
             gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
             gap: 2,
             mb: 3,
+            width: '100%',
+            minWidth: 0,
           }}
         >
           {[
@@ -412,7 +414,7 @@ const AdvisorDashboardPage = () => {
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               disabled={loading}
-              sx={{ minWidth: { xs: '100%', sm: '220px' }, backgroundColor: 'white' }}
+              sx={{ minWidth: { xs: '100%', sm: '220px' } }}
             >
               <MenuItem value="all">ทั้งหมด</MenuItem>
               <MenuItem value="รออาจารย์ที่ปรึกษาอนุมัติ">รออนุมัติ</MenuItem>
@@ -428,8 +430,8 @@ const AdvisorDashboardPage = () => {
                 mb: 2,
                 p: 1.5,
                 px: 2,
-                bgcolor: '#eff6ff',
-                border: '1px solid #bfdbfe',
+                bgcolor: 'var(--coop-info-bg)',
+                border: '1px solid var(--coop-info-border)',
                 borderRadius: 2,
                 display: 'flex',
                 alignItems: 'center',
@@ -438,7 +440,7 @@ const AdvisorDashboardPage = () => {
                 gap: 1.5,
               }}
             >
-              <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e40af' }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--coop-info)' }}>
                 เลือกอยู่ {selectedIds.length} รายการ
               </Typography>
               <Stack direction="row" spacing={1} flexWrap="wrap" gap={1}>
@@ -571,7 +573,7 @@ const AdvisorDashboardPage = () => {
           {/* Mobile Card View (< md) — การ์ดแนวตั้ง ไม่มี horizontal scroll */}
           <div className="md:hidden space-y-3 px-1">
             {filteredRequests.length === 0 && (
-              <div className="text-center text-slate-400 text-sm py-8 bg-white rounded-2xl border border-slate-200/80">ไม่พบข้อมูล</div>
+              <div className="text-center text-slate-400 dark:text-slate-300 text-sm py-8 bg-white dark:bg-[#181031] rounded-2xl border border-slate-200/80 dark:border-purple-300/20">ไม่พบข้อมูล</div>
             )}
             {filteredRequests.map((request) => {
               const normalizedStatus = String(request.status || '').trim();
@@ -582,26 +584,26 @@ const AdvisorDashboardPage = () => {
               const reloc = relocByRequestId.get(String(request.id));
 
               return (
-                <div key={request.id} className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+                <div key={request.id} className="bg-white dark:bg-[#181031] rounded-2xl p-4 border border-slate-200/80 dark:border-purple-300/20 shadow-sm space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0">
                       {isActionable && (
                         <Checkbox size="small" checked={isSelected} onChange={() => handleToggleSelect(request.id)} sx={{ p: 0.25, mt: -0.25 }} />
                       )}
                       <div className="min-w-0">
-                        <p className="text-slate-900 font-semibold text-sm m-0 truncate">{request.studentName}</p>
-                        <p className="text-slate-500 text-xs m-0 mt-0.5">({request.studentId})</p>
+                        <p className="text-slate-900 dark:text-slate-100 font-semibold text-sm m-0 truncate">{request.studentName}</p>
+                        <p className="text-slate-500 dark:text-slate-300 text-xs m-0 mt-0.5">({request.studentId})</p>
                       </div>
                     </div>
                     <StatusBadge status={normalizedStatus} />
                   </div>
 
-                  <div className="bg-slate-50 p-3 rounded-xl space-y-1 text-xs">
-                    <p className="m-0 text-slate-600">
-                      <span className="font-semibold text-slate-500">บริษัท:</span> {request.active_company_name || request.company}
+                  <div className="bg-slate-50 dark:bg-[#110a26] p-3 rounded-xl space-y-1 text-xs">
+                    <p className="m-0 text-slate-600 dark:text-slate-200">
+                      <span className="font-semibold text-slate-500 dark:text-slate-300">บริษัท:</span> {request.active_company_name || request.company}
                       {request.active_company_name && <span className="text-slate-400"> (ย้ายจาก {request.company})</span>}
                     </p>
-                    <p className="m-0 text-slate-600"><span className="font-semibold text-slate-500">ตำแหน่ง:</span> {request.position}</p>
+                    <p className="m-0 text-slate-600 dark:text-slate-200"><span className="font-semibold text-slate-500 dark:text-slate-300">ตำแหน่ง:</span> {request.position}</p>
                     {reloc && (() => {
                       const rm = relocMeta(reloc);
                       return (
@@ -750,14 +752,11 @@ const AdvisorDashboardPage = () => {
       {actionMenu.id && activeMenuRequest && createPortal(
         <div
           ref={menuPanelRef}
-          className="w-56 bg-white rounded-2xl p-1.5 border border-violet-100 z-[99] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+          className="w-56 bg-[var(--coop-modal-bg)] rounded-2xl p-1.5 border border-[var(--coop-border)] shadow-[var(--coop-shadow-lg)] z-[99] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
           style={{
             position: 'fixed',
             top: actionMenu.top,
             left: actionMenu.left,
-            backgroundColor: '#ffffff',
-            boxShadow: '0 12px 32px rgba(124, 58, 237, 0.12)',
-            borderColor: '#ede9fe',
           }}
         >
           <Link

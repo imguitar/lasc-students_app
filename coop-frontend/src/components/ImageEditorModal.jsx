@@ -163,8 +163,8 @@ const ImageEditorModal = ({ open, onClose, imageSrc, onSave, title = 'ราย�
       maxWidth="md"
       PaperProps={{
         sx: {
-          bgcolor: '#ffffff',
-          color: '#111827',
+          bgcolor: 'var(--coop-modal-bg)',
+          color: 'var(--coop-text)',
           borderRadius: isMobile ? 0 : 2,
           height: isMobile ? '100%' : '85vh',
           maxHeight: isMobile ? '100%' : '800px',
@@ -174,31 +174,31 @@ const ImageEditorModal = ({ open, onClose, imageSrc, onSave, title = 'ราย�
       }}
     >
       {/* Header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: { xs: 1.5, md: 2 }, borderBottom: '1px solid #e5e7eb', flexShrink: 0 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: { xs: 1.5, md: 2 }, borderBottom: '1px solid var(--coop-divider)', flexShrink: 0 }}>
         <IconButton sx={{ visibility: 'hidden' }}><XMarkIcon style={{ width: 24, height: 24 }} /></IconButton>
-        <Typography sx={{ fontWeight: 700, fontSize: '1.1rem' }}>{title}</Typography>
-        <IconButton onClick={onClose} sx={{ color: '#6b7280', bgcolor: '#f3f4f6', '&:hover': { bgcolor: '#e5e7eb' } }}>
+        <Typography sx={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--coop-text)' }}>{title}</Typography>
+        <IconButton onClick={onClose} sx={{ color: 'var(--coop-text-secondary)', bgcolor: 'var(--coop-surface-nested)', '&:hover': { bgcolor: 'var(--coop-surface-hover)' } }}>
           <XMarkIcon style={{ width: 24, height: 24 }} />
         </IconButton>
       </Box>
 
       {/* Tab bar แนวนอน — ย้ายจาก sidebar ฝั่งซ้ายเพื่อไม่ให้เบียดพื้นที่ภาพบนมือถือ */}
-      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, p: 1, borderBottom: '1px solid #e5e7eb', bgcolor: '#ffffff', flexShrink: 0 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, p: 1, borderBottom: '1px solid var(--coop-divider)', bgcolor: 'var(--coop-modal-bg)', flexShrink: 0 }}>
         {menuItems.map((item) => (
           <Button
             key={item.id}
             onClick={() => setActiveTab(item.id)}
             startIcon={item.icon}
             sx={{
-              color: activeTab === item.id ? '#6d28d9' : '#6b7280',
-              bgcolor: activeTab === item.id ? '#f5f3ff' : 'transparent',
+              color: activeTab === item.id ? 'var(--coop-primary)' : 'var(--coop-muted)',
+              bgcolor: activeTab === item.id ? 'var(--coop-primary-soft)' : 'transparent',
               px: 2.5,
               py: 1,
               borderRadius: 2,
               textTransform: 'none',
               fontWeight: 600,
               fontSize: '0.9rem',
-              '&:hover': { bgcolor: '#f3f4f6', color: '#111827' }
+              '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text)' }
             }}
           >
             {item.label}
@@ -207,7 +207,7 @@ const ImageEditorModal = ({ open, onClose, imageSrc, onSave, title = 'ราย�
       </Box>
 
       {/* Workspace — รูปภาพกินพื้นที่เต็มที่สุด */}
-      <Box sx={{ flexGrow: 1, position: 'relative', bgcolor: '#f8fafc', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <Box sx={{ flexGrow: 1, position: 'relative', bgcolor: 'var(--coop-surface-nested)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {activeTab === 'crop' && (
           <>
             <Box sx={{ position: 'relative', flexGrow: 1, minHeight: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'auto', p: { xs: 1, md: 2 } }}>
@@ -227,9 +227,9 @@ const ImageEditorModal = ({ open, onClose, imageSrc, onSave, title = 'ราย�
                 />
               </ReactCrop>
             </Box>
-            <Box sx={{ p: { xs: 1.5, md: 2 }, bgcolor: '#ffffff', display: 'flex', flexDirection: 'column', gap: 1.5, borderTop: '1px solid #e5e7eb', flexShrink: 0 }}>
+            <Box sx={{ p: { xs: 1.5, md: 2 }, bgcolor: 'var(--coop-modal-bg)', display: 'flex', flexDirection: 'column', gap: 1.5, borderTop: '1px solid var(--coop-divider)', flexShrink: 0 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, overflowX: 'auto', flexWrap: 'nowrap', py: 0.5, '&::-webkit-scrollbar': { display: 'none' }, scrollbarWidth: 'none' }}>
-                <Typography sx={{ color: '#6b7280', minWidth: 52, flexShrink: 0, fontSize: '0.85rem' }}>สัดส่วน</Typography>
+                <Typography sx={{ color: 'var(--coop-muted)', minWidth: 52, flexShrink: 0, fontSize: '0.85rem' }}>สัดส่วน</Typography>
                 {ASPECT_PRESETS.map((p) => (
                   <Button
                     key={p.label}
@@ -243,32 +243,32 @@ const ImageEditorModal = ({ open, onClose, imageSrc, onSave, title = 'ราย�
                       flexShrink: 0,
                       fontWeight: 600,
                       fontSize: '0.8rem',
-                      color: aspect === p.value ? '#fff' : '#6b7280',
-                      bgcolor: aspect === p.value ? '#2374e1' : '#f3f4f6',
-                      '&:hover': { bgcolor: aspect === p.value ? '#1a64c4' : '#e5e7eb' },
+                      color: aspect === p.value ? '#fff' : 'var(--coop-text-secondary)',
+                      bgcolor: aspect === p.value ? 'var(--coop-primary-bright)' : 'var(--coop-surface-nested)',
+                      '&:hover': { bgcolor: aspect === p.value ? 'var(--coop-primary-hover)' : 'var(--coop-surface-hover)' },
                     }}
                   >
                     {p.label}
                   </Button>
                 ))}
               </Box>
-              <Typography sx={{ color: '#9ca3af', fontSize: '0.72rem', mt: -0.5 }}>
+              <Typography sx={{ color: 'var(--coop-muted)', fontSize: '0.72rem', mt: -0.5 }}>
                 {ASPECT_PRESETS.find((p) => p.value === aspect)?.hint || 'เลือกสัดส่วนที่เหมาะกับหน้าจอเป้าหมาย'}
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Typography sx={{ color: '#6b7280', minWidth: 52, flexShrink: 0, fontSize: '0.85rem' }}>หมุน</Typography>
+                <Typography sx={{ color: 'var(--coop-muted)', minWidth: 52, flexShrink: 0, fontSize: '0.85rem' }}>หมุน</Typography>
                 <Slider
                   value={rotation}
                   min={0}
                   max={360}
                   step={1}
                   onChange={(e, rotation) => setRotation(rotation)}
-                  sx={{ color: '#2374e1' }}
+                  sx={{ color: 'var(--coop-primary-bright)' }}
                 />
-                <IconButton onClick={() => setRotation(0)} disabled={rotation === 0} sx={{ color: '#6b7280', bgcolor: '#f3f4f6', p: 1 }} title="รีเซ็ตมุม">
+                <IconButton onClick={() => setRotation(0)} disabled={rotation === 0} sx={{ color: 'var(--coop-text-secondary)', bgcolor: 'var(--coop-surface-nested)', p: 1 }} title="รีเซ็ตมุม">
                   <ArrowUturnLeftIcon style={{ width: 20, height: 20 }} />
                 </IconButton>
-                <IconButton onClick={() => setRotation((prev) => (prev + 90) % 360)} sx={{ color: '#111827', bgcolor: '#f3f4f6', p: 1 }} title="หมุน 90°">
+                <IconButton onClick={() => setRotation((prev) => (prev + 90) % 360)} sx={{ color: 'var(--coop-text)', bgcolor: 'var(--coop-surface-nested)', p: 1 }} title="หมุน 90°">
                   <ArrowPathIcon style={{ width: 20, height: 20 }} />
                 </IconButton>
               </Box>
@@ -286,22 +286,22 @@ const ImageEditorModal = ({ open, onClose, imageSrc, onSave, title = 'ราย�
                 style={{ filter: filterString, transform: `rotate(${rotation}deg)`, maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }}
               />
             </Box>
-            <Box sx={{ p: { xs: 1.5, md: 2 }, bgcolor: '#ffffff', borderTop: '1px solid #e5e7eb', maxHeight: '45%', overflowY: 'auto', flexShrink: 0 }}>
+            <Box sx={{ p: { xs: 1.5, md: 2 }, bgcolor: 'var(--coop-modal-bg)', borderTop: '1px solid var(--coop-divider)', maxHeight: '45%', overflowY: 'auto', flexShrink: 0 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                <Typography sx={{ color: '#6b7280', fontWeight: 600 }}>ปรับแสงและสี</Typography>
+                <Typography sx={{ color: 'var(--coop-text-secondary)', fontWeight: 600 }}>ปรับแสงและสี</Typography>
                 <Button
                   size="small"
                   startIcon={<ArrowUturnLeftIcon style={{ width: 14, height: 14 }} />}
                   onClick={() => setFilters(DEFAULT_FILTERS)}
                   disabled={!filtersChanged}
-                  sx={{ textTransform: 'none', color: '#6b7280', fontSize: '0.8rem' }}
+                  sx={{ textTransform: 'none', color: 'var(--coop-muted)', fontSize: '0.8rem' }}
                 >
                   รีเซ็ต
                 </Button>
               </Box>
               {FILTER_CONTROLS.map((c) => (
                 <Box key={c.key} sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 0.5 }}>
-                  <Typography sx={{ color: '#6b7280', minWidth: 110, fontSize: '0.85rem', flexShrink: 0 }}>
+                  <Typography sx={{ color: 'var(--coop-muted)', minWidth: 110, fontSize: '0.85rem', flexShrink: 0 }}>
                     {c.label}
                   </Typography>
                   <Slider
@@ -310,9 +310,9 @@ const ImageEditorModal = ({ open, onClose, imageSrc, onSave, title = 'ราย�
                     max={c.max}
                     step={1}
                     onChange={(e, v) => setFilters((prev) => ({ ...prev, [c.key]: v }))}
-                    sx={{ color: '#2374e1' }}
+                    sx={{ color: 'var(--coop-primary-bright)' }}
                   />
-                  <Typography sx={{ color: '#111827', minWidth: 48, fontSize: '0.8rem', textAlign: 'right', flexShrink: 0 }}>
+                  <Typography sx={{ color: 'var(--coop-text)', minWidth: 48, fontSize: '0.8rem', textAlign: 'right', flexShrink: 0 }}>
                     {filters[c.key]}{c.unit}
                   </Typography>
                 </Box>
@@ -323,7 +323,7 @@ const ImageEditorModal = ({ open, onClose, imageSrc, onSave, title = 'ราย�
       </Box>
 
       {/* Bottom action bar — ตรึงล่างสุด ปุ่มไม่ทับกัน */}
-      <Box sx={{ p: { xs: 1.5, md: 2 }, borderTop: '1px solid #e5e7eb', bgcolor: '#ffffff', flexShrink: 0 }}>
+      <Box sx={{ p: { xs: 1.5, md: 2 }, borderTop: '1px solid var(--coop-divider)', bgcolor: 'var(--coop-modal-bg)', flexShrink: 0 }}>
         <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
           <ModalCancelButton onClick={onClose}>ยกเลิก</ModalCancelButton>
           <ModalConfirmButton tone="confirm" onClick={handleSave}>บันทึกรูปภาพ</ModalConfirmButton>

@@ -184,8 +184,8 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
                       {item.coverImage ? (
                         <Box component="img" src={item.coverImage} referrerPolicy="no-referrer" alt="" sx={{ width: 56, height: 40, borderRadius: 1, objectFit: 'cover', flexShrink: 0, border: '1px solid #e5e7eb' }} />
                       ) : (
-                        <Box sx={{ width: 56, height: 40, borderRadius: 1, bgcolor: '#f3f4f6', border: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <NewspaperIcon style={{ width: 20, height: 20, color: '#9ca3af' }} />
+                        <Box sx={{ width: 56, height: 40, borderRadius: 1, bgcolor: 'var(--coop-surface-nested)', border: '1px solid var(--coop-border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <NewspaperIcon style={{ width: 20, height: 20, color: 'var(--coop-muted)' }} />
                         </Box>
                       )}
                     </TableCell>
@@ -269,8 +269,8 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
                   {item.coverImage ? (
                     <Box component="img" src={item.coverImage} referrerPolicy="no-referrer" alt="" sx={{ width: 64, height: 48, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0, border: '1px solid #e5e7eb' }} />
                   ) : (
-                    <Box sx={{ width: 64, height: 48, borderRadius: 1.5, bgcolor: '#f3f4f6', border: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <NewspaperIcon style={{ width: 20, height: 20, color: '#9ca3af' }} />
+                    <Box sx={{ width: 64, height: 48, borderRadius: 1.5, bgcolor: 'var(--coop-surface-nested)', border: '1px solid var(--coop-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <NewspaperIcon style={{ width: 20, height: 20, color: 'var(--coop-muted)' }} />
                     </Box>
                   )}
                   <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -309,32 +309,32 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
 
       {/* Create / Edit Dialog (Facebook Style) */}
       <Dialog open={formDialog.open} onClose={handleCloseDialog} fullWidth maxWidth="sm" scroll="paper" TransitionComponent={Zoom} PaperProps={{ sx: { borderRadius: 4, boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.25)', maxHeight: '85vh', height: 'auto', display: 'flex', flexDirection: 'column' } }}>
-        <DialogTitle sx={{ fontWeight: 800, textAlign: 'center', borderBottom: '1px solid #f3f4f6', py: 1.75, color: '#111', flexShrink: 0 }}>
+        <DialogTitle sx={{ fontWeight: 800, textAlign: 'center', borderBottom: '1px solid var(--coop-divider)', py: 1.75, color: 'var(--coop-text)', flexShrink: 0 }}>
           {formDialog.mode === 'create' ? 'สร้างข่าวสาร/ประกาศ' : 'แก้ไขข่าวสาร/ประกาศ'}
-          <IconButton onClick={handleCloseDialog} sx={{ position: 'absolute', right: 16, top: 12, bgcolor: '#f3f4f6', '&:hover': { bgcolor: '#e5e7eb' } }}>
-            <XMarkIcon style={{ width: 20, height: 20, color: '#4b5563' }} />
+          <IconButton onClick={handleCloseDialog} sx={{ position: 'absolute', right: 16, top: 12, bgcolor: 'var(--coop-surface-nested)', color: 'var(--coop-text-secondary)', '&:hover': { bgcolor: 'var(--coop-surface-hover)' } }}>
+            <XMarkIcon style={{ width: 20, height: 20 }} />
           </IconButton>
         </DialogTitle>
         <DialogContent sx={{ p: 0, overflowY: 'auto' }}>
           <Box sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Avatar sx={{ width: 44, height: 44, bgcolor: '#111111', fontWeight: 700 }}>A</Avatar>
+            <Avatar sx={{ width: 44, height: 44, bgcolor: 'var(--coop-primary-bright)', fontWeight: 700 }}>A</Avatar>
             <Box>
-              <Typography sx={{ fontWeight: 700, fontSize: '0.95rem', color: '#111111' }}>ผู้ดูแลระบบ (Admin)</Typography>
+              <Typography sx={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--coop-text)' }}>ผู้ดูแลระบบ (Admin)</Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, bgcolor: '#f3f4f6', px: 1, py: 0.25, borderRadius: 1.5, cursor: 'pointer', border: '1px solid #e5e7eb' }}>
-                  <GlobeAltIcon style={{ width: 14, height: 14, color: '#4b5563' }} />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, bgcolor: 'var(--coop-surface-nested)', px: 1, py: 0.25, borderRadius: 1.5, cursor: 'pointer', border: '1px solid var(--coop-border)' }}>
+                  <GlobeAltIcon style={{ width: 14, height: 14, color: 'var(--coop-text-secondary)' }} />
                   <select
                     name="category"
                     value={formData.category}
                     onChange={handleFormChange}
-                    style={{ border: 'none', background: 'transparent', fontSize: '0.75rem', fontWeight: 600, color: '#4b5563', outline: 'none', appearance: 'none', paddingRight: '16px', cursor: 'pointer' }}
+                    style={{ border: 'none', background: 'transparent', fontSize: '0.75rem', fontWeight: 600, color: 'var(--coop-text)', outline: 'none', appearance: 'none', paddingRight: '16px', cursor: 'pointer' }}
                   >
                     {categories.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
-                  <ChevronDownIcon style={{ width: 12, height: 12, color: '#4b5563', marginLeft: '-14px', pointerEvents: 'none' }} />
+                  <ChevronDownIcon style={{ width: 12, height: 12, color: 'var(--coop-text-secondary)', marginLeft: '-14px', pointerEvents: 'none' }} />
                 </Box>
                 {formData.is_pinned && (
-                  <Chip size="small" icon={<MapPinIcon style={{ width: 12, height: 12 }} />} label="ปักหมุด" sx={{ height: 22, fontSize: '0.7rem', bgcolor: '#fef2f2', color: '#ef4444', fontWeight: 600, '& .MuiChip-icon': { color: '#ef4444' } }} />
+                  <Chip size="small" icon={<MapPinIcon style={{ width: 12, height: 12 }} />} label="ปักหมุด" sx={{ height: 22, fontSize: '0.7rem', bgcolor: 'var(--coop-danger-bg)', color: 'var(--coop-danger)', fontWeight: 600, '& .MuiChip-icon': { color: 'var(--coop-danger)' } }} />
                 )}
               </Box>
             </Box>
@@ -347,7 +347,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
               value={formData.title}
               onChange={handleFormChange}
               fullWidth
-              sx={{ fontWeight: 800, fontSize: '1.5rem', mb: 1, color: '#111' }}
+              sx={{ fontWeight: 800, fontSize: '1.5rem', mb: 1, color: 'var(--coop-text)' }}
             />
             <InputBase
               placeholder="เขียนเนื้อหาข่าวสารที่นี่..."
@@ -358,7 +358,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
               multiline
               minRows={4}
               sx={{
-                fontSize: '1.15rem', lineHeight: 1.6, color: '#374151',
+                fontSize: '1.15rem', lineHeight: 1.6, color: 'var(--coop-text-secondary)',
                 '& textarea': { resize: 'vertical' }
               }}
             />
@@ -379,20 +379,20 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
 
           {formData.coverImage && (
             <Box sx={{ position: 'relative', px: 3, pb: 2 }}>
-              <Box sx={{ position: 'relative', borderRadius: 3, overflow: 'hidden', border: '1px solid #e5e7eb', bgcolor: '#f3f4f6', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '150px' }}>
+              <Box sx={{ position: 'relative', borderRadius: 3, overflow: 'hidden', border: '1px solid var(--coop-border)', bgcolor: 'var(--coop-surface-nested)', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '150px' }}>
                 <Box sx={{ position: 'absolute', right: 12, top: 12, display: 'flex', gap: 1, zIndex: 10 }}>
                   <Button
                     variant="contained"
                     size="small"
                     onClick={() => setEditorModalOpen(true)}
-                    sx={{ bgcolor: 'rgba(255,255,255,0.9)', color: '#111', '&:hover': { bgcolor: '#fff' }, boxShadow: '0 2px 4px rgba(0,0,0,0.1)', borderRadius: 2, fontWeight: 600 }}
+                    sx={{ bgcolor: 'var(--coop-modal-bg)', color: 'var(--coop-text)', '&:hover': { bgcolor: 'var(--coop-surface-hover)' }, boxShadow: '0 2px 6px rgba(0,0,0,0.2)', borderRadius: 2, fontWeight: 600 }}
                     startIcon={<PencilIcon style={{ width: 16, height: 16 }} />}
                   >
                     แก้ไข
                   </Button>
                   <IconButton
                     onClick={() => setFormData(prev => ({ ...prev, coverImage: '' }))}
-                    sx={{ bgcolor: 'rgba(255,255,255,0.9)', color: '#ef4444', '&:hover': { bgcolor: '#fff', color: '#dc2626' }, boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}
+                    sx={{ bgcolor: 'var(--coop-modal-bg)', color: 'var(--coop-danger)', '&:hover': { bgcolor: 'var(--coop-danger-bg)' }, boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }}
                   >
                     <XMarkIcon style={{ width: 20, height: 20 }} />
                   </IconButton>
@@ -403,10 +403,10 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
           )}
 
           <Box sx={{ px: 3, pb: 2 }}>
-            <Box sx={{ border: '1px solid #e5e7eb', borderRadius: 2, p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', bgcolor: '#f9fafb', flexWrap: 'wrap', gap: 1 }}>
+            <Box sx={{ border: '1px solid var(--coop-border)', borderRadius: 2, p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', bgcolor: 'var(--coop-surface-nested)', flexWrap: 'wrap', gap: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <Typography sx={{ fontWeight: 700, fontSize: '0.95rem', color: '#111' }}>เพิ่มรูปภาพ:</Typography>
-                <IconButton component="label" sx={{ color: '#10b981', bgcolor: '#ecfdf5', '&:hover': { bgcolor: '#d1fae5' } }} title="อัปโหลดรูปภาพ">
+                <Typography sx={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--coop-text)' }}>เพิ่มรูปภาพ:</Typography>
+                <IconButton component="label" sx={{ color: 'var(--coop-success)', bgcolor: 'var(--coop-success-bg)', '&:hover': { bgcolor: 'var(--coop-success-border)' } }} title="อัปโหลดรูปภาพ">
                   <PhotoIcon style={{ width: 24, height: 24 }} />
                   <input type="file" hidden accept="image/*" onChange={handleImageUpload} />
                 </IconButton>
@@ -421,7 +421,7 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
                       onChange={(e) => setFormData(prev => ({ ...prev, is_pinned: e.target.checked }))}
                     />
                   }
-                  label={<Typography variant="body2" sx={{ fontWeight: 600, color: '#374151' }}>ปักหมุดข่าวนี้ไว้ด้านบนสุด</Typography>}
+                  label={<Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--coop-text-secondary)' }}>ปักหมุดข่าวนี้ไว้ด้านบนสุด</Typography>}
                 />
                 <FormControlLabel
                   control={
@@ -432,13 +432,13 @@ const AnnouncementManager = ({ title = 'ข่าวสารและประ�
                       onChange={(e) => setFormData(prev => ({ ...prev, is_active: e.target.checked }))}
                     />
                   }
-                  label={<Typography variant="body2" sx={{ fontWeight: 600, color: '#374151' }}>เผยแพร่ทันที</Typography>}
+                  label={<Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--coop-text-secondary)' }}>เผยแพร่ทันที</Typography>}
                 />
               </Box>
             </Box>
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 2, borderTop: '1px solid #f3f4f6', bgcolor: '#f9fafb', flexShrink: 0 }}>
+        <DialogActions sx={{ p: 2, borderTop: '1px solid var(--coop-divider)', bgcolor: 'var(--coop-surface-nested)', flexShrink: 0 }}>
           <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
             <ModalCancelButton onClick={handleCloseDialog}>ยกเลิก</ModalCancelButton>
             <ModalConfirmButton

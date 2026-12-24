@@ -2,7 +2,9 @@ import { ModalActions, ModalCancelButton, ModalConfirmButton } from '../../../co
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../../api/axios';
+import PageHeader from '../../../components/PageHeader';
 import StatusBadge from '../../../components/StatusBadge';
+import { Building2 } from 'lucide-react';
 import {
   BuildingOffice2Icon,
   ArrowUpTrayIcon,
@@ -450,12 +452,11 @@ const AdminCompanyManagementPage = () => {
 
 
       <main className="admin-main">
-        <header className="admin-header">
-          <div>
-            <h1>จัดการสถานประกอบการ</h1>
-            <p>จัดการและนำเข้าแคตตาล็อกสถานประกอบการที่เปิดรับนักศึกษาฝึกงาน</p>
-          </div>
-        </header>
+        <PageHeader
+          icon={Building2}
+          title="จัดการสถานประกอบการ"
+          subtitle="จัดการและนำเข้าแคตตาล็อกสถานประกอบการที่เปิดรับนักศึกษาฝึกงาน"
+        />
 
         <div className="content-section">
           {/* Header Actions */}
@@ -524,7 +525,7 @@ const AdminCompanyManagementPage = () => {
               InputProps={{
                 startAdornment: <MagnifyingGlassIcon style={{ width: 18, height: 18, color: '#94a3b8', marginRight: 8 }} />
               }}
-              sx={{ minWidth: { xs: '100%', sm: 260 }, flex: 1, bgcolor: '#ffffff' }}
+              sx={{ minWidth: { xs: '100%', sm: 260 }, flex: 1 }}
             />
 
             <TextField
@@ -533,7 +534,7 @@ const AdminCompanyManagementPage = () => {
               label="สาขาวิชา"
               value={selectedDepartment}
               onChange={(e) => setSelectedDepartment(e.target.value)}
-              sx={{ minWidth: 200, bgcolor: '#ffffff' }}
+              sx={{ minWidth: 200 }}
             >
               <MenuItem value="all">ทุกสาขาวิชา ({departmentsList.length} สาขา)</MenuItem>
               {departmentsList.map(dept => (
@@ -547,7 +548,7 @@ const AdminCompanyManagementPage = () => {
               label="จังหวัด"
               value={selectedProvince}
               onChange={(e) => setSelectedProvince(e.target.value)}
-              sx={{ minWidth: 160, bgcolor: '#ffffff' }}
+              sx={{ minWidth: 160 }}
             >
               <MenuItem value="all">ทุกจังหวัด ({provincesList.length})</MenuItem>
               {provincesList.map(prov => (
@@ -557,13 +558,13 @@ const AdminCompanyManagementPage = () => {
           </div>
 
           {/* Table */}
-          <TableContainer component={Box} className="compact-table" sx={{ display: { xs: 'none', md: 'block' }, width: '100%', overflowX: 'hidden', border: '1px solid #e2e8f0', borderRadius: 2, '& table': { tableLayout: 'fixed !important', width: '100% !important', minWidth: '100% !important' }, '& td': { whiteSpace: 'normal !important', verticalAlign: 'top', overflow: 'hidden', textOverflow: 'ellipsis', py: 1.75, px: 1.5 }, '& td.MuiTableCell-paddingCheckbox': { verticalAlign: 'middle', textAlign: 'center' }, '& th': { whiteSpace: 'normal !important' } }}>
+          <TableContainer component={Box} className="compact-table" sx={{ display: { xs: 'none', md: 'block' }, width: '100%', overflowX: 'hidden', border: '1px solid var(--coop-border)', borderRadius: 2, '& table': { tableLayout: 'fixed !important', width: '100% !important', minWidth: '100% !important' }, '& td': { whiteSpace: 'normal !important', verticalAlign: 'top', overflow: 'hidden', textOverflow: 'ellipsis', py: 1.75, px: 1.5 }, '& td.MuiTableCell-paddingCheckbox': { verticalAlign: 'middle', textAlign: 'center' }, '& th': { whiteSpace: 'normal !important' } }}>
             {loading ? (
-              <p style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>กำลังโหลดข้อมูลสถานประกอบการ...</p>
+              <p style={{ padding: '24px', textAlign: 'center', color: 'var(--coop-muted)' }}>กำลังโหลดข้อมูลสถานประกอบการ...</p>
             ) : (
               <Table size="small" sx={{ tableLayout: 'fixed', width: '100%' }}>
                 <TableHead>
-                  <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                  <TableRow>
                     {isAdmin && (
                     <TableCell padding="checkbox" align="center" sx={{ width: 48 }}>
                       <Checkbox
@@ -707,17 +708,17 @@ const AdminCompanyManagementPage = () => {
             ) : filteredCompanies.length === 0 ? (
               <Typography sx={{ py: 4, textAlign: 'center', color: '#94a3b8' }}>ไม่พบข้อมูลสถานประกอบการ</Typography>
             ) : filteredCompanies.map((comp, idx) => (
-              <Box key={comp.id || idx} sx={{ p: 2, border: '1px solid #e2e8f0', borderRadius: 2, bgcolor: '#fff' }}>
+              <Box key={comp.id || idx} sx={{ p: 2, border: '1px solid var(--coop-border)', borderRadius: 2, bgcolor: 'var(--coop-surface-nested)' }}>
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography
                       variant="body2"
                       onClick={() => handleOpenStudentsModal(comp)}
-                      sx={{ fontWeight: 700, color: '#0f172a', cursor: 'pointer', wordBreak: 'break-word', '&:hover': { color: '#7c3aed' } }}
+                      sx={{ fontWeight: 700, color: 'var(--coop-text)', cursor: 'pointer', wordBreak: 'break-word', '&:hover': { color: 'var(--coop-primary)' } }}
                     >
                       {comp.name}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mt: 0.25 }}>
+                    <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block', mt: 0.25 }}>
                       {comp.businessType || 'ทั่วไป'}{comp.isOfficial ? '' : ' · จากรุ่นพี่'}
                     </Typography>
                   </Box>
@@ -765,12 +766,12 @@ const AdminCompanyManagementPage = () => {
                         key={dIdx}
                         label={d.replace('สาขาวิชา', '')}
                         size="small"
-                        sx={{ fontSize: '0.66rem', height: 20, bgcolor: '#f8fafc', color: '#334155', border: '1px solid #e2e8f0', fontWeight: 500, borderRadius: '8px' }}
+                        sx={{ fontSize: '0.66rem', height: 20, bgcolor: 'var(--coop-surface)', color: 'var(--coop-text-secondary)', border: '1px solid var(--coop-border)', fontWeight: 500, borderRadius: '8px' }}
                       />
                     ))}
                   </Box>
                 )}
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1.25, pt: 1.25, borderTop: '1px solid #f1f5f9' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1.25, pt: 1.25, borderTop: '1px solid var(--coop-divider)' }}>
                   <Typography variant="caption" sx={{ color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {comp.contactPerson ? `ผู้ติดต่อ: ${comp.contactPerson}` : comp.phone || comp.email || ''}
                   </Typography>
@@ -836,7 +837,8 @@ const AdminCompanyManagementPage = () => {
               sx={{
                 minHeight: 38,
                 mb: 2,
-                bgcolor: 'rgba(241,245,249,0.7)',
+                bgcolor: 'var(--coop-tab-rail)',
+                border: '1px solid var(--coop-tab-rail-border)',
                 borderRadius: '10px',
                 p: '3px',
                 display: 'inline-flex',
@@ -849,13 +851,14 @@ const AdminCompanyManagementPage = () => {
                   borderRadius: '8px',
                   textTransform: 'none',
                   fontSize: '0.75rem',
-                  fontWeight: 500,
-                  color: '#64748b',
+                  fontWeight: 600,
+                  color: 'var(--coop-text-secondary)',
+                  '&:hover': { bgcolor: 'rgba(168,85,247,0.12)' },
                   '&.Mui-selected': {
-                    bgcolor: '#fff',
-                    color: '#6d28d9',
+                    bgcolor: 'var(--coop-primary-bright)',
+                    color: '#ffffff',
                     fontWeight: 600,
-                    boxShadow: '0 1px 2px rgba(15,23,42,0.08)',
+                    boxShadow: '0 2px 8px rgba(124,58,237,0.28)',
                   },
                 },
               }}
@@ -867,7 +870,7 @@ const AdminCompanyManagementPage = () => {
                 label={
                   <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
                     กำลังฝึกงาน
-                    <Box component="span" sx={{ px: 0.75, py: '1px', borderRadius: '999px', fontSize: '10px', fontWeight: 700, bgcolor: studentsModal.tab === 'active' ? '#ede9fe' : '#e2e8f0', color: studentsModal.tab === 'active' ? '#6d28d9' : '#64748b' }}>
+                    <Box component="span" sx={{ px: 0.75, py: '1px', borderRadius: '999px', fontSize: '10px', fontWeight: 700, bgcolor: studentsModal.tab === 'active' ? 'rgba(255,255,255,0.22)' : 'var(--coop-tab-badge-bg)', color: studentsModal.tab === 'active' ? '#ffffff' : 'var(--coop-text-secondary)' }}>
                       {studentsModal.students.filter(s => !s.relocated).length}
                     </Box>
                   </Box>
@@ -880,7 +883,7 @@ const AdminCompanyManagementPage = () => {
                 label={
                   <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
                     ย้ายออกแล้ว
-                    <Box component="span" sx={{ px: 0.75, py: '1px', borderRadius: '999px', fontSize: '10px', fontWeight: 700, bgcolor: studentsModal.tab === 'relocated' ? '#ede9fe' : '#e2e8f0', color: studentsModal.tab === 'relocated' ? '#6d28d9' : '#64748b' }}>
+                    <Box component="span" sx={{ px: 0.75, py: '1px', borderRadius: '999px', fontSize: '10px', fontWeight: 700, bgcolor: studentsModal.tab === 'relocated' ? 'rgba(255,255,255,0.22)' : 'var(--coop-tab-badge-bg)', color: studentsModal.tab === 'relocated' ? '#ffffff' : 'var(--coop-text-secondary)' }}>
                       {studentsModal.students.filter(s => s.relocated).length}
                     </Box>
                   </Box>
@@ -889,14 +892,14 @@ const AdminCompanyManagementPage = () => {
             </Tabs>
 
             {studentsModal.loading ? (
-              <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>กำลังโหลดรายชื่อนักศึกษา...</Box>
+              <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--coop-muted)' }}>กำลังโหลดรายชื่อนักศึกษา...</Box>
             ) : (() => {
               const visibleStudents = studentsModal.students.filter(s => studentsModal.tab === 'active' ? !s.relocated : s.relocated);
               return visibleStudents.length > 0 ? (
-                <TableContainer component={Box} sx={{ width: '100%', flex: 1, minHeight: 0, overflowX: 'hidden', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 2 }}>
+                <TableContainer component={Box} sx={{ width: '100%', flex: 1, minHeight: 0, overflowX: 'hidden', overflowY: 'auto', border: '1px solid var(--coop-border)', borderRadius: 2 }}>
                   <Table size="small" sx={{ tableLayout: 'fixed', width: '100%' }}>
                     <TableHead>
-                      <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                      <TableRow>
                         <TableCell sx={{ fontWeight: 800, width: '30%' }}>นักศึกษา</TableCell>
                         <TableCell sx={{ fontWeight: 800, width: '25%' }}>สาขาวิชา</TableCell>
                         <TableCell sx={{ fontWeight: 800, width: '25%' }}>ช่วงเวลาฝึกงาน</TableCell>
@@ -1002,14 +1005,14 @@ const AdminCompanyManagementPage = () => {
             {/* Dropzone */}
             <Box
               sx={{
-                border: '2px dashed #cbd5e1',
+                border: '2px dashed var(--coop-border-strong)',
                 borderRadius: 3,
                 p: 4,
                 textAlign: 'center',
-                bgcolor: '#f8fafc',
+                bgcolor: 'var(--coop-surface-nested)',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
-                '&:hover': { borderColor: '#0284c7', bgcolor: '#f0f9ff' },
+                '&:hover': { borderColor: 'var(--coop-info)', bgcolor: 'var(--coop-info-bg)' },
                 mb: 3
               }}
               onClick={() => fileInputRef.current && fileInputRef.current.click()}

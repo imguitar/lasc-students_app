@@ -609,14 +609,11 @@ const MyRequestsPage = () => {
       {actionMenu.id && activeMenuRequest && createPortal(
         <div
           ref={menuPanelRef}
-          className="w-44 bg-white rounded-2xl p-1.5 border border-violet-100 z-[99] flex flex-col gap-0.5"
+          className="w-44 bg-[var(--coop-modal-bg)] rounded-2xl p-1.5 border border-[var(--coop-border)] shadow-[var(--coop-shadow-lg)] z-[99] flex flex-col gap-0.5"
           style={{
             position: 'fixed',
             top: actionMenu.top,
             left: actionMenu.left,
-            backgroundColor: '#ffffff',
-            boxShadow: '0 12px 32px rgba(124, 58, 237, 0.08)',
-            borderColor: '#ede9fe',
           }}
         >
           {/* รายการที่ 1: ดูรายละเอียด */}

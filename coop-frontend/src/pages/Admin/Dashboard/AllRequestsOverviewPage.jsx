@@ -9,6 +9,7 @@ import { Search, MoreVertical, Eye, Loader2, CalendarDays, ChevronRight, Chevron
 import { QRCodeCanvas } from 'qrcode.react';
 import { IconButton, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import Breadcrumb from '../../../components/Breadcrumb';
+import PageHeader from '../../../components/PageHeader';
 import StatusBadge from '../../../components/StatusBadge';
 import { getEffectiveInternshipStatus } from '../../../utils/internshipStatus';
 import './AdminDashboardPage.css';
@@ -755,20 +756,19 @@ const AllRequestsOverviewPage = () => {
       <main className="admin-main max-w-full overflow-x-hidden">
         <div className="content-section px-3 sm:px-6">
           {/* Header */}
-          <div className="flex items-start gap-3 mb-5 flex-wrap">
-            <BackButton onClick={() => navigate('/admin-dashboard')} />
-            <div className="min-w-0 grow">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-slate-900 font-extrabold text-xl md:text-2xl tracking-tight m-0">
-                  สถานะคำร้องนักศึกษาทั้งหมด
-                </h1>
-                <span className="text-xs font-semibold text-violet-700 bg-violet-100/80 px-2.5 py-1 rounded-lg">
+          <PageHeader
+            icon={ClipboardCheck}
+            title="สถานะคำร้องนักศึกษาทั้งหมด"
+            subtitle="ตรวจสอบและติดตามสถานะคำร้องฝึกงานของนักศึกษาทุกคนในระบบ"
+            right={
+              <>
+                <span className="text-xs font-semibold text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] px-2.5 py-1 rounded-lg">
                   {filteredRequests.length} รายการ
                 </span>
-              </div>
-              <p className="text-slate-400 text-xs mt-1 m-0">ตรวจสอบและติดตามสถานะคำร้องฝึกงานของนักศึกษาทุกคนในระบบ</p>
-            </div>
-          </div>
+                <BackButton onClick={() => navigate('/admin-dashboard')} />
+              </>
+            }
+          />
 
           {/* Card */}
           <div className="w-full min-w-0">
@@ -781,10 +781,10 @@ const AllRequestsOverviewPage = () => {
               sx={{
                 display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2,
                 '& .MuiToggleButton-root': {
-                  border: '1px solid #e2e8f0', borderRadius: '12px !important',
-                  px: 2, py: 0.9, fontSize: '0.78rem', fontWeight: 600, color: '#475569',
-                  textTransform: 'none', bgcolor: '#fff',
-                  '&:hover': { bgcolor: '#f5f3ff', color: '#6d28d9', borderColor: '#ddd6fe' },
+                  border: '1px solid var(--coop-border)', borderRadius: '12px !important',
+                  px: 2, py: 0.9, fontSize: '0.78rem', fontWeight: 600, color: 'var(--coop-text-secondary)',
+                  textTransform: 'none', bgcolor: 'var(--coop-surface)',
+                  '&:hover': { bgcolor: 'var(--coop-primary-soft)', color: 'var(--coop-primary)', borderColor: 'var(--coop-primary-soft-border)' },
                   '&.Mui-selected': {
                     bgcolor: '#7c3aed', color: '#fff', borderColor: '#7c3aed', fontWeight: 700,
                     '&:hover': { bgcolor: '#6d28d9' },

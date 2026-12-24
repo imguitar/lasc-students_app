@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import BackButton from '../../components/BackButton';
+import PageHeader from '../../components/PageHeader';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -294,18 +295,11 @@ const AdvisorEvaluationPage = () => {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
-        {/* Title */}
-        <div className="flex items-start gap-3 mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-violet-600 flex items-center justify-center shrink-0 shadow-[0_8px_20px_rgba(124,58,237,0.3)]">
-            <ClipboardList className="w-6 h-6 text-white" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 m-0 tracking-tight">
-              แบบบันทึกการนิเทศการฝึกงานและสหกิจศึกษา
-            </h1>
-            <p className="text-xs text-slate-400 mt-1 m-0">สำหรับอาจารย์นิเทศ</p>
-          </div>
-        </div>
+        <PageHeader
+          icon={ClipboardList}
+          title="แบบบันทึกการนิเทศการฝึกงานและสหกิจศึกษา"
+          subtitle="สำหรับอาจารย์นิเทศ"
+        />
 
         {isCompleted && (
           <div className="mb-5 rounded-2xl bg-emerald-50 border border-emerald-100 px-4 py-3.5 flex items-start gap-2.5">

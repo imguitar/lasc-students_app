@@ -28,7 +28,8 @@ import './AdminDashboardPage.css';
 import './AdminReportsPage.css';
 import StatCard from '../../../components/StatCard';
 import { STAT_ICON } from '../../../utils/statIcons';
-import { ChevronDown, ChevronUp, Filter } from 'lucide-react';
+import { BarChart3, ChevronDown, ChevronUp, Filter } from 'lucide-react';
+import PageHeader from '../../../components/PageHeader';
 
 // Palette ไล่เฉด ฟ้า-น้ำเงิน-ม่วง-ชมพู-ทอง สำหรับพายชาร์ตสถานะ
 const PIE_PALETTE = ['#54b3d6', '#6192d6', '#6275d8', '#6c65d6', '#8b5fd4', '#ba59cf', '#d958b9', '#dca55c'];
@@ -401,14 +402,13 @@ const AdminReportsPage = () => {
 
 
       <main className="admin-main">
-        <header className="admin-header">
-          <div>
-            <h1>รายงานเชิงวิเคราะห์</h1>
-            <p>ตารางเต็ม, ฟิลเตอร์ละเอียด, กราฟหลายแบบ และสถิติรายเดือน/รายปี</p>
-          </div>
-        </header>
+        <PageHeader
+          icon={BarChart3}
+          title="รายงานเชิงวิเคราะห์"
+          subtitle="ตารางเต็ม, ฟิลเตอร์ละเอียด, กราฟหลายแบบ และสถิติรายเดือน/รายปี"
+        />
 
-        <Paper elevation={0} sx={{ border: '1px solid #e5e7eb', borderRadius: 2, p: 2, mb: 2 }}>
+        <Paper elevation={0} sx={{ border: '1px solid var(--coop-border)', borderRadius: 2, p: 2, mb: 2 }}>
           {/* แถบหัวข้อ — มือถือเป็น accordion พับ/กาง, desktop เป็นหัวข้อเฉยๆ */}
           <Box
             onClick={() => setMobileFilterOpen((prev) => !prev)}
@@ -540,10 +540,10 @@ const AdminReportsPage = () => {
         >
           <Paper
             elevation={0}
-            sx={{ border: '1px solid rgba(237, 233, 254, 0.8)', borderRadius: '1.5rem', p: 3, bgcolor: '#ffffff', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}
+            sx={{ border: '1px solid var(--coop-border)', borderRadius: '1.5rem', p: 3, bgcolor: 'var(--coop-surface)', boxShadow: 'var(--coop-shadow)' }}
           >
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5, color: '#111827' }}>กราฟสัดส่วนสถานะคำร้องฝึกงาน</Typography>
-            <Typography variant="caption" sx={{ color: '#9ca3af', display: 'block', mb: 1 }}>สัดส่วนสถานะตามตัวกรองที่เลือก</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5, color: 'var(--coop-text)' }}>กราฟสัดส่วนสถานะคำร้องฝึกงาน</Typography>
+            <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block', mb: 1 }}>สัดส่วนสถานะตามตัวกรองที่เลือก</Typography>
             {statusDistribution.length > 0 ? (
               <>
                 <Box sx={{ position: 'relative', height: { xs: 300, sm: 360 }, width: '100%' }}>
@@ -553,7 +553,7 @@ const AdminReportsPage = () => {
                   sx={{
                     mt: 2.5,
                     pt: 2,
-                    borderTop: '1px solid #f3f4f6',
+                    borderTop: '1px solid var(--coop-divider)',
                     display: 'grid',
                     gridTemplateColumns: { xs: 'repeat(1, 1fr)', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
                     gap: 1,
@@ -569,21 +569,21 @@ const AdminReportsPage = () => {
                         gap: 1,
                         p: 1,
                         borderRadius: '0.75rem',
-                        bgcolor: 'rgba(249, 250, 251, 0.8)',
+                        bgcolor: 'var(--coop-surface-nested)',
                         transition: 'background-color 0.15s',
-                        '&:hover': { bgcolor: 'rgba(245, 243, 255, 0.6)' },
+                        '&:hover': { bgcolor: 'var(--coop-primary-soft)' },
                       }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
                         <Box component="span" sx={{ width: 14, height: 14, borderRadius: '4px', flexShrink: 0, bgcolor: item.color }} />
                         <Typography
                           component="span"
-                          sx={{ fontSize: '0.75rem', fontWeight: 500, color: '#4b5563', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                          sx={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--coop-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                         >
                           {item.status}
                         </Typography>
                       </Box>
-                      <Typography component="span" sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#111827', flexShrink: 0 }}>
+                      <Typography component="span" sx={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--coop-text)', flexShrink: 0 }}>
                         {item.total}
                       </Typography>
                     </Box>
@@ -595,14 +595,14 @@ const AdminReportsPage = () => {
                 sx={{
                   minHeight: 240,
                   borderRadius: 2,
-                  border: '1px dashed #d1d5db',
+                  border: '1px dashed var(--coop-border-strong)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#94a3b8',
+                  color: 'var(--coop-muted)',
                   fontSize: 14,
                   fontWeight: 500,
-                  background: '#f8fafc',
+                  background: 'var(--coop-surface-nested)',
                 }}
               >
                 ยังไม่มีข้อมูล
@@ -612,10 +612,10 @@ const AdminReportsPage = () => {
 
           <Paper
             elevation={0}
-            sx={{ border: '1px solid rgba(237, 233, 254, 0.8)', borderRadius: '1.5rem', p: 3, bgcolor: '#ffffff', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}
+            sx={{ border: '1px solid var(--coop-border)', borderRadius: '1.5rem', p: 3, bgcolor: 'var(--coop-surface)', boxShadow: 'var(--coop-shadow)' }}
           >
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5, color: '#111827' }}>กราฟจำนวนคำร้องแยกตามสาขาวิชา</Typography>
-            <Typography variant="caption" sx={{ color: '#9ca3af', display: 'block', mb: 1 }}>แตะแท่งกราฟเพื่อดูชื่อสาขาเต็มและจำนวนคำร้อง</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5, color: 'var(--coop-text)' }}>กราฟจำนวนคำร้องแยกตามสาขาวิชา</Typography>
+            <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block', mb: 1 }}>แตะแท่งกราฟเพื่อดูชื่อสาขาเต็มและจำนวนคำร้อง</Typography>
             <Box sx={{ width: '100%', overflowX: 'auto' }}>
               <Box
                 ref={departmentBarRef}

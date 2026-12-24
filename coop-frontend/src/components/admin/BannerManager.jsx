@@ -275,7 +275,7 @@ const BannerManager = () => {
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      <Box component="img" src={resolveBannerSrc(item.image_url, '')} referrerPolicy="no-referrer" alt="" sx={{ width: 96, height: 48, borderRadius: 1, objectFit: 'cover', flexShrink: 0, bgcolor: '#f1f5f9', border: '1px solid #e5e7eb' }} />
+                      <Box component="img" src={resolveBannerSrc(item.image_url, '')} referrerPolicy="no-referrer" alt="" sx={{ width: 96, height: 48, borderRadius: 1, objectFit: 'cover', flexShrink: 0, bgcolor: 'var(--coop-surface-nested)', border: '1px solid var(--coop-border)' }} />
                       <Box sx={{ minWidth: 0 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600, maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {item.title}
@@ -361,7 +361,7 @@ const BannerManager = () => {
           ) : banners.map((item, index) => (
             <Box key={item.id} sx={{ p: 2, borderTop: index === 0 ? 'none' : '1px solid #f3f4f6' }}>
               <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-                <Box component="img" src={resolveBannerSrc(item.image_url, '')} referrerPolicy="no-referrer" alt="" sx={{ width: 88, height: 50, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0, bgcolor: '#f1f5f9', border: '1px solid #e5e7eb' }} />
+                <Box component="img" src={resolveBannerSrc(item.image_url, '')} referrerPolicy="no-referrer" alt="" sx={{ width: 88, height: 50, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0, bgcolor: 'var(--coop-surface-nested)', border: '1px solid var(--coop-border)' }} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                     {item.title}
@@ -401,19 +401,19 @@ const BannerManager = () => {
 
       {/* Create / Edit Dialog */}
       <Dialog open={formDialog.open} onClose={handleCloseDialog} fullWidth maxWidth="sm" TransitionComponent={Zoom} PaperProps={{ sx: { borderRadius: { xs: 3, sm: 4 }, boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.25)', m: { xs: 2, sm: 4 }, maxHeight: { xs: '85vh', sm: 'calc(100% - 64px)' } } }}>
-        <DialogTitle sx={{ fontWeight: 800, textAlign: 'center', borderBottom: '1px solid #f3f4f6', py: 2, color: '#111' }}>
+        <DialogTitle sx={{ fontWeight: 800, textAlign: 'center', borderBottom: '1px solid var(--coop-divider)', py: 2, color: 'var(--coop-text)' }}>
           {formDialog.mode === 'create' ? 'เพิ่มแบนเนอร์ใหม่' : 'แก้ไขแบนเนอร์'}
-          <IconButton onClick={handleCloseDialog} sx={{ position: 'absolute', right: 16, top: 12, bgcolor: '#f3f4f6', '&:hover': { bgcolor: '#e5e7eb' } }}>
-            <XMarkIcon style={{ width: 20, height: 20, color: '#4b5563' }} />
+          <IconButton onClick={handleCloseDialog} sx={{ position: 'absolute', right: 16, top: 12, bgcolor: 'var(--coop-surface-nested)', color: 'var(--coop-text-secondary)', '&:hover': { bgcolor: 'var(--coop-surface-hover)' } }}>
+            <XMarkIcon style={{ width: 20, height: 20 }} />
           </IconButton>
         </DialogTitle>
         <DialogContent sx={{ pt: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {/* รูปภาพแบนเนอร์ */}
             <Box>
-              <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#374151', mb: 1 }}>รูปภาพแบนเนอร์ *</Typography>
+              <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--coop-text-secondary)', mb: 1 }}>รูปภาพแบนเนอร์ *</Typography>
               {previewSrc ? (
-                <Box sx={{ position: 'relative', borderRadius: 2, overflow: 'hidden', border: '1px solid #e5e7eb', bgcolor: '#f1f5f9' }}>
+                <Box sx={{ position: 'relative', borderRadius: 2, overflow: 'hidden', border: '1px solid var(--coop-border)', bgcolor: 'var(--coop-surface-nested)' }}>
                   <img src={previewSrc} alt="preview" referrerPolicy="no-referrer" style={{ width: '100%', height: 180, objectFit: 'contain', display: 'block' }} />
                   <Box sx={{ position: 'absolute', right: 8, top: 8, display: 'flex', gap: 1 }}>
                     <Button
@@ -421,13 +421,13 @@ const BannerManager = () => {
                       size="small"
                       onClick={() => { setEditorTarget('main'); setEditorOpen(true); }}
                       startIcon={<PencilIcon style={{ width: 14, height: 14 }} />}
-                      sx={{ bgcolor: 'rgba(255,255,255,0.92)', color: '#111', '&:hover': { bgcolor: '#fff' }, boxShadow: '0 2px 4px rgba(0,0,0,0.15)', borderRadius: 2, fontWeight: 600, textTransform: 'none' }}
+                      sx={{ bgcolor: 'var(--coop-modal-bg)', color: 'var(--coop-text)', '&:hover': { bgcolor: 'var(--coop-surface-hover)' }, boxShadow: '0 2px 6px rgba(0,0,0,0.2)', borderRadius: 2, fontWeight: 600, textTransform: 'none' }}
                     >
                       แก้ไข
                     </Button>
                     <IconButton
                       onClick={() => setFormData(prev => ({ ...prev, image_base64: '', image_url: '' }))}
-                      sx={{ bgcolor: 'rgba(255,255,255,0.9)', color: '#ef4444', '&:hover': { bgcolor: '#fff' } }}
+                      sx={{ bgcolor: 'var(--coop-modal-bg)', color: 'var(--coop-danger)', '&:hover': { bgcolor: 'var(--coop-danger-bg)' } }}
                       size="small"
                     >
                       <XMarkIcon style={{ width: 18, height: 18 }} />
@@ -439,7 +439,7 @@ const BannerManager = () => {
                   component="label"
                   variant="outlined"
                   fullWidth
-                  sx={{ borderStyle: 'dashed', borderRadius: 2, py: 4, color: '#6d28d9', borderColor: '#c4b5fd', bgcolor: '#faf5ff', textTransform: 'none', fontWeight: 600 }}
+                  sx={{ borderStyle: 'dashed', borderRadius: 2, py: 4, color: 'var(--coop-primary)', borderColor: 'var(--coop-primary-soft-border)', bgcolor: 'var(--coop-primary-soft)', textTransform: 'none', fontWeight: 600 }}
                   startIcon={<PhotoIcon style={{ width: 22, height: 22 }} />}
                 >
                   อัปโหลดรูปภาพ (JPG, PNG, WEBP ≤ 5MB)
@@ -464,14 +464,14 @@ const BannerManager = () => {
                 sx={{ mt: 1 }}
               />
               {isExternalImageUrl(formData.image_url) && !formData.image_base64 && (
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mt: 1, p: 1.25, borderRadius: 1.5, bgcolor: '#fffbeb', border: '1px solid #fde68a' }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mt: 1, p: 1.25, borderRadius: 1.5, bgcolor: 'var(--coop-warning-bg)', border: '1px solid var(--coop-warning-border)' }}>
                   <Switch
                     size="small"
                     checked={fetchRemote}
                     onChange={(e) => setFetchRemote(e.target.checked)}
                     color="warning"
                   />
-                  <Typography variant="caption" sx={{ color: '#92400e', lineHeight: 1.5 }}>
+                  <Typography variant="caption" sx={{ color: 'var(--coop-warning)', lineHeight: 1.5 }}>
                     <strong>ดึงรูปมาเก็บในระบบถาวร (แนะนำ)</strong><br />
                     ลิงก์ภายนอกโดยเฉพาะจาก Facebook อาจหมดอายุหรือถูกบล็อก (403) — เลือกตัวเลือกนี้เพื่อให้เซิร์ฟเวอร์ดาวน์โหลดรูปมาเก็บไว้ในระบบ
                   </Typography>
@@ -479,29 +479,29 @@ const BannerManager = () => {
               )}
 
               {/* รูปแยกตามอุปกรณ์ — ไม่บังคับ พับเก็บได้ (default ปิด ประหยัดพื้นที่บนมือถือ) */}
-              <Box sx={{ mt: 1.5, border: '1px dashed #d8b4fe', borderRadius: 2, bgcolor: '#fdfaff', overflow: 'hidden' }}>
+              <Box sx={{ mt: 1.5, border: '1px dashed var(--coop-primary-soft-border)', borderRadius: 2, bgcolor: 'var(--coop-surface-nested)', overflow: 'hidden' }}>
                 <Box
                   component="button"
                   type="button"
                   onClick={() => setVariantSectionOpen(prev => !prev)}
-                  sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%', px: 1.5, py: 1.25, border: 'none', bgcolor: variantSectionOpen ? '#f8f4ff' : 'transparent', cursor: 'pointer', textAlign: 'left' }}
+                  sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%', px: 1.5, py: 1.25, border: 'none', bgcolor: variantSectionOpen ? 'var(--coop-primary-soft)' : 'transparent', cursor: 'pointer', textAlign: 'left' }}
                 >
-                  <DevicePhoneMobileIcon style={{ width: 18, height: 18, color: '#7c3aed', flexShrink: 0 }} />
+                  <DevicePhoneMobileIcon style={{ width: 18, height: 18, color: 'var(--coop-primary)', flexShrink: 0 }} />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 700, fontSize: '0.78rem', color: '#6d28d9' }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: '0.78rem', color: 'var(--coop-primary)' }}>
                       ตั้งค่ารูปเฉพาะจอ แท็บเล็ต / มือถือ (ไม่บังคับ)
                     </Typography>
                     {!variantSectionOpen && ['tablet', 'mobile'].filter(k => variantPreview(k)).length > 0 && (
-                      <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                      <Typography variant="caption" sx={{ color: 'var(--coop-muted)' }}>
                         ตั้งค่าแล้ว {['tablet', 'mobile'].filter(k => variantPreview(k)).length}/2
                       </Typography>
                     )}
                   </Box>
-                  <ChevronDownIcon style={{ width: 16, height: 16, color: '#7c3aed', flexShrink: 0, transition: 'transform .2s', transform: variantSectionOpen ? 'rotate(180deg)' : 'none' }} />
+                  <ChevronDownIcon style={{ width: 16, height: 16, color: 'var(--coop-primary)', flexShrink: 0, transition: 'transform .2s', transform: variantSectionOpen ? 'rotate(180deg)' : 'none' }} />
                 </Box>
                 {variantSectionOpen && (
                   <Box sx={{ px: 1.5, pb: 1.5 }}>
-                    <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mb: 0.5 }}>
+                    <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block', mb: 0.5 }}>
                       อัปโหลดรูปเฉพาะจอ — ถ้าเว้นว่างระบบจะใช้รูปหลัก (ด้านบน) แทนอัตโนมัติ
                     </Typography>
                     {[
@@ -512,18 +512,18 @@ const BannerManager = () => {
                       const src = own || previewSrc;              // fallback → รูปหลัก
                       const linkOpen = variantLinkOpen[v.key];
                       return (
-                        <Box key={v.key} sx={{ py: 1, borderTop: '1px solid #f3e8ff' }}>
+                        <Box key={v.key} sx={{ py: 1, borderTop: '1px solid var(--coop-divider)' }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                            <Box sx={{ width: 64, height: 64, borderRadius: 1.5, overflow: 'hidden', border: '1px solid #e5e7eb', bgcolor: '#f8fafc', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <Box sx={{ width: 64, height: 64, borderRadius: 1.5, overflow: 'hidden', border: '1px solid var(--coop-border)', bgcolor: 'var(--coop-surface)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                               {src
                                 ? <img src={src} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                                : <PhotoIcon style={{ width: 20, height: 20, color: '#cbd5e1' }} />}
+                                : <PhotoIcon style={{ width: 20, height: 20, color: 'var(--coop-muted)' }} />}
                             </Box>
                             <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <Typography sx={{ fontSize: '0.78rem', fontWeight: 700, color: '#374151' }}>{v.label}</Typography>
-                              <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block' }}>
+                              <Typography sx={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--coop-text)' }}>{v.label}</Typography>
+                              <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block' }}>
                                 {v.suggest}
-                                {!own && src && <Box component="span" sx={{ color: '#a78bfa' }}> — ใช้รูปหลักอัตโนมัติ</Box>}
+                                {!own && src && <Box component="span" sx={{ color: 'var(--coop-primary)' }}> — ใช้รูปหลักอัตโนมัติ</Box>}
                               </Typography>
                             </Box>
                           </Box>
@@ -532,7 +532,7 @@ const BannerManager = () => {
                               size="small"
                               startIcon={<LinkIcon style={{ width: 13, height: 13 }} />}
                               onClick={() => setVariantLinkOpen(prev => ({ ...prev, [v.key]: !prev[v.key] }))}
-                              sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.72rem', px: 1.25, py: 0.5, borderRadius: 1.5, minWidth: 0, bgcolor: linkOpen ? '#ede9fe' : '#f1f5f9', color: linkOpen ? '#6d28d9' : '#475569', '&:hover': { bgcolor: linkOpen ? '#ddd6fe' : '#e2e8f0' } }}
+                              sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.72rem', px: 1.25, py: 0.5, borderRadius: 1.5, minWidth: 0, bgcolor: linkOpen ? 'var(--coop-primary-soft)' : 'var(--coop-surface)', color: linkOpen ? 'var(--coop-primary)' : 'var(--coop-text-secondary)', border: '1px solid var(--coop-border)', '&:hover': { bgcolor: 'var(--coop-surface-hover)' } }}
                             >
                               ลิงก์
                             </Button>
@@ -540,7 +540,7 @@ const BannerManager = () => {
                               component="label"
                               size="small"
                               startIcon={<PhotoIcon style={{ width: 13, height: 13 }} />}
-                              sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.72rem', px: 1.25, py: 0.5, borderRadius: 1.5, minWidth: 0, bgcolor: '#f1f5f9', color: '#475569', '&:hover': { bgcolor: '#e2e8f0' } }}
+                              sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.72rem', px: 1.25, py: 0.5, borderRadius: 1.5, minWidth: 0, bgcolor: 'var(--coop-surface)', color: 'var(--coop-text-secondary)', border: '1px solid var(--coop-border)', '&:hover': { bgcolor: 'var(--coop-surface-hover)' } }}
                             >
                               {own ? 'เปลี่ยนรูป' : 'อัปโหลด'}
                               <input type="file" hidden accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => handleImageUpload(e, v.key)} />
@@ -550,13 +550,13 @@ const BannerManager = () => {
                                 size="small"
                                 startIcon={<PencilIcon style={{ width: 13, height: 13 }} />}
                                 onClick={() => { setEditorTarget(v.key); setEditorOpen(true); }}
-                                sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.72rem', px: 1.25, py: 0.5, borderRadius: 1.5, minWidth: 0, bgcolor: '#f1f5f9', color: '#475569', '&:hover': { bgcolor: '#e2e8f0' } }}
+                                sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.72rem', px: 1.25, py: 0.5, borderRadius: 1.5, minWidth: 0, bgcolor: 'var(--coop-surface)', color: 'var(--coop-text-secondary)', border: '1px solid var(--coop-border)', '&:hover': { bgcolor: 'var(--coop-surface-hover)' } }}
                               >
                                 ครอป
                               </Button>
                             )}
                             {own && (
-                              <IconButton size="small" title="ลบรูปนี้" onClick={() => clearVariant(v.key)} sx={{ ml: 'auto', color: '#f43f5e', bgcolor: '#fff1f2', '&:hover': { bgcolor: '#ffe4e6' }, p: 0.75 }}>
+                              <IconButton size="small" title="ลบรูปนี้" onClick={() => clearVariant(v.key)} sx={{ ml: 'auto', color: 'var(--coop-danger)', bgcolor: 'var(--coop-danger-bg)', '&:hover': { bgcolor: 'var(--coop-danger-border)' }, p: 0.75 }}>
                                 <XMarkIcon style={{ width: 14, height: 14 }} />
                               </IconButton>
                             )}
@@ -764,7 +764,7 @@ const BannerManager = () => {
             </Box>
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, position: 'sticky', bottom: 0, bgcolor: '#fff', borderTop: '1px solid #f3f4f6' }}>
+        <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, position: 'sticky', bottom: 0, bgcolor: 'var(--coop-modal-bg)', borderTop: '1px solid var(--coop-divider)' }}>
           <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
             <ModalCancelButton onClick={handleCloseDialog}>ยกเลิก</ModalCancelButton>
             <ModalConfirmButton tone="confirm" onClick={handleSubmit} disabled={!formData.title.trim()}>

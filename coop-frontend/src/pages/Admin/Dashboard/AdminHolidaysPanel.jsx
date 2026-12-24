@@ -138,15 +138,15 @@ const AdminHolidaysPanel = () => {
           sx={{
             minWidth: 150,
             '& .MuiOutlinedInput-root': {
-              height: 44, borderRadius: '14px', bgcolor: '#ffffff', color: '#3b0764', fontWeight: 700, fontSize: '0.9rem',
+              height: 44, borderRadius: '14px', bgcolor: 'var(--coop-surface)', color: 'var(--coop-primary)', fontWeight: 700, fontSize: '0.9rem',
               transition: 'box-shadow .2s ease',
-              '& fieldset': { borderColor: '#E9E5F5' },
-              '&:hover fieldset': { borderColor: '#d8d1f0' },
+              '& fieldset': { borderColor: 'var(--coop-border)' },
+              '&:hover fieldset': { borderColor: 'var(--coop-border-strong)' },
               '&.Mui-focused': { boxShadow: '0 0 0 3px rgba(234, 179, 8, 0.35)' },
               '&.Mui-focused fieldset': { borderColor: '#eab308', borderWidth: 1 },
             },
             '& .MuiSelect-select': { py: 0, display: 'flex', alignItems: 'center' },
-            '& .MuiSelect-icon': { color: '#6d28d9' },
+            '& .MuiSelect-icon': { color: 'var(--coop-primary)' },
           }}
         >
           {yearOptions.map((y) => <MenuItem key={y} value={y}>ปี {y + 543}</MenuItem>)}

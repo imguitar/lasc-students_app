@@ -5,6 +5,7 @@ import { Autocomplete, TextField } from '@mui/material';
 import { getProvinces, getAmphoes, getDistricts, getZipcode, isBangkok } from '../../utils/thaiAddress';
 import SignaturePad from '../../components/SignaturePad';
 import RelocationStepper from '../../components/RelocationStepper';
+import PageHeader from '../../components/PageHeader';
 import { getUploadUrl } from '../../utils/fileUrl';
 import { AlertTriangle, ArrowLeft, Building2, CalendarDays, CheckCircle2, Circle, Clock, FileText, Loader2, Search, User, X } from 'lucide-react';
 
@@ -40,7 +41,7 @@ const RelocationRequestPage = () => {
   // ===== Guard + ดึงคำร้องหลัก/สถิติเช็คชื่อ =====
   useEffect(() => {
     const userStr = localStorage.getItem('user');
-    if (!userStr) { navigate('/login'); return; }
+    if (!userStr) { navigate('/login?next=' + encodeURIComponent((window.location.pathname + window.location.search).replace(/^\/coop/, '') || '/')); return; }
     const user = JSON.parse(userStr);
     if (user.role !== 'student') { navigate('/dashboard'); return; }
     const studentId = user.student_code || user.studentId || user.username;
@@ -311,12 +312,14 @@ const RelocationRequestPage = () => {
           </div>
         ) : (
           <>
-            {/* Page title */}
-            <div className="mb-7">
-              <span className="ty-badge bg-purple-100 text-purple-700">บันทึกข้อความ</span>
-              <h1 className="ty-page-title mt-3 mb-1">ขอเปลี่ยนแปลงสถานที่ฝึกงาน</h1>
-              <p className="ty-body m-0">กรอกข้อมูลตามแบบบันทึกข้อความราชการของคณะศิลปศาสตร์และวิทยาศาสตร์ ระบบดึงข้อมูลนักศึกษาและสถานที่เดิมให้อัตโนมัติ</p>
-            </div>
+            <PageHeader
+              icon={FileText}
+              title="ขอเปลี่ยนแปลงสถานที่ฝึกงาน"
+              subtitle="กรอกข้อมูลตามแบบบันทึกข้อความราชการของคณะศิลปศาสตร์และวิทยาศาสตร์ ระบบดึงข้อมูลนักศึกษาและสถานที่เดิมให้อัตโนมัติ"
+              right={
+                <span className="ty-badge bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]">บันทึกข้อความ</span>
+              }
+            />
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
               {/* ================= LEFT: เนื้อหาบันทึกข้อความ ================= */}

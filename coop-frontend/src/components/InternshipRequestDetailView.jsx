@@ -279,7 +279,7 @@ const InternshipRequestDetailView = ({
                             target="_blank"
                             rel="noopener noreferrer"
                             startIcon={<FileText size={14} />}
-                            sx={{ minHeight: 40, textTransform: 'none', borderRadius: 2.5, borderColor: '#ddd6fe', color: '#6d28d9', bgcolor: '#f5f3ff', fontWeight: 600, '&:hover': { borderColor: '#c4b5fd', bgcolor: '#ede9fe' } }}
+                            sx={{ minHeight: 40, textTransform: 'none', borderRadius: 2.5, borderColor: 'var(--coop-primary-soft-border)', color: 'var(--coop-primary)', bgcolor: 'var(--coop-primary-soft)', fontWeight: 600, '&:hover': { borderColor: 'var(--coop-border-strong)', bgcolor: 'var(--coop-surface-hover)' } }}
                           >
                             {label}
                           </Button>
@@ -289,7 +289,7 @@ const InternshipRequestDetailView = ({
                             onClick={() => downloadFileSmart(getUploadUrl(u), fileName)}
                             title={`ดาวน์โหลด ${label}`}
                             startIcon={<Download size={14} />}
-                            sx={{ minHeight: 40, minWidth: 0, px: 1.5, textTransform: 'none', borderRadius: 2.5, borderColor: '#e2e8f0', color: '#64748b', '& .MuiButton-startIcon': { m: 0 }, '&:hover': { borderColor: '#7c3aed', color: '#6d28d9', bgcolor: '#f5f3ff' } }}
+                            sx={{ minHeight: 40, minWidth: 0, px: 1.5, textTransform: 'none', borderRadius: 2.5, borderColor: 'var(--coop-border)', color: 'var(--coop-text-secondary)', '& .MuiButton-startIcon': { m: 0 }, '&:hover': { borderColor: 'var(--coop-primary-bright)', color: 'var(--coop-primary)', bgcolor: 'var(--coop-primary-soft)' } }}
                           />
                         </span>
                       );

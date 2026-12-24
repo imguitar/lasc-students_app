@@ -20,6 +20,7 @@ import {
   Search, HelpCircle, ClipboardList, FilePlus2, Bell, User,
 } from 'lucide-react';
 import MobileNavDrawer from '../../components/MobileNavDrawer';
+import ThemeToggle from '../../components/ThemeToggle';
 import { redirectToLogin } from '../../utils/sso';
 import NotificationBell from '../../components/NotificationBell';
 import UserProfileMenu from '../../components/UserProfileMenu';
@@ -347,17 +348,21 @@ const HomePage = () => {
             </span>
           </Link>
 
-          {/* จอ < 1024px: ซ่อนวิดเจ็ตฝั่งขวาทั้งหมด เหลือเฉพาะปุ่มแฮมเบอร์เกอร์ — ทุกอย่างย้ายไปอยู่ใน Drawer */}
-          <button
-            type="button"
-            className="site-hamburger lg:hidden shrink-0"
-            onClick={() => setIsDrawerOpen(true)}
-            aria-label="เปิดเมนู"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
+          {/* จอ < 1024px: ปุ่มสลับธีม + ปุ่มแฮมเบอร์เกอร์ */}
+          <div className="flex items-center gap-1.5 lg:hidden shrink-0">
+            <ThemeToggle variant="auto" />
+            <button
+              type="button"
+              className="site-hamburger shrink-0"
+              onClick={() => setIsDrawerOpen(true)}
+              aria-label="เปิดเมนู"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          </div>
 
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            <ThemeToggle variant="auto" />
             {!user ? (
               <button type="button" onClick={() => redirectToLogin()} className={navButtonClass}>
                 <span>{navAction.label}</span>

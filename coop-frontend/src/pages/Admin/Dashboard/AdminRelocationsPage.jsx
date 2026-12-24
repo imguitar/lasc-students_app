@@ -6,7 +6,8 @@ import {
     Alert, Box, Dialog, DialogContent, IconButton, Menu, MenuItem, Paper, Snackbar, Tab, Table, TableBody,
     TableCell, TableContainer, TableHead, TableRow, Tabs, TextField,
 } from '@mui/material';
-import { Calendar, Check, CheckCircle2, Copy, Download, Eye, FileText, FileSignature, FileCheck, History, Inbox, Loader2, MoreVertical, QrCode, Upload, XCircle } from 'lucide-react';
+import { Calendar, Check, CheckCircle2, Copy, Download, Eye, FileText, FileSignature, FileCheck, History, Inbox, Loader2, MoreVertical, QrCode, RefreshCw, Upload, XCircle } from 'lucide-react';
+import PageHeader from '../../../components/PageHeader';
 import { QRCodeCanvas } from 'qrcode.react';
 import './AdminDashboardPage.css';
 import RelocationStepper, { RELOCATION_STATUS_LABEL, RelocationDots } from '../../../components/RelocationStepper';
@@ -36,7 +37,7 @@ const AdminRelocationsPage = () => {
 
     useEffect(() => {
         const userStr = localStorage.getItem('user');
-        if (!userStr) { navigate('/login'); return; }
+        if (!userStr) { navigate('/login?next=' + encodeURIComponent((window.location.pathname + window.location.search).replace(/^\/coop/, '') || '/')); return; }
         const user = JSON.parse(userStr);
         if (user.role !== 'admin') { navigate('/dashboard'); return; }
         load();
@@ -311,12 +312,11 @@ const AdminRelocationsPage = () => {
         <>
 
             <main className="admin-main">
-                <header className="admin-header">
-                    <div>
-                        <h1 className="!text-xl sm:!text-2xl">คำร้องขอเปลี่ยนสถานที่ฝึกงาน</h1>
-                        <p className="!text-xs sm:!text-sm text-slate-500 leading-relaxed break-words">ดำเนินการทีละขั้น: อนุมัติ → ออกหนังสือขอความอนุเคราะห์ → บันทึกตอบรับ → ออกหนังสือส่งตัวใหม่</p>
-                    </div>
-                </header>
+                <PageHeader
+                    icon={RefreshCw}
+                    title="คำร้องขอเปลี่ยนสถานที่ฝึกงาน"
+                    subtitle="ดำเนินการทีละขั้น: อนุมัติ → ออกหนังสือขอความอนุเคราะห์ → บันทึกตอบรับ → ออกหนังสือส่งตัวใหม่"
+                />
 
                 <Paper className="content-section" elevation={0} sx={{ width: '100%' }}>
                     <div className="section-header"><h2 className="!text-base sm:!text-xl">รายการคำร้อง ({rows.length})</h2></div>
@@ -327,7 +327,9 @@ const AdminRelocationsPage = () => {
                         onChange={(_, v) => { if (v) setViewTab(v); }}
                         sx={{
                             minHeight: 0, mb: 2, display: 'inline-flex',
-                            bgcolor: 'rgba(241,245,249,0.7)', p: 0.5, borderRadius: 2.5,
+                            bgcolor: 'var(--coop-tab-rail)',
+                            border: '1px solid var(--coop-tab-rail-border)',
+                            p: 0.5, borderRadius: 2.5,
                             '& .MuiTabs-indicator': { display: 'none' },
                             '& .MuiTabs-flexContainer': { gap: 0.5 },
                         }}
@@ -346,8 +348,8 @@ const AdminRelocationsPage = () => {
                                         <span>{tab.label}</span>
                                         <Box component="span" sx={{
                                             px: 0.75, py: 0.125, borderRadius: '999px', fontSize: '10px', fontWeight: 700,
-                                            bgcolor: viewTab === tab.key ? '#ede9fe' : 'rgba(226,232,240,0.8)',
-                                            color: viewTab === tab.key ? '#6d28d9' : '#64748b',
+                                            bgcolor: viewTab === tab.key ? 'rgba(255,255,255,0.22)' : 'var(--coop-tab-badge-bg)',
+                                            color: viewTab === tab.key ? '#ffffff' : 'var(--coop-text-secondary)',
                                         }}>
                                             {tab.count}
                                         </Box>
@@ -355,8 +357,9 @@ const AdminRelocationsPage = () => {
                                 }
                                 sx={{
                                     minHeight: 0, py: 0.75, px: 1.5, borderRadius: 2,
-                                    textTransform: 'none', fontSize: '0.75rem', fontWeight: 600, color: '#64748b',
-                                    '&.Mui-selected': { bgcolor: '#fff', color: '#6d28d9', boxShadow: '0 1px 2px rgba(15,23,42,0.08)' },
+                                    textTransform: 'none', fontSize: '0.75rem', fontWeight: 600, color: 'var(--coop-text-secondary)',
+                                    '&:hover': { bgcolor: 'rgba(168,85,247,0.12)' },
+                                    '&.Mui-selected': { bgcolor: 'var(--coop-primary-bright)', color: '#ffffff', boxShadow: '0 2px 8px rgba(124,58,237,0.28)' },
                                 }}
                             />
                         ))}
@@ -426,7 +429,7 @@ const AdminRelocationsPage = () => {
                                         </TableRow>
                                         {expandedId === r.id && (
                                             <TableRow key={`${r.id}-detail`}>
-                                                <TableCell colSpan={6} sx={{ bgcolor: '#f8fafc' }}>
+                                                <TableCell colSpan={6} sx={{ bgcolor: 'var(--coop-surface-nested)' }}>
                                                     {renderDetail(r)}
                                                 </TableCell>
                                             </TableRow>

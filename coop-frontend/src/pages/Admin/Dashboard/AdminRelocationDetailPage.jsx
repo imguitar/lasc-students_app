@@ -12,6 +12,7 @@ import {
 import { QRCodeCanvas } from 'qrcode.react';
 import './AdminDashboardPage.css';
 import RelocationStepper, { RELOCATION_STATUS_LABEL } from '../../../components/RelocationStepper';
+import PageHeader from '../../../components/PageHeader';
 import SignaturePad from '../../../components/SignaturePad';
 import { getUploadUrl } from '../../../utils/fileUrl';
 import { downloadFileSmart } from '../../../utils/documentViewer';
@@ -58,7 +59,7 @@ const AdminRelocationDetailPage = () => {
 
     useEffect(() => {
         const userStr = localStorage.getItem('user');
-        if (!userStr) { navigate('/login'); return; }
+        if (!userStr) { navigate('/login?next=' + encodeURIComponent((window.location.pathname + window.location.search).replace(/^\/coop/, '') || '/')); return; }
         const user = JSON.parse(userStr);
         if (user.role !== 'admin') { navigate('/dashboard'); return; }
         load();
@@ -280,15 +281,16 @@ const AdminRelocationDetailPage = () => {
                     ) : (
                         <>
                             {/* Header: เลขคำร้อง + วันยื่น + สถานะ */}
-                            <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
-                                <div>
-                                    <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 m-0">คำร้องขอเปลี่ยนสถานที่ฝึกงาน #{r.id}</h1>
-                                    <p className="text-xs text-slate-400 m-0 mt-1">ยื่นเมื่อ {new Date(r.created_at).toLocaleString('th-TH')}</p>
-                                </div>
-                                <span className={`text-[11px] font-bold px-3 py-1.5 rounded-full border ${statusColor(r.status)}`}>
-                                    {RELOCATION_STATUS_LABEL[r.status] || r.status}
-                                </span>
-                            </div>
+                            <PageHeader
+                                icon={FileText}
+                                title={`คำร้องขอเปลี่ยนสถานที่ฝึกงาน #${r.id}`}
+                                subtitle={`ยื่นเมื่อ ${new Date(r.created_at).toLocaleString('th-TH')}`}
+                                right={
+                                    <span className={`text-[11px] font-bold px-3 py-1.5 rounded-full border ${statusColor(r.status)}`}>
+                                        {RELOCATION_STATUS_LABEL[r.status] || r.status}
+                                    </span>
+                                }
+                            />
 
                             <div className="space-y-4 pb-24 md:pb-4">
                                 {/* 1. ข้อมูลนักศึกษา */}

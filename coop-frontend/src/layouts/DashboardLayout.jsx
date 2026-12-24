@@ -4,7 +4,7 @@ import lascLogo from '../assets/LASC-SSKRU-1.png';
 import AppSidebar from '../components/AppSidebar';
 import UserProfileMenu from '../components/UserProfileMenu';
 import NotificationBell from '../components/NotificationBell';
-import DateTimeIndicator from '../components/DateTimeIndicator';
+import ThemeToggle from '../components/ThemeToggle';
 import asyncStorage from '../utils/asyncStorage';
 import { Menu as MenuIcon } from 'lucide-react';
 import '../pages/Admin/Dashboard/AdminDashboardPage.css';
@@ -31,7 +31,7 @@ const DashboardLayout = () => {
   return (
     <div className={`${role === 'student' ? 'dashboard-container' : 'admin-dashboard-container'} bg-[#f8f9fc] min-h-dvh`}>
       {/* Top Mobile & Desktop Navbar — Persistent across every role */}
-      <div className="mobile-top-navbar flex w-full items-center justify-between px-3 sm:px-6 bg-white/90 border-b border-slate-100 backdrop-blur-md sticky top-0 z-40">
+      <div className="mobile-top-navbar flex w-full items-center justify-between px-3 sm:px-6 sticky top-0 z-40">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-shrink">
           <button
             className="mobile-menu-btn shrink-0"
@@ -54,8 +54,8 @@ const DashboardLayout = () => {
             </span>
           </Link>
         </div>
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <DateTimeIndicator />
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <ThemeToggle variant="auto" />
           <NotificationBell />
           <UserProfileMenu />
         </div>

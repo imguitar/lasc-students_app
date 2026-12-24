@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import BackButton from '../../../components/BackButton';
+import PageHeader from '../../../components/PageHeader';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../../api/axios';
 import { openDocumentInNewTab, downloadDocument } from '../../../utils/documentViewer';
@@ -259,23 +260,21 @@ const AdminNotificationsPage = () => {
 
       <main className="admin-main max-w-full overflow-x-hidden">
         <div className="content-section px-3 sm:px-6">
-          {/* Header */}
-          <div className="flex items-start gap-3 mb-5 flex-wrap">
-            <BackButton onClick={() => (selectedId && window.innerWidth < 768 ? setSelectedId(null) : navigate('/admin-dashboard'))} />
-            <div className="min-w-0 grow">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-slate-900 font-extrabold text-xl md:text-2xl tracking-tight m-0">
-                  ศูนย์แจ้งเตือนการตอบรับ
-                </h1>
+          <PageHeader
+            icon={Bell}
+            title="ศูนย์แจ้งเตือนการตอบรับ"
+            subtitle="จดหมายตอบรับจากสถานประกอบการและความเคลื่อนไหวของคำร้องทั้งหมด"
+            right={
+              <>
                 {unreadCount > 0 && (
-                  <span className="text-xs font-semibold text-violet-700 bg-violet-100/80 px-2.5 py-1 rounded-lg">
+                  <span className="text-xs font-semibold text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] px-2.5 py-1 rounded-lg">
                     {unreadCount} ยังไม่ได้อ่าน
                   </span>
                 )}
-              </div>
-              <p className="text-slate-400 text-xs mt-1 m-0">จดหมายตอบรับจากสถานประกอบการและความเคลื่อนไหวของคำร้องทั้งหมด</p>
-            </div>
-          </div>
+                <BackButton onClick={() => (selectedId && window.innerWidth < 768 ? setSelectedId(null) : navigate('/admin-dashboard'))} />
+              </>
+            }
+          />
 
           {/* Filter Bar */}
           <div className="flex flex-wrap items-center gap-2.5 mb-4">

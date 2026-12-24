@@ -11,13 +11,15 @@ import './AdminDashboardPage.css';
 
 /** ตารางนิเทศทุกสาขา: กำหนดนัดกลุ่ม แก้เวลา และยืนยันชั่วโมง */
 const AdminSupervisionPage = () => {
-  const isAdmin = JSON.parse(localStorage.getItem('user') || '{}').role === 'admin';
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  const isAdmin = user?.role === 'admin';
   const [options, setOptions] = useState({ students: [], advisors: [] });
   const { error, reload } = useAsyncData(async (signal) => {
     const [requests, users] = await Promise.all([api.get('/requests', { signal }), api.get('/users', { params: { role: 'advisor' }, signal })]);
     return { students: requests.data.data.filter((request) => SUPERVISABLE_STATUSES.includes(request.status)), advisors: users.data.data };
   }, 'supervision-options', { enabled: isAdmin, onSuccess: setOptions });
 
+  if (!user) return <Navigate to="/login?next=/admin-dashboard/supervision" replace />;
   if (!isAdmin) return <Navigate to="/" replace />;
   return (
     <main className="admin-main">

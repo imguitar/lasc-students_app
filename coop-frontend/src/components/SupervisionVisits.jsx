@@ -7,13 +7,13 @@ import { ErrorRetry, LoadingBlock } from './common/AsyncStates';
 import { ModalActions, ModalCancelButton, ModalConfirmButton } from './ModalActions';
 
 const STATUS = {
-  scheduled: { label: 'รอยืนยัน', className: 'bg-amber-50 text-amber-800 border-amber-200' },
-  approved: { label: 'ยืนยันแล้ว', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  cancelled: { label: 'ยกเลิก', className: 'bg-slate-100 text-slate-600 border-slate-200' },
+  scheduled: { label: 'รอยืนยัน', className: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-400/35' },
+  approved: { label: 'ยืนยันแล้ว', className: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-400/35' },
+  cancelled: { label: 'ยกเลิก', className: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-white/10 dark:text-slate-300 dark:border-white/15' },
 };
-const INPUT = 'w-full box-border h-11 px-3.5 text-base md:text-sm text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500';
-const LABEL = 'text-xs font-semibold text-slate-700 mb-1.5 block';
-const ICON_BUTTON = 'min-h-[44px] min-w-[44px] px-3 rounded-xl border border-solid border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 cursor-pointer disabled:opacity-50';
+const INPUT = 'w-full box-border h-11 px-3.5 text-base md:text-sm rounded-xl border border-solid border-[var(--coop-border)] bg-[var(--coop-surface-input)] text-[var(--coop-text)] placeholder:text-[var(--coop-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-[var(--coop-focus)] disabled:opacity-60';
+const LABEL = 'text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5 block';
+const ICON_BUTTON = 'min-h-[44px] min-w-[44px] px-3 rounded-xl border border-solid border-[var(--coop-border)] bg-[var(--coop-surface-nested)] text-[var(--coop-text)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[var(--coop-surface-hover)] hover:border-[var(--coop-border-strong)] cursor-pointer disabled:opacity-50 transition-colors';
 const EMPTY_FORM = { requestIds: [], advisorId: '', date: '', startTime: '', endTime: '', hours: '', mode: 'Onsite', note: '' };
 
 const formatDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -59,7 +59,7 @@ export const VisitTimeFields = ({ form, onChange, dateDisabled = false, minDate,
         <span className={LABEL}>ชั่วโมง (แก้เองได้)</span>
         <input type="number" inputMode="decimal" min="0.25" max="24" step="0.25" className={INPUT} value={form.hours} placeholder={computed ? `คำนวณได้ ${computed}` : 'คำนวณจากเวลา'} onChange={set('hours')} />
       </label>
-      <p className="col-span-2 sm:col-span-4 m-0 text-xs text-slate-500">เว้นช่องชั่วโมงว่างเพื่อใช้เวลาสิ้นสุด - เวลาเริ่ม</p>
+      <p className="col-span-2 sm:col-span-4 m-0 text-xs text-[var(--coop-muted)]">เว้นช่องชั่วโมงว่างเพื่อใช้เวลาสิ้นสุด - เวลาเริ่ม</p>
     </div>
   );
 };
@@ -67,15 +67,15 @@ export const VisitTimeFields = ({ form, onChange, dateDisabled = false, minDate,
 const FormDialog = ({ title, onClose, onSubmit, submitting, error, submitLabel, children }) => (
   <Dialog open onClose={() => !submitting && onClose()} fullWidth maxWidth="sm" aria-labelledby="supervision-dialog-title" PaperProps={{ className: '!rounded-2xl' }}>
     <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }} className="flex flex-col min-h-0">
-      <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-        <h3 id="supervision-dialog-title" className="m-0 text-base font-bold text-slate-900">{title}</h3>
-        <button type="button" onClick={onClose} disabled={submitting} aria-label="ปิด" className="w-11 h-11 -mr-2 rounded-xl border-0 bg-transparent text-slate-500 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer">
+      <div className="px-5 py-4 border-b border-[var(--coop-divider)] flex items-center justify-between gap-3">
+        <h3 id="supervision-dialog-title" className="m-0 text-base font-bold text-[var(--coop-text)]">{title}</h3>
+        <button type="button" onClick={onClose} disabled={submitting} aria-label="ปิด" className="w-11 h-11 -mr-2 rounded-xl border-0 bg-transparent text-[var(--coop-muted)] hover:bg-[var(--coop-surface-hover)] hover:text-[var(--coop-text)] inline-flex items-center justify-center cursor-pointer transition-colors">
           <X className="w-4 h-4" />
         </button>
       </div>
       <div className="px-5 py-4 space-y-4 overflow-y-auto">
         {children}
-        {error && <p role="alert" className="m-0 text-sm text-rose-700">{error}</p>}
+        {error && <p role="alert" className="m-0 text-sm text-[var(--coop-danger)]">{error}</p>}
       </div>
       <div className="px-5 pb-4">
         <ModalActions>
@@ -156,7 +156,7 @@ const SupervisionVisits = ({ students = [], advisors = [], showHours = false, on
   const actions = (visit) => (
     <div className="flex flex-wrap items-center gap-2 md:justify-end">
       {visit.canManage && !visit.canConfirm && visit.status === 'scheduled' && (
-        <span className="text-xs text-slate-600">ชั่วโมงของคุณ ต้องให้ผู้อื่นยืนยัน</span>
+        <span className="text-xs text-[var(--coop-text-secondary)]">ชั่วโมงของคุณ ต้องให้ผู้อื่นยืนยัน</span>
       )}
       {(visit.canConfirm || visit.status === 'scheduled') && (
         <button type="button" className={ICON_BUTTON} disabled={submitting} onClick={() => open({ kind: 'edit', visit, form: editForm(visit) })}>
@@ -183,13 +183,16 @@ const SupervisionVisits = ({ students = [], advisors = [], showHours = false, on
   const time = (visit) => (visit.startTime ? `${visit.startTime}-${visit.endTime} น.` : 'ยังไม่ระบุเวลา');
 
   return (
-    <section aria-label="เวลาและชั่วโมงนิเทศ" className="bg-white rounded-2xl border border-solid border-slate-200/80 p-4 sm:p-5">
+    <section
+      aria-label="เวลาและชั่วโมงนิเทศ"
+      className="rounded-2xl border border-solid border-[var(--coop-border)] bg-[var(--coop-surface)] text-[var(--coop-text)] shadow-[var(--coop-shadow)] p-4 sm:p-5"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h2 className="m-0 text-base font-bold text-slate-900">เวลาและชั่วโมงนิเทศ</h2>
-          <p className="m-0 mt-0.5 text-xs text-slate-500">
+          <h2 className="m-0 text-base font-bold text-[var(--coop-text)]">เวลาและชั่วโมงนิเทศ</h2>
+          <p className="m-0 mt-0.5 text-xs text-[var(--coop-muted)]">
             นิเทศหลายคนในเวลาเดียวกันนับเวลาจริงครั้งเดียว
-            {hours && <> · ชั่วโมงของฉันที่ยืนยันแล้ว <strong className="text-slate-900 tabular-nums">{hours.hours}</strong></>}
+            {hours && <> · ชั่วโมงของฉันที่ยืนยันแล้ว <strong className="text-[var(--coop-text)] tabular-nums">{hours.hours}</strong></>}
           </p>
         </div>
         {students.length > 0 && (
@@ -198,25 +201,25 @@ const SupervisionVisits = ({ students = [], advisors = [], showHours = false, on
           </button>
         )}
       </div>
-      {!dialog && error && <p role="alert" className="mt-0 mb-3 text-sm text-rose-700">{error}</p>}
+      {!dialog && error && <p role="alert" className="mt-0 mb-3 text-sm text-[var(--coop-danger)]">{error}</p>}
 
       {loading && !visits.length ? <LoadingBlock rows={3} variant="table" label="กำลังโหลดเวลานิเทศ..." />
         : loadError ? <ErrorRetry message="โหลดเวลานิเทศไม่สำเร็จ" onRetry={reload} />
-          : !rows.length ? <p className="m-0 py-6 text-center text-sm text-slate-500">ยังไม่มีนัดนิเทศ</p>
+          : !rows.length ? <p className="m-0 py-6 text-center text-sm text-[var(--coop-muted)]">ยังไม่มีนัดนิเทศ</p>
             : (
-              <ul className="list-none m-0 p-0 divide-y divide-slate-100">
+              <ul className="list-none m-0 p-0 divide-y divide-[var(--coop-divider)]">
                 {rows.map((visit) => (
                   <li key={visit.key} className="py-3 grid gap-2 md:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)_auto_auto] md:items-center md:gap-4">
-                    <div className="text-sm text-slate-900">
+                    <div className="text-sm text-[var(--coop-text)]">
                       <span className="font-semibold">{formatDate(visit.date)}</span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600 tabular-nums">
-                        <Clock className="w-3.5 h-3.5" aria-hidden="true" /> {time(visit)}
-                        {visit.hours !== null && <strong>· {visit.hours} ชม.{visit.hoursSource === 'manual' ? ' (กรอกเอง)' : ''}</strong>}
+                      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--coop-text-secondary)] tabular-nums">
+                        <Clock className="w-3.5 h-3.5 text-[var(--coop-primary)]" aria-hidden="true" /> {time(visit)}
+                        {visit.hours !== null && <strong className="text-[var(--coop-text)]">· {visit.hours} ชม.{visit.hoursSource === 'manual' ? ' (กรอกเอง)' : ''}</strong>}
                       </span>
                     </div>
-                    <div className="min-w-0 text-sm text-slate-800">
+                    <div className="min-w-0 text-sm text-[var(--coop-text)]">
                       {visit.students.length > 1 && <strong>กลุ่ม {visit.students.length} คน: </strong>}{names(visit)}
-                      <span className="block mt-0.5 text-xs text-slate-500">ผู้นิเทศ {visit.advisorName || '-'}{visit.confirmedBy ? ` · ยืนยันโดย ${visit.confirmedBy}` : ''}</span>
+                      <span className="block mt-0.5 text-xs text-[var(--coop-muted)]">ผู้นิเทศ {visit.advisorName || '-'}{visit.confirmedBy ? ` · ยืนยันโดย ${visit.confirmedBy}` : ''}</span>
                     </div>
                     <div>{badge(visit.status)}</div>
                     {actions(visit)}
@@ -227,7 +230,7 @@ const SupervisionVisits = ({ students = [], advisors = [], showHours = false, on
 
       {dialog?.kind === 'edit' && (
         <FormDialog title="แก้ไขเวลานิเทศ" onClose={() => setDialog(null)} onSubmit={saveEdit} submitting={submitting} error={error} submitLabel="บันทึกเวลา">
-          <p className="m-0 text-sm text-slate-700">{names(dialog.visit)}</p>
+          <p className="m-0 text-sm text-[var(--coop-text-secondary)]">{names(dialog.visit)}</p>
           <VisitTimeFields form={dialog.form} onChange={patchForm} dateDisabled={!dialog.visit.canManage} />
           <label className="block">
             <span className={LABEL}>หมายเหตุ</span>
@@ -258,19 +261,19 @@ const SupervisionVisits = ({ students = [], advisors = [], showHours = false, on
           <fieldset className="border-0 m-0 p-0 min-w-0">
             <legend className={LABEL}>นักศึกษา (เลือกแล้ว {dialog.form.requestIds.length} คน)</legend>
             <input type="search" className={INPUT} placeholder="ค้นหารหัส ชื่อ หรือสถานประกอบการ" aria-label="ค้นหานักศึกษา" value={search} onChange={(event) => setSearch(event.target.value)} />
-            <div className="mt-2 max-h-56 overflow-y-auto border border-solid border-slate-200 rounded-xl divide-y divide-slate-100">
+            <div className="mt-2 max-h-56 overflow-y-auto border border-solid border-[var(--coop-border)] bg-[var(--coop-surface-nested)] rounded-xl divide-y divide-[var(--coop-divider)]">
               {candidates.map((request) => (
-                <label key={request.id} className="flex items-center gap-3 px-3 py-2 min-h-[44px] text-sm text-slate-800 cursor-pointer">
+                <label key={request.id} className="flex items-center gap-3 px-3 py-2 min-h-[44px] text-sm text-[var(--coop-text)] hover:bg-[var(--coop-surface-hover)] cursor-pointer transition-colors">
                   <input
                     type="checkbox"
                     className="w-4 h-4 accent-violet-600"
                     checked={dialog.form.requestIds.includes(request.id)}
                     onChange={(event) => patchForm({ requestIds: event.target.checked ? [...dialog.form.requestIds, request.id] : dialog.form.requestIds.filter((id) => id !== request.id) })}
                   />
-                  <span className="min-w-0">{request.studentName || request.studentId}<span className="block text-xs text-slate-500">{request.studentId} · {request.company || '-'}</span></span>
+                  <span className="min-w-0">{request.studentName || request.studentId}<span className="block text-xs text-[var(--coop-muted)]">{request.studentId} · {request.company || '-'}</span></span>
                 </label>
               ))}
-              {!candidates.length && <p className="m-0 p-3 text-sm text-slate-500">ไม่พบนักศึกษา</p>}
+              {!candidates.length && <p className="m-0 p-3 text-sm text-[var(--coop-muted)]">ไม่พบนักศึกษา</p>}
             </div>
           </fieldset>
         </FormDialog>

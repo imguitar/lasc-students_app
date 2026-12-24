@@ -20,29 +20,29 @@ const baseRoot = {
 const lockedSx = {
   '& .MuiOutlinedInput-root': {
     ...baseRoot,
-    backgroundColor: 'rgba(241, 245, 249, 0.8) !important',
-    opacity: 0.75,
+    backgroundColor: 'var(--coop-surface-nested) !important',
+    opacity: 0.85,
     cursor: 'not-allowed',
     boxShadow: 'none !important',
-    '& fieldset': { borderColor: '#e2e8f0 !important' },
-    '&:hover fieldset': { borderColor: '#e2e8f0 !important' },
-    '&.Mui-focused': { backgroundColor: 'rgba(241, 245, 249, 0.8) !important', boxShadow: 'none !important' },
-    '&.Mui-focused fieldset': { borderColor: '#e2e8f0 !important', borderWidth: '1px !important' },
+    '& fieldset': { borderColor: 'var(--coop-border) !important' },
+    '&:hover fieldset': { borderColor: 'var(--coop-border) !important' },
+    '&.Mui-focused': { backgroundColor: 'var(--coop-surface-nested) !important', boxShadow: 'none !important' },
+    '&.Mui-focused fieldset': { borderColor: 'var(--coop-border) !important', borderWidth: '1px !important' },
   },
-  '& .MuiInputBase-input': { color: '#64748b !important', WebkitTextFillColor: '#64748b', cursor: 'not-allowed', textOverflow: 'ellipsis' },
+  '& .MuiInputBase-input': { color: 'var(--coop-muted) !important', WebkitTextFillColor: 'var(--coop-muted)', cursor: 'not-allowed', textOverflow: 'ellipsis' },
 };
 
 const editableSx = (editing) => ({
   '& .MuiOutlinedInput-root': {
     ...baseRoot,
-    backgroundColor: '#ffffff !important',
-    boxShadow: editing ? '0 0 0 3px rgba(139, 92, 246, 0.15) !important' : 'none !important',
-    '& fieldset': { borderColor: (editing ? '#8b5cf6' : '#cbd5e1') + ' !important', borderWidth: (editing ? '1.5px' : '1px') + ' !important' },
-    '&:hover fieldset': { borderColor: (editing ? '#8b5cf6' : '#94a3b8') + ' !important' },
-    '&.Mui-focused': { backgroundColor: '#ffffff !important', boxShadow: '0 0 0 3px rgba(139, 92, 246, 0.2) !important' },
-    '&.Mui-focused fieldset': { borderColor: '#8b5cf6 !important', borderWidth: '1.5px !important' },
+    backgroundColor: 'var(--coop-surface-input) !important',
+    boxShadow: editing ? '0 0 0 3px var(--coop-focus-ring) !important' : 'none !important',
+    '& fieldset': { borderColor: (editing ? 'var(--coop-focus)' : 'var(--coop-border)') + ' !important', borderWidth: (editing ? '1.5px' : '1px') + ' !important' },
+    '&:hover fieldset': { borderColor: (editing ? 'var(--coop-focus)' : 'var(--coop-border-strong)') + ' !important' },
+    '&.Mui-focused': { backgroundColor: 'var(--coop-surface-input) !important', boxShadow: '0 0 0 3px var(--coop-focus-ring) !important' },
+    '&.Mui-focused fieldset': { borderColor: 'var(--coop-focus) !important', borderWidth: '1.5px !important' },
   },
-  '& .MuiInputBase-input': { color: '#1e293b !important', WebkitTextFillColor: '#1e293b', textOverflow: 'ellipsis' },
+  '& .MuiInputBase-input': { color: 'var(--coop-text) !important', WebkitTextFillColor: 'var(--coop-text)', textOverflow: 'ellipsis' },
 });
 
 /**
@@ -54,11 +54,11 @@ export const ProfileField = ({ label, locked = false, editing = false, className
   return (
     <div className={`min-w-0 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mb-1.5">
-        <label htmlFor={id} className={`text-xs font-bold ${locked ? 'text-slate-500' : 'text-slate-700'}`}>
+        <label htmlFor={id} className={`text-xs font-bold ${locked ? 'text-[var(--coop-muted)]' : 'text-[var(--coop-text-secondary)]'}`}>
           {label}
         </label>
         {!locked && (
-          <span className="text-[11px] font-semibold text-violet-700 bg-violet-50 border border-violet-100 rounded-full px-2 py-0.5 inline-flex items-center gap-1">
+          <span className="text-[11px] font-semibold text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-full px-2 py-0.5 inline-flex items-center gap-1">
             <Pencil className="w-3 h-3" aria-hidden="true" /> แก้ไขได้
           </span>
         )}
@@ -76,7 +76,7 @@ export const ProfileField = ({ label, locked = false, editing = false, className
             ? {
                 endAdornment: (
                   <InputAdornment position="end">
-                    <Lock className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                    <Lock className="w-4 h-4 text-[var(--coop-muted)]" aria-hidden="true" />
                   </InputAdornment>
                 ),
               }
@@ -90,9 +90,9 @@ export const ProfileField = ({ label, locked = false, editing = false, className
 
 export const ProfileSectionTitle = ({ children, hint }) => (
   <div className="sm:col-span-2 pt-2 first:pt-0">
-    <h4 className="m-0 text-sm font-bold text-violet-900">{children}</h4>
-    {hint && <p className="m-0 mt-0.5 text-xs text-slate-500">{hint}</p>}
-    <div className="h-px bg-violet-100 mt-2" />
+    <h4 className="m-0 text-sm font-bold text-[var(--coop-primary)]">{children}</h4>
+    {hint && <p className="m-0 mt-0.5 text-xs text-[var(--coop-muted)]">{hint}</p>}
+    <div className="h-px bg-[var(--coop-divider)] mt-2" />
   </div>
 );
 

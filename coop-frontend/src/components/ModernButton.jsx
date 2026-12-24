@@ -62,16 +62,16 @@ const ModernButton = ({
       fontWeight: 700, 
       borderRadius: '50px', 
       padding: isSmall ? '6px 16px' : '12px 32px',
-      bgcolor: '#ffffff',
-      color: '#dc2626',
-      border: '1.5px solid #ef4444',
+      bgcolor: 'var(--coop-surface)',
+      color: 'var(--coop-danger)',
+      border: '1.5px solid var(--coop-danger-border)',
       boxShadow: isSmall ? '0 1px 4px rgba(239, 68, 68, 0.1)' : '0 2px 8px rgba(239, 68, 68, 0.15)',
       textTransform: 'none',
       fontSize: isSmall ? '0.85rem' : '1rem',
       transition: 'all 0.2s ease-in-out',
       '&:hover': {
-        bgcolor: '#fef2f2',
-        borderColor: '#dc2626',
+        bgcolor: 'var(--coop-danger-bg)',
+        borderColor: 'var(--coop-danger)',
         transform: 'translateY(-2px)',
         boxShadow: '0 4px 12px rgba(239, 68, 68, 0.2)'
       }
@@ -83,15 +83,16 @@ const ModernButton = ({
       fontWeight: 600,
       borderRadius: '50px',
       padding: isSmall ? '6px 16px' : '10px 24px',
-      bgcolor: '#ffffff',
-      color: '#475569',
-      border: '2px solid #cbd5e1',
+      bgcolor: 'var(--coop-surface)',
+      color: 'var(--coop-text-secondary)',
+      border: '1.5px solid var(--coop-border)',
       textTransform: 'none',
       fontSize: isSmall ? '0.85rem' : '1rem',
       transition: 'all 0.2s ease-in-out',
       '&:hover': {
-        bgcolor: '#f8fafc',
-        borderColor: '#94a3b8',
+        bgcolor: 'var(--coop-surface-hover)',
+        borderColor: 'var(--coop-border-strong)',
+        color: 'var(--coop-text)',
         transform: 'translateY(-1px)',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
       }

@@ -7,7 +7,8 @@ import {
     Alert, Box, Button, Dialog, DialogContent, Paper, Snackbar, Tab, Table, TableBody,
     TableCell, TableContainer, TableHead, TableRow, Tabs, TextField,
 } from '@mui/material';
-import { CheckCircle2, FileText, History, Inbox, MessageSquareText, XCircle } from 'lucide-react';
+import { CheckCircle2, FileText, History, Inbox, MessageSquareText, RefreshCw, XCircle } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 import { ModalActions, ModalCancelButton, ModalConfirmButton } from '../../components/ModalActions';
 import '../Admin/Dashboard/AdminDashboardPage.css';
 import { RELOCATION_STATUS_LABEL } from '../../components/RelocationStepper';
@@ -31,7 +32,7 @@ const AdvisorRelocationsPage = () => {
     // ดึงคำร้องย้ายที่ฝึกงานของสาขา: ยกเลิกอัตโนมัติเมื่อออกจากหน้า, ล้มเหลวมีปุ่มลองใหม่
     const { loading, error: loadError, reload } = useAsyncData(async (signal) => {
         const userStr = localStorage.getItem('user');
-        if (!userStr) { navigate('/login'); return null; }
+        if (!userStr) { navigate('/login?next=' + encodeURIComponent((window.location.pathname + window.location.search).replace(/^\/coop/, '') || '/')); return null; }
         const user = JSON.parse(userStr);
         if (user.role !== 'advisor') { navigate('/dashboard'); return null; }
         const dept = user.department || user.major || '';
@@ -111,12 +112,11 @@ const AdvisorRelocationsPage = () => {
         <>
 
             <main className="admin-main">
-                <header className="admin-header">
-                    <div>
-                        <h1>คำร้องขอเปลี่ยนสถานที่ฝึกงาน</h1>
-                        <p>พิจารณาคำร้องย้ายสถานที่ฝึกงานของนักศึกษาในสาขา {advisorDept || '-'}</p>
-                    </div>
-                </header>
+                <PageHeader
+                    icon={RefreshCw}
+                    title="คำร้องขอเปลี่ยนสถานที่ฝึกงาน"
+                    subtitle={`พิจารณาคำร้องย้ายสถานที่ฝึกงานของนักศึกษาในสาขา ${advisorDept || '-'}`}
+                />
 
                 <Paper className="content-section" elevation={0} sx={{ width: '100%' }}>
                     <div className="section-header"><h2>รายการคำร้อง</h2></div>
@@ -127,7 +127,9 @@ const AdvisorRelocationsPage = () => {
                         onChange={(_, v) => { if (v) setViewTab(v); }}
                         sx={{
                             minHeight: 0, mb: 2, display: 'inline-flex',
-                            bgcolor: 'rgba(241,245,249,0.7)', p: 0.5, borderRadius: 2.5,
+                            bgcolor: 'var(--coop-tab-rail)',
+                            border: '1px solid var(--coop-tab-rail-border)',
+                            p: 0.5, borderRadius: 2.5,
                             '& .MuiTabs-indicator': { display: 'none' },
                             '& .MuiTabs-flexContainer': { gap: 0.5 },
                         }}
@@ -146,8 +148,8 @@ const AdvisorRelocationsPage = () => {
                                         <span>{tab.label}</span>
                                         <Box component="span" sx={{
                                             px: 0.75, py: 0.125, borderRadius: '999px', fontSize: '10px', fontWeight: 700,
-                                            bgcolor: viewTab === tab.key ? '#ede9fe' : 'rgba(226,232,240,0.8)',
-                                            color: viewTab === tab.key ? '#6d28d9' : '#64748b',
+                                            bgcolor: viewTab === tab.key ? 'rgba(255,255,255,0.22)' : 'var(--coop-tab-badge-bg)',
+                                            color: viewTab === tab.key ? '#ffffff' : 'var(--coop-text-secondary)',
                                         }}>
                                             {tab.count}
                                         </Box>
@@ -155,8 +157,9 @@ const AdvisorRelocationsPage = () => {
                                 }
                                 sx={{
                                     minHeight: 0, py: 0.75, px: 1.5, borderRadius: 2,
-                                    textTransform: 'none', fontSize: '0.75rem', fontWeight: 600, color: '#64748b',
-                                    '&.Mui-selected': { bgcolor: '#fff', color: '#6d28d9', boxShadow: '0 1px 2px rgba(15,23,42,0.08)' },
+                                    textTransform: 'none', fontSize: '0.75rem', fontWeight: 600, color: 'var(--coop-text-secondary)',
+                                    '&:hover': { bgcolor: 'rgba(168,85,247,0.12)' },
+                                    '&.Mui-selected': { bgcolor: 'var(--coop-primary-bright)', color: '#ffffff', boxShadow: '0 2px 8px rgba(124,58,237,0.28)' },
                                 }}
                             />
                         ))}

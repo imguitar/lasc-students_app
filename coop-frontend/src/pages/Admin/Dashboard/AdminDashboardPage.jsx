@@ -33,7 +33,8 @@ import {
   CircularProgress,
 } from '@mui/material';
 import { QRCodeCanvas } from 'qrcode.react';
-import { QrCode, Pencil, Calendar, FileText, FileUp, Copy, Check, ExternalLink, TriangleAlert, CheckCircle2, XCircle, Trash2, ChevronDown, ChevronRight, MoreVertical } from 'lucide-react';
+import { QrCode, Pencil, Calendar, FileText, FileUp, Copy, Check, ExternalLink, TriangleAlert, CheckCircle2, XCircle, Trash2, ChevronDown, ChevronRight, MoreVertical, LayoutDashboard } from 'lucide-react';
+import PageHeader from '../../../components/PageHeader';
 import { getEffectiveInternshipStatus } from '../../../utils/internshipStatus';
 import { STAT_ICON } from '../../../utils/statIcons';
 import './AdminDashboardPage.css';
@@ -1325,12 +1326,11 @@ const AdminDashboardPage = () => {
   return (
     <>
       <main className="admin-main">
-        <header className="admin-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">ภาพรวมระบบฝึกประสบการณ์วิชาชีพ</h1>
-            <p className="text-sm text-gray-500 mt-1">ติดตาม ตรวจสอบ และจัดการกระบวนการฝึกงานของนักศึกษาแบบเรียลไทม์</p>
-          </div>
-        </header>
+        <PageHeader
+          icon={LayoutDashboard}
+          title="ภาพรวมระบบฝึกประสบการณ์วิชาชีพ"
+          subtitle="ติดตาม ตรวจสอบ และจัดการกระบวนการฝึกงานของนักศึกษาแบบเรียลไทม์"
+        />
 
         {loading ? (
           <LoadingBlock rows={6} variant="list" label="กำลังโหลดภาพรวมระบบ..." />
@@ -1367,18 +1367,18 @@ const AdminDashboardPage = () => {
         >
           <Paper
             elevation={0}
-            className="bg-white rounded-2xl border border-slate-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)] p-6"
-            sx={{ bgcolor: '#ffffff', borderRadius: '1rem', border: '1px solid #f1f5f9', boxShadow: '0 2px 15px -3px rgba(0,0,0,0.04)' }}
+            className="bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] shadow-[var(--coop-shadow)] p-6"
+            sx={{ bgcolor: 'var(--coop-surface)', borderRadius: '1rem', border: '1px solid var(--coop-border)', boxShadow: 'var(--coop-shadow)' }}
           >
             <Box sx={{ mb: 2 }}>
               <Typography
                 variant="h6"
-                className="text-slate-900 font-extrabold text-lg md:text-xl tracking-tight"
-                sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.025em', mb: 0.5 }}
+                className="text-[var(--coop-text)] font-extrabold text-lg md:text-xl tracking-tight"
+                sx={{ fontWeight: 800, color: 'var(--coop-text)', letterSpacing: '-0.025em', mb: 0.5 }}
               >
                 กราฟภาพรวม
               </Typography>
-              <Typography variant="caption" className="text-slate-400 text-xs" sx={{ color: '#94a3b8', fontSize: '0.75rem' }}>
+              <Typography variant="caption" className="text-[var(--coop-muted)] text-xs" sx={{ color: 'var(--coop-muted)', fontSize: '0.75rem' }}>
                 สัดส่วนสถานะคำร้องของนักศึกษาทั้งหมดในระบบ
               </Typography>
             </Box>
@@ -1393,7 +1393,7 @@ const AdminDashboardPage = () => {
                       sx={{
                         mt: 2.5,
                         pt: 2,
-                        borderTop: '1px solid #f3f4f6',
+                        borderTop: '1px solid var(--coop-divider)',
                         display: 'grid',
                         gridTemplateColumns: { xs: 'repeat(1, 1fr)', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
                         gap: 1,
@@ -1409,21 +1409,21 @@ const AdminDashboardPage = () => {
                             gap: 1,
                             p: 1,
                             borderRadius: '0.75rem',
-                            bgcolor: 'rgba(249, 250, 251, 0.8)',
+                            bgcolor: 'var(--coop-surface-nested)',
                             transition: 'background-color 0.15s',
-                            '&:hover': { bgcolor: 'rgba(245, 243, 255, 0.6)' },
+                            '&:hover': { bgcolor: 'var(--coop-primary-soft)' },
                           }}
                         >
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
                             <Box component="span" sx={{ width: 14, height: 14, borderRadius: '4px', flexShrink: 0, bgcolor: item.color }} />
                             <Typography
                               component="span"
-                              sx={{ fontSize: '0.75rem', fontWeight: 500, color: '#4b5563', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                              sx={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--coop-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                             >
                               {item.category}
                             </Typography>
                           </Box>
-                          <Typography component="span" sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#111827', flexShrink: 0 }}>
+                          <Typography component="span" sx={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--coop-text)', flexShrink: 0 }}>
                             {item.value}
                           </Typography>
                         </Box>
@@ -1435,14 +1435,14 @@ const AdminDashboardPage = () => {
                     sx={{
                       minHeight: 260,
                       borderRadius: 2,
-                      border: '1px dashed #d1d5db',
+                      border: '1px dashed var(--coop-border-strong)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: '#94a3b8',
+                      color: 'var(--coop-muted)',
                       fontSize: 14,
                       fontWeight: 500,
-                      background: '#f8fafc',
+                      background: 'var(--coop-surface-nested)',
                     }}
                   >
                     ยังไม่มีข้อมูลเพียงพอสำหรับสร้างกราฟ
@@ -1453,19 +1453,19 @@ const AdminDashboardPage = () => {
           </Paper>
           <Paper
             elevation={0}
-            className="bg-white rounded-2xl border border-slate-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)] p-6"
-            sx={{ bgcolor: '#ffffff', borderRadius: '1rem', border: '1px solid #f1f5f9', boxShadow: '0 2px 15px -3px rgba(0,0,0,0.04)', height: '100%' }}
+            className="bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] shadow-[var(--coop-shadow)] p-6"
+            sx={{ bgcolor: 'var(--coop-surface)', borderRadius: '1rem', border: '1px solid var(--coop-border)', boxShadow: 'var(--coop-shadow)', height: '100%' }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
               <div>
                 <Typography
                   variant="h6"
-                  className="text-slate-900 font-extrabold text-lg md:text-xl tracking-tight"
-                  sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.025em', mb: 0.5 }}
+                  className="text-[var(--coop-text)] font-extrabold text-lg md:text-xl tracking-tight"
+                  sx={{ fontWeight: 800, color: 'var(--coop-text)', letterSpacing: '-0.025em', mb: 0.5 }}
                 >
                   คำร้องล่าสุด 10 รายการ
                 </Typography>
-                <Typography variant="caption" className="text-slate-400 text-xs" sx={{ color: '#94a3b8', fontSize: '0.75rem' }}>
+                <Typography variant="caption" className="text-[var(--coop-muted)] text-xs" sx={{ color: 'var(--coop-muted)', fontSize: '0.75rem' }}>
                   รายการคำร้องที่ส่งเข้ามาล่าสุด
                 </Typography>
               </div>
@@ -1473,33 +1473,33 @@ const AdminDashboardPage = () => {
                 component={Link}
                 to="/admin-dashboard/requests"
                 size="small"
-                sx={{ fontSize: '0.78rem', fontWeight: 700, color: '#7c3aed', textTransform: 'none', whiteSpace: 'nowrap' }}
+                sx={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--coop-primary)', textTransform: 'none', whiteSpace: 'nowrap' }}
               >
                 ดูคำร้องทั้งหมด &gt;
               </Button>
             </Box>
           {/* Desktop: ตาราง */}
-          <TableContainer component={Box} className="compact-table rounded-xl overflow-hidden border border-slate-100 bg-white"
+          <TableContainer component={Box} className="compact-table rounded-xl overflow-hidden border border-[var(--coop-border)] bg-[var(--coop-surface)]"
             sx={{ display: { xs: 'none', sm: 'block' } }}>
             <Table size="small">
-              <TableHead className="bg-slate-50/80 border-b border-slate-100">
+              <TableHead className="bg-[var(--coop-thead-bg)] border-b border-[var(--coop-divider)]">
                 <TableRow>
-                  <TableCell sx={{ color: '#94a3b8', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #f1f5f9', py: 1.25 }}>วันที่</TableCell>
-                  <TableCell sx={{ color: '#94a3b8', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #f1f5f9', py: 1.25 }}>รหัสนักศึกษา</TableCell>
-                  <TableCell sx={{ color: '#94a3b8', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #f1f5f9', py: 1.25 }}>ชื่อ-นามสกุล</TableCell>
-                  <TableCell sx={{ color: '#94a3b8', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #f1f5f9', py: 1.25 }}>บริษัท</TableCell>
-                  <TableCell sx={{ color: '#94a3b8', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #f1f5f9', py: 1.25 }}>สถานะ</TableCell>
+                  <TableCell sx={{ color: 'var(--coop-text-secondary)', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--coop-divider)', py: 1.25 }}>วันที่</TableCell>
+                  <TableCell sx={{ color: 'var(--coop-text-secondary)', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--coop-divider)', py: 1.25 }}>รหัสนักศึกษา</TableCell>
+                  <TableCell sx={{ color: 'var(--coop-text-secondary)', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--coop-divider)', py: 1.25 }}>ชื่อ-นามสกุล</TableCell>
+                  <TableCell sx={{ color: 'var(--coop-text-secondary)', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--coop-divider)', py: 1.25 }}>บริษัท</TableCell>
+                  <TableCell sx={{ color: 'var(--coop-text-secondary)', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--coop-divider)', py: 1.25 }}>สถานะ</TableCell>
                 </TableRow>
               </TableHead>
-              <TableBody className="bg-white">
+              <TableBody>
                 {latestRequests.map((request) => {
                   return (
-                    <TableRow key={`recent-${request.id}`} className="hover:bg-slate-50/60 transition-colors">
-                      <TableCell sx={{ color: '#334155', borderBottom: '1px solid #f1f5f9', py: 1.5, fontSize: '0.8125rem' }}>{new Date(request.submittedDate).toLocaleDateString('th-TH')}</TableCell>
-                      <TableCell sx={{ color: '#334155', borderBottom: '1px solid #f1f5f9', py: 1.5, fontSize: '0.8125rem', fontWeight: 500 }}>{request.studentId}</TableCell>
-                      <TableCell sx={{ color: '#334155', borderBottom: '1px solid #f1f5f9', py: 1.5, fontSize: '0.8125rem', fontWeight: 500 }}>{request.studentName}</TableCell>
-                      <TableCell sx={{ color: '#334155', borderBottom: '1px solid #f1f5f9', py: 1.5, fontSize: '0.8125rem' }}>{request.company}</TableCell>
-                      <TableCell sx={{ borderBottom: '1px solid #f1f5f9', py: 1.5 }}>
+                    <TableRow key={`recent-${request.id}`} className="transition-colors">
+                      <TableCell sx={{ color: 'var(--coop-text)', borderBottom: '1px solid var(--coop-divider)', py: 1.5, fontSize: '0.8125rem' }}>{new Date(request.submittedDate).toLocaleDateString('th-TH')}</TableCell>
+                      <TableCell sx={{ color: 'var(--coop-text)', borderBottom: '1px solid var(--coop-divider)', py: 1.5, fontSize: '0.8125rem', fontWeight: 500 }}>{request.studentId}</TableCell>
+                      <TableCell sx={{ color: 'var(--coop-text)', borderBottom: '1px solid var(--coop-divider)', py: 1.5, fontSize: '0.8125rem', fontWeight: 500 }}>{request.studentName}</TableCell>
+                      <TableCell sx={{ color: 'var(--coop-text-secondary)', borderBottom: '1px solid var(--coop-divider)', py: 1.5, fontSize: '0.8125rem' }}>{request.company}</TableCell>
+                      <TableCell sx={{ borderBottom: '1px solid var(--coop-divider)', py: 1.5 }}>
                         <StatusBadge status={getEffectiveInternshipStatus(request)} />
                       </TableCell>
                     </TableRow>
@@ -1507,7 +1507,7 @@ const AdminDashboardPage = () => {
                 })}
                 {latestRequests.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} align="center" sx={{ py: 4, color: '#94a3b8', fontSize: '0.875rem' }}>ไม่มีข้อมูล</TableCell>
+                    <TableCell colSpan={5} align="center" sx={{ py: 4, color: 'var(--coop-muted)', fontSize: '0.875rem' }}>ไม่มีข้อมูล</TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -1517,23 +1517,23 @@ const AdminDashboardPage = () => {
           {/* Mobile: Card List */}
           <Box sx={{ display: { xs: 'flex', sm: 'none' }, flexDirection: 'column', gap: 1.5 }}>
             {latestRequests.map((request) => (
-              <Box key={`recent-mobile-${request.id}`} sx={{ p: 2, borderRadius: '0.875rem', border: '1px solid #e2e8f0', bgcolor: '#fff' }}>
+              <Box key={`recent-mobile-${request.id}`} sx={{ p: 2, borderRadius: '0.875rem', border: '1px solid var(--coop-border)', bgcolor: 'var(--coop-surface-nested)' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 0.75 }}>
-                  <Typography sx={{ fontSize: '0.85rem', fontWeight: 700, color: '#1e293b', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <Typography sx={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--coop-text)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {request.studentName}
                   </Typography>
                   <StatusBadge status={getEffectiveInternshipStatus(request)} />
                 </Box>
-                <Typography sx={{ fontSize: '0.72rem', color: '#64748b', mb: 0.25 }}>
+                <Typography sx={{ fontSize: '0.72rem', color: 'var(--coop-muted)', mb: 0.25 }}>
                   {request.studentId} · {new Date(request.submittedDate).toLocaleDateString('th-TH')}
                 </Typography>
-                <Typography sx={{ fontSize: '0.75rem', color: '#475569', wordBreak: 'break-word' }}>
+                <Typography sx={{ fontSize: '0.75rem', color: 'var(--coop-text-secondary)', wordBreak: 'break-word' }}>
                   {request.company}
                 </Typography>
               </Box>
             ))}
             {latestRequests.length === 0 && (
-              <Box sx={{ py: 4, textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>ไม่มีข้อมูล</Box>
+              <Box sx={{ py: 4, textAlign: 'center', color: 'var(--coop-muted)', fontSize: '0.85rem' }}>ไม่มีข้อมูล</Box>
             )}
           </Box>
         </Paper>
@@ -1542,19 +1542,19 @@ const AdminDashboardPage = () => {
         {/* คำร้องขอเปลี่ยนสถานที่ฝึกงาน — สรุปสถานะ + รายการล่าสุด */}
         <Paper
           elevation={0}
-          className="bg-white rounded-2xl border border-slate-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)] p-6"
-          sx={{ bgcolor: '#ffffff', borderRadius: '1rem', border: '1px solid #f1f5f9', boxShadow: '0 2px 15px -3px rgba(0,0,0,0.04)', mb: 3 }}
+          className="bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] shadow-[var(--coop-shadow)] p-6"
+          sx={{ bgcolor: 'var(--coop-surface)', borderRadius: '1rem', border: '1px solid var(--coop-border)', boxShadow: 'var(--coop-shadow)', mb: 3 }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
             <div>
               <Typography
                 variant="h6"
-                className="text-slate-900 font-extrabold text-lg md:text-xl tracking-tight"
-                sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.025em', mb: 0.5 }}
+                className="text-[var(--coop-text)] font-extrabold text-lg md:text-xl tracking-tight"
+                sx={{ fontWeight: 800, color: 'var(--coop-text)', letterSpacing: '-0.025em', mb: 0.5 }}
               >
                 คำร้องขอเปลี่ยนสถานที่ฝึกงาน
               </Typography>
-              <Typography variant="caption" className="text-slate-400 text-xs" sx={{ color: '#94a3b8', fontSize: '0.75rem' }}>
+              <Typography variant="caption" className="text-[var(--coop-muted)] text-xs" sx={{ color: 'var(--coop-muted)', fontSize: '0.75rem' }}>
                 {relocationStats.total} คำร้อง — รอดำเนินการ {relocationStats.pending} · กำลังออกเอกสาร {relocationStats.inProgress} · สำเร็จ {relocationStats.completed}
               </Typography>
             </div>
@@ -1562,7 +1562,7 @@ const AdminDashboardPage = () => {
               component={Link}
               to="/admin-dashboard/relocations"
               size="small"
-              sx={{ fontSize: '0.78rem', fontWeight: 700, color: '#7c3aed', textTransform: 'none', whiteSpace: 'nowrap' }}
+              sx={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--coop-primary)', textTransform: 'none', whiteSpace: 'nowrap' }}
             >
               จัดการคำร้องย้าย &gt;
             </Button>
@@ -1571,16 +1571,16 @@ const AdminDashboardPage = () => {
           {relocationStats.total > 0 && (
             <>
               {/* Stacked bar สัดส่วนสถานะ */}
-              <Box sx={{ display: 'flex', height: 10, borderRadius: '999px', overflow: 'hidden', mb: 1.5, bgcolor: '#f1f5f9' }}>
+              <Box sx={{ display: 'flex', height: 10, borderRadius: '999px', overflow: 'hidden', mb: 1.5, bgcolor: 'var(--coop-divider)' }}>
                 {relocationGroups.map((g) => (
                   <Box key={g.key} sx={{ width: `${(g.value / relocationStats.total) * 100}%`, bgcolor: g.color, minWidth: g.value > 0 ? 6 : 0 }} />
                 ))}
               </Box>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}>
                 {relocationGroups.map((g) => (
-                  <Box key={g.key} sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: '0.72rem', fontWeight: 600, color: '#475569' }}>
+                  <Box key={g.key} sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: '0.72rem', fontWeight: 600, color: 'var(--coop-text-secondary)' }}>
                     <Box component="span" sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: g.color, flexShrink: 0 }} />
-                    {g.label} <span style={{ color: '#0f172a', fontWeight: 700 }}>{g.value}</span>
+                    {g.label} <span style={{ color: 'var(--coop-text)', fontWeight: 700 }}>{g.value}</span>
                   </Box>
                 ))}
               </Box>
@@ -1657,37 +1657,37 @@ const AdminDashboardPage = () => {
         PaperProps={{
           sx: {
             borderRadius: '16px',
-            border: '1px solid #e2e8f0',
-            bgcolor: '#ffffff',
-            boxShadow: '0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.05)',
+            border: '1px solid var(--coop-border)',
+            bgcolor: 'var(--coop-modal-bg)',
+            boxShadow: 'var(--coop-shadow-lg)',
             overflow: 'hidden'
           }
         }}
       >
-        <DialogTitle sx={{ px: 3, py: 2.5, bgcolor: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <DialogTitle sx={{ px: 3, py: 2.5, bgcolor: 'var(--coop-surface-nested)', borderBottom: '1px solid var(--coop-divider)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a', fontSize: '1.15rem' }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, color: 'var(--coop-text)', fontSize: '1.15rem' }}>
               แก้ไขข้อมูลคำร้อง
             </Typography>
-            <Typography variant="body2" sx={{ color: '#64748b', fontSize: '0.85rem', mt: 0.25 }}>
+            <Typography variant="body2" sx={{ color: 'var(--coop-muted)', fontSize: '0.85rem', mt: 0.25 }}>
               จัดการข้อมูลสถานประกอบการ ผู้ควบคุมงาน และ Email ผู้ประเมิน
             </Typography>
           </Box>
-          <IconButton size="small" onClick={handleCloseEditModal} disabled={editModal.submitting} sx={{ color: '#94a3b8', '&:hover': { color: '#475569' } }}>
+          <IconButton size="small" onClick={handleCloseEditModal} disabled={editModal.submitting} sx={{ color: 'var(--coop-muted)', '&:hover': { color: 'var(--coop-text)' } }}>
             <XMarkIcon style={{ width: 20, height: 20 }} />
           </IconButton>
         </DialogTitle>
 
         <DialogContent sx={{ p: 3 }}>
           {editModal.error && (
-            <Box sx={{ mb: 2.5, p: 1.5, bgcolor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', color: '#b91c1c', fontSize: '0.875rem' }}>
+            <Box sx={{ mb: 2.5, p: 1.5, bgcolor: 'var(--coop-danger-bg)', border: '1px solid var(--coop-danger-border)', borderRadius: '10px', color: 'var(--coop-danger)', fontSize: '0.875rem' }}>
               {editModal.error}
             </Box>
           )}
 
           {/* Student Info Card (Slate Muted) */}
-          <Box sx={{ mb: 3, p: 2, bgcolor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px' }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#334155', mb: 1, textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.75rem' }}>
+          <Box sx={{ mb: 3, p: 2, bgcolor: 'var(--coop-surface-nested)', border: '1px solid var(--coop-border)', borderRadius: '12px' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'var(--coop-text-secondary)', mb: 1, textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.75rem' }}>
               ข้อมูลนักศึกษา
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 2 }}>
@@ -1696,21 +1696,18 @@ const AdminDashboardPage = () => {
                 label="รหัสนักศึกษา"
                 value={editModal.formData.studentId}
                 disabled
-                sx={{ bgcolor: '#ffffff' }}
               />
               <TextField
                 size="small"
                 label="ชื่อ-นามสกุล"
                 value={editModal.formData.studentName}
                 disabled
-                sx={{ bgcolor: '#ffffff' }}
               />
               <TextField
                 size="small"
                 label="สาขาวิชา"
                 value={editModal.formData.department}
                 disabled
-                sx={{ bgcolor: '#ffffff' }}
               />
             </Box>
           </Box>
@@ -1841,18 +1838,18 @@ const AdminDashboardPage = () => {
             sx={{
               p: 2.5,
               borderRadius: '12px',
-              bgcolor: '#faf5ff',
-              border: '1.5px solid #d8b4fe',
+              bgcolor: 'var(--coop-primary-soft)',
+              border: '1.5px solid var(--coop-primary-soft-border)',
               mb: 3
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#6b21a8', fontSize: '0.9rem' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'var(--coop-primary)', fontSize: '0.9rem' }}>
                 Email ผู้ประเมินผลการฝึกงาน (สถานประกอบการ)
               </Typography>
-              <Chip size="small" label="จำเป็นสำหรับการส่งแบบประเมิน" sx={{ bgcolor: '#f3e8ff', color: '#7e22ce', fontWeight: 600, fontSize: '0.72rem' }} />
+              <Chip size="small" label="จำเป็นสำหรับการส่งแบบประเมิน" sx={{ bgcolor: 'var(--coop-surface)', color: 'var(--coop-primary)', fontWeight: 600, fontSize: '0.72rem' }} />
             </Box>
-            <Typography variant="body2" sx={{ color: '#7e22ce', fontSize: '0.825rem', mb: 1.5 }}>
+            <Typography variant="body2" sx={{ color: 'var(--coop-text-secondary)', fontSize: '0.825rem', mb: 1.5 }}>
               ระบบจะใช้อีเมลนี้ในการจัดส่งลิงก์แบบประเมินผลการฝึกงานไปยังสถานประกอบการโดยอัตโนมัติ
             </Typography>
             <TextField
@@ -1863,12 +1860,8 @@ const AdminDashboardPage = () => {
               value={editModal.formData.evaluator_email}
               onChange={(e) => handleEditModalChange('evaluator_email', e.target.value)}
               sx={{
-                bgcolor: '#ffffff',
                 '& .MuiOutlinedInput-root': {
                   borderRadius: '10px',
-                  '& fieldset': { borderColor: '#d8b4fe' },
-                  '&:hover fieldset': { borderColor: '#a855f7' },
-                  '&.Mui-focused fieldset': { borderColor: '#7c3aed' },
                 }
               }}
             />
@@ -1902,7 +1895,7 @@ const AdminDashboardPage = () => {
           </Box>
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, py: 2, bgcolor: '#f8fafc' }}>
+        <DialogActions sx={{ px: 3, py: 2, bgcolor: 'var(--coop-surface-nested)' }}>
           <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
             <ModalCancelButton onClick={handleCloseEditModal} disabled={editModal.submitting}>ยกเลิก</ModalCancelButton>
             <ModalConfirmButton tone="confirm" onClick={handleSaveEditRequest} loading={editModal.submitting}>
@@ -1920,12 +1913,12 @@ const AdminDashboardPage = () => {
         maxWidth="sm" 
         fullWidth
         PaperProps={{
-          className: "rounded-[24px] sm:rounded-[28px] bg-white shadow-[0_20px_50px_rgba(124,58,237,0.08)] border border-violet-100/60 max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden",
+          className: "rounded-[24px] sm:rounded-[28px] bg-[var(--coop-modal-bg)] shadow-[var(--coop-shadow-lg)] border border-[var(--coop-border)] max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden",
           sx: {
             borderRadius: '24px',
-            bgcolor: '#ffffff',
-            boxShadow: '0 20px 50px rgba(124,58,237,0.08)',
-            border: '1px solid rgba(237, 233, 254, 0.6)',
+            bgcolor: 'var(--coop-modal-bg)',
+            boxShadow: 'var(--coop-shadow-lg)',
+            border: '1px solid var(--coop-border)',
             maxWidth: '32rem',
             width: '100%',
             maxHeight: '92vh',
@@ -2057,11 +2050,11 @@ const AdminDashboardPage = () => {
           <Calendar className="w-5 h-5 text-violet-600 stroke-[2.2]" /> กำหนดวันฝึกงาน (สำหรับ Admin)
         </DialogTitle>
         <DialogContent sx={{ py: 2 }}>
-          <Box sx={{ mb: 2.5, p: 2, bgcolor: '#f8fafc', borderRadius: 2, border: '1px solid #e2e8f0' }}>
-            <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b' }}>
+          <Box sx={{ mb: 2.5, p: 2, bgcolor: 'var(--coop-surface-nested)', borderRadius: 2, border: '1px solid var(--coop-border)' }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--coop-text)' }}>
               นักศึกษา: {scheduleModal.studentName} ({scheduleModal.studentId})
             </Typography>
-            <Typography variant="body2" sx={{ color: '#64748b' }}>
+            <Typography variant="body2" sx={{ color: 'var(--coop-muted)' }}>
               สถานประกอบการ: {scheduleModal.company}
             </Typography>
           </Box>
@@ -2283,12 +2276,12 @@ const AdminDashboardPage = () => {
         maxWidth="xs" 
         fullWidth
         PaperProps={{
-          className: "rounded-[28px] bg-white shadow-[0_20px_50px_rgba(124,58,237,0.08)] border border-violet-100/60 max-w-sm w-full mx-auto",
+          className: "rounded-[28px] bg-[var(--coop-modal-bg)] shadow-[var(--coop-shadow-lg)] border border-[var(--coop-border)] max-w-sm w-full mx-auto",
           sx: {
             borderRadius: '28px',
-            bgcolor: '#ffffff',
-            boxShadow: '0 20px 50px rgba(124,58,237,0.08)',
-            border: '1px solid rgba(237, 233, 254, 0.6)',
+            bgcolor: 'var(--coop-modal-bg)',
+            boxShadow: 'var(--coop-shadow-lg)',
+            border: '1px solid var(--coop-border)',
             maxWidth: '24rem',
             width: '100%',
             overflow: 'hidden',
@@ -2449,21 +2442,21 @@ const AdminDashboardPage = () => {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800, color: '#0f172a', bgcolor: '#ffffff', borderBottom: '1px solid #f1f5f9', py: 2.5, px: 3, display: 'flex', alignItems: 'center', gap: 1.75 }}>
-          <Box sx={{ width: 46, height: 46, borderRadius: 3, bgcolor: '#fef2f2', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ef4444', flexShrink: 0, border: '1px solid #fecaca' }}>
+        <DialogTitle sx={{ fontWeight: 800, color: 'var(--coop-text)', bgcolor: 'var(--coop-modal-bg)', borderBottom: '1px solid var(--coop-divider)', py: 2.5, px: 3, display: 'flex', alignItems: 'center', gap: 1.75 }}>
+          <Box sx={{ width: 46, height: 46, borderRadius: 3, bgcolor: 'var(--coop-danger-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--coop-danger)', flexShrink: 0, border: '1px solid var(--coop-danger-border)' }}>
             <TrashIcon style={{ width: 24, height: 24 }} />
           </Box>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2, fontSize: '1.15rem' }}>
+            <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--coop-text)', lineHeight: 1.2, fontSize: '1.15rem' }}>
               ยืนยันการลบข้อมูลคำร้อง
             </Typography>
-            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
+            <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontWeight: 600 }}>
               เลือกรายการข้อมูลที่ต้องการลบออกอย่างถาวร
             </Typography>
           </Box>
         </DialogTitle>
 
-        <DialogContent sx={{ p: { xs: 2, sm: 3 }, pt: '20px !important', bgcolor: '#ffffff' }}>
+        <DialogContent sx={{ p: { xs: 2, sm: 3 }, pt: '20px !important', bgcolor: 'var(--coop-modal-bg)' }}>
           {/* Warning & Target Info Header */}
           <Box
             sx={{
@@ -2471,33 +2464,32 @@ const AdminDashboardPage = () => {
               mb: 2.5,
               p: 2,
               borderRadius: 3,
-              bgcolor: '#fff5f5',
-              border: '1.5px solid #fecaca',
+              bgcolor: 'var(--coop-danger-bg)',
+              border: '1.5px solid var(--coop-danger-border)',
               display: 'flex',
               flexDirection: 'column',
               gap: 1.25,
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <ExclamationTriangleIcon style={{ width: 20, height: 20, color: '#dc2626', flexShrink: 0 }} />
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#991b1b', lineHeight: 1.3 }}>
+              <ExclamationTriangleIcon style={{ width: 20, height: 20, color: 'var(--coop-danger)', flexShrink: 0 }} />
+              <Typography variant="body2" sx={{ fontWeight: 800, color: 'var(--coop-danger)', lineHeight: 1.3 }}>
                 คำเตือนความปลอดภัย: ข้อมูลที่ถูกลบจะไม่สามารถกู้คืนได้ โปรดเลือกรายการที่ต้องการลบ
               </Typography>
             </Box>
 
             {deleteModal.targetRequest && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', pt: 1, borderTop: '1px dashed #fca5a5' }}>
-                <Typography variant="caption" sx={{ color: '#7f1d1d', fontWeight: 700 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', pt: 1, borderTop: '1px dashed var(--coop-danger-border)' }}>
+                <Typography variant="caption" sx={{ color: 'var(--coop-danger)', fontWeight: 700 }}>
                   คำร้องที่เลือก:
                 </Typography>
                 <Box
                   sx={{
-                    bgcolor: '#ffffff',
+                    bgcolor: 'var(--coop-surface)',
                     px: 1.25,
                     py: 0.35,
                     borderRadius: 2,
-                    border: '1px solid #f87171',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                    border: '1px solid var(--coop-danger-border)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 0.75,
@@ -2680,12 +2672,12 @@ const AdminDashboardPage = () => {
           </Box>
         </DialogContent>
 
-        <DialogActions sx={{ p: 2.5, px: 3, bgcolor: '#f8fafc', borderTop: '1px solid #e2e8f0', justifyContent: 'space-between' }}>
+        <DialogActions sx={{ p: 2.5, px: 3, bgcolor: 'var(--coop-surface-nested)', borderTop: '1px solid var(--coop-divider)', justifyContent: 'space-between' }}>
           <Button
             onClick={() => setDeleteModal(prev => ({ ...prev, open: false }))}
             disabled={deleteModal.submitting}
             variant="outlined"
-            sx={{ borderRadius: 2.5, px: 3, fontWeight: 700, color: '#334155', borderColor: '#cbd5e1', bgcolor: '#ffffff', '&:hover': { bgcolor: '#f1f5f9' } }}
+            sx={{ borderRadius: 2.5, px: 3, fontWeight: 700, color: 'var(--coop-text)', borderColor: 'var(--coop-border)', bgcolor: 'var(--coop-surface)', '&:hover': { bgcolor: 'var(--coop-surface-hover)' } }}
           >
             ยกเลิก
           </Button>
@@ -2706,8 +2698,8 @@ const AdminDashboardPage = () => {
                 boxShadow: '0 6px 20px rgba(239, 68, 68, 0.45)',
               },
               '&.Mui-disabled': {
-                background: '#e2e8f0',
-                color: '#94a3b8',
+                background: 'var(--coop-surface-nested)',
+                color: 'var(--coop-muted)',
               }
             }}
           >

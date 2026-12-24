@@ -4,6 +4,7 @@ import useAsyncData from '../../hooks/useAsyncData';
 import { LoadingBlock, ErrorRetry } from '../../components/common/AsyncStates';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
+import { getUploadUrl } from '../../utils/fileUrl';
 import {
     Alert,
     Box,
@@ -28,6 +29,7 @@ import {
 } from '@mui/material';
 import { Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, ChevronDown, ClipboardCheck, MoreVertical, Users, Video, MapPin, X, FileText, Upload, Trash2, ExternalLink } from 'lucide-react';
 import '../Admin/Dashboard/AdminDashboardPage.css';
+import PageHeader from '../../components/PageHeader';
 import StatCard from '../../components/StatCard';
 import SupervisionVisits, { VisitTimeFields } from '../../components/SupervisionVisits';
 import { SUPERVISABLE_STATUSES } from '../../utils/supervision';
@@ -425,12 +427,11 @@ const AdvisorSupervisionPage = () => {
         <>
 
             <main className="admin-main">
-                <header className="admin-header">
-                    <div>
-                        <h1>ตารางนิเทศงานสหกิจศึกษา</h1>
-                        <p>ภาพรวมและการติดตามนิเทศของ {advisorName}</p>
-                    </div>
-                </header>
+                <PageHeader
+                    icon={CalendarDays}
+                    title="ตารางนิเทศงานสหกิจศึกษา"
+                    subtitle={`ภาพรวมและการติดตามนิเทศของ ${advisorName}`}
+                />
 
                 <Box
                     sx={{
@@ -530,7 +531,7 @@ const AdvisorSupervisionPage = () => {
                                                                 {request.supervisionAppointment.documents.map((doc) => (
                                                                     <a
                                                                         key={doc.id || doc.url}
-                                                                        href={doc.url?.startsWith('http') || doc.url?.startsWith('data:') ? doc.url : `http://localhost:5002${doc.url}`}
+                                                                        href={getUploadUrl(doc.url)}
                                                                         target="_blank"
                                                                         rel="noreferrer"
                                                                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 hover:text-violet-900 bg-violet-50 hover:bg-violet-100 border border-violet-200/80 rounded-md px-2 py-0.5 w-fit no-underline transition"
@@ -587,14 +588,14 @@ const AdvisorSupervisionPage = () => {
                                 const startDate = request.active_start_date || request.startDate || request.details?.startDate || request.details?.internship_info?.startDate || request.submittedDate || request.created_at;
 
                                 return (
-                                    <Box key={request.id} sx={{ bgcolor: '#fff', p: 2, borderRadius: '16px', border: '1px solid rgba(226,232,240,0.8)' }}>
+                                    <Box key={request.id} sx={{ bgcolor: 'var(--coop-surface-nested)', p: 2, borderRadius: '16px', border: '1px solid var(--coop-border)' }}>
                                         {/* หัวการ์ด: ชื่อ/รหัส + badge + เมนู */}
                                         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
                                             <Box sx={{ minWidth: 0 }}>
-                                                <Typography variant="body2" sx={{ fontWeight: 700, color: '#1e293b', fontSize: '0.875rem' }}>
+                                                <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--coop-text)', fontSize: '0.875rem' }}>
                                                     {request.studentName || '-'}
                                                 </Typography>
-                                                <Typography variant="caption" sx={{ color: '#94a3b8' }}>{request.studentId || '-'}</Typography>
+                                                <Typography variant="caption" sx={{ color: 'var(--coop-muted)' }}>{request.studentId || '-'}</Typography>
                                             </Box>
                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
                                                 <Alert severity={statusChipMap[supervisionStatus] || 'default'} sx={{ py: 0, px: 1 }} icon={false}>
@@ -606,7 +607,7 @@ const AdvisorSupervisionPage = () => {
                                                     aria-haspopup="menu"
                                                     title="จัดการ"
                                                     onClick={(e) => { e.stopPropagation(); setActionMenu({ anchor: e.currentTarget, request }); }}
-                                                    sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                                                    sx={{ p: 0.75, color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text)' } }}
                                                 >
                                                     <MoreVertical className="w-4 h-4" />
                                                 </IconButton>
@@ -614,7 +615,7 @@ const AdvisorSupervisionPage = () => {
                                         </Box>
 
                                         {/* เนื้อหาการ์ด: บริษัท + วันเริ่ม (ที่ใหม่ล่าสุด) + นัดหมาย */}
-                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, mt: 1.5, pt: 1.5, borderTop: '1px solid #f1f5f9', fontSize: '0.75rem', color: '#475569' }}>
+                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, mt: 1.5, pt: 1.5, borderTop: '1px solid var(--coop-divider)', fontSize: '0.75rem', color: 'var(--coop-text-secondary)' }}>
                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                                                 <Building2 className="w-3.5 h-3.5 text-violet-500 shrink-0" />
                                                 <span className="break-words">{request.active_company_name || request.company || request.companyName || '-'}</span>
@@ -639,7 +640,7 @@ const AdvisorSupervisionPage = () => {
                                                     {request.supervisionAppointment.documents.map((doc) => (
                                                         <a
                                                             key={doc.id || doc.url}
-                                                            href={doc.url?.startsWith('http') || doc.url?.startsWith('data:') ? doc.url : `http://localhost:5002${doc.url}`}
+                                                            href={getUploadUrl(doc.url)}
                                                             target="_blank"
                                                             rel="noreferrer"
                                                             className="text-violet-600 hover:text-violet-800 underline text-xs"
@@ -690,7 +691,7 @@ const AdvisorSupervisionPage = () => {
                 onClose={closeActionMenu}
                 PaperProps={{
                     className: '!rounded-2xl !shadow-[0_12px_40px_-8px_rgba(109,40,217,0.25)]',
-                    sx: { mt: 0.5, minWidth: 220, border: '1px solid #ede9fe' }
+                    sx: { mt: 0.5, minWidth: 220, border: '1px solid var(--coop-border)' }
                 }}
             >
                 {(() => {
@@ -704,16 +705,16 @@ const AdvisorSupervisionPage = () => {
                             key="schedule"
                             disabled={!isDepartmentHead || done}
                             onClick={() => { if (isDepartmentHead && !done && req) openAppointmentDialog(req); closeActionMenu(); }}
-                            sx={{ fontSize: '0.8125rem', fontWeight: 600, gap: 1.25, py: 1.25, color: '#334155' }}
+                            sx={{ fontSize: '0.8125rem', fontWeight: 600, gap: 1.25, py: 1.25, color: 'var(--coop-text)' }}
                         >
                             <CalendarClock className="w-4 h-4 text-violet-500" />
                             {req?.supervisionAppointment?.date ? 'แก้ไขวันนัด/อาจารย์' : 'กำหนดวัน/อาจารย์'}
                             {done ? (
-                                <Typography component="span" variant="caption" sx={{ color: '#94a3b8', ml: 'auto' }}>
+                                <Typography component="span" variant="caption" sx={{ color: 'var(--coop-muted)', ml: 'auto' }}>
                                     บันทึกผลแล้ว
                                 </Typography>
                             ) : !isDepartmentHead && (
-                                <Typography component="span" variant="caption" sx={{ color: '#94a3b8', ml: 'auto' }}>
+                                <Typography component="span" variant="caption" sx={{ color: 'var(--coop-muted)', ml: 'auto' }}>
                                     เฉพาะประธานสาขา
                                 </Typography>
                             )}
@@ -721,7 +722,7 @@ const AdvisorSupervisionPage = () => {
                         <MenuItem
                             key="documents"
                             onClick={() => { if (req) openDocModal(req); closeActionMenu(); }}
-                            sx={{ fontSize: '0.8125rem', fontWeight: 600, gap: 1.25, py: 1.25, color: '#334155' }}
+                            sx={{ fontSize: '0.8125rem', fontWeight: 600, gap: 1.25, py: 1.25, color: 'var(--coop-text)' }}
                         >
                             <FileText className="w-4 h-4 text-violet-600" />
                             {req?.supervisionAppointment?.documents?.length ? 'จัดการเอกสารนิเทศ' : 'แนบเอกสารนิเทศ'}
@@ -735,7 +736,7 @@ const AdvisorSupervisionPage = () => {
                             <MenuItem
                                 key="evaluate"
                                 onClick={() => { if (req) navigate(`/advisor-dashboard/supervision/evaluate/${req.id}`); closeActionMenu(); }}
-                                sx={{ fontSize: '0.8125rem', fontWeight: 600, gap: 1.25, py: 1.25, color: done ? '#059669' : '#334155' }}
+                                sx={{ fontSize: '0.8125rem', fontWeight: 600, gap: 1.25, py: 1.25, color: done ? 'var(--coop-success)' : 'var(--coop-text)' }}
                             >
                                 <ClipboardCheck className={`w-4 h-4 ${done ? 'text-emerald-500' : 'text-violet-500'}`} />
                                 {done ? 'ดูผลนิเทศ (เสร็จสิ้น)' : 'บันทึกผลนิเทศ'}
@@ -752,19 +753,19 @@ const AdvisorSupervisionPage = () => {
                 maxWidth="sm"
                 PaperProps={{
                     className: '!rounded-3xl !shadow-[0_24px_64px_-12px_rgba(76,29,149,0.25)]',
-                    sx: { overflow: 'hidden', bgcolor: '#FAFAFD', border: '1px solid #E9E5F5' }
+                    sx: { overflow: 'hidden', bgcolor: 'var(--coop-modal-bg)', border: '1px solid var(--coop-border)' }
                 }}
             >
                 <div aria-hidden="true" style={{ height: 3, background: '#4C1D95', flexShrink: 0 }} />
                 <div aria-hidden="true" style={{ height: 2, background: '#EAB308', flexShrink: 0 }} />
-                <div className="px-6 pt-5 pb-4 border-b border-[#E9E5F5] flex items-start justify-between gap-3">
+                <div className="px-6 pt-5 pb-4 border-b border-[var(--coop-divider)] flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <div className="w-11 h-11 rounded-2xl bg-violet-50 border border-violet-100 flex items-center justify-center shrink-0">
                             <CalendarClock className="w-5 h-5 text-violet-600" />
                         </div>
                         <div>
-                            <h3 className="text-base font-bold text-slate-800 m-0">กำหนดวันนิเทศ</h3>
-                            <p className="text-[11px] text-slate-400 mt-0.5 m-0">เลือกอาจารย์ผู้นิเทศ วันที่ และรูปแบบการนิเทศ</p>
+                            <h3 className="text-base font-bold text-[var(--coop-text)] m-0">กำหนดวันนิเทศ</h3>
+                            <p className="text-[11px] text-[var(--coop-muted)] mt-0.5 m-0">เลือกอาจารย์ผู้นิเทศ วันที่ และรูปแบบการนิเทศ</p>
                         </div>
                     </div>
                     <button
@@ -875,19 +876,19 @@ const AdvisorSupervisionPage = () => {
                 maxWidth="sm"
                 PaperProps={{
                     className: '!rounded-3xl !shadow-[0_24px_64px_-12px_rgba(76,29,149,0.25)]',
-                    sx: { overflow: 'hidden', bgcolor: '#FAFAFD', border: '1px solid #E9E5F5' }
+                    sx: { overflow: 'hidden', bgcolor: 'var(--coop-modal-bg)', border: '1px solid var(--coop-border)' }
                 }}
             >
                 <div aria-hidden="true" style={{ height: 3, background: '#4C1D95', flexShrink: 0 }} />
                 <div aria-hidden="true" style={{ height: 2, background: '#EAB308', flexShrink: 0 }} />
-                <div className="px-6 pt-5 pb-4 border-b border-[#E9E5F5] flex items-start justify-between gap-3">
+                <div className="px-6 pt-5 pb-4 border-b border-[var(--coop-divider)] flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <div className="w-11 h-11 rounded-2xl bg-violet-100/70 border border-violet-200/80 flex items-center justify-center shrink-0 shadow-sm">
                             <FileText className="w-5 h-5 text-violet-700" />
                         </div>
                         <div>
-                            <h3 className="text-base font-bold text-slate-800 m-0">แนบเอกสารนิเทศงาน</h3>
-                            <p className="text-xs text-slate-500 mt-0.5 m-0">
+                            <h3 className="text-base font-bold text-[var(--coop-text)] m-0">แนบเอกสารนิเทศงาน</h3>
+                            <p className="text-xs text-[var(--coop-muted)] mt-0.5 m-0">
                                 จัดการเอกสารสำหรับ {docModal.request?.studentName || '-'}
                             </p>
                         </div>
@@ -933,7 +934,7 @@ const AdvisorSupervisionPage = () => {
                                             </div>
                                             <div className="flex items-center gap-1 shrink-0">
                                                 <a
-                                                    href={doc.url?.startsWith('http') || doc.url?.startsWith('data:') ? doc.url : `http://localhost:5002${doc.url}`}
+                                                    href={getUploadUrl(doc.url)}
                                                     target="_blank"
                                                     rel="noreferrer"
                                                     className="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-violet-600 transition"

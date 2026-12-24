@@ -12,7 +12,8 @@ import {
   ArrowDownTrayIcon,
   PrinterIcon,
 } from '@heroicons/react/24/outline';
-import { MoreVertical, Eye, Trash2, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MoreVertical, Eye, Trash2, Loader2, ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react';
+import PageHeader from '../../../components/PageHeader';
 
 const PAGE_SIZE = 20;
 import {
@@ -543,12 +544,11 @@ const StudentListPage = () => {
   return (
     <>
       <main className="admin-main">
-        <header className="admin-header">
-          <div>
-            <h1>รายชื่อนักศึกษา</h1>
-            <p>จัดการข้อมูลนักศึกษาในระบบ</p>
-          </div>
-        </header>
+        <PageHeader
+          icon={GraduationCap}
+          title="รายชื่อนักศึกษา"
+          subtitle="จัดการข้อมูลนักศึกษาในระบบ"
+        />
 
         <div className="content-section">
           <div className="section-header">
@@ -598,8 +598,8 @@ const StudentListPage = () => {
 
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
               {selectedStudentCodes.length > 0 ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, bgcolor: '#f8fafc', p: 0.75, px: 1.5, borderRadius: 2, border: '1.5px solid #e2e8f0', flexWrap: 'wrap' }}>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, bgcolor: 'var(--coop-surface-nested)', p: 0.75, px: 1.5, borderRadius: 2, border: '1.5px solid var(--coop-border)', flexWrap: 'wrap' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--coop-text)' }}>
                     เลือกแล้ว {selectedStudentCodes.length} คน
                   </Typography>
                   <Button
@@ -656,11 +656,11 @@ const StudentListPage = () => {
                       borderRadius: 2,
                       fontWeight: 700,
                       textTransform: 'none',
-                      borderColor: '#166534',
-                      color: '#166534',
-                      bgcolor: '#f0fdf4',
-                      '&:hover': { borderColor: '#14532d', bgcolor: '#dcfce7' },
-                      '&.Mui-disabled': { borderColor: '#e2e8f0', color: '#94a3b8', bgcolor: '#f8fafc' }
+                      borderColor: 'var(--coop-success-border)',
+                      color: 'var(--coop-success)',
+                      bgcolor: 'var(--coop-success-bg)',
+                      '&:hover': { borderColor: 'var(--coop-success)', bgcolor: 'var(--coop-success-bg)' },
+                      '&.Mui-disabled': { borderColor: 'var(--coop-border)', color: 'var(--coop-muted)', bgcolor: 'var(--coop-surface-nested)' }
                     }}
                   >
                     Export ใบสำคัญรับเงินทั้งหมด ({total})
@@ -675,11 +675,11 @@ const StudentListPage = () => {
                       borderRadius: 2,
                       fontWeight: 700,
                       textTransform: 'none',
-                      borderColor: '#6d28d9',
-                      color: '#6d28d9',
-                      bgcolor: '#f5f3ff',
-                      '&:hover': { borderColor: '#5b21b6', bgcolor: '#ede9fe' },
-                      '&.Mui-disabled': { borderColor: '#e2e8f0', color: '#94a3b8', bgcolor: '#f8fafc' }
+                      borderColor: 'var(--coop-primary-soft-border)',
+                      color: 'var(--coop-primary)',
+                      bgcolor: 'var(--coop-primary-soft)',
+                      '&:hover': { borderColor: 'var(--coop-border-strong)', bgcolor: 'var(--coop-surface-hover)' },
+                      '&.Mui-disabled': { borderColor: 'var(--coop-border)', color: 'var(--coop-muted)', bgcolor: 'var(--coop-surface-nested)' }
                     }}
                   >
                     {exportingSlips ? 'กำลัง Export...' : `Export สลีปทั้งหมด (${totalWithSlips})`}
@@ -840,21 +840,21 @@ const StudentListPage = () => {
             }
           }}
         >
-          <DialogTitle sx={{ fontWeight: 800, color: '#0f172a', bgcolor: '#ffffff', borderBottom: '1px solid #f1f5f9', py: 2.5, px: 3, display: 'flex', alignItems: 'center', gap: 1.75 }}>
-            <Box sx={{ width: 46, height: 46, borderRadius: 3, bgcolor: '#fef2f2', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ef4444', flexShrink: 0, border: '1px solid #fecaca' }}>
+          <DialogTitle sx={{ fontWeight: 800, color: 'var(--coop-text)', bgcolor: 'var(--coop-modal-bg)', borderBottom: '1px solid var(--coop-divider)', py: 2.5, px: 3, display: 'flex', alignItems: 'center', gap: 1.75 }}>
+            <Box sx={{ width: 46, height: 46, borderRadius: 3, bgcolor: 'var(--coop-danger-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--coop-danger)', flexShrink: 0, border: '1px solid var(--coop-danger-border)' }}>
               <TrashIcon style={{ width: 24, height: 24 }} />
             </Box>
             <Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2, fontSize: '1.15rem' }}>
+              <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--coop-text)', lineHeight: 1.2, fontSize: '1.15rem' }}>
                 ยืนยันการลบข้อมูลนักศึกษา
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
+              <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontWeight: 600 }}>
                 เลือกรายการข้อมูลที่ต้องการลบออกอย่างถาวร ({deleteModal.targetStudents.length} รายการ)
               </Typography>
             </Box>
           </DialogTitle>
 
-          <DialogContent sx={{ p: 3, pt: '20px !important', bgcolor: '#ffffff' }}>
+          <DialogContent sx={{ p: 3, pt: '20px !important', bgcolor: 'var(--coop-modal-bg)' }}>
             {/* Warning & Target Student Header */}
             <Box
               sx={{
@@ -862,43 +862,42 @@ const StudentListPage = () => {
                 mb: 2.5,
                 p: 2,
                 borderRadius: 3,
-                bgcolor: '#fff5f5',
-                border: '1.5px solid #fecaca',
+                bgcolor: 'var(--coop-danger-bg)',
+                border: '1.5px solid var(--coop-danger-border)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 1.25,
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <ExclamationTriangleIcon style={{ width: 20, height: 20, color: '#dc2626', flexShrink: 0 }} />
-                <Typography variant="body2" sx={{ fontWeight: 800, color: '#991b1b', lineHeight: 1.3 }}>
+                <ExclamationTriangleIcon style={{ width: 20, height: 20, color: 'var(--coop-danger)', flexShrink: 0 }} />
+                <Typography variant="body2" sx={{ fontWeight: 800, color: 'var(--coop-danger)', lineHeight: 1.3 }}>
                   คำเตือนความปลอดภัย: ข้อมูลที่ถูกลบจะไม่สามารถกู้คืนได้ โปรดเลือกรายการที่ต้องการลบ
                 </Typography>
               </Box>
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', pt: 1, borderTop: '1px dashed #fca5a5' }}>
-                <Typography variant="caption" sx={{ color: '#7f1d1d', fontWeight: 700 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', pt: 1, borderTop: '1px dashed var(--coop-danger-border)' }}>
+                <Typography variant="caption" sx={{ color: 'var(--coop-danger)', fontWeight: 700 }}>
                   นักศึกษาที่เลือก ({deleteModal.targetStudents.length}):
                 </Typography>
                 {deleteModal.targetStudents.map(s => (
                   <Box
                     key={s.student_code || s.username}
                     sx={{
-                      bgcolor: '#ffffff',
+                      bgcolor: 'var(--coop-surface)',
                       px: 1.25,
                       py: 0.35,
                       borderRadius: 2,
-                      border: '1px solid #f87171',
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                      border: '1px solid var(--coop-danger-border)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 0.75,
                     }}
                   >
-                    <Typography variant="caption" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 800, color: 'var(--coop-text)' }}>
                       {s.student_code || s.username} - {s.full_name}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.72rem' }}>
+                    <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontSize: '0.72rem' }}>
                       ({s.major || s.department || '-'})
                     </Typography>
                   </Box>
@@ -918,8 +917,8 @@ const StudentListPage = () => {
                   borderRadius: 3,
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
-                  bgcolor: deleteModal.deleteRequests ? '#ffffff' : '#f8fafc',
-                  border: deleteModal.deleteRequests ? '2px solid #ef4444' : '1.5px solid #e2e8f0',
+                  bgcolor: deleteModal.deleteRequests ? 'var(--coop-surface)' : 'var(--coop-surface-nested)',
+                  border: deleteModal.deleteRequests ? '2px solid #ef4444' : '1.5px solid var(--coop-border)',
                   boxShadow: deleteModal.deleteRequests ? '0 4px 14px rgba(239, 68, 68, 0.12)' : 'none',
                   display: 'flex',
                   alignItems: 'center',
@@ -972,8 +971,8 @@ const StudentListPage = () => {
                   borderRadius: 3,
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
-                  bgcolor: deleteModal.deleteCheckins ? '#ffffff' : '#f8fafc',
-                  border: deleteModal.deleteCheckins ? '2px solid #ef4444' : '1.5px solid #e2e8f0',
+                  bgcolor: deleteModal.deleteCheckins ? 'var(--coop-surface)' : 'var(--coop-surface-nested)',
+                  border: deleteModal.deleteCheckins ? '2px solid #ef4444' : '1.5px solid var(--coop-border)',
                   boxShadow: deleteModal.deleteCheckins ? '0 4px 14px rgba(239, 68, 68, 0.12)' : 'none',
                   display: 'flex',
                   alignItems: 'center',
@@ -1026,8 +1025,8 @@ const StudentListPage = () => {
                   borderRadius: 3,
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
-                  bgcolor: deleteModal.deletePayments ? '#ffffff' : '#f8fafc',
-                  border: deleteModal.deletePayments ? '2px solid #ef4444' : '1.5px solid #e2e8f0',
+                  bgcolor: deleteModal.deletePayments ? 'var(--coop-surface)' : 'var(--coop-surface-nested)',
+                  border: deleteModal.deletePayments ? '2px solid #ef4444' : '1.5px solid var(--coop-border)',
                   boxShadow: deleteModal.deletePayments ? '0 4px 14px rgba(239, 68, 68, 0.12)' : 'none',
                   display: 'flex',
                   alignItems: 'center',
@@ -1072,7 +1071,7 @@ const StudentListPage = () => {
             </Box>
           </DialogContent>
 
-          <DialogActions sx={{ p: 2.5, px: 3, bgcolor: '#f8fafc', borderTop: '1px solid #e2e8f0' }}>
+          <DialogActions sx={{ p: 2.5, px: 3, bgcolor: 'var(--coop-surface-nested)', borderTop: '1px solid var(--coop-divider)' }}>
             <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
               <ModalCancelButton onClick={() => setDeleteModal(prev => ({ ...prev, open: false }))} disabled={deleteModal.submitting}>ยกเลิก</ModalCancelButton>
               <ModalConfirmButton
@@ -1089,7 +1088,7 @@ const StudentListPage = () => {
 
         {/* Payment Slip Dialog */}
         <Dialog open={slipModal.open} onClose={() => setSlipModal({ open: false, imageUrl: '', paymentId: null, studentCode: null, studentName: null, paymentStatus: null })} maxWidth="sm" fullWidth>
-          <DialogTitle sx={{ fontWeight: 800, color: '#0f172a', borderBottom: '1px solid #f1f5f9', pb: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <DialogTitle sx={{ fontWeight: 800, color: 'var(--coop-text)', borderBottom: '1px solid var(--coop-divider)', pb: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <CreditCardIcon style={{ width: 20, height: 20, color: '#6d28d9' }} />
               <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
@@ -1100,7 +1099,7 @@ const StudentListPage = () => {
               ปิด
             </Button>
           </DialogTitle>
-          <DialogContent sx={{ textAlign: 'center', p: 3, bgcolor: '#f8fafc' }}>
+          <DialogContent sx={{ textAlign: 'center', p: 3, bgcolor: 'var(--coop-surface-nested)' }}>
             {slipModal.imageUrl ? (
               <img 
                 src={slipModal.imageUrl} 
@@ -1109,7 +1108,7 @@ const StudentListPage = () => {
               />
             ) : null}
           </DialogContent>
-          <DialogActions sx={{ justifyContent: 'space-between', px: 3, py: 2, bgcolor: '#ffffff', borderTop: '1px solid #f1f5f9' }}>
+          <DialogActions sx={{ justifyContent: 'space-between', px: 3, py: 2, bgcolor: 'var(--coop-modal-bg)', borderTop: '1px solid var(--coop-divider)' }}>
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Button 
                 variant="contained" 
@@ -1168,14 +1167,11 @@ const StudentListPage = () => {
       {actionMenu.id && activeMenuStudent && createPortal(
         <div
           ref={menuPanelRef}
-          className="w-40 bg-white rounded-2xl p-1.5 border border-violet-100 z-[99] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+          className="w-40 bg-[var(--coop-modal-bg)] rounded-2xl p-1.5 border border-[var(--coop-border)] shadow-[var(--coop-shadow-lg)] z-[99] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
           style={{
             position: 'fixed',
             top: actionMenu.top,
             left: actionMenu.left,
-            backgroundColor: '#ffffff',
-            boxShadow: '0 12px 32px rgba(124, 58, 237, 0.12)',
-            borderColor: '#ede9fe',
           }}
         >
           {/* รายการที่ 1: ดูรายละเอียด */}

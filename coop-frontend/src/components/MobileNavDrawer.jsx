@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { X, LogOut, LogIn, Phone, Mail } from 'lucide-react';
 import DateTimeIndicator from './DateTimeIndicator';
+import { ThemeSwitchRow } from './ThemeToggle';
 import FacebookIcon from './icons/FacebookIcon';
 import { useContactInfo, normalizeFacebookHref } from '../utils/useContactInfo';
 
@@ -67,6 +68,10 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, onL
 
         <div className={user ? 'mt-3' : ''}>
           <DateTimeIndicator className="w-full justify-center py-2" />
+        </div>
+
+        <div className="mt-3">
+          <ThemeSwitchRow />
         </div>
 
         <nav className="mt-4 flex flex-col gap-2">

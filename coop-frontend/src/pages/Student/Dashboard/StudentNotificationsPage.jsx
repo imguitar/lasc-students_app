@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import useAsyncData from '../../../hooks/useAsyncData';
 import { ErrorRetry } from '../../../components/common/AsyncStates';
 import BackButton from '../../../components/BackButton';
+import PageHeader from '../../../components/PageHeader';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../../api/axios';
 import { openDocumentInNewTab, downloadDocument } from '../../../utils/documentViewer';
@@ -219,25 +220,21 @@ const StudentNotificationsPage = () => {
 
       <main className="dashboard-main max-w-full overflow-x-hidden">
         <div className="px-1 sm:px-2">
-          {/* Header */}
-          <div className="flex items-start gap-3 mb-5 flex-wrap">
-            <BackButton onClick={() => navigate(homePath)} />
-            <div className="min-w-0 grow">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-slate-900 font-extrabold text-xl md:text-2xl tracking-tight m-0">
-                  การแจ้งเตือนทั้งหมด
-                </h1>
+          <PageHeader
+            icon={Bell}
+            title="การแจ้งเตือนทั้งหมด"
+            subtitle={isAdvisor ? 'การแจ้งเตือนการมอบหมายนิเทศและความเคลื่อนไหวที่เกี่ยวข้องกับคุณ' : 'ติดตามผลการตอบรับจากสถานประกอบการและสถานะคำร้องของคุณ'}
+            right={
+              <>
                 {unreadCount > 0 && (
-                  <span className="text-xs font-semibold text-violet-700 bg-violet-100/80 px-2.5 py-1 rounded-lg">
+                  <span className="text-xs font-semibold text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] px-2.5 py-1 rounded-lg">
                     {unreadCount} ยังไม่ได้อ่าน
                   </span>
                 )}
-              </div>
-              <p className="text-slate-400 text-xs mt-1 m-0">
-                {isAdvisor ? 'การแจ้งเตือนการมอบหมายนิเทศและความเคลื่อนไหวที่เกี่ยวข้องกับคุณ' : 'ติดตามผลการตอบรับจากสถานประกอบการและสถานะคำร้องของคุณ'}
-              </p>
-            </div>
-          </div>
+                <BackButton onClick={() => navigate(homePath)} />
+              </>
+            }
+          />
 
           {/* Filter Bar */}
           <div className="flex flex-wrap items-center gap-3 mb-4">

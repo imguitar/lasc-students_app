@@ -7,6 +7,8 @@ import api from '../../../api/axios';
 import '../Dashboard/AdminDashboardPage.css';
 import BannerManager from '../../../components/admin/BannerManager';
 import AnnouncementManager from '../../../components/admin/AnnouncementManager';
+import PageHeader from '../../../components/PageHeader';
+import { LayoutTemplate } from 'lucide-react';
 import {
   HomeModernIcon, MegaphoneIcon, PhoneIcon, RectangleGroupIcon
 } from '@heroicons/react/24/outline';
@@ -77,20 +79,18 @@ const AdminHomeEditorPage = () => {
     <>
 
       <main className="admin-main" style={{ overflowX: 'hidden' }}>
-        <header className="hm-header">
-          <span className="hm-header-icon" aria-hidden="true"><HomeModernIcon style={{ width: 22, height: 22 }} /></span>
-          <div className="min-w-0">
-            <h1 className="hm-title">จัดการเนื้อหาหน้าแรก</h1>
-            <p className="hm-desc">ศูนย์รวมแก้ไขเนื้อหาหน้าแรกของระบบ — แถบประกาศด่วน ข้อมูลติดต่อ สไลด์แบนเนอร์ และข่าวสาร</p>
-          </div>
-        </header>
+        <PageHeader
+          icon={LayoutTemplate}
+          title="จัดการเนื้อหาหน้าแรก"
+          subtitle="ศูนย์รวมแก้ไขเนื้อหาหน้าแรกของระบบ — แถบประกาศด่วน ข้อมูลติดต่อ สไลด์แบนเนอร์ และข่าวสาร"
+        />
 
         {loading ? (
           <Typography sx={{ color: '#94a3b8', py: 4, textAlign: 'center' }}>กำลังโหลด...</Typography>
         ) : (
           <Box className="hm-grid">
             {/* แถบประกาศด่วน */}
-            <Paper elevation={0} sx={{ border: '1px solid #E9E5F5', borderRadius: '20px', p: { xs: 2.25, sm: 3 }, bgcolor: '#ffffff', boxShadow: '0 12px 30px -20px rgba(76, 29, 149, 0.35)' }}>
+            <Paper elevation={0} sx={{ border: '1px solid var(--coop-border)', borderRadius: '20px', p: { xs: 2.25, sm: 3 }, bgcolor: 'var(--coop-surface)', boxShadow: 'var(--coop-shadow)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <MegaphoneIcon style={{ width: 22, height: 22, color: '#7c3aed' }} />
@@ -141,7 +141,7 @@ const AdminHomeEditorPage = () => {
             </Paper>
 
             {/* ข้อมูลติดต่อ */}
-            <Paper elevation={0} sx={{ border: '1px solid #E9E5F5', borderRadius: '20px', p: { xs: 2.25, sm: 3 }, bgcolor: '#ffffff', boxShadow: '0 12px 30px -20px rgba(76, 29, 149, 0.35)' }}>
+            <Paper elevation={0} sx={{ border: '1px solid var(--coop-border)', borderRadius: '20px', p: { xs: 2.25, sm: 3 }, bgcolor: 'var(--coop-surface)', boxShadow: 'var(--coop-shadow)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                 <PhoneIcon style={{ width: 22, height: 22, color: '#7c3aed' }} />
                 <Typography sx={{ fontWeight: 700, fontSize: '1.05rem' }}>ข้อมูลติดต่อ (แถบด้านบนสุดของเว็บ)</Typography>
@@ -198,7 +198,7 @@ const AdminHomeEditorPage = () => {
             </Paper>
 
             {/* สไลด์แบนเนอร์ */}
-            <Paper elevation={0} className="hm-span-full" sx={{ border: '1px solid #E9E5F5', borderRadius: '20px', p: { xs: 2.25, sm: 3 }, bgcolor: '#ffffff', boxShadow: '0 12px 30px -20px rgba(76, 29, 149, 0.35)' }}>
+            <Paper elevation={0} className="hm-span-full" sx={{ border: '1px solid var(--coop-border)', borderRadius: '20px', p: { xs: 2.25, sm: 3 }, bgcolor: 'var(--coop-surface)', boxShadow: 'var(--coop-shadow)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                 <RectangleGroupIcon style={{ width: 22, height: 22, color: '#7c3aed' }} />
                 <Typography sx={{ fontWeight: 700, fontSize: '1.05rem' }}>สไลด์แบนเนอร์หน้าแรก</Typography>
@@ -208,7 +208,7 @@ const AdminHomeEditorPage = () => {
             </Paper>
 
             {/* ข่าวสารและประกาศ */}
-            <Paper elevation={0} className="hm-span-full" sx={{ border: '1px solid #E9E5F5', borderRadius: '20px', p: { xs: 2.25, sm: 3 }, bgcolor: '#ffffff', boxShadow: '0 12px 30px -20px rgba(76, 29, 149, 0.35)' }}>
+            <Paper elevation={0} className="hm-span-full" sx={{ border: '1px solid var(--coop-border)', borderRadius: '20px', p: { xs: 2.25, sm: 3 }, bgcolor: 'var(--coop-surface)', boxShadow: 'var(--coop-shadow)' }}>
               <AnnouncementManager title="ข่าวสารและประกาศ (News & Announcements)" />
             </Paper>
           </Box>

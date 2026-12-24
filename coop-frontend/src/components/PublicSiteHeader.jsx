@@ -6,6 +6,7 @@ import MobileNavDrawer from './MobileNavDrawer';
 import MobileTabBar from './MobileTabBar';
 import NotificationBell from './NotificationBell';
 import UserProfileMenu from './UserProfileMenu';
+import ThemeToggle from './ThemeToggle';
 import { redirectToLogin } from '../utils/sso';
 
 const readUser = () => {
@@ -66,17 +67,21 @@ const PublicSiteHeader = () => {
             </span>
           </Link>
 
-          {/* จอ < 1024px: เหลือปุ่มแฮมเบอร์เกอร์ */}
-          <button
-            type="button"
-            className="site-hamburger lg:hidden shrink-0"
-            onClick={() => setIsDrawerOpen(true)}
-            aria-label="เปิดเมนู"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
+          {/* จอ < 1024px: ปุ่มสลับธีม + ปุ่มแฮมเบอร์เกอร์ */}
+          <div className="flex items-center gap-1.5 lg:hidden shrink-0">
+            <ThemeToggle variant="auto" />
+            <button
+              type="button"
+              className="site-hamburger shrink-0"
+              onClick={() => setIsDrawerOpen(true)}
+              aria-label="เปิดเมนู"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          </div>
 
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            <ThemeToggle variant="auto" />
             {!user ? (
               <button type="button" onClick={() => redirectToLogin()} className="site-nav-cta rounded-xl text-xs font-bold px-5 py-2.5 text-white">
                 เข้าสู่ระบบ

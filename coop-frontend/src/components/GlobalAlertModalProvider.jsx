@@ -273,8 +273,9 @@ function GlobalAlertModalProvider({ children }) {
             variant="contained"
             disableElevation
             sx={{ 
-              background: '#f3f4f6', 
-              color: '#374151', 
+              background: 'var(--coop-surface-nested)', 
+              color: 'var(--coop-text)', 
+              border: '1px solid var(--coop-border)',
               fontWeight: 700, 
               px: 3, 
               py: 1, 
@@ -282,7 +283,7 @@ function GlobalAlertModalProvider({ children }) {
               whiteSpace: 'nowrap',
               textTransform: 'none',
               fontSize: '1rem',
-              '&:hover': { background: '#e5e7eb' } 
+              '&:hover': { background: 'var(--coop-surface-hover)' } 
             }}
           >
             {confirmModal.cancelText}

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import '../Dashboard/AdminDashboardPage.css';
 import AnnouncementManager from '../../../components/admin/AnnouncementManager';
-import { MegaphoneIcon } from '@heroicons/react/24/outline';
+import PageHeader from '../../../components/PageHeader';
+import { Megaphone } from 'lucide-react';
 
 const AdminAnnouncementsPage = () => {
   const navigate = useNavigate();
@@ -18,12 +19,11 @@ const AdminAnnouncementsPage = () => {
     <>
 
       <main className="admin-main">
-        <header className="admin-header">
-          <div>
-            <h1 style={{display:'flex', alignItems:'center', gap:'8px'}}><MegaphoneIcon style={{width: 32, height: 32}} /> ข่าวประชาสัมพันธ์</h1>
-            <p>จัดการข่าวสำหรับแสดงบนหน้าแรก เช่น บริษัท/โรงพยาบาลที่เปิดรับฝึกงาน</p>
-          </div>
-        </header>
+        <PageHeader
+          icon={Megaphone}
+          title="ข่าวประชาสัมพันธ์"
+          subtitle="จัดการข่าวสำหรับแสดงบนหน้าแรก เช่น บริษัท/โรงพยาบาลที่เปิดรับฝึกงาน"
+        />
 
         <AnnouncementManager />
       </main>

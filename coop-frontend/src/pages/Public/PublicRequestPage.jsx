@@ -396,10 +396,9 @@ const PublicRequestPage = () => {
                     dispatchLetter.dataUrl,
                     `หนังสือขอความอนุเคราะห์_${request.studentId || ''}${dispatchLetter.fileName && dispatchLetter.fileName.includes('.') ? '.' + dispatchLetter.fileName.split('.').pop() : '.pdf'}`
                   )}
-                  className="text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer border-none flex items-center gap-1.5"
-                  style={{ backgroundColor: '#f5f3ff', color: '#6d28d9' }}
+                  className="text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-surface-hover)] rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer border border-[var(--coop-primary-soft-border)] flex items-center gap-1.5"
                 >
-                  <FileText className="w-4 h-4 text-violet-600" />
+                  <FileText className="w-4 h-4 text-[var(--coop-primary)]" />
                   <span>เปิดเอกสาร</span>
                 </button>
                 <button
@@ -408,10 +407,9 @@ const PublicRequestPage = () => {
                     dispatchLetter.dataUrl,
                     `หนังสือขอความอนุเคราะห์_${request.studentId || ''}${dispatchLetter.fileName && dispatchLetter.fileName.includes('.') ? '.' + dispatchLetter.fileName.split('.').pop() : '.pdf'}`
                   )}
-                  className="text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer border-none flex items-center gap-1.5"
-                  style={{ backgroundColor: '#f5f3ff', color: '#6d28d9' }}
+                  className="text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-surface-hover)] rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer border border-[var(--coop-primary-soft-border)] flex items-center gap-1.5"
                 >
-                  <ArrowDownTrayIcon className="w-4 h-4 text-violet-600" />
+                  <ArrowDownTrayIcon className="w-4 h-4 text-[var(--coop-primary)]" />
                   <span>ดาวน์โหลด</span>
                 </button>
               </div>

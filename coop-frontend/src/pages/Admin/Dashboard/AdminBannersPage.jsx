@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import '../Dashboard/AdminDashboardPage.css';
 import BannerManager from '../../../components/admin/BannerManager';
-import { RectangleGroupIcon } from '@heroicons/react/24/outline';
+import PageHeader from '../../../components/PageHeader';
+import { LayoutTemplate } from 'lucide-react';
 
 const AdminBannersPage = () => {
   const navigate = useNavigate();
@@ -18,12 +19,11 @@ const AdminBannersPage = () => {
     <>
 
       <main className="admin-main">
-        <header className="admin-header">
-          <div>
-            <h1 style={{display:'flex', alignItems:'center', gap:'8px'}}><RectangleGroupIcon style={{width: 32, height: 32}} /> แบนเนอร์หน้าแรก</h1>
-            <p>จัดการสไลด์แบนเนอร์ประชาสัมพันธ์บนหน้าแรก แนบลิงก์ภายนอก เช่น Facebook / Google Form</p>
-          </div>
-        </header>
+        <PageHeader
+          icon={LayoutTemplate}
+          title="แบนเนอร์หน้าแรก"
+          subtitle="จัดการสไลด์แบนเนอร์ประชาสัมพันธ์บนหน้าแรก แนบลิงก์ภายนอก เช่น Facebook / Google Form"
+        />
         <BannerManager />
       </main>
     </>

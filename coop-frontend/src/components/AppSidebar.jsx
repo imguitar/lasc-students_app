@@ -229,7 +229,7 @@ const AppSidebar = ({
         onClick={() => setIsMenuOpen(false)}
       ></div>
       <aside
-        className={`sidebar ${isMenuOpen ? 'open' : ''} w-[260px] min-w-[260px] bg-white border-r border-slate-100 flex flex-col`}
+        className={`sidebar ${isMenuOpen ? 'open' : ''} w-[260px] min-w-[260px] flex flex-col`}
         style={{ width: '260px', minWidth: '260px' }}
       >
         <div className="sidebar-header">
@@ -248,13 +248,11 @@ const AppSidebar = ({
                 to={item.path}
                 className={`nav-item flex items-center justify-between px-3.5 py-2.5 my-0.5 rounded-xl transition-all duration-200 text-sm ${
                   isActive
-                    ? 'is-active bg-purple-50 text-purple-600 font-semibold shadow-xs'
-                    : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50 font-medium'
+                    ? 'is-active font-semibold'
+                    : 'font-medium'
                 }`}
                 style={{
                   textDecoration: 'none',
-                  backgroundColor: isActive ? '#faf5ff' : undefined,
-                  color: isActive ? '#7c3aed' : undefined,
                   padding: '10px 14px',
                 }}
                 onClick={() => setIsMenuOpen(false)}
@@ -265,7 +263,7 @@ const AppSidebar = ({
                 >
                   <Icon
                     style={{ width: 18, height: 18, flexShrink: 0, strokeWidth: 2 }}
-                    className={isActive ? 'text-purple-600 shrink-0' : 'text-slate-400 shrink-0'}
+                    className="shrink-0"
                   />
                   <span className="whitespace-nowrap text-sm" style={{ whiteSpace: 'nowrap' }}>
                     {item.label}
@@ -278,7 +276,6 @@ const AppSidebar = ({
                       width: '6px',
                       height: '6px',
                       borderRadius: '9999px',
-                      backgroundColor: '#7c3aed',
                       display: 'inline-block',
                       flexShrink: 0,
                     }}
@@ -288,7 +285,7 @@ const AppSidebar = ({
             );
           })}
         </nav>
-        <div className="sidebar-footer" style={{ padding: '1rem 0.75rem', borderTop: '1px solid #f1f5f9' }}>
+        <div className="sidebar-footer" style={{ padding: '1rem 0.75rem', borderTop: '1px solid var(--coop-divider)' }}>
           <button
             onClick={onLogout}
             data-skip-logout-confirm="1"

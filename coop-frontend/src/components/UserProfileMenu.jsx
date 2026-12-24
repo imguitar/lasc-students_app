@@ -236,8 +236,7 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
       {/* 3. การ์ด Dropdown Menu เมนูโปรไฟล์ (เมื่อคลิกเปิด) */}
       {open && (
         <div
-          className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-12.5 z-50 w-72 rounded-[24px] border border-slate-100 bg-white p-2.5 shadow-xl text-left"
-          style={{ backgroundColor: '#ffffff', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' }}
+          className="user-dropdown-menu fixed sm:absolute right-3 sm:right-0 top-16 sm:top-12.5 z-50 w-72 rounded-[24px] border border-[var(--coop-border)] bg-[var(--coop-modal-bg)] p-2.5 shadow-[var(--coop-shadow-lg)] text-left"
         >
           {/* ข้อมูลส่วนหัว: Avatar squircle ฝั่งซ้าย และข้อมูลฝั่งขวา (flex-row) */}
           <div className="flex flex-row items-center gap-3 p-2 mb-1 text-left">

@@ -4,7 +4,8 @@ import { LoadingBlock, ErrorRetry } from '../../components/common/AsyncStates';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import { Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material';
-import { Building2, Eye, Mail, Search } from 'lucide-react';
+import { Building2, Eye, GraduationCap, Mail, Search } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 import '../Admin/Dashboard/AdminDashboardPage.css'; // Reuse styles
 import '../Admin/Dashboard/StudentListPage.css';
 
@@ -127,14 +128,13 @@ const AdvisorStudentListPage = () => {
         <>
 
             <main className="admin-main">
-                <header className="admin-header">
-                    <div>
-                        <h1>รายชื่อนักศึกษาในที่ปรึกษา</h1>
-                        <p>สาขาวิชา: {advisorDept || 'ไม่ระบุสาขา'} • เฉพาะนักศึกษาที่มีสิทธิ์ฝึกงาน (ชั้นปี 4)</p>
-                    </div>
-                </header>
+                <PageHeader
+                    icon={GraduationCap}
+                    title="รายชื่อนักศึกษาในที่ปรึกษา"
+                    subtitle={`สาขาวิชา: ${advisorDept || 'ไม่ระบุสาขา'} • เฉพาะนักศึกษาที่มีสิทธิ์ฝึกงาน (ชั้นปี 4)`}
+                />
 
-                <Paper className="content-section" elevation={0} sx={{ width: '100%', background: '#ffffff', color: '#0f172a', boxShadow: 'none', borderRadius: 2 }}>
+                <Paper className="content-section" elevation={0} sx={{ width: '100%', bgcolor: 'var(--coop-surface)', color: 'var(--coop-text)', boxShadow: 'none', borderRadius: 2 }}>
                     <div className="section-header" style={{ background: 'transparent' }}>
                         <h2>นักศึกษาที่มีสิทธิ์ฝึกงาน ({loading ? '...' : students.length})</h2>
                     </div>
@@ -229,14 +229,14 @@ const AdvisorStudentListPage = () => {
                                 const code = stu.student_code || stu.studentId || stu.username;
                                 const company = stu.active_company_name || stu.company_name;
                                 return (
-                                    <Box key={stu.id || index} sx={{ bgcolor: '#fff', p: 2, borderRadius: '16px', border: '1px solid rgba(226,232,240,0.8)' }}>
+                                    <Box key={stu.id || index} sx={{ bgcolor: 'var(--coop-surface)', p: 2, borderRadius: '16px', border: '1px solid var(--coop-border)' }}>
                                         {/* หัวการ์ด: ชื่อ/รหัส + badge สถานะ */}
                                         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
                                             <Box sx={{ minWidth: 0 }}>
-                                                <Box sx={{ fontWeight: 600, color: '#1e293b', fontSize: '0.875rem' }}>
+                                                <Box sx={{ fontWeight: 600, color: 'var(--coop-text)', fontSize: '0.875rem' }}>
                                                     {stu.name || stu.full_name || '-'}
                                                 </Box>
-                                                <Box sx={{ color: '#64748b', fontSize: '0.75rem', fontFamily: 'monospace' }}>{code || '-'}</Box>
+                                                <Box sx={{ color: 'var(--coop-muted)', fontSize: '0.75rem', fontFamily: 'monospace' }}>{code || '-'}</Box>
                                             </Box>
                                             <Box
                                                 component="span"
@@ -248,7 +248,7 @@ const AdvisorStudentListPage = () => {
                                         </Box>
 
                                         {/* เนื้อหาการ์ด: อีเมล + บริษัทล่าสุด */}
-                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, mt: 1.5, pt: 1.5, borderTop: '1px solid #f1f5f9', fontSize: '0.75rem', color: '#475569' }}>
+                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, mt: 1.5, pt: 1.5, borderTop: '1px solid var(--coop-divider)', fontSize: '0.75rem', color: 'var(--coop-text-secondary)' }}>
                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                                                 <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                                                 <span className="break-all">{displayEmail(stu)}</span>
@@ -267,8 +267,8 @@ const AdvisorStudentListPage = () => {
                                             onClick={() => navigate(`/dashboard/student/${code}`)}
                                             sx={{
                                                 minHeight: '44px', mt: 1.5, borderRadius: '12px', textTransform: 'none', fontWeight: 700,
-                                                color: '#6d28d9', borderColor: '#ddd6fe', bgcolor: '#faf9ff',
-                                                '&:hover': { bgcolor: '#f5f3ff', borderColor: '#c4b5fd' },
+                                                color: 'var(--coop-primary)', borderColor: 'var(--coop-primary-soft-border)', bgcolor: 'var(--coop-primary-soft)',
+                                                '&:hover': { bgcolor: 'var(--coop-surface-hover)', borderColor: 'var(--coop-border-strong)' },
                                             }}
                                         >
                                             ดูรายละเอียดคำร้อง

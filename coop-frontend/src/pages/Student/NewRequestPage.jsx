@@ -898,8 +898,8 @@ const NewRequestPage = () => {
                 mb: 3,
                 p: 2.5,
                 borderRadius: '16px',
-                bgcolor: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                bgcolor: 'var(--coop-surface-nested)',
+                border: '1px solid var(--coop-border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -909,7 +909,7 @@ const NewRequestPage = () => {
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <StatusBadge status={existingStatus} />
-                <Typography variant="body2" sx={{ color: '#475569', fontWeight: 600 }}>
+                <Typography variant="body2" sx={{ color: 'var(--coop-text-secondary)', fontWeight: 600 }}>
                   คำร้องนี้ได้รับการอนุมัติหรืออยู่ระหว่างดำเนินการฝึกงานแล้ว จึงอยู่ในโหมดอ่านอย่างเดียว (View Only) ไม่สามารถแก้ไขข้อมูลได้
                 </Typography>
               </Box>
@@ -917,7 +917,7 @@ const NewRequestPage = () => {
                 variant="outlined"
                 size="small"
                 onClick={() => navigate('/dashboard')}
-                sx={{ borderColor: '#cbd5e1', color: '#475569', borderRadius: '10px' }}
+                sx={{ borderColor: 'var(--coop-border)', color: 'var(--coop-text)', borderRadius: '10px' }}
               >
                 กลับไปหน้าแดชบอร์ด
               </Button>
@@ -941,42 +941,25 @@ const NewRequestPage = () => {
               }}
             >
               <div
-                className="max-w-md w-full bg-white rounded-[28px] border border-violet-100/60 shadow-[0_20px_50px_rgba(124,58,237,0.08)] p-7 text-center relative"
+                className="max-w-md w-full bg-[var(--coop-modal-bg)] rounded-[28px] border border-[var(--coop-border)] shadow-[var(--coop-shadow-lg)] p-7 text-center relative"
                 style={{
-                  backgroundColor: '#ffffff',
-                  borderRadius: '28px',
-                  boxShadow: '0 20px 50px rgba(124, 58, 237, 0.08)',
-                  borderColor: 'rgba(237, 233, 254, 0.6)',
-                  padding: '28px',
                   animation: 'modalSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
                 }}
               >
                 {/* 2. ไอคอนแจ้งเตือนด้านบน */}
                 <div
-                  className="w-14 h-14 bg-amber-50 text-amber-600 border border-amber-200/60 rounded-2xl flex items-center justify-center mx-auto mb-4"
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: 16,
-                    backgroundColor: '#fffbeb',
-                    color: '#d97706',
-                    border: '1px solid rgba(253, 230, 138, 0.6)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    margin: '0 auto 16px auto',
-                  }}
+                  className="w-14 h-14 bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border border-[var(--coop-warning-border)] rounded-2xl flex items-center justify-center mx-auto mb-4"
                 >
-                  <ExclamationTriangleIcon style={{ width: 28, height: 28 }} className="w-7 h-7 text-amber-600" />
+                  <ExclamationTriangleIcon style={{ width: 28, height: 28 }} className="w-7 h-7" />
                 </div>
 
-                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mb-2 leading-tight">
+                <h3 className="text-xl sm:text-2xl font-extrabold text-[var(--coop-text)] mb-2 leading-tight">
                   {existingActiveRequest && isStudentEditableStatus(existingActiveRequest.status)
                     ? 'มีคำร้องที่อยู่ระหว่างการตรวจสอบ'
                     : 'ไม่สามารถยื่นคำร้องใหม่ได้'}
                 </h3>
 
-                <p className="text-sm text-slate-500 leading-relaxed max-w-sm mx-auto mb-6">
+                <p className="text-sm text-[var(--coop-muted)] leading-relaxed max-w-sm mx-auto mb-6">
                   {existingActiveRequest && isStudentEditableStatus(existingActiveRequest.status) ? (
                     <>
                       คุณมีคำร้องสถานะ &quot;{existingActiveRequest.status}&quot; ที่ยังไม่ได้รับการอนุมัติ <br />
@@ -1007,8 +990,7 @@ const NewRequestPage = () => {
                     <button
                       type="button"
                       onClick={() => navigate(`/dashboard/edit-request/${existingActiveRequest.id}`)}
-                      className="w-full bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold py-2.5 px-4 rounded-xl border border-violet-200/60 transition flex items-center justify-center cursor-pointer outline-none"
-                      style={{ backgroundColor: '#f5f3ff', color: '#6d28d9', border: '1px solid rgba(221, 214, 254, 0.6)' }}
+                      className="w-full bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-surface-hover)] text-[var(--coop-primary)] font-semibold py-2.5 px-4 rounded-xl border border-[var(--coop-primary-soft-border)] transition flex items-center justify-center cursor-pointer outline-none"
                     >
                       แก้ไขคำร้องนี้
                     </button>
@@ -1018,8 +1000,7 @@ const NewRequestPage = () => {
                   <button
                     type="button"
                     onClick={() => navigate('/dashboard')}
-                    className="w-full border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium py-2.5 px-4 rounded-xl transition flex items-center justify-center cursor-pointer outline-none bg-white"
-                    style={{ border: '1px solid #e2e8f0', color: '#475569', backgroundColor: '#ffffff' }}
+                    className="w-full border border-[var(--coop-border)] text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] font-medium py-2.5 px-4 rounded-xl transition flex items-center justify-center cursor-pointer outline-none bg-[var(--coop-surface)]"
                   >
                     กลับหน้าหลัก
                   </button>

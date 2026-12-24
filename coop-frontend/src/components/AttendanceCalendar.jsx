@@ -300,8 +300,8 @@ const AttendanceCalendar = ({
           p: { xs: 1.25, sm: 1.75 },
           mb: 2,
           borderRadius: 3,
-          bgcolor: '#f8fafc',
-          border: '1px solid #e2e8f0',
+          bgcolor: 'var(--coop-surface-nested)',
+          border: '1px solid var(--coop-border)',
         }}
       >
         {/* Row 1: month title + navigation */}
@@ -311,12 +311,12 @@ const AttendanceCalendar = ({
               <Box sx={{ p: 0.75, borderRadius: 2, bgcolor: accent.bg, color: accent.main, display: 'flex', flexShrink: 0 }}>
                 <CalendarIcon style={{ width: 18, height: 18 }} />
               </Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '0.9rem', sm: '1.15rem' }, color: '#0f172a', whiteSpace: 'nowrap' }}>
+              <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '0.9rem', sm: '1.15rem' }, color: 'var(--coop-text)', whiteSpace: 'nowrap' }}>
                 {monthNamesThai[month]} {year + 543}
               </Typography>
             </Box>
             {effectiveStartDate && (
-              <Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.5, color: '#64748b', mt: 0.5, fontWeight: 600, pl: 0.5, fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
+              <Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.5, color: 'var(--coop-muted)', mt: 0.5, fontWeight: 600, pl: 0.5, fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
                 <FlagIcon style={{ width: 13, height: 13, color: accent.main, flexShrink: 0 }} />
                 เริ่มฝึกงานเมื่อ: <strong style={{ color: accent.main }}>{formatDateThai(effectiveStartDate)}</strong>
               </Typography>
@@ -328,9 +328,9 @@ const AttendanceCalendar = ({
             <IconButton
               size="small"
               onClick={handlePrevMonth}
-              sx={{ border: '1px solid #cbd5e1', bgcolor: '#fff', '&:hover': { bgcolor: '#f1f5f9' }, p: 0.5 }}
+              sx={{ border: '1px solid var(--coop-border)', bgcolor: 'var(--coop-surface)', '&:hover': { bgcolor: 'var(--coop-surface-hover)' }, p: 0.5 }}
             >
-              <ChevronLeftIcon style={{ width: 16, height: 16, color: '#334155' }} />
+              <ChevronLeftIcon style={{ width: 16, height: 16, color: 'var(--coop-text-secondary)' }} />
             </IconButton>
 
             <Button 
@@ -342,12 +342,12 @@ const AttendanceCalendar = ({
                 fontWeight: 700,
                 py: 0.25,
                 px: 1.25,
-                borderColor: '#cbd5e1',
-                color: '#334155',
-                bgcolor: '#fff',
+                borderColor: 'var(--coop-border)',
+                color: 'var(--coop-text)',
+                bgcolor: 'var(--coop-surface)',
                 minWidth: 0,
                 whiteSpace: 'nowrap',
-                '&:hover': { borderColor: '#94a3b8', bgcolor: '#f8fafc' }
+                '&:hover': { borderColor: 'var(--coop-border-strong)', bgcolor: 'var(--coop-surface-hover)' }
               }}
             >
               วันนี้
@@ -356,9 +356,9 @@ const AttendanceCalendar = ({
             <IconButton
               size="small"
               onClick={handleNextMonth}
-              sx={{ border: '1px solid #cbd5e1', bgcolor: '#fff', '&:hover': { bgcolor: '#f1f5f9' }, p: 0.5 }}
+              sx={{ border: '1px solid var(--coop-border)', bgcolor: 'var(--coop-surface)', '&:hover': { bgcolor: 'var(--coop-surface-hover)' }, p: 0.5 }}
             >
-              <ChevronRightIcon style={{ width: 16, height: 16, color: '#334155' }} />
+              <ChevronRightIcon style={{ width: 16, height: 16, color: 'var(--coop-text-secondary)' }} />
             </IconButton>
           </Box>
         </Box>
@@ -423,7 +423,7 @@ const AttendanceCalendar = ({
               size="small"
               variant="outlined"
               onClick={selectAllInMonth}
-              sx={{ py: 0.25, px: 1, fontSize: '0.75rem', fontWeight: 700, borderRadius: 1.5, color: accent.main, borderColor: accent.borderMid, bgcolor: '#fff' }}
+              sx={{ py: 0.25, px: 1, fontSize: '0.75rem', fontWeight: 700, borderRadius: 1.5, color: 'var(--coop-primary)', borderColor: 'var(--coop-primary-soft-border)', bgcolor: 'var(--coop-surface)' }}
             >
               เลือกทั้งหมดในเดือนนี้ ({selectableDaysInMonth.length} วัน)
             </Button>
@@ -431,7 +431,7 @@ const AttendanceCalendar = ({
               size="small"
               variant="outlined"
               onClick={selectAllUnsigned}
-              sx={{ py: 0.25, px: 1, fontSize: '0.75rem', fontWeight: 700, borderRadius: 1.5, color: accent.main, borderColor: accent.borderMid, bgcolor: '#fff' }}
+              sx={{ py: 0.25, px: 1, fontSize: '0.75rem', fontWeight: 700, borderRadius: 1.5, color: 'var(--coop-primary)', borderColor: 'var(--coop-primary-soft-border)', bgcolor: 'var(--coop-surface)' }}
             >
               เลือกวันที่ยังไม่มีลายเซ็น ({unsignedDaysInMonth.length} วัน)
             </Button>
@@ -574,20 +574,20 @@ const AttendanceCalendar = ({
                 sx={{ 
                   aspectRatio: { xs: '1 / 1', sm: 'auto' },
                   minHeight: { sm: 56, lg: 64 }, 
-                  bgcolor: '#f8fafc', 
+                  bgcolor: 'var(--coop-surface-nested)', 
                   borderRadius: { xs: 1.5, sm: 2.5 }, 
-                  border: '1px border-dashed #f1f5f9',
-                  opacity: 0.3 
+                  border: '1px dashed var(--coop-divider)',
+                  opacity: 0.35 
                 }} 
               />
             );
           }
 
-          let bgColor = '#ffffff';
-          let textColor = '#1e293b';
-          let borderColor = '#e2e8f0';
-          let chipBg = '#f1f5f9';
-          let chipColor = '#64748b';
+          let bgColor = 'var(--coop-surface)';
+          let textColor = 'var(--coop-text)';
+          let borderColor = 'var(--coop-border)';
+          let chipBg = 'var(--coop-surface-nested)';
+          let chipColor = 'var(--coop-muted)';
           let badgeText = '';
 
           if (item.status === 'present') {
@@ -868,8 +868,8 @@ const AttendanceCalendar = ({
             mt: splitLayout ? 0 : { xs: 2.5, lg: 0 },
             p: { xs: 2, lg: 1.75 },
             borderRadius: 3,
-            bgcolor: '#f8fafc',
-            border: '1px solid #e2e8f0',
+            bgcolor: 'var(--coop-surface-nested)',
+            border: '1px solid var(--coop-border)',
             height: splitLayout ? 'auto' : { xs: 'auto', sm: 220, lg: 'auto' },
             minHeight: splitLayout ? 160 : undefined,
             display: 'flex',
@@ -881,7 +881,7 @@ const AttendanceCalendar = ({
         >
           {!selectedDay ? (
             <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: { xs: 64, sm: 'auto' } }}>
-              <Typography variant="body2" sx={{ color: '#94a3b8', fontWeight: 600 }}>
+              <Typography variant="body2" sx={{ color: 'var(--coop-muted)', fontWeight: 600 }}>
                 คลิกเลือกวันที่ในปฏิทินเพื่อดูรายละเอียด
               </Typography>
             </Box>
@@ -889,19 +889,19 @@ const AttendanceCalendar = ({
           <>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1, mb: 1.5, minHeight: { sm: 40 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', fontSize: '1rem' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--coop-text)', fontSize: '1rem' }}>
                 รายละเอียดวันที่ {formatDateThai(selectedDay.dateKey)}
               </Typography>
               {selectedDay.isStartDate && <Chip label="วันเริ่มต้นฝึกงาน" size="small" sx={{ bgcolor: accent.bg, color: accent.main, fontWeight: 800 }} />}
               {selectedDay.status === 'present' && <Chip label="มา" color="success" size="small" sx={{ fontWeight: 700 }} />}
               {selectedDay.status === 'late' && <Chip label="สาย" color="warning" size="small" sx={{ fontWeight: 700 }} />}
               {selectedDay.status === 'absent' && <Chip label="ขาด" color="error" size="small" sx={{ fontWeight: 700 }} />}
-              {selectedDay.status === 'sick' && <Chip label="ลาป่วย" size="small" sx={{ bgcolor: '#fce7f3', color: '#be185d', fontWeight: 700 }} />}
-              {selectedDay.status === 'personal' && <Chip label="ลากิจ" size="small" sx={{ bgcolor: '#ffedd5', color: '#c2410c', fontWeight: 700 }} />}
-              {selectedDay.status === 'holiday' && <Chip label="วันหยุด" size="small" sx={{ bgcolor: '#e0f2fe', color: '#0369a1', fontWeight: 700 }} />}
-              {selectedDay.status === 'un-checked' && <Chip label="ไม่ได้เช็คชื่อ" sx={{ bgcolor: '#94a3b8', color: '#fff', fontWeight: 700 }} size="small" />}
-              {selectedDay.publicHolidayName && <Chip label={selectedDay.publicHolidayName} size="small" sx={{ bgcolor: '#faf5ff', color: '#7e22ce', border: '1px solid #e9d5ff', fontWeight: 700 }} />}
-              {selectedDay.isBeforeStart && <Chip label="ก่อนเริ่มฝึกงาน" size="small" sx={{ bgcolor: '#f1f5f9', color: '#64748b' }} />}
+              {selectedDay.status === 'sick' && <Chip label="ลาป่วย" size="small" sx={{ bgcolor: 'var(--coop-danger-bg)', color: 'var(--coop-danger)', fontWeight: 700 }} />}
+              {selectedDay.status === 'personal' && <Chip label="ลากิจ" size="small" sx={{ bgcolor: 'var(--coop-warning-bg)', color: 'var(--coop-warning)', fontWeight: 700 }} />}
+              {selectedDay.status === 'holiday' && <Chip label="วันหยุด" size="small" sx={{ bgcolor: 'var(--coop-info-bg)', color: 'var(--coop-info)', fontWeight: 700 }} />}
+              {selectedDay.status === 'un-checked' && <Chip label="ไม่ได้เช็คชื่อ" sx={{ bgcolor: '#64748b', color: '#fff', fontWeight: 700 }} size="small" />}
+              {selectedDay.publicHolidayName && <Chip label={selectedDay.publicHolidayName} size="small" sx={{ bgcolor: 'var(--coop-primary-soft)', color: 'var(--coop-primary)', border: '1px solid var(--coop-primary-soft-border)', fontWeight: 700 }} />}
+              {selectedDay.isBeforeStart && <Chip label="ก่อนเริ่มฝึกงาน" size="small" sx={{ bgcolor: 'var(--coop-surface)', color: 'var(--coop-muted)' }} />}
             </Box>
 
             {!readOnly && selectedDay.isSelectable && (
@@ -1006,9 +1006,9 @@ const AttendanceCalendar = ({
                       py: 1.5,
                       px: 2,
                       borderRadius: 2,
-                      border: '1.5px dashed #cbd5e1',
-                      bgcolor: '#ffffff',
-                      color: '#94a3b8',
+                      border: '1.5px dashed var(--coop-border)',
+                      bgcolor: 'var(--coop-surface-nested)',
+                      color: 'var(--coop-muted)',
                       fontSize: '0.8rem',
                       fontWeight: 600,
                       textAlign: 'center',
@@ -1049,7 +1049,7 @@ const AttendanceCalendar = ({
         >
           <Paper
             elevation={0}
-            sx={{ minWidth: 0, p: { xs: 1.5, sm: 2.5 }, borderRadius: 4, border: '1px solid #e2e8f0', bgcolor: '#fff' }}
+            sx={{ minWidth: 0, p: { xs: 1.5, sm: 2.5 }, borderRadius: 4, border: '1px solid var(--coop-border)', bgcolor: 'var(--coop-surface)' }}
           >
             {topBlock}
             {daysBlock}
@@ -1085,7 +1085,7 @@ const AttendanceCalendar = ({
         disableScrollLock={true}
         PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, color: '#0f172a', display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1, borderBottom: '1px solid #f1f5f9' }}>
+        <DialogTitle sx={{ fontWeight: 800, color: 'var(--coop-text)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1, borderBottom: '1px solid var(--coop-divider)' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
             <Box
               sx={{
@@ -1101,16 +1101,16 @@ const AttendanceCalendar = ({
             >
               <PencilSquareIcon style={{ width: 20, height: 20 }} />
             </Box>
-            <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f172a' }}>
+            <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--coop-text)' }}>
               เซ็นรับรองรายงานประจำวัน (พี่เลี้ยง)
             </Typography>
           </Box>
-          <IconButton size="small" onClick={() => !submitting && setSignModalOpen(false)} sx={{ color: '#64748b' }}>
+          <IconButton size="small" onClick={() => !submitting && setSignModalOpen(false)} sx={{ color: 'var(--coop-muted)' }}>
             <XMarkIcon style={{ width: 20, height: 20 }} />
           </IconButton>
         </DialogTitle>
 
-        <DialogContent sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: '#fafafa' }}>
+        <DialogContent sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: 'var(--coop-surface-nested)' }}>
           {modalError && (
             <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>
               {modalError}
@@ -1118,8 +1118,8 @@ const AttendanceCalendar = ({
           )}
 
           {/* Selected Dates Summary */}
-          <Box sx={{ mb: 2.5, p: 1.75, borderRadius: 2, bgcolor: '#ffffff', border: '1px solid #e2e8f0' }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#1e293b', mb: 1, display: 'flex', alignItems: 'center', gap: 0.75 }}>
+          <Box sx={{ mb: 2.5, p: 1.75, borderRadius: 2, bgcolor: 'var(--coop-surface)', border: '1px solid var(--coop-border)' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'var(--coop-text)', mb: 1, display: 'flex', alignItems: 'center', gap: 0.75 }}>
               <CalendarIcon style={{ width: 18, height: 18, color: accent.main }} />
               วันที่เลือกเซ็นรับรอง ({selectedDates.length} วัน):
             </Typography>
@@ -1143,7 +1143,6 @@ const AttendanceCalendar = ({
               placeholder="เช่น นายสมชาย ใจดี (หัวหน้าแผนก)"
               value={mentorName}
               onChange={(e) => setMentorName(e.target.value)}
-              sx={{ bgcolor: '#ffffff' }}
             />
 
             <TextField
@@ -1155,12 +1154,11 @@ const AttendanceCalendar = ({
               placeholder="เช่น นักศึกษาทำงานเรียบร้อย ตรงต่อเวลา มีความตั้งใจดี"
               value={mentorComment}
               onChange={(e) => setMentorComment(e.target.value)}
-              sx={{ bgcolor: '#ffffff' }}
             />
           </Stack>
 
           {/* Signature Canvas Box */}
-          <Box sx={{ p: 2, border: `1.5px dashed ${accent.main}`, borderRadius: 2.5, bgcolor: '#ffffff' }}>
+          <Box sx={{ p: 2, border: `1.5px dashed ${accent.main}`, borderRadius: 2.5, bgcolor: 'var(--coop-surface)' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 800, color: accent.text, fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: 0.75 }}>
                 <PencilSquareIcon style={{ width: 18, height: 18, color: accent.main }} />
@@ -1191,7 +1189,7 @@ const AttendanceCalendar = ({
           </Box>
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, py: 2, bgcolor: '#ffffff' }}>
+        <DialogActions sx={{ px: 3, py: 2, bgcolor: 'var(--coop-modal-bg)' }}>
           <ModalActions className="!pt-0 !mt-0 !border-0">
             <ModalCancelButton onClick={() => setSignModalOpen(false)} disabled={submitting}>
               ยกเลิก

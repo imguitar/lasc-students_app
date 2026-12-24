@@ -16,7 +16,8 @@ import {
   Tabs,
   Tab,
 } from '@mui/material';
-import { BookOpenText, CheckCircle2, ChevronRight, MoreVertical, Pencil, Plus, Trash2, X, CalendarCheck, PenLine } from 'lucide-react';
+import { BookOpenText, CheckCircle2, ChevronRight, MoreVertical, Pencil, Plus, Trash2, X, CalendarCheck, CalendarDays, PenLine } from 'lucide-react';
+import PageHeader from '../../../components/PageHeader';
 import { AcademicCapIcon, DocumentTextIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { Box } from '@mui/material';
 import StatCard from '../../../components/StatCard';
@@ -322,7 +323,7 @@ const AdminCheckInPage = () => {
           variant="determinate"
           value={pct}
           sx={{
-            height: 7, borderRadius: 99, bgcolor: '#f1f5f9',
+            height: 7, borderRadius: 99, bgcolor: 'var(--coop-divider)',
             '& .MuiLinearProgress-bar': { borderRadius: 99, bgcolor: pct >= 80 ? '#10b981' : pct >= 40 ? '#f59e0b' : '#8b5cf6' },
           }}
         />
@@ -343,15 +344,12 @@ const AdminCheckInPage = () => {
     <>
 
       <main className="admin-main">
-        <header className="admin-header">
-          <div>
-            <h1>รายงานและการเข้าฝึกงาน</h1>
-            <p>ติดตามการส่งสมุดบันทึกรายวันของนักศึกษาที่กำลังฝึกงาน รายบุคคล</p>
-          </div>
-          <div className="user-info">
-            <span>{adminName}</span>
-          </div>
-        </header>
+        <PageHeader
+          icon={CalendarDays}
+          title="รายงานและการเข้าฝึกงาน"
+          subtitle="ติดตามการส่งสมุดบันทึกรายวันของนักศึกษาที่กำลังฝึกงาน รายบุคคล"
+          pill={adminName}
+        />
 
         {/* สถิติภาพรวม 4 การ์ด — คลิกเพื่อกรองกลุ่มได้ */}
         <Box
@@ -407,7 +405,7 @@ const AdminCheckInPage = () => {
                 select
                 value={filters.department}
                 onChange={(e) => setFilters({ ...filters, department: e.target.value })}
-                sx={{ backgroundColor: 'white', minWidth: 200 }}
+                sx={{ minWidth: 200 }}
               >
                 <MenuItem value="all">ทั้งหมด</MenuItem>
                 {departmentOptions.map((d) => (
@@ -535,17 +533,17 @@ const AdminCheckInPage = () => {
         open={diary.open}
         onClose={closeDiary}
         fullScreen
-        PaperProps={{ sx: { bgcolor: '#f8f9fc' } }}
+        PaperProps={{ sx: { bgcolor: 'var(--coop-bg)' } }}
       >
-        <div className="px-4 sm:px-6 pt-3 pb-3 bg-white border-b border-slate-100 sticky top-0 z-10">
+        <div className="px-4 sm:px-6 pt-3 pb-3 bg-[var(--coop-surface)] border-b border-[var(--coop-divider)] sticky top-0 z-10">
           {/* แถวบน: ชื่อ + ข้อมูลนักศึกษา | ปุ่มปิด */}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-sm md:text-base font-extrabold text-slate-800 m-0 flex items-center gap-2">
-                <BookOpenText size={18} className="text-violet-600 shrink-0" />
+              <h2 className="text-sm md:text-base font-extrabold text-[var(--coop-text)] m-0 flex items-center gap-2">
+                <BookOpenText size={18} className="text-[var(--coop-primary)] shrink-0" />
                 สมุดบันทึกการฝึกงาน
               </h2>
-              <p className="text-xs text-slate-500 m-0 mt-0.5 truncate max-w-[240px] md:max-w-none">
+              <p className="text-xs text-[var(--coop-muted)] m-0 mt-0.5 truncate max-w-[240px] md:max-w-none">
                 {diary.student?.studentName} ({diary.student?.studentId}) • {diary.student?.active_company_name || diary.student?.company || '-'} • {formatThaiDate(diary.student?.active_start_date || diary.student?.startDate)} – {formatThaiDate(diary.student?.active_end_date || diary.student?.endDate)}
               </p>
             </div>
@@ -553,7 +551,7 @@ const AdminCheckInPage = () => {
               onClick={closeDiary}
               size="small"
               aria-label="ปิด"
-              sx={{ flexShrink: 0, color: '#94a3b8', '&:hover': { color: '#475569', bgcolor: '#f1f5f9' } }}
+              sx={{ flexShrink: 0, color: 'var(--coop-muted)', '&:hover': { color: 'var(--coop-text)', bgcolor: 'var(--coop-surface-hover)' } }}
             >
               <X className="w-5 h-5" />
             </IconButton>
@@ -574,15 +572,16 @@ const AdminCheckInPage = () => {
               sx={{
                 minHeight: 32,
                 p: '3px',
-                bgcolor: '#f1f5f9',
+                bgcolor: 'var(--coop-tab-rail)',
+                border: '1px solid var(--coop-tab-rail-border)',
                 borderRadius: '10px',
                 '& .MuiTabs-indicator': { display: 'none' },
                 '& .MuiTab-root': {
                   minHeight: 26, minWidth: 0, px: 1.75, py: 0.5,
                   fontSize: '0.75rem', fontWeight: 700, textTransform: 'none',
-                  borderRadius: '8px', color: '#64748b', zIndex: 1,
+                  borderRadius: '8px', color: 'var(--coop-text-secondary)', zIndex: 1,
                 },
-                '& .MuiTab-root.Mui-selected': { bgcolor: '#fff', color: '#6d28d9', boxShadow: '0 1px 3px rgba(15,23,42,0.12)' },
+                '& .MuiTab-root.Mui-selected': { bgcolor: 'var(--coop-primary-bright)', color: '#ffffff', boxShadow: '0 2px 8px rgba(124,58,237,0.28)' },
               }}
             >
               <Tab value="calendar" label="ปฏิทิน" />

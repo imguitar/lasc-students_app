@@ -173,8 +173,8 @@ const AdminEvaluationRoundsModal = ({ open, onClose, embedded = false }) => {
         {successMsg && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccessMsg('')}>{successMsg}</Alert>}
 
         {formOpen ? (
-          <Box component="form" onSubmit={handleSaveRound} sx={{ p: 2, bgcolor: '#f8fafc', borderRadius: 2, border: '1px solid #e2e8f0' }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2, color: '#1e293b' }}>
+          <Box component="form" onSubmit={handleSaveRound} sx={{ p: 2, bgcolor: 'var(--coop-surface-nested)', borderRadius: 2, border: '1px solid var(--coop-border)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2, color: 'var(--coop-text)' }}>
               {editingRound ? 'แก้ไขรอบการประเมิน' : 'สร้างรอบการประเมินใหม่'}
             </Typography>
             <Stack spacing={2}>
@@ -262,7 +262,7 @@ const AdminEvaluationRoundsModal = ({ open, onClose, embedded = false }) => {
                 {/* Desktop: ตาราง */}
                 <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, display: { xs: 'none', sm: 'block' } }}>
                   <Table size="small">
-                    <TableHead sx={{ bgcolor: '#f1f5f9' }}>
+                    <TableHead sx={{ bgcolor: 'var(--coop-thead-bg)' }}>
                       <TableRow>
                         <TableCell sx={{ fontWeight: 700 }}>ชื่อรอบการประเมิน</TableCell>
                         <TableCell sx={{ fontWeight: 700 }}>ภาค/ปี</TableCell>
@@ -285,7 +285,7 @@ const AdminEvaluationRoundsModal = ({ open, onClose, embedded = false }) => {
                             {r.isActive ? (
                               <Chip label="เปิดใช้งานอยู่" color="success" size="small" sx={{ fontWeight: 600 }} />
                             ) : (
-                              <Chip label="ปิด" size="small" sx={{ bgcolor: '#e2e8f0', color: '#64748b' }} />
+                              <Chip label="ปิด" size="small" sx={{ bgcolor: 'var(--coop-surface-nested)', color: 'var(--coop-muted)', border: '1px solid var(--coop-border)' }} />
                             )}
                           </TableCell>
                           <TableCell align="center">
@@ -324,20 +324,20 @@ const AdminEvaluationRoundsModal = ({ open, onClose, embedded = false }) => {
                 {/* Mobile: Card List */}
                 <Stack spacing={1.5} sx={{ display: { xs: 'flex', sm: 'none' } }}>
                   {rounds.map((r) => (
-                    <Box key={r.id} sx={{ p: 2, borderRadius: '0.875rem', border: '1px solid #e2e8f0', bgcolor: '#fff' }}>
-                      <Typography sx={{ fontSize: '0.85rem', fontWeight: 700, color: '#1e293b', mb: 0.5 }}>
+                    <Box key={r.id} sx={{ p: 2, borderRadius: '0.875rem', border: '1px solid var(--coop-border)', bgcolor: 'var(--coop-surface-nested)' }}>
+                      <Typography sx={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--coop-text)', mb: 0.5 }}>
                         {r.title}
                       </Typography>
                       <Stack direction="row" spacing={0.75} sx={{ mb: 1, flexWrap: 'wrap' }}>
                         <Chip size="small" label={`ภาค ${r.semester || '-'} / ${r.academicYear || '-'}`}
-                          sx={{ bgcolor: '#f1f5f9', color: '#475569', fontWeight: 600, fontSize: '0.68rem', height: 22 }} />
+                          sx={{ bgcolor: 'var(--coop-surface)', color: 'var(--coop-text-secondary)', fontWeight: 600, fontSize: '0.68rem', height: 22 }} />
                         {r.isActive ? (
                           <Chip label="เปิดใช้งานอยู่" color="success" size="small" sx={{ fontWeight: 600, fontSize: '0.68rem', height: 22 }} />
                         ) : (
-                          <Chip label="ปิด" size="small" sx={{ bgcolor: '#e2e8f0', color: '#64748b', fontSize: '0.68rem', height: 22 }} />
+                          <Chip label="ปิด" size="small" sx={{ bgcolor: 'var(--coop-surface)', color: 'var(--coop-muted)', fontSize: '0.68rem', height: 22 }} />
                         )}
                       </Stack>
-                      <Typography sx={{ fontSize: '0.75rem', color: '#64748b', mb: 1.5 }}>
+                      <Typography sx={{ fontSize: '0.75rem', color: 'var(--coop-muted)', mb: 1.5 }}>
                         {formatDate(r.startDate)} - {formatDate(r.endDate)}
                       </Typography>
                       <Stack direction="row" spacing={1}>
