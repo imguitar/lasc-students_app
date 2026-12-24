@@ -24,6 +24,8 @@ const stub = (name, exports) => {
 // ไม่อ่าน .env ของเครื่องและไม่ส่งอีเมลออกจริงระหว่างทดสอบ
 stub('dotenv', { config: () => ({}), parse: () => ({}) });
 stub('nodemailer', { createTransport: () => { throw new Error('ห้ามส่งอีเมลระหว่างทดสอบ'); } });
+// ไม่ให้ชุดทดสอบเรียก lasc-erp ที่เปิดอยู่บนเครื่อง (พอร์ต 9 ไม่มีบริการ)
+process.env.ERP_API_URL = 'http://127.0.0.1:9';
 const realFetch = globalThis.fetch;
 globalThis.fetch = (target, options) => {
   if (new URL(target).hostname !== '127.0.0.1') throw new Error(`ห้ามเรียกออกนอกเครื่องระหว่างทดสอบ: ${target}`);

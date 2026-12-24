@@ -1,5 +1,7 @@
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { execFile } = require('node:child_process');
+const path = require('node:path');
 const { skip, start } = require('./support');
 
 const PNG = `data:image/png;base64,${Buffer.from('test').toString('base64')}`;
@@ -25,7 +27,8 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
   before(async () => {
     t = await start();
     ({ call, users, pool } = t);
-    await t.addUser('admin', { staff: true, grant: ['iam', 'iam_admin'] });
+    await t.addUser('admin', { staff: true, coopRole: 'admin' });
+    await t.addUser('erpadmin', { staff: true, grant: ['iam', 'iam_admin'] });
     await t.addUser('chair', { staff: true, grant: ['academic', 'program_chair'] });
     await t.addUser('advisor', { staff: true });
     await t.addUser('other', { staff: true, department: 1 });
@@ -35,16 +38,57 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
   });
   after(() => t.stop());
 
-  test('เซสชันของ lasc-erp ใช้ได้โดยตรง และบทบาทคำนวณจากสิทธิ์จริง', async () => {
+  test('เซสชันของ lasc-erp ใช้ได้โดยตรง และ coop ตัดสินบทบาทจาก coop.staff_roles เอง', async () => {
     assert.equal((await call('GET', '/auth/me')).status, 401);
     assert.equal((await call('GET', '/auth/me', null, undefined, { Cookie: 'lasc.session_token=none.x' })).status, 401);
-    for (const [as, role] of [['admin', 'admin'], ['chair', 'advisor'], ['advisor', 'advisor'], ['s1', 'student']]) {
+    for (const [as, role] of [['admin', 'admin'], ['erpadmin', 'advisor'], ['chair', 'advisor'], ['advisor', 'advisor'], ['s1', 'student']]) {
       const { user } = await ok(200, 'GET', '/auth/me', as);
       assert.deepEqual([user.id, user.role, Boolean(user.isDepartmentHead)], [users[as].id, role, as === 'chair']);
     }
     const login = await call('GET', '/auth/login?next=/dashboard');
     assert.equal(login.status, 302);
     assert.match(login.headers.get('location'), /\/api\/student-apps\/open\?to=http.*%2Fcoop%2Fdashboard$/);
+  });
+
+  test('บัญชีของตนเอง: ส่งต่อไปที่ lasc-erp ด้วยเซสชันของผู้ใช้ และแก้บทบาท/สาขาไม่ได้', async () => {
+    for (const [method, path] of [['GET', '/auth/contact'], ['PATCH', '/auth/contact'], ['POST', '/auth/password'], ['PUT', '/auth/avatar'], ['DELETE', '/auth/avatar']]) {
+      assert.equal((await call(method, path)).status, 401, path);
+    }
+    for (const locked of [{ role: 'admin' }, { department: 'x' }, { department_id: 2 }, { studentId: '1' }, { username: 'x' }]) {
+      assert.equal((await call('PATCH', '/auth/contact', 's1', { ...locked, phone: '0811111111' })).status, 403);
+    }
+    // ไม่มี lasc-erp ให้เรียกระหว่างทดสอบ: ตอบ 503 พร้อมข้อความ ไม่ใช่ 500 หรือ 401 ที่ทำให้หน้าเว็บเด้งไปเข้าสู่ระบบ
+    assert.equal((await call('POST', '/auth/password', 's1', { currentPassword: 'x', newPassword: 'y' })).status, 503);
+  });
+
+  test('แอดมินของ ERP ไม่ใช่แอดมินของ coop จนกว่าจะได้สิทธิ์ใน coop', async () => {
+    const script = (...args) => new Promise((resolve) => {
+      execFile(process.execPath, [path.join(__dirname, '..', 'scripts', 'manage-staff-role.js'), ...args], { env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, DATABASE_URL: process.env.DATABASE_URL } },
+        (error, stdout, stderr) => resolve({ failed: Boolean(error), output: stdout + stderr }));
+    });
+    const roleOf = async (as) => (await ok(200, 'GET', '/auth/me', as)).user.role;
+    await ok(403, 'GET', '/settings', 'erpadmin');
+    await ok(403, 'POST', '/admin/holidays', 'erpadmin', { date: '2030-01-02', name: 'x' });
+    const listed = (await ok(200, 'GET', '/users?role=advisor', 'admin')).data.map((user) => user.id);
+    assert.deepEqual([listed.includes(users.erpadmin.id), listed.includes(users.admin.id)], [true, false]);
+    const { findUserIdsByRole } = require('../src/utils/notificationService');
+    assert.ok(!(await findUserIdsByRole('admin')).includes(users.erpadmin.id));
+
+    assert.equal((await script('grant', users.erpadmin.id, 'admin', `--by=${users.admin.id}`)).failed, false);
+    assert.equal(await roleOf('erpadmin'), 'admin');
+    await ok(200, 'GET', '/settings', 'erpadmin');
+    assert.equal((await script('revoke', users.erpadmin.id, `--by=${users.admin.id}`)).failed, false);
+    assert.equal(await roleOf('erpadmin'), 'advisor'); // มีผลทันทีในเซสชันเดิม
+    const [[kept]] = await pool.query("SELECT count(*) AS n FROM iam.role_grants WHERE account_id = $1 AND role = 'iam_admin' AND revoked_at IS NULL", [users.erpadmin.id]);
+    assert.equal(kept.n, 1);
+
+    assert.match((await script('grant', users.s1.id, 'admin')).output, /ไม่ใช่บุคลากร/);
+    assert.equal(await roleOf('s1'), 'student');
+    // แอดมินคนสุดท้ายถอนหรือลดสิทธิ์ไม่ได้ (ปิดแอดมินคนอื่นของสำเนาชั่วคราวก่อน แล้วคืนค่า)
+    const [others] = await pool.query('UPDATE coop.staff_roles SET revoked_at = now() WHERE revoked_at IS NULL AND account_id <> $1 RETURNING id', [users.admin.id]);
+    for (const args of [['revoke', users.admin.id], ['grant', users.admin.id, 'advisor']]) assert.match((await script(...args)).output, /ไม่เหลือแอดมิน/);
+    assert.equal(await roleOf('admin'), 'admin');
+    await pool.query('UPDATE coop.staff_roles SET revoked_at = NULL WHERE id = ANY($1)', [others.map((row) => row.id)]);
   });
 
   test('เซสชันหมดอายุ บัญชีถูกปิด หรือออกจากระบบแล้ว ใช้ไม่ได้ทันที', async () => {

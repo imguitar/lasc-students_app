@@ -25,6 +25,8 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
     t = await start();
     ({ call, users } = t);
     await t.addUser('admin', { staff: true, grant: ['iam', 'iam_admin'] });
+    // แอดมินของ profile กำหนดแยกใน profile.staff_roles ไม่ได้มาจากสิทธิ์แอดมินของ lasc-erp
+    await t.prisma.$executeRaw`INSERT INTO profile.staff_roles (account_id, role) VALUES (${users.admin.id}, 'admin')`;
     await t.addUser('chair', { staff: true, grant: ['academic', 'program_chair'] });
     await t.addUser('advisor', { staff: true });
     await t.addUser('other', { staff: true, department: 1 });
@@ -78,9 +80,109 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
   });
 
   test('ไม่ส่งเลขบัตรประชาชนที่บุคลากรใช้เข้าระบบออกไปหน้าเว็บ', async () => {
-    for (const page of ['/advisors', '/departments', '/departments/1', '/dashboard/project-report', '/news-events']) {
+    for (const page of ['/advisors', '/departments', '/departments/1', '/dashboard/project-report', '/news-events', '/projects']) {
       const { text } = await call('GET', page, 'student');
       assert.ok(!/"\d{13}[@"]/.test(text), page);
+    }
+  });
+
+  test('ข้อมูลติดต่อ วันเกิด ที่อยู่: เห็นเฉพาะเจ้าของ แอดมิน และอาจารย์', async () => {
+    const alumnus = await t.addUser('alumnus', { student: true, year: '60' });
+    const alumna = await t.addUser('alumna', { student: true, year: '60' });
+    // ค่าเฉพาะตัวของแต่ละคน จึงค้นใน response ดิบได้ว่าหลุดออกมาหรือไม่
+    const secrets = {};
+    for (const [index, key] of ['friend', 'alumnus', 'alumna'].entries()) {
+      const { student, id } = users[key];
+      const mark = `${t.run}${index}`;
+      secrets[key] = { phone: `08${mark}7`, email: `secret-${mark}@example.test`, birth: `199${index}-02-03`, address: `ที่อยู่-${mark}`, house: `บ้าน-${mark}`, linkedin: `https://linkedin.test/${mark}` };
+      const s = secrets[key];
+      await t.prisma.$executeRaw`UPDATE public.students SET phone = ${s.phone}, birth_date = ${s.birth}::date, address = ${s.address}, linkedin_url = ${s.linkedin}, status = ${key === 'friend' ? 'studying' : 'graduated'} WHERE id = ${student}::uuid`;
+      await t.prisma.$executeRaw`UPDATE iam.accounts SET email = ${s.email} WHERE id = ${id}`;
+      await t.prisma.$executeRaw`INSERT INTO public.student_addresses (student_id, type, house_no) VALUES (${student}::uuid, 'current', ${s.house})`;
+      await t.prisma.$executeRaw`INSERT INTO public.student_projects (student_id, title, updated_at) VALUES (${student}::uuid, ${`ผลงาน ${mark}`}, now())`;
+    }
+    assert.equal((await ok('GET', '/auth/me', 'alumnus')).data.role, 'alumni');
+
+    const single = (code) => [`/students/${code}`, `/students/code/${code}`, `/alumni/${code}`];
+    const lists = ['/students?type=all', '/students', '/students?type=alumni', '/alumni', '/student-projects', '/projects', '/dashboard/recent-alumni', '/dashboard/awarded-projects',
+      '/dashboard/student-report', '/dashboard/project-report', '/departments/1', '/departments/1/stats', '/news-events', '/chat-board/rooms', '/chat-board/posts'];
+    const privateKeys = ['email', 'phone', 'birth_date', 'birthDate', 'date_of_birth', 'address', 'addresses', 'contact_info'];
+    const isPrivate = (record) => [...privateKeys.filter((key) => key in record), ...privateKeys.filter((key) => record.user && key in record.user)];
+
+    for (const viewer of ['student', 'alumnus']) {
+      for (const owner of ['friend', 'alumna']) {
+        for (const page of [...single(users[owner].code), ...lists, `/students?type=all&search=${users[owner].code}`]) {
+          const { text } = await call('GET', page, viewer);
+          for (const [name, value] of Object.entries(secrets[owner])) assert.ok(!text.includes(value), `${viewer} เห็น ${name} ของ ${owner} ใน ${page}`);
+        }
+        for (const page of single(users[owner].code)) {
+          const { data } = await ok('GET', page, viewer);
+          assert.ok(data.first_name && data.last_name && data.department);
+          assert.deepEqual(isPrivate(data), [], page);
+        }
+      }
+      for (const page of ['/students?type=all', '/alumni']) {
+        const others = (await ok('GET', page, viewer)).data.filter((row) => (row.student_id || row.alumni_id) !== users[viewer].code);
+        assert.ok(others.length > 0);
+        for (const row of others) assert.deepEqual(isPrivate(row), [], page);
+      }
+    }
+
+    // เจ้าของ แอดมิน และอาจารย์เห็นครบเหมือนเดิม
+    for (const [viewer, owner] of [['friend', 'friend'], ['alumnus', 'alumnus'], ['admin', 'friend'], ['advisor', 'friend'], ['admin', 'alumnus'], ['advisor', 'alumnus']]) {
+      const s = secrets[owner];
+      const { code } = users[owner];
+      for (const kind of ['students', 'alumni']) {
+        const { data } = await ok('GET', `/${kind}/${code}`, viewer);
+        assert.deepEqual([data.contact_info.email, data.contact_info.phone, data.contact_info.linkedin, data.birth_date.slice(0, 10), data.addresses[0].house_no, data.user.email], [s.email, s.phone, s.linkedin, s.birth, s.house, s.email]);
+      }
+      const found = (await ok('GET', `/students/code/${code}`, viewer)).data;
+      assert.deepEqual([found.email, found.phone], [s.email, s.phone]);
+      const row = (await ok('GET', `/students?type=all&search=${code}`, viewer)).data[0];
+      assert.deepEqual([row.email, row.phone], [s.email, s.phone]);
+    }
+    for (const viewer of ['alumnus', 'admin', 'advisor']) {
+      const row = (await ok('GET', '/alumni', viewer)).data.find((item) => item.alumni_id === users.alumnus.code);
+      assert.deepEqual([row.contact_info.email, row.phone, row.addresses[0].house_no], [secrets.alumnus.email, secrets.alumnus.phone, secrets.alumnus.house]);
+    }
+    // คืนอีเมลเดิมให้การทดสอบถัดไป
+    await t.prisma.$executeRaw`UPDATE iam.accounts SET email = ${`test-friend-${t.run}@example.test`} WHERE id = ${users.friend.id}`;
+  });
+
+  test('เกรดเฉลี่ยและผลประเมินฝึกงาน: เห็นเฉพาะเจ้าของ แอดมิน และอาจารย์', async () => {
+    await t.addUser('graduate', { student: true, year: '60' });
+    await t.prisma.$executeRaw`UPDATE public.students SET status = 'graduated' WHERE id = ${users.graduate.student}::uuid`;
+    const { code } = users.friend;
+    const gpa = `3.${t.run}`;
+    await ok('POST', `/students/${code}/educations`, 'friend', { level: 'มัธยม', institution_name: 'โรงเรียน', gpa });
+    await ok('POST', `/students/${code}/internships`, 'friend', { company_name: 'บริษัทฝึกงาน', position: 'dev', evaluation_score: '87.25', evaluation_status: 'passed' });
+
+    for (const viewer of ['student', 'graduate']) {
+      const [education] = (await ok('GET', `/students/${code}/educations`, viewer)).data;
+      assert.equal(education.institution_name, 'โรงเรียน');
+      assert.ok(!('gpa' in education));
+      const nested = [];
+      for (const page of [`/students/${code}`, `/students/code/${code}`]) nested.push(...((await ok('GET', page, viewer)).data.internships || []));
+      const rows = [...(await ok('GET', `/students/${code}/internships`, viewer)).data, ...nested];
+      assert.ok(nested.length > 0);
+      for (const row of rows) {
+        assert.equal(row.company_name, 'บริษัทฝึกงาน');
+        assert.ok(!('evaluation_score' in row) && !('evaluation_status' in row));
+      }
+      for (const page of ['', '/educations', '/internships']) {
+        const { text } = await call('GET', `/students/${code}${page}`, viewer);
+        assert.ok(!text.includes(gpa) && !text.includes('87.25'), `${viewer} ${page}`);
+      }
+      for (const page of ['/students?type=all', '/alumni', `/alumni/${code}`]) {
+        const { text } = await call('GET', page, viewer);
+        assert.ok(!text.includes(gpa) && !text.includes('87.25'), `${viewer} ${page}`);
+      }
+    }
+    for (const viewer of ['friend', 'advisor', 'admin']) {
+      assert.equal((await ok('GET', `/students/${code}/educations`, viewer)).data[0].gpa, gpa);
+      const [job] = (await ok('GET', `/students/${code}/internships`, viewer)).data;
+      assert.deepEqual([job.evaluation_score, job.evaluation_status], [87.25, 'passed']);
+      assert.equal((await ok('GET', `/students/${code}`, viewer)).data.internships[0].evaluation_score, 87.25);
     }
   });
 
@@ -165,6 +267,7 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
     const created = (await ok('POST', '/projects', 'student', { title_th: 'โครงงานทดสอบ', advisor: users.advisor.code, co_advisors: [users.other.code], members: [users.friend.code], year: '2569', tags: ['AI'] })).data;
     assert.equal(created.main_advisor.advisor_id, users.advisor.code);
     assert.deepEqual(created.co_advisors.map((a) => a.advisor_id), [users.other.code]);
+    assert.deepEqual([created.main_advisor.email, created.co_advisors[0].email], [`test-advisor-${t.run}@example.test`, `test-other-${t.run}@example.test`]);
     assert.deepEqual(created.members.map((m) => m.student_id).sort(), [users.student.code, users.friend.code].sort());
     assert.equal(created.created_by_profile_id, users.student.code);
     const path = `/projects/${created.id}`;
@@ -328,6 +431,43 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
     await ok('PUT', `/students/${code}`, 'admin', { status: 'Active' });
   });
 
+  test('นักศึกษาที่อยู่ในทะเบียนกลางจากหมู่เรียนแล้ว: ชื่อตรงเปิดบัญชีบนรายการเดิม ชื่อไม่ตรงได้ 409', async () => {
+    // รายการแบบเดียวกับที่ lasc-erp สร้างจากหมู่เรียน: ไม่มีบุคคล บัญชี หรือข้อมูลติดต่อ
+    const department = users.student.department.organization_id;
+    const listed = {};
+    for (const [key, suffix, last] of [['one', '91', 'หนึ่ง'], ['two', '92', 'สอง'], ['three', '93', 'สาม'], ['four', '94', 'สี่']]) {
+      const code = `68${t.run}${suffix}`;
+      const [row] = await t.prisma.$queryRaw`INSERT INTO public.students (student_code, prefix, first_name_th, last_name_th, department_id, entry_year) VALUES (${code}, 'นาย', 'หมู่เรียน', ${last}, ${department}::uuid, 2568) RETURNING id`;
+      listed[key] = { code, id: row.id };
+    }
+    const state = async ({ code }) => (await t.prisma.$queryRaw`
+      SELECT s.id, s.first_name_th || ' ' || s.last_name_th AS name, s.entry_year::int AS year, s.status, a.username, a.person_id = s.person_id AS same_person, p.thai_name,
+        (SELECT count(*)::int FROM iam.auth_credentials c WHERE c.user_id = a.id) AS credentials, (SELECT count(*)::int FROM iam.role_grants g WHERE g.account_id = a.id) AS grants
+      FROM public.students s LEFT JOIN iam.accounts a ON a.id = s.account_id LEFT JOIN core.persons p ON p.id = s.person_id WHERE s.student_code = ${code}`);
+    const opened = ({ code, id }, name, status = 'studying') => [{ id, name, year: 2568, status, username: code, same_person: true, thai_name: name, credentials: 0, grants: 0 }];
+    const untouched = ({ id }, name) => [{ id, name, year: 2568, status: 'studying', username: null, same_person: null, thai_name: null, credentials: 0, grants: 0 }];
+    for (const page of ['/students?type=all', `/students/${listed.one.code}`, `/students/code/${listed.one.code}`]) await ok('GET', page, 'admin');
+
+    // ชื่อไม่ตรง: ไม่เปิดบัญชีและไม่แก้อะไร ทั้งแบบเพิ่มและแบบ upsert
+    for (const query of ['', '?upsert=true']) await refused(409, 'POST', `/students${query}`, 'admin', { student_id: listed.one.code, first_name: 'คนละคน', last_name: 'หนึ่ง', department_id: '1' });
+    await refused(409, 'POST', '/alumni', 'admin', { alumni_id: listed.one.code, first_name: 'หมู่เรียน', last_name: 'คนอื่น', department: 'สาขาวิชาวิทยาการคอมพิวเตอร์' });
+    assert.deepEqual(await state(listed.one), untouched(listed.one, 'หมู่เรียน หนึ่ง'));
+
+    // ชื่อตรง: บัญชีผูกกับรายการเดิม
+    await ok('POST', '/students', 'admin', { student_id: listed.one.code, first_name: 'หมู่เรียน', last_name: 'หนึ่ง', department_id: '1' });
+    assert.deepEqual(await state(listed.one), opened(listed.one, 'หมู่เรียน หนึ่ง'));
+    await refused(400, 'POST', '/students', 'admin', { student_id: listed.one.code, first_name: 'หมู่เรียน', last_name: 'หนึ่ง', department_id: '1' });
+    await ok('POST', '/alumni', 'admin', { alumni_id: listed.two.code, first_name: 'หมู่เรียน', last_name: 'สอง', department: 'สาขาวิชาวิทยาการคอมพิวเตอร์' });
+    assert.deepEqual(await state(listed.two), opened(listed.two, 'หมู่เรียน สอง', 'graduated'));
+
+    const csv = `รหัสนักศึกษา,ชื่อ,นามสกุล,สาขา\n${listed.three.code},หมู่เรียน,สาม,\n${listed.four.code},หมู่เรียน,ผิดคน,`;
+    const { successCount, errors } = (await ok('POST', '/data/import/students', 'admin', file('l.csv', csv, 'text/csv'))).data;
+    assert.deepEqual([successCount, errors.length, errors[0].student_id], [1, 1, listed.four.code]);
+    assert.match(errors[0].error, /ชื่ออื่น/);
+    assert.deepEqual(await state(listed.three), opened(listed.three, 'หมู่เรียน สาม'));
+    assert.deepEqual(await state(listed.four), untouched(listed.four, 'หมู่เรียน สี่'));
+  });
+
   test('ข้อมูลอาจารย์และสาขาจัดการใน lasc-erp', async () => {
     for (const [method, path] of [['POST', '/advisors'], ['PUT', `/advisors/${users.advisor.code}`], ['DELETE', `/advisors/${users.advisor.code}`], ['POST', '/departments'], ['PUT', '/departments/1'],
       ['PUT', '/departments/1/head'], ['POST', '/data/import/advisors']]) {
@@ -336,6 +476,56 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
     const list = (await ok('GET', '/advisors?department_id=1', 'student')).data;
     assert.equal(list.find((a) => a.advisor_id === users.advisor.code).name.includes('ทดสอบ'), true);
     assert.ok((await ok('GET', '/departments/1', 'admin')).data.eligible_advisors.some((a) => a.profile_id === users.advisor.code));
+  });
+
+  test('สถิติ รายงาน และเลื่อนชั้นปี: นับนักศึกษาในทะเบียนกลางที่ยังไม่มีบัญชีด้วย', async () => {
+    const [{ total }] = await t.prisma.$queryRaw`SELECT count(*)::int AS total FROM public.students`;
+    const read = async () => {
+      const [stats, report, department, students, alumni, years] = await Promise.all(['/dashboard/stats', '/dashboard/student-report', '/dashboard/student-report?department_id=DEPT-1',
+        '/dashboard/students-by-faculty', '/dashboard/alumni-by-faculty', '/dashboard/alumni-by-year'].map(async (page) => (await ok('GET', page, 'admin')).data));
+      const sum = (rows) => rows.reduce((n, row) => n + row.count, 0);
+      return { current: stats.totalStudents, active: stats.activeStudents, alumni: stats.totalAlumni, report: report.summary, department: department.summary.total,
+        levels: sum(report.byYearLevel), byFaculty: sum(students), alumniByFaculty: sum(alumni), alumniByYear: sum(years) };
+    };
+    const before = await read();
+    assert.deepEqual([before.current + before.alumni, before.report.total], [total, total]);
+
+    const department = users.outsider.department;
+    const add = async (year, suffix, status = 'studying') => {
+      const code = `${year}${t.run}${suffix}`;
+      const [row] = await t.prisma.$queryRaw`INSERT INTO public.students (student_code, first_name_th, last_name_th, department_id, status) VALUES (${code}, 'ไม่มี', 'บัญชี', ${department.organization_id}::uuid, ${status}) RETURNING id`;
+      return { code, id: row.id };
+    };
+    const [second, fourth, , onLeave] = [await add('68', '61'), await add('66', '62'), await add('60', '63', 'graduated'), await add('68', '64', 'on_leave')];
+    const plus = (from, change) => Object.fromEntries(Object.entries(from).map(([key, value]) => [key, value + (change[key] || 0)]));
+    const { report, ...counts } = await read();
+    const { report: reportBefore, ...countsBefore } = before;
+    assert.deepEqual(counts, plus(countsBefore, { current: 3, active: 3, alumni: 1, department: department.id === 1 ? 4 : 0, levels: 3, byFaculty: 3, alumniByFaculty: 1, alumniByYear: 1 }));
+    assert.deepEqual(report, plus(reportBefore, { total: 4, active: 2, graduated: 1, suspended: 1 }));
+
+    // เลื่อนชั้นปี: ไม่มีบัญชีก็เลื่อนได้ แต่บัญชีที่ถูกปิดและผู้ที่ลาพักยังไม่อยู่ในรายชื่อ
+    const closed = await t.addUser('closed', { student: true, year: '68' });
+    await t.prisma.$executeRaw`UPDATE iam.accounts SET active = false WHERE id = ${closed.id}`;
+    const all = { academic_year: 2569, from_year: 'all', effective_date: '2026-12-01' };
+    await refused(403, 'POST', '/admin/student-promotion/preview', 'student', all);
+    const { students } = (await ok('POST', '/admin/student-promotion/preview', 'admin', all)).data;
+    const found = (code) => students.find((row) => row.profile_id === code);
+    assert.deepEqual([second, fourth].map(({ code }) => [found(code)?.from_year, found(code)?.eligibility_status]), [[2, 'eligible'], [4, 'eligible']]);
+    assert.deepEqual([found(closed.code), found(onLeave.code)], [undefined, undefined]);
+    const inDepartment = (await ok('POST', '/admin/student-promotion/preview', 'admin', { ...all, from_year: 2, to_year: 3, department_id: department.id })).data.students.map((row) => row.profile_id);
+    assert.ok(inDepartment.includes(second.code) && !inDepartment.includes(fourth.code));
+
+    const run = (await ok('POST', '/admin/student-promotion/execute', 'admin', { ...all, selected_profile_ids: [second.code, fourth.code] })).data;
+    assert.deepEqual([run.total_promoted, run.graduated_count], [2, 1]);
+    const state = async ({ id }) => (await t.prisma.$queryRaw`SELECT status, graduation_year::int AS year, account_id FROM public.students WHERE id = ${id}::uuid`)[0];
+    assert.deepEqual(await state(fourth), { status: 'graduated', year: 2569, account_id: null });
+    assert.deepEqual(await state(second), { status: 'studying', year: null, account_id: null });
+    assert.equal((await ok('GET', `/students?type=all&search=${second.code}`, 'admin')).data[0].year, 3);
+    assert.equal((await ok('GET', `/admin/student-promotion/history/${run.batch_id}`, 'admin')).data.students.length, 2);
+    await ok('DELETE', `/admin/student-promotion/batch/${run.batch_id}`, 'admin');
+    assert.deepEqual(await state(fourth), { status: 'studying', year: null, account_id: null });
+    await ok('POST', `/students/${fourth.code}/promote`, 'admin', { graduation_year: 2569 });
+    assert.deepEqual(await state(fourth), { status: 'graduated', year: 2569, account_id: null });
   });
 
   test('ศิษย์เก่าและเลื่อนชั้นปี', async () => {
@@ -367,6 +557,14 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
     await ok('POST', '/alumni', 'admin', { alumni_id: `61${t.run}81`, first_name: 'เก่า', last_name: 'มาก', department: 'สาขาวิชาวิทยาการคอมพิวเตอร์', workplace: 'ที่ทำงาน' });
     await refused(400, 'POST', '/alumni', 'admin', { alumni_id: `61${t.run}82`, first_name: 'x', department: 'ไม่มีจริง' });
     await ok('DELETE', `/alumni/61${t.run}81`, 'admin');
+  });
+
+  test('บัญชีของตนเอง: ส่งต่อไปที่ lasc-erp ด้วยเซสชันของผู้ใช้ และแก้บทบาท/สาขาไม่ได้', async () => {
+    await refused(401, 'GET', '/auth/contact');
+    await refused(401, 'POST', '/auth/password');
+    for (const locked of [{ role: 'admin' }, { department_id: 2 }, { student_id: '1' }]) await refused(403, 'PATCH', '/auth/contact', 'friend', { ...locked, phone: '0811111111' });
+    // ไม่มี lasc-erp ให้เรียกระหว่างทดสอบ
+    await refused(503, 'POST', '/auth/password', 'friend', { currentPassword: 'x', newPassword: 'y' });
   });
 
   test('ออกจากระบบแล้วใช้ต่อไม่ได้ทุกระบบ', async () => {
