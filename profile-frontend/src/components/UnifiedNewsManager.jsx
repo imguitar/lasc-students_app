@@ -16,7 +16,7 @@ const STATUS_LABELS = {
  * แผงจัดการข่าวรวมศูนย์สำหรับผู้ดูแลระบบ / อาจารย์ / เจ้าหน้าที่
  * ใช้ student_app.news_events เป็น Single Source of Truth ร่วมกับระบบฝึกประสบการณ์วิชาชีพ
  */
-export default function UnifiedNewsManager({ canCoop = false, autoOpenCreate = false, onChanged }) {
+export default function UnifiedNewsManager({ canManage = true, canCoop = false, autoOpenCreate = false, onChanged, onSelect }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -31,34 +31,37 @@ export default function UnifiedNewsManager({ canCoop = false, autoOpenCreate = f
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await newsEventService.getManaged();
+      const res = canManage
+        ? await newsEventService.getManaged()
+        : await newsEventService.getAll();
       setItems(Array.isArray(res?.data) ? res.data : []);
     } catch {
       setItems([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canManage]);
 
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
-    if (autoOpenCreate) {
+    if (canManage && autoOpenCreate) {
       setEditing(null);
       setDialogOpen(true);
     }
-  }, [autoOpenCreate]);
+  }, [canManage, autoOpenCreate]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
-      if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-      if (categoryFilter !== 'ALL' && item.category !== categoryFilter) return false;
+      if (canManage && statusFilter !== 'ALL' && item.status !== statusFilter) return false;
+      const cat = item.category || item.type;
+      if (categoryFilter !== 'ALL' && cat !== categoryFilter) return false;
       if (!q) return true;
       return (item.title || '').toLowerCase().includes(q)
         || (item.summary || '').toLowerCase().includes(q);
     });
-  }, [items, search, statusFilter, categoryFilter]);
+  }, [items, search, statusFilter, categoryFilter, canManage]);
 
   const handleTogglePin = async (id) => {
     try {
@@ -94,18 +97,26 @@ export default function UnifiedNewsManager({ canCoop = false, autoOpenCreate = f
             <Megaphone size={20} />
           </div>
           <div className="min-w-0">
-            <h2 className="m-0 text-base font-bold text-[var(--pf-text)] truncate">จัดการข่าวสารรวมศูนย์</h2>
-            <p className="m-0 text-xs text-[var(--pf-muted)]">สร้าง/แก้ไขข่าวสำหรับระบบฐานข้อมูลนักศึกษาและระบบฝึกประสบการณ์วิชาชีพ</p>
+            <h2 className="m-0 text-base font-bold text-[var(--pf-text)] truncate">
+              {canManage ? 'จัดการข่าวสารรวมศูนย์' : 'รายการข่าวสารและประกาศ'}
+            </h2>
+            <p className="m-0 text-xs text-[var(--pf-muted)]">
+              {canManage
+                ? 'สร้าง/แก้ไขข่าวสำหรับระบบฐานข้อมูลนักศึกษาและระบบฝึกประสบการณ์วิชาชีพ'
+                : 'ค้นหาและกรองข่าวสาร ประกาศ และกิจกรรมตามหมวดหมู่'}
+            </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => { setEditing(null); setDialogOpen(true); }}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[var(--pf-primary)] text-white text-sm font-semibold cursor-pointer hover:opacity-90 shrink-0"
-        >
-          <Plus size={16} />
-          <span>สร้างข่าวใหม่</span>
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => { setEditing(null); setDialogOpen(true); }}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[var(--pf-primary)] text-white text-sm font-semibold cursor-pointer hover:opacity-90 shrink-0"
+          >
+            <Plus size={16} />
+            <span>สร้างข่าวใหม่</span>
+          </button>
+        )}
       </div>
 
       {/* Filters */}
@@ -128,16 +139,18 @@ export default function UnifiedNewsManager({ canCoop = false, autoOpenCreate = f
           <option value="ALL">ทุกหมวดหมู่</option>
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-10 px-3 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-xs sm:text-sm text-[var(--pf-text)]"
-        >
-          <option value="ALL">ทุกสถานะ</option>
-          <option value="published">เผยแพร่แล้ว</option>
-          <option value="draft">แบบร่าง</option>
-          <option value="archived">เก็บถาวร</option>
-        </select>
+        {canManage && (
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-10 px-3 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-xs sm:text-sm text-[var(--pf-text)]"
+          >
+            <option value="ALL">ทุกสถานะ</option>
+            <option value="published">เผยแพร่แล้ว</option>
+            <option value="draft">แบบร่าง</option>
+            <option value="archived">เก็บถาวร</option>
+          </select>
+        )}
       </div>
 
       {/* List */}
@@ -153,26 +166,41 @@ export default function UnifiedNewsManager({ canCoop = false, autoOpenCreate = f
             return (
               <li key={item.id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 hover:bg-[var(--pf-bg)] transition-colors">
                 {item.cover_image ? (
-                  <img src={fileUrl(item.cover_image)} alt={item.title} className="w-full sm:w-20 h-32 sm:h-14 rounded-xl object-cover border border-[var(--pf-border)] shrink-0" />
+                  <img
+                    src={fileUrl(item.cover_image)}
+                    alt={item.title}
+                    onClick={() => onSelect?.(item)}
+                    className={`w-full sm:w-20 h-32 sm:h-14 rounded-xl object-cover border border-[var(--pf-border)] shrink-0${onSelect ? ' cursor-pointer' : ''}`}
+                  />
                 ) : (
-                  <div className="w-full sm:w-20 h-14 rounded-xl bg-[var(--pf-soft)] text-[var(--pf-primary)] flex items-center justify-center shrink-0">
+                  <div
+                    onClick={() => onSelect?.(item)}
+                    className={`w-full sm:w-20 h-14 rounded-xl bg-[var(--pf-soft)] text-[var(--pf-primary)] flex items-center justify-center shrink-0${onSelect ? ' cursor-pointer' : ''}`}
+                  >
                     <Megaphone size={18} />
                   </div>
                 )}
-                <div className="min-w-0 flex-1 space-y-1">
+                <div
+                  onClick={() => onSelect?.(item)}
+                  className={`min-w-0 flex-1 space-y-1${onSelect ? ' cursor-pointer' : ''}`}
+                >
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {item.is_pinned && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                         <Pin size={10} /> ปักหมุด
                       </span>
                     )}
-                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${st.className}`}>{st.label}</span>
-                    {item.category && (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--pf-soft)] text-[var(--pf-primary)]">{item.category}</span>
+                    {canManage && (
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${st.className}`}>{st.label}</span>
                     )}
-                    <span className="text-[11px] text-[var(--pf-muted)]">
-                      {(item.target_systems || []).map((s) => (s === 'coop' ? 'ฝึกประสบการณ์' : 'ฐานข้อมูลนักศึกษา')).join(' + ')}
-                    </span>
+                    {(item.category || item.type) && (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--pf-soft)] text-[var(--pf-primary)]">{item.category || item.type}</span>
+                    )}
+                    {canManage && (
+                      <span className="text-[11px] text-[var(--pf-muted)]">
+                        {(item.target_systems || []).map((s) => (s === 'coop' ? 'ฝึกประสบการณ์' : 'ฐานข้อมูลนักศึกษา')).join(' + ')}
+                      </span>
+                    )}
                     {dateVal && (
                       <span className="inline-flex items-center gap-1 text-[11px] text-[var(--pf-muted)]">
                         <Calendar size={11} /> {new Date(dateVal).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -180,35 +208,40 @@ export default function UnifiedNewsManager({ canCoop = false, autoOpenCreate = f
                     )}
                   </div>
                   <p className="m-0 text-sm font-bold text-[var(--pf-text)] truncate">{item.title}</p>
+                  {item.summary && (
+                    <p className="m-0 text-xs text-[var(--pf-muted)] line-clamp-1">{item.summary}</p>
+                  )}
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleTogglePin(item.id)}
-                    title={item.is_pinned ? 'เลิกปักหมุด' : 'ปักหมุด'}
-                    className={`w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition ${
-                      item.is_pinned ? 'bg-amber-50 border-amber-200 text-amber-700' : 'bg-[var(--pf-surface)] border-[var(--pf-border)] text-[var(--pf-muted)] hover:text-[var(--pf-primary)]'
-                    }`}
-                  >
-                    <Pin size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setEditing(item); setDialogOpen(true); }}
-                    title="แก้ไข"
-                    className="w-9 h-9 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-[var(--pf-text-secondary)] hover:text-[var(--pf-primary)] flex items-center justify-center cursor-pointer"
-                  >
-                    <Pencil size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setDeleteError(''); setDeleting(item); }}
-                    title="ลบ"
-                    className="w-9 h-9 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
+                {canManage && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePin(item.id)}
+                      title={item.is_pinned ? 'เลิกปักหมุด' : 'ปักหมุด'}
+                      className={`w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition ${
+                        item.is_pinned ? 'bg-amber-50 border-amber-200 text-amber-700' : 'bg-[var(--pf-surface)] border-[var(--pf-border)] text-[var(--pf-muted)] hover:text-[var(--pf-primary)]'
+                      }`}
+                    >
+                      <Pin size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setEditing(item); setDialogOpen(true); }}
+                      title="แก้ไข"
+                      className="w-9 h-9 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-[var(--pf-text-secondary)] hover:text-[var(--pf-primary)] flex items-center justify-center cursor-pointer"
+                    >
+                      <Pencil size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setDeleteError(''); setDeleting(item); }}
+                      title="ลบ"
+                      className="w-9 h-9 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                )}
               </li>
             );
           })}
