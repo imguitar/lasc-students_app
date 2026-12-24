@@ -64,6 +64,7 @@ docker compose logs -f
 |---|---|---|
 | `DATABASE_URL` | ทั้งสอง backend | PostgreSQL ของ lasc-erp |
 | `DB_POOL_MAX` | coop | จำนวน connection สูงสุด (ค่าเริ่มต้น 10); profile ใช้ `?connection_limit=` ใน `DATABASE_URL` |
+| `ERP_API_URL` | ทั้งสอง backend | ที่อยู่ API ของ lasc-erp เมื่อเรียกจาก backend (ข้อมูลติดต่อ รูป และรหัสผ่านของตนเอง) ไม่ตั้ง = ใช้ `ERP_WEB_URL`; ใน docker compose คือ `http://host.docker.internal:4199` |
 | `ERP_WEB_URL` | ทั้งสอง backend | ที่อยู่หน้าเว็บ lasc-erp (หน้าเข้าสู่ระบบ) |
 | `PROFILE_PUBLIC_URL`, `COOP_PUBLIC_URL` | ทั้งสอง backend | ที่อยู่ที่ผู้ใช้เปิด รวม path `/student-profile` หรือ `/coop` ใช้กลับมาหลังเข้าสู่ระบบและทำลิงก์ในอีเมล |
 | `AUTH_COOKIE_PREFIX`, `AUTH_COOKIE_DOMAIN` | ทั้งสอง backend | ต้องตรงกับที่ lasc-erp ใช้ (ค่าเริ่มต้น `lasc` และไม่ระบุ domain) |
@@ -110,7 +111,8 @@ npm run dev
 
 - ทะเบียนนักศึกษา `public.students` เป็นชุดเดียวกับ มคอ.5 ของ lasc-erp แก้ที่ระบบใดก็เห็นทันที
   ทุกระบบแก้ผ่าน `student_app.update_student`: ค่าว่างไม่ทับของเดิม และแก้จากข้อมูลเก่าได้ `409`
-- ข้อมูลบุคลากร สาขาวิชา ประธานสาขา บทบาท และรหัสผ่าน จัดการใน lasc-erp ที่เดียว
+- ข้อมูลบุคลากร สาขาวิชา ประธานสาขา และรหัสผ่าน จัดการใน lasc-erp ที่เดียว
+- แอดมินของ coop กำหนดใน `coop.staff_roles` ด้วย `coop-backend/scripts/manage-staff-role.js` ไม่ตามสิทธิ์แอดมินของ lasc-erp ส่วน profile ใช้ `profile.staff_roles` แบบเดียวกันด้วย `profile-backend/scripts/manage-staff-role.js`
 - พี่เลี้ยงสถานประกอบการใช้ลิงก์แบบ token เดิม ไม่ต้องมีบัญชี
 
 ## เข้าสู่ระบบ

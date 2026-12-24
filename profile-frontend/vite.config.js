@@ -5,7 +5,7 @@ import path from 'path'
 // hostname เดียวกันสามระบบ: lasc-erp อยู่ที่ / (มีหน้า /profile ของตัวเอง), profile ที่ /student-profile, coop ที่ /coop
 const BASE = '/student-profile'
 const backend = {
-  target: process.env.VITE_PROXY_TARGET || 'http://localhost:5000',
+  target: process.env.VITE_PROXY_TARGET || 'http://127.0.0.1:5001',
   changeOrigin: true,
   rewrite: (url) => url.slice(BASE.length),
 }

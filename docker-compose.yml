@@ -7,6 +7,15 @@
 #  ต้องเปิด lasc-erp ก่อน และตั้ง DATABASE_URL / ERP_WEB_URL ใน .env
 # ==========================================================
 
+# .env ใช้ร่วมกับการรันบนเครื่องโดยตรง จึงชี้ฐานข้อมูลที่ 127.0.0.1 ซึ่งใน container หมายถึงตัวมันเอง
+# คำสั่งนี้เปลี่ยนเฉพาะชื่อ host ให้ไปที่เครื่องหลัก (host อื่นไม่ถูกแก้)
+x-backend-command: &backend-command
+  - sh
+  - -c
+  - |
+    export DATABASE_URL="$$(printf '%s' "$$DATABASE_URL" | sed -E 's#@(127\.0\.0\.1|localhost)([:/])#@host.docker.internal\2#')"
+    exec npm run dev
+
 services:
   # ========================================================
   #  แอปที่ 1 — ระบบฐานข้อมูลนักศึกษา (Student Database)
@@ -16,6 +25,7 @@ services:
       context: ./profile-backend
       dockerfile: Dockerfile
     container_name: lasc-profile-backend
+    command: *backend-command
     restart: unless-stopped
     environment:
       NODE_ENV: ${NODE_ENV:-production}
@@ -25,6 +35,8 @@ services:
       DB_POOL_MAX: ${DB_POOL_MAX:-10}
       # เข้าสู่ระบบผ่าน lasc-erp: คุกกี้ต้องใช้ hostname เดียวกันทุกระบบ
       ERP_WEB_URL: ${ERP_WEB_URL:-http://127.0.0.1:5199}
+      # ที่อยู่ API ของ lasc-erp เมื่อเรียกจากใน container
+      ERP_API_URL: ${ERP_API_URL:-http://host.docker.internal:4199}
       AUTH_COOKIE_PREFIX: ${AUTH_COOKIE_PREFIX:-lasc}
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
       PROFILE_PUBLIC_URL: ${PROFILE_PUBLIC_URL:-http://127.0.0.1:3000/student-profile}
@@ -73,7 +85,7 @@ services:
       VITE_PROXY_TARGET: http://profile-backend:5000
       CHOKIDAR_USEPOLLING: "true"
     ports:
-      - "${PROFILE_FRONTEND_PORT:-3000}:3000"
+      - "127.0.0.1:${PROFILE_FRONTEND_PORT:-3000}:3000"
     volumes:
       - ./profile-frontend:/app
       - profile_frontend_node_modules:/app/node_modules
@@ -87,6 +99,7 @@ services:
       context: ./coop-backend
       dockerfile: Dockerfile
     container_name: lasc-coop-backend
+    command: *backend-command
     restart: unless-stopped
     environment:
       NODE_ENV: ${NODE_ENV:-production}
@@ -96,6 +109,8 @@ services:
       DB_POOL_MAX: ${DB_POOL_MAX:-10}
       # เข้าสู่ระบบผ่าน lasc-erp: คุกกี้ต้องใช้ hostname เดียวกันทุกระบบ
       ERP_WEB_URL: ${ERP_WEB_URL:-http://127.0.0.1:5199}
+      # ที่อยู่ API ของ lasc-erp เมื่อเรียกจากใน container
+      ERP_API_URL: ${ERP_API_URL:-http://host.docker.internal:4199}
       AUTH_COOKIE_PREFIX: ${AUTH_COOKIE_PREFIX:-lasc}
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
       PROFILE_PUBLIC_URL: ${PROFILE_PUBLIC_URL:-http://127.0.0.1:3000/student-profile}
@@ -138,7 +153,7 @@ services:
       VITE_PROFILE_URL: ${PROFILE_PUBLIC_URL:-http://127.0.0.1:3000/student-profile}
       CHOKIDAR_USEPOLLING: "true"
     ports:
-      - "${COOP_FRONTEND_PORT:-5173}:5173"
+      - "127.0.0.1:${COOP_FRONTEND_PORT:-5173}:5173"
     volumes:
       - ./coop-frontend:/app
       - coop_frontend_node_modules:/app/node_modules
