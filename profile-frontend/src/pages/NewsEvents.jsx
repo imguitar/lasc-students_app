@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { newsEventService, uploadService, departmentService, facultyService } from '../services';
 import { fileUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -388,6 +389,8 @@ const NewsEvents = () => {
 
   // Modal States
   const [selectedEvent, setSelectedEvent] = useState(null); // Detail modal
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedId = searchParams.get('id');
   const [isAddEditOpen, setIsAddEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState(null);
@@ -484,6 +487,19 @@ const NewsEvents = () => {
   useEffect(() => {
     fetchEvents();
   }, [selectedType, selectedMonth, selectedYear, publishedFilter]);
+
+  // เปิดข่าวจากลิงก์ /news-events?id=<รหัส> (เช่น การ์ดข่าวบนหน้าแรก)
+  useEffect(() => {
+    if (!linkedId) return undefined;
+    let active = true;
+    newsEventService.getById(linkedId)
+      .then((res) => { if (active) setSelectedEvent(res.data); })
+      .catch(() => {
+        if (active) toast({ variant: 'destructive', title: 'เปิดข่าวไม่สำเร็จ', description: 'ข่าวนี้อาจถูกลบหรือยังไม่เผยแพร่' });
+      })
+      .finally(() => { if (active) setSearchParams({}, { replace: true }); });
+    return () => { active = false; };
+  }, [linkedId]);
 
   // Debounced search
   useEffect(() => {

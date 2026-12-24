@@ -1,6 +1,7 @@
 /* ==========================================================================
  * LASC Student Database (profile-frontend) — Central Theme Tokens & Shared Navbar
- * Locked to Light Mode. Single source of truth for BOTH Home & Dashboard.
+ * Single source of truth for BOTH Home & Dashboard. index.html still locks the app to
+ * light: only Home, the navbar and dialogs are ready for the dark set below.
  * ========================================================================== */
 
 :root,
@@ -45,6 +46,43 @@ html[data-theme="light"] {
   --pf-warn-border: #fde68a;
   --pf-warn-text: #92400e;
   --pf-danger: #be123c;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --pf-bg: #0f0a1c;
+  --pf-surface: #191129;
+  --pf-surface-nested: #221836;
+  --pf-nav-bg: rgba(20, 13, 35, 0.88);
+  --pf-nav-border: rgba(109, 79, 174, 0.35);
+  --pf-nav-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+
+  --pf-text: #f5f1fc;
+  --pf-text-secondary: #cbbfe0;
+  --pf-muted: #a99cc4;
+
+  --pf-brand-accent: #b794f6;
+  --pf-primary: #c9b0fb;
+  --pf-primary-bright: #b794f6;
+  --pf-primary-hover: #dccbff;
+  --pf-soft: #2a1d45;
+  --pf-soft-border: #46336e;
+  --pf-border: #33254e;
+  --pf-border-strong: #6d4fae;
+
+  --pf-gold: #f5c964;
+  --pf-gold-bg: #33260f;
+  --pf-gold-border: #6b4f1a;
+
+  --pf-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 8px 22px rgba(0, 0, 0, 0.22);
+  --pf-shadow-hover: 0 10px 26px rgba(0, 0, 0, 0.42);
+  --pf-menu-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+
+  --pf-warn-bg: #33260f;
+  --pf-warn-border: #6b4f1a;
+  --pf-warn-text: #f8d88a;
+  --pf-danger: #fb7185;
 }
 
 /* ==========================================================================
