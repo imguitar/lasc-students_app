@@ -12,7 +12,26 @@ const backend = {
 
 export default defineConfig({
   base: `${BASE}/`,
-  plugins: [react()],
+  plugins: [
+    {
+      name: 'redirect-base-trailing-slash',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (!req.url) return next();
+          const [pathname, ...rest] = req.url.split('?');
+          if (pathname === BASE) {
+            const query = rest.length ? `?${rest.join('?')}` : '';
+            res.statusCode = 302;
+            res.setHeader('Location', `${BASE}/${query}`);
+            res.end();
+            return;
+          }
+          return next();
+        });
+      },
+    },
+    react(),
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

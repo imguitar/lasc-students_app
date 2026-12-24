@@ -10,7 +10,26 @@ const __dirname = dirname(__filename)
 export default defineConfig({
   base: '/coop/',
   // main.jsx มี component อยู่ด้วย: Fast Refresh จะ import ไฟล์ตัวเองซ้ำหลังแก้โค้ด ทำให้ createRoot() ทำงานสองครั้งและหน้าพัง (removeChild)
-  plugins: [react({ exclude: [/\/node_modules\//, /\/src\/main\.jsx$/] })],
+  plugins: [
+    {
+      name: 'redirect-base-trailing-slash',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (!req.url) return next();
+          const [pathname, ...rest] = req.url.split('?');
+          if (pathname === '/coop') {
+            const query = rest.length ? `?${rest.join('?')}` : '';
+            res.statusCode = 302;
+            res.setHeader('Location', `/coop/${query}`);
+            res.end();
+            return;
+          }
+          return next();
+        });
+      },
+    },
+    react({ exclude: [/\/node_modules\//, /\/src\/main\.jsx$/] }),
+  ],
   resolve: {
     alias: {
       tslib: resolve(__dirname, 'node_modules/tslib/tslib.es6.mjs'),
