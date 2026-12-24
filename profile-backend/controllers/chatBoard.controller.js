@@ -33,10 +33,10 @@ const MESSAGE_INCLUDE = {
 };
 
 // ฐานข้อมูลอ้างผู้เขียนด้วยบัญชี ส่วนหน้าเว็บเทียบเจ้าของข้อความด้วย profile_id
-const presentReaction = ({ user_account_id, user, ...reaction }) => ({ ...reaction, user_profile_id: user.profile_id });
+const presentReaction = ({ user_account_id, user, ...reaction }) => ({ ...reaction, user_profile_id: user?.profile_id ?? null });
 const present = ({ author_account_id, replyTo, reactions, comments, ...row }) => ({
   ...row,
-  author_profile_id: row.author.profile_id,
+  author_profile_id: row.author?.profile_id ?? null,
   ...(replyTo !== undefined ? { replyTo: replyTo && present(replyTo) } : {}),
   ...(reactions ? { reactions: reactions.map(presentReaction) } : {}),
   ...(comments ? { comments: comments.map(present) } : {})

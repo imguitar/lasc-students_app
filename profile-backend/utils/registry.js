@@ -77,6 +77,7 @@ const registerStudent = async (db, { code, email, fields, actorId }) => {
   await db.$executeRaw`INSERT INTO iam.accounts (id, name, email, username, display_username, person_id, active) VALUES (${ids.account}, ${name}, ${email.toLowerCase()}, ${username}, ${code}, ${ids.person}::uuid, true)`;
   await db.$executeRaw`INSERT INTO public.students (id, student_code, account_id, person_id, first_name_th, entry_year) VALUES (${ids.student}::uuid, ${code}, ${ids.account}, ${ids.person}::uuid, ${patch.first_name_th}, ${entryYear}::smallint)`;
   await updateStudent(db, { studentId: ids.student, fields, actorId });
+  await db.$executeRaw`SELECT student_app.link_cohort_students(${code})`;
   await audit(db, actorId, 'student.registered', ids.student, { source: 'profile' });
   return ids.student;
 };

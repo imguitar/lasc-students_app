@@ -406,7 +406,7 @@ model StudentEducation {
 model DepartmentPost {
   id                Int      @id @default(autoincrement())
   department_id     Int
-  author_account_id String
+  author_account_id String?
   author_name       String
   author_role       String
   title             String
@@ -415,7 +415,7 @@ model DepartmentPost {
   updated_at        DateTime @updatedAt @db.Timestamptz(6)
 
   department Department          @relation(fields: [department_id], references: [id])
-  author     Profile             @relation(fields: [author_account_id], references: [account_id])
+  author     Profile?             @relation(fields: [author_account_id], references: [account_id])
   comments   DepartmentComment[]
 
   @@map("department_posts")
@@ -425,14 +425,14 @@ model DepartmentPost {
 model DepartmentComment {
   id                Int      @id @default(autoincrement())
   post_id           Int
-  author_account_id String
+  author_account_id String?
   author_name       String
   author_role       String
   content           String
   created_at        DateTime @default(now()) @db.Timestamptz(6)
 
   post   DepartmentPost @relation(fields: [post_id], references: [id], onDelete: Cascade)
-  author Profile        @relation(fields: [author_account_id], references: [account_id])
+  author Profile?        @relation(fields: [author_account_id], references: [account_id])
 
   @@map("department_comments")
   @@schema("student_app")
@@ -516,7 +516,7 @@ model ChatRoom {
 model ChatMessage {
   id                  Int      @id @default(autoincrement())
   room_id             Int
-  author_account_id   String
+  author_account_id   String?
   author_name         String
   author_role         String
   author_year         Int?
@@ -532,7 +532,7 @@ model ChatMessage {
   updated_at          DateTime @updatedAt @db.Timestamptz(6)
 
   room      ChatRoom              @relation(fields: [room_id], references: [id], onDelete: Cascade)
-  author    Profile               @relation(fields: [author_account_id], references: [account_id])
+  author    Profile?               @relation(fields: [author_account_id], references: [account_id])
   replyTo   ChatMessage?          @relation("MessageReplies", fields: [reply_to_message_id], references: [id], onDelete: SetNull)
   replies   ChatMessage[]         @relation("MessageReplies")
   reactions ChatMessageReaction[]
@@ -544,13 +544,13 @@ model ChatMessage {
 model ChatMessageReaction {
   id              Int      @id @default(autoincrement())
   message_id      Int
-  user_account_id String
+  user_account_id String?
   user_name       String
   reaction_type   String
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   message ChatMessage @relation(fields: [message_id], references: [id], onDelete: Cascade)
-  user    Profile     @relation(fields: [user_account_id], references: [account_id])
+  user    Profile?     @relation(fields: [user_account_id], references: [account_id])
 
   @@unique([message_id, user_account_id, reaction_type])
   @@map("chat_message_reactions")
