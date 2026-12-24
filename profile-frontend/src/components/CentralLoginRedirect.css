@@ -39,12 +39,82 @@ html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"])
 html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"])::after { opacity: 1; }
 .central-login-redirect[data-splash-theme="light"]::before { opacity: 1; }
 .central-login-redirect[data-splash-theme="light"]::after { opacity: 0; }
-.central-login-redirect[data-splash-fading="true"] {
-  transition: background-color var(--pf-splash-fade), color var(--pf-splash-fade);
+/* Keyframe cross-fade (guaranteed to animate from frame 0, never snaps under React StrictMode) */
+@keyframes pf-bg-to-light {
+  from { background-color: #0f071f; color: #f8fafc; }
+  to { background-color: #ffffff; color: #0f172a; }
 }
-.central-login-redirect[data-splash-fading="true"]::before,
-.central-login-redirect[data-splash-fading="true"]::after {
-  transition: opacity var(--pf-splash-fade);
+@keyframes pf-bg-to-dark {
+  from { background-color: #ffffff; color: #0f172a; }
+  to { background-color: #0f071f; color: #f8fafc; }
+}
+@keyframes pf-layer-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes pf-layer-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pf-text-to-light {
+  from { color: #ddd2f2; }
+  to { color: #475569; }
+}
+@keyframes pf-text-to-dark {
+  from { color: #475569; }
+  to { color: #ddd2f2; }
+}
+@keyframes pf-logo-to-light {
+  from { filter: brightness(0) invert(1) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3)); }
+  to { filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.9); }
+}
+@keyframes pf-logo-to-dark {
+  from { filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.9); }
+  to { filter: brightness(0) invert(1) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3)); }
+}
+.central-login-redirect[data-crossfade="dark-to-light"] {
+  animation: pf-bg-to-light 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="dark-to-light"]::before {
+  animation: pf-layer-fade-in 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="dark-to-light"]::after {
+  animation: pf-layer-fade-out 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="dark-to-light"] .central-login-aura::before {
+  animation: pf-layer-fade-in 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="dark-to-light"] .central-login-aura::after {
+  animation: pf-layer-fade-out 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="dark-to-light"] .central-login-logo {
+  animation: pf-logo-to-light 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="dark-to-light"] .central-login-subtitle,
+.central-login-redirect[data-crossfade="dark-to-light"] .central-login-text {
+  animation: pf-text-to-light 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="light-to-dark"] {
+  animation: pf-bg-to-dark 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="light-to-dark"]::before {
+  animation: pf-layer-fade-out 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="light-to-dark"]::after {
+  animation: pf-layer-fade-in 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="light-to-dark"] .central-login-aura::before {
+  animation: pf-layer-fade-out 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="light-to-dark"] .central-login-aura::after {
+  animation: pf-layer-fade-in 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="light-to-dark"] .central-login-logo {
+  animation: pf-logo-to-dark 650ms ease-in-out both;
+}
+.central-login-redirect[data-crossfade="light-to-dark"] .central-login-subtitle,
+.central-login-redirect[data-crossfade="light-to-dark"] .central-login-text {
+  animation: pf-text-to-dark 650ms ease-in-out both;
 }
 .central-login-center {
   position: relative;

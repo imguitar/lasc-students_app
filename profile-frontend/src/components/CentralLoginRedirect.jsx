@@ -1,41 +1,37 @@
 import React, { useEffect, useState } from 'react';
 import { BASE_PATH } from '../services/api';
-import { clearFromThemeFromUrl, getCurrentTheme, readInitialFromTheme } from '../utils/themeTransition';
+import { getCurrentTheme, readInitialFromTheme } from '../utils/themeTransition';
 import './CentralLoginRedirect.css';
 
-/** Self-contained minimalist splash/redirect screen for profile-frontend (cross-fades when from_theme differs). */
+/** Self-contained minimalist splash/redirect screen for profile-frontend (CSS keyframe cross-fade when from_theme differs). */
 export const CentralLoginRedirect = ({ statusText = 'กำลังเข้าสู่ระบบฐานข้อมูลนักศึกษา...' }) => {
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [plan] = useState(() => {
     const destTheme = getCurrentTheme();
     const fromTheme = readInitialFromTheme();
-    return { destTheme, fromTheme, mismatch: Boolean(fromTheme && fromTheme !== destTheme) };
+    const mismatch = Boolean(fromTheme && fromTheme !== destTheme);
+    const crossfade = mismatch && !reduced ? `${fromTheme}-to-${destTheme}` : 'none';
+    return { destTheme, fromTheme, mismatch, crossfade };
   });
-  const [splashTheme, setSplashTheme] = useState(() => (plan.mismatch && !reduced && plan.fromTheme ? plan.fromTheme : plan.destTheme));
-  const [fading, setFading] = useState(false);
 
+  // Clean only the URL query without clearing `dataset.fromTheme` (safe under React StrictMode).
   useEffect(() => {
-    if (plan.fromTheme) clearFromThemeFromUrl();
-    if (!plan.mismatch || reduced) return undefined;
-    let raf1 = 0;
-    let raf2 = 0;
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        setFading(true);
-        setSplashTheme(plan.destTheme);
-      });
-    });
-    return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
-    };
-  }, [plan, reduced]);
+    if (!plan.fromTheme || typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has('from_theme')) return;
+      url.searchParams.delete('from_theme');
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore history restrictions.
+    }
+  }, [plan.fromTheme]);
 
   return (
     <main
       className="central-login-redirect"
-      data-splash-theme={splashTheme}
-      data-splash-fading={fading ? 'true' : 'false'}
+      data-splash-theme={plan.destTheme}
+      data-crossfade={plan.crossfade}
       aria-busy="true"
     >
       <div className="central-login-center">

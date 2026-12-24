@@ -1,12 +1,30 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPinIcon, EnvelopeIcon, ClockIcon, GlobeAltIcon } from '@heroicons/react/24/outline';
 import FacebookIcon from '../icons/FacebookIcon';
+import { CoopSplashScreen } from '../CoopSplashScreen';
 import { getProfileUrl } from '../../utils/sso';
 import { withFromTheme } from '../../utils/themeTransition';
 import logo from '../../assets/LASC-SSKRU-1.png';
 
-const HomeFooter = ({ contactInfo = {}, facebookHref = '' }) => (
+const HomeFooter = ({ contactInfo = {}, facebookHref = '' }) => {
+  const [leavingToProfile, setLeavingToProfile] = useState(false);
+
+  const handleOpenProfile = (e) => {
+    const target = withFromTheme(getProfileUrl());
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) {
+      e.currentTarget.href = target;
+      return;
+    }
+    e.preventDefault();
+    setLeavingToProfile(true);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.setTimeout(() => window.location.assign(target), reduced ? 0 : 900);
+  };
+
+  return (
+  <>
+  {leavingToProfile && <CoopSplashScreen statusText="กำลังเข้าสู่ระบบฐานข้อมูลนักศึกษา..." />}
   <footer className="site-footer text-white mt-4">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -32,7 +50,7 @@ const HomeFooter = ({ contactInfo = {}, facebookHref = '' }) => (
             <li><Link to="/" className="text-purple-200/80 hover:text-white transition-colors no-underline">หน้าแรกระบบฝึกงาน</Link></li>
             <li><Link to="/dashboard/my-requests" className="text-purple-200/80 hover:text-white transition-colors no-underline">ตรวจสอบสถานะคำร้อง</Link></li>
             <li>
-              <a href={withFromTheme(getProfileUrl())} onClick={(e) => { e.currentTarget.href = withFromTheme(getProfileUrl()); }} className="text-purple-200/80 hover:text-white transition-colors no-underline inline-flex items-center gap-1.5">
+              <a href={withFromTheme(getProfileUrl())} onClick={handleOpenProfile} className="text-purple-200/80 hover:text-white transition-colors no-underline inline-flex items-center gap-1.5">
                 <GlobeAltIcon className="w-3.5 h-3.5" /> ระบบฐานข้อมูลนักศึกษา (Profile Portal)
               </a>
             </li>
@@ -76,6 +94,8 @@ const HomeFooter = ({ contactInfo = {}, facebookHref = '' }) => (
       </div>
     </div>
   </footer>
-);
+  </>
+  );
+};
 
 export default HomeFooter;
