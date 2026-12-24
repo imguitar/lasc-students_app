@@ -8,28 +8,85 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&family=Kanit:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <title>Professional Internship - LASC SSKRU</title>
+    <style>
+      html, body { margin: 0; min-height: 100%; }
+      html[data-boot-theme="light"], html[data-boot-theme="light"] body {
+        background: #ffffff;
+        color: #0f172a;
+      }
+      html[data-boot-theme="dark"], html[data-boot-theme="dark"] body {
+        background: #0f071f;
+        color: #f8fafc;
+      }
+      html.coop-no-transition,
+      html.coop-no-transition *,
+      html.coop-no-transition *::before,
+      html.coop-no-transition *::after {
+        transition: none !important;
+      }
+      .coop-boot-loader {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(420px 420px at 50% 46%, rgba(167, 139, 250, 0.2), transparent 70%), linear-gradient(160deg, #ffffff 0%, #f5f1fc 100%);
+      }
+      html[data-boot-theme="dark"] .coop-boot-loader {
+        background: radial-gradient(420px 420px at 50% 46%, rgba(139, 92, 246, 0.24), transparent 70%), linear-gradient(160deg, #0f071f 0%, #160b30 55%, #24114a 100%);
+      }
+      .coop-boot-ring {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: 3px solid rgba(76, 40, 137, 0.16);
+        border-top-color: #6d28d9;
+        animation: coop-boot-spin 0.85s linear infinite;
+      }
+      html[data-boot-theme="dark"] .coop-boot-ring {
+        border-color: rgba(216, 180, 254, 0.18);
+        border-top-color: #c084fc;
+      }
+      @keyframes coop-boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .coop-boot-ring { animation: none; }
+      }
+    </style>
     <script>
       (function () {
+        var root = document.documentElement;
+        root.classList.add('coop-no-transition');
         try {
-          var key = 'coop.theme';
-          var saved = localStorage.getItem(key);
+          var saved = localStorage.getItem('coop.theme');
           var theme = saved === 'light' || saved === 'dark'
             ? saved
             : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-          var root = document.documentElement;
           root.dataset.theme = theme;
           root.classList.toggle('dark', theme === 'dark');
           root.style.colorScheme = theme;
-          var ft = new URLSearchParams(location.search).get('from_theme');
-          if (ft === 'light' || ft === 'dark') root.dataset.fromTheme = ft;
+
+          var url = new URL(location.href);
+          var ft = url.searchParams.get('from_theme');
+          if (ft === 'light' || ft === 'dark') {
+            root.dataset.fromTheme = ft;
+            root.dataset.bootTheme = ft;
+            url.searchParams.delete('from_theme');
+            history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+          } else {
+            root.dataset.bootTheme = theme;
+          }
         } catch (e) {
-          document.documentElement.dataset.theme = 'light';
+          root.dataset.theme = 'light';
+          root.dataset.bootTheme = 'light';
         }
       })();
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="coop-boot-loader" role="status" aria-label="กำลังโหลดระบบฝึกประสบการณ์วิชาชีพ">
+        <div class="coop-boot-ring" aria-hidden="true"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

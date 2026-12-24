@@ -13,22 +13,22 @@ function App() {
   const [ready, setReady] = useState(isPublicPage);
   const [failed, setFailed] = useState(false);
 
-  // หน้าต่าง ๆ อ่านผู้ใช้จาก localStorage ตั้งแต่ render แรก จึงรอผลเซสชันก่อน
+  // ลบ flag กันกระพริบตอนโหลดครั้งแรกหลัง React mount เสร็จ
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      document.documentElement.classList.remove('coop-no-transition');
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  // หน้าต่าง ๆ อ่านผู้ใช้จาก localStorage ตั้งแต่ render แรก จึงรอผลเซสชันก่อน (ไม่หน่วงเวลาเทียม)
   useEffect(() => {
     if (isPublicPage()) return undefined;
     let active = true;
-    const started = performance.now();
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    let timer = null;
     loadSessionUser()
-      .then(() => {
-        if (!active) return;
-        const wait = reduced ? 0 : Math.max(0, 2000 - (performance.now() - started));
-        if (wait > 0) timer = window.setTimeout(() => { if (active) setReady(true); }, wait);
-        else setReady(true);
-      })
+      .then(() => { if (active) setReady(true); })
       .catch(() => { if (active) setFailed(true); });
-    return () => { active = false; if (timer) window.clearTimeout(timer); };
+    return () => { active = false; };
   }, []);
 
   // วันหยุดนักขัตฤกษ์จากฐานข้อมูล (ใช้ทั้งปฏิทินและการคำนวณวันทำการ)
