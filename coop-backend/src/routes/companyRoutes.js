@@ -3,6 +3,7 @@ const router = express.Router();
 const pool = require('../config/db');
 const { REQUESTS, RELOCATIONS, COMPANIES, COOP_USERS } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
+const { visibleStudents } = require('../utils/oversight');
 const { normalizeCompanyName, addCompanyEntry, numericIds, requireNumericId } = require('../utils/helpers');
 
 router.param('id', requireNumericId);
@@ -194,8 +195,10 @@ router.get('/companies', async (req, res) => {
 });
 
 // GET /api/public/companies/:name/students — รายชื่อนักศึกษาที่ฝึกงานในบริษัทนั้น
-router.get('/companies/:name/students', async (req, res) => {
+// เป็นข้อมูลส่วนบุคคล: แอดมิน/เจ้าหน้าที่เห็นทั้งหมด อาจารย์เห็นเฉพาะนักศึกษาในความรับผิดชอบ (หน้าสาธารณะใช้ studentCount จาก /companies)
+router.get('/companies/:name/students', authenticate, authorize('admin', 'staff', 'advisor'), async (req, res) => {
   try {
+    const visible = await visibleStudents(req.user);
     const name = String(req.params.name || '').trim();
     if (!name) return res.status(400).json({ success: false, message: 'กรุณาระบุชื่อสถานประกอบการ' });
     const core = name.replace(/\s+/g, '');
@@ -215,9 +218,9 @@ router.get('/companies/:name/students', async (req, res) => {
           SELECT MAX(rr.id) FROM ${RELOCATIONS} rr
           WHERE rr.internship_request_id = r.id AND rr.status = 'completed'
         )
-      WHERE ${sameCompany('r.company')}
+      WHERE ${sameCompany('r.company')} AND ($2::uuid[] IS NULL OR r.student_id = ANY($2))
       ORDER BY r."studentId" ASC, r.id DESC
-    `, [core]);
+    `, [core, visible]);
 
     // นักศึกษาที่ย้ายเข้ามาฝึกที่บริษัทนี้ (คำร้องตั้งต้นอยู่ที่อื่น แต่ย้ายเข้าสำเร็จ)
     const [inRows] = await pool.query(`
@@ -232,9 +235,9 @@ router.get('/companies/:name/students', async (req, res) => {
           WHERE rr.internship_request_id = r.id AND rr.status = 'completed'
         )
       LEFT JOIN public.students p ON p.id = r.student_id
-      WHERE ${sameCompany('reloc.new_company_name')} AND NOT coalesce(${sameCompany('r.company')}, false)
+      WHERE ${sameCompany('reloc.new_company_name')} AND NOT coalesce(${sameCompany('r.company')}, false) AND ($2::uuid[] IS NULL OR r.student_id = ANY($2))
       ORDER BY r."studentId" ASC, r.id DESC
-    `, [core]);
+    `, [core, visible]);
 
     const seenRequestIds = new Set(rows.map((r) => r.id));
 

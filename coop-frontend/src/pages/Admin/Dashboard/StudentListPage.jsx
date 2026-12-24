@@ -90,14 +90,14 @@ const StudentListPage = () => {
   const [loading, setLoading] = useState(true);
   const [exportingSlips, setExportingSlips] = useState(false);
   const [selectedDepartment, setSelectedDepartment] = useState('all');
-  const [selectedYear, setSelectedYear] = useState('66');
+  const [selectedYear, setSelectedYear] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStudentCodes, setSelectedStudentCodes] = useState([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [totalWithSlips, setTotalWithSlips] = useState(0);
-  const [years, setYears] = useState(['66']);
+  const [years, setYears] = useState([]);
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [exportLoading, setExportLoading] = useState(false);
   const selectedCacheRef = useRef(new Map());
@@ -212,7 +212,7 @@ const StudentListPage = () => {
       setTotal(meta.total || 0);
       setTotalPages(meta.totalPages || 1);
       setTotalWithSlips(meta.totalWithSlips || 0);
-      if (Array.isArray(meta.years) && meta.years.length > 0) setYears(Array.from(new Set(['66', ...meta.years])).sort());
+      if (Array.isArray(meta.years) && meta.years.length > 0) setYears(meta.years);
     } catch (error) {
       console.error('Failed to load students', error);
     } finally {

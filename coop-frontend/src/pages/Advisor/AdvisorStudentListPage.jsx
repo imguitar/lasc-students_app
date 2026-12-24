@@ -27,12 +27,13 @@ const AdvisorStudentListPage = () => {
             return null;
         }
 
-        // นักศึกษาที่มีสิทธิ์ฝึกงาน = ชั้นปี 4 — รหัสขึ้นต้นด้วยปีเข้า (พ.ศ. 2 หลัก)
-        // เช่น ปี 2569 → cohort 66 | รองรับบัญชีทดสอบ 'student*' ด้วย
-        const internshipPrefix = String(new Date().getFullYear() + 543 - 2500 - 3).padStart(2, '0');
+        // นักศึกษาที่มีสิทธิ์ฝึกงาน = ชั้นปี 4 ขึ้นไปที่ยังไม่จบ (backend ส่งเฉพาะคนที่กำลังศึกษา) หรือยื่นคำร้องแล้ว
+        // รหัสขึ้นต้นด้วยปีเข้า (พ.ศ. 2 หลัก) ปีการศึกษาเริ่มเดือนมิถุนายน เช่น ปีการศึกษา 2569 → รหัส 66 ลงไป
+        const now = new Date();
+        const internshipCohort = now.getFullYear() + 543 - 2500 - (now.getMonth() < 5 ? 1 : 0) - 3;
         const isEligible = (stu) => {
             const code = String(stu.student_code || stu.studentId || stu.username || '').trim();
-            return code.startsWith(internshipPrefix) || code.startsWith('student');
+            return Number(code.slice(0, 2)) <= internshipCohort || Boolean(stu.latest_request_status);
         };
 
         let deptName = user.department || user.major || '';
@@ -131,7 +132,7 @@ const AdvisorStudentListPage = () => {
                 <PageHeader
                     icon={GraduationCap}
                     title="รายชื่อนักศึกษาในที่ปรึกษา"
-                    subtitle={`สาขาวิชา: ${advisorDept || 'ไม่ระบุสาขา'} • เฉพาะนักศึกษาที่มีสิทธิ์ฝึกงาน (ชั้นปี 4)`}
+                    subtitle={`สาขาวิชา: ${advisorDept || 'ไม่ระบุสาขา'} • เฉพาะนักศึกษาที่มีสิทธิ์ฝึกงาน (ชั้นปี 4 ขึ้นไป)`}
                 />
 
                 <Paper className="content-section" elevation={0} sx={{ width: '100%', bgcolor: 'var(--coop-surface)', color: 'var(--coop-text)', boxShadow: 'none', borderRadius: 2 }}>

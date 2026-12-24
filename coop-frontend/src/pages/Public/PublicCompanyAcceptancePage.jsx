@@ -254,7 +254,7 @@ const PublicCompanyAcceptancePage = () => {
 
               {data.new_request_letter_file && (
                 <div className="mt-4 pt-4 border-t border-[var(--coop-border)]">
-                  <a href={fileUrl(data.new_request_letter_file)} target="_blank" rel="noopener noreferrer"
+                  <a href={fileUrl(data.new_request_letter_file, token)} target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 h-11 px-4 rounded-2xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] text-sm font-semibold text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] no-underline transition">
                     <FileText style={{ width: 15, height: 15 }} /> เปิดดู/ดาวน์โหลดหนังสือขอความอนุเคราะห์ (PDF)
                   </a>

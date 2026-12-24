@@ -5,7 +5,6 @@ import SubNav from '../../components/SubNav';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
-import StatusBadge from '../../components/StatusBadge';
 import {
   Building2,
   MapPin,
@@ -68,11 +67,6 @@ const getDepartments = (comp) => {
 
 const shortDept = (dept) => SHORT_DEPT_LABELS[dept] || String(dept || '').replace('สาขาวิชา', '');
 
-const formatDateThai = (val) => {
-  if (!val) return '-';
-  try { return new Date(val).toLocaleDateString('th-TH'); } catch { return '-'; }
-};
-
 const selectClass =
   'w-full appearance-none rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] px-4 py-2.5 pr-10 text-sm font-medium text-[var(--coop-text-secondary)] transition focus:border-purple-600 focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-4 focus:ring-purple-500/10 cursor-pointer';
 
@@ -96,8 +90,6 @@ const PublicCompaniesPage = () => {
   const [selectedType, setSelectedType] = useState('all');
   const [sortBy, setSortBy] = useState('students');
   const [selectedCompanyModal, setSelectedCompanyModal] = useState(null);
-  const [interns, setInterns] = useState([]);
-  const [internsLoading, setInternsLoading] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -109,20 +101,10 @@ const PublicCompaniesPage = () => {
 
   const openCompanyModal = (comp) => {
     setSelectedCompanyModal(comp);
-    setInterns([]);
-    if ((comp.studentCount || 0) > 0) {
-      setInternsLoading(true);
-      api.get(`/public/companies/${encodeURIComponent(comp.name)}/students`)
-        .then((res) => setInterns(res.data.data || []))
-        .catch(() => setInterns([]))
-        .finally(() => setInternsLoading(false));
-    }
   };
 
   const closeCompanyModal = () => {
     setSelectedCompanyModal(null);
-    setInterns([]);
-    setInternsLoading(false);
   };
 
   useEffect(() => {
@@ -507,57 +489,6 @@ const PublicCompaniesPage = () => {
 
             {/* Modal Body */}
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 py-5 space-y-4">
-              {/* Interns table */}
-              {(selectedCompanyModal.studentCount || 0) > 0 && (
-                <div className="border border-[var(--coop-primary-soft-border)] rounded-2xl overflow-hidden">
-                  <div className="bg-[var(--coop-primary-soft)] px-4 py-2.5 flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-[var(--coop-primary)] inline-flex items-center gap-1.5">
-                      <GraduationCap className="w-4 h-4" />
-                      รายชื่อนักศึกษาที่ฝึกงานที่นี่
-                    </span>
-                    <span className="text-[11px] font-bold bg-purple-600 text-white px-2.5 py-0.5 rounded-full">
-                      {internsLoading ? '...' : `${interns.length} คน`}
-                    </span>
-                  </div>
-                  {internsLoading ? (
-                    <div className="py-8 flex items-center justify-center gap-2 text-[var(--coop-muted)]">
-                      <Loader2 className="w-4 h-4 animate-spin text-[var(--coop-primary)]" />
-                      <span className="text-xs">กำลังโหลดรายชื่อนักศึกษา...</span>
-                    </div>
-                  ) : interns.length > 0 ? (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="bg-[var(--coop-surface-nested)]">
-                            {['รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'สาขาวิชา', 'ตำแหน่ง', 'ระยะเวลา', 'สถานะ'].map((h) => (
-                              <th key={h} className="text-[10px] font-bold uppercase tracking-wider text-[var(--coop-muted)] py-2.5 px-3 border-b border-[var(--coop-border)] whitespace-nowrap">
-                                {h}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {interns.map((st, i) => (
-                            <tr key={st.requestId || i} className="border-b border-[var(--coop-border)] hover:bg-[var(--coop-primary-soft)] transition-colors">
-                              <td className="py-2.5 px-3 font-mono text-xs font-bold text-[var(--coop-text-secondary)] whitespace-nowrap">{st.studentId || '-'}</td>
-                              <td className="py-2.5 px-3 text-xs font-semibold text-[var(--coop-text)] whitespace-nowrap">{st.studentName}</td>
-                              <td className="py-2.5 px-3 text-xs text-[var(--coop-muted)] min-w-[120px]">{shortDept(st.department)}</td>
-                              <td className="py-2.5 px-3 text-xs text-[var(--coop-muted)] whitespace-nowrap">{st.position}</td>
-                              <td className="py-2.5 px-3 text-xs text-[var(--coop-muted)] whitespace-nowrap">
-                                {st.startDate || st.endDate ? `${formatDateThai(st.startDate)} - ${formatDateThai(st.endDate)}` : '-'}
-                              </td>
-                              <td className="py-2.5 px-3 whitespace-nowrap"><StatusBadge status={st.status} /></td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <div className="py-6 text-center text-xs text-[var(--coop-muted)]">ไม่พบข้อมูลรายชื่อนักศึกษา</div>
-                  )}
-                </div>
-              )}
-
               {/* Departments */}
               {getDepartments(selectedCompanyModal).length > 0 && (
                 <div className="bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-2xl p-4">

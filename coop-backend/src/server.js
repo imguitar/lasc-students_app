@@ -99,7 +99,8 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 //   /coop/api/ → backend /          → request มาที่ /uploads/...
 //   /coop/api/ → backend /api/      → request มาที่ /api/uploads/...
 //   proxy ส่ง URI เต็ม              → request มาที่ /coop/api/uploads/...
-const { buildContentDisposition } = require('./utils/seaweedStorage');
+const { buildContentDisposition, validateSafeObjectKey } = require('./utils/seaweedStorage');
+const { isPublicFile, requireFileAccess } = require('./utils/fileAccess');
 const fileRoutes = require('./routes/fileRoutes');
 const uploadsDir = require('path').join(__dirname, '..', 'uploads');
 // headers ตาม mobile-document-download skill — PDF เปิด inline (iOS กด Share/Save ได้) + nosniff + UTF-8 filename
@@ -110,14 +111,22 @@ const uploadsStaticOpts = {
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', buildContentDisposition(require('path').basename(filePath), 'inline'));
     }
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    const key = require('path').relative(uploadsDir, filePath).replace(/\\/g, '/');
+    res.setHeader('Cache-Control', isPublicFile(key) ? 'public, max-age=3600' : 'private, no-store');
   }
+};
+// รูปแบนเนอร์/ข่าวเปิดได้ทุกคน เอกสารอื่นต้องเป็นเจ้าของ ผู้ดูแล หรือถือลิงก์ที่ยังใช้ได้
+const guardUploads = (req, res, next) => {
+  let key = null;
+  try { key = validateSafeObjectKey(decodeURIComponent(req.path)); } catch (_) {}
+  if (!key) return res.status(404).json({ success: false, message: 'ไม่พบไฟล์ที่ต้องการ' });
+  return requireFileAccess(req, res, key, next);
 };
 app.use('/api/files', fileRoutes);
 app.use('/coop/api/files', fileRoutes);
-app.use('/uploads', express.static(uploadsDir, uploadsStaticOpts));
-app.use('/api/uploads', express.static(uploadsDir, uploadsStaticOpts));
-app.use('/coop/api/uploads', express.static(uploadsDir, uploadsStaticOpts));
+app.use('/uploads', guardUploads, express.static(uploadsDir, uploadsStaticOpts));
+app.use('/api/uploads', guardUploads, express.static(uploadsDir, uploadsStaticOpts));
+app.use('/coop/api/uploads', guardUploads, express.static(uploadsDir, uploadsStaticOpts));
 
 
 // =============================================

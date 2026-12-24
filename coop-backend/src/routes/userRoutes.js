@@ -12,8 +12,8 @@ router.use(authenticate);
 const staffOnly = authorize('admin', 'staff', 'advisor');
 const isStaff = (user) => ['admin', 'staff', 'advisor'].includes(user.role);
 
-// นักศึกษาที่อยู่ในช่วงฝึกงาน (รหัสขึ้นต้นด้วยปีที่ระบบดูแล)
-const CURRENT_STUDENTS = `u.role = 'student' AND u."studentId" ~ '^(66|67|68|69|student)'`;
+// นักศึกษาที่กำลังศึกษาตามทะเบียนกลาง ไม่ผูกกับรุ่น: รุ่นใหม่ขึ้นเอง และคนที่ยังไม่จบไม่หายไป
+const CURRENT_STUDENTS = `u.role = 'student' AND u.student_status = 'studying'`;
 
 // GET /api/users — รายชื่อผู้ใช้ (อาจารย์/ผู้ดูแลระบบ)
 router.get('/', staffOnly, async (req, res) => {
@@ -155,7 +155,7 @@ router.get('/students/paged', staffOnly, async (req, res) => {
       };
     });
 
-    const [yearRows] = await pool.query(`SELECT DISTINCT left(u."studentId", 2) AS yr FROM ${USERS} u WHERE u.role = 'student' AND u."studentId" ~ '^(66|67|68|69)' ORDER BY yr`);
+    const [yearRows] = await pool.query(`SELECT DISTINCT left(u."studentId", 2) AS yr FROM ${USERS} u WHERE ${CURRENT_STUDENTS} AND u."studentId" ~ '^[0-9]{2}' ORDER BY yr`);
 
     res.json({
       success: true,

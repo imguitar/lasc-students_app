@@ -14,6 +14,8 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     assert.equal(res.status, status, `${method} ${path} (${as}): ${JSON.stringify(res.body)?.slice(0, 300)}`);
     return res.body;
   };
+  // เปิดไฟล์แบบเดียวกับเบราว์เซอร์: คุกกี้เซสชัน (ถ้ามี) หรือ token ของลิงก์สาธารณะ
+  const open = async (url, as, query = '') => (await call('GET', `${url}${query}`, as));
   const submit = async (as) => {
     const { data } = await ok(201, 'POST', '/requests', as, {
       studentId: users[as].code, studentName: `ทดสอบ ${as}`, department: `สาขาวิชา${users[as].department.name}`, company: `บริษัททดสอบ ${as}`, position: 'นักศึกษาฝึกงาน',
@@ -122,6 +124,22 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     await ok(200, 'GET', '/users/students/paged?limit=all&includeSlip=1', 'admin');
     await ok(200, 'GET', `/users?department=${encodeURIComponent('วิทยาการคอมพิวเตอร์')}`, 'admin');
     await ok(403, 'GET', `/users/${users.s2.id}`, 's1');
+    // ทุกรุ่นที่กำลังศึกษาตามทะเบียน (ไม่ผูกปีในโค้ด) คนที่จบแล้วไม่ขึ้น
+    const code = users.s1.code;
+    const setStudent = (next, status) => pool.query('UPDATE public.students SET student_code = $1, status = $2 WHERE id = $3', [next, status, users.s1.student]);
+    try {
+      for (const year of ['65', '70']) {
+        const next = year + code.slice(2);
+        await setStudent(next, 'studying');
+        const found = await ok(200, 'GET', `/users/students/paged?q=${next}&year=${year}`, 'admin');
+        assert.deepEqual([found.meta.total, found.meta.years.includes(year)], [1, true]);
+        assert.equal((await ok(200, 'GET', `/users?role=student&search=${next}`, 'advisor')).data.length, 1);
+      }
+      await setStudent(code, 'graduated');
+      assert.equal((await ok(200, 'GET', `/users/students/paged?q=${code}`, 'admin')).meta.total, 0);
+    } finally {
+      await setStudent(code, 'studying');
+    }
     await ok(200, 'GET', `/users/${users.s1.id}/student-profile`, 's1');
     await ok(404, 'GET', '/users/ไม่มีบัญชีนี้', 'admin');
   });
@@ -205,6 +223,75 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     await ok(403, 'GET', path, 'advisor');
   });
 
+  test('อาจารย์เปลี่ยนสถานะได้เฉพาะขั้นของอาจารย์', async () => {
+    const { data } = await ok(201, 'POST', '/requests', 's2', { studentId: users.s2.code, company: 'x' });
+    const path = `/requests/${data.id}`;
+    const set = (status) => pool.query('UPDATE coop.internships SET status = $1 WHERE id = $2', [status, data.id]);
+    const current = async () => (await pool.query('SELECT status, advisor_comment, dispatch_letter FROM coop.internships WHERE id = $1', [data.id]))[0][0];
+    const waiting = 'รออาจารย์ที่ปรึกษาอนุมัติ';
+    for (const status of ['อนุมัติแล้ว', 'ออกฝึกงาน', 'รอสถานประกอบการตอบรับ', 'ฝึกงานเสร็จแล้ว', 'ไม่อนุมัติ (Admin)', 'อะไรก็ได้', undefined, '']) {
+      await ok(403, 'PATCH', `${path}/status`, 'advisor', { status });
+      if (status) await ok(403, 'PUT', path, 'advisor', { status });
+    }
+    for (const extra of [{ dispatchLetter: { url: 'x' } }, { startDate: day(0) }, { admin_comment: 'x' }, { company_email: 'x@example.test' }]) {
+      await ok(403, 'PATCH', `${path}/status`, 'advisor', { status: 'รอผู้ดูแลระบบอนุมัติ', ...extra });
+    }
+    for (const extra of [{ dispatchLetter: { url: 'x' } }, { internship_start_date: day(0) }]) await ok(403, 'PUT', path, 'advisor', extra);
+    assert.deepEqual(await current(), { status: waiting, advisor_comment: null, dispatch_letter: null });
+
+    for (const next of ['รอผู้ดูแลระบบอนุมัติ', 'รอผู้ดูแลระบบตรวจสอบ', 'ไม่อนุมัติ (อาจารย์)']) {
+      await set(waiting);
+      await ok(200, 'PATCH', `${path}/status`, 'advisor', { status: next, advisor_comment: 'ความเห็น' });
+      assert.deepEqual([(await current()).status, (await current()).advisor_comment], [next, 'ความเห็น']);
+    }
+    // ส่งต่อแล้วเป็นขั้นของเจ้าหน้าที่ อาจารย์ย้อนหรือข้ามไม่ได้ แต่แอดมินยังทำได้
+    for (const from of ['รอผู้ดูแลระบบอนุมัติ', 'รอผู้ดูแลระบบตรวจสอบ', 'รอสถานประกอบการตอบรับ', 'อนุมัติแล้ว', 'รออาจารย์อนุมัติเริ่มฝึกงาน', 'ออกฝึกงาน']) {
+      await set(from);
+      for (const status of ['ออกฝึกงาน', 'ไม่อนุมัติ (อาจารย์)', 'ฝึกงานเสร็จแล้ว']) await ok(403, 'PATCH', `${path}/status`, 'advisor', { status });
+    }
+    await set('ประเมินเสร็จแล้ว');
+    await ok(200, 'PATCH', `${path}/status`, 'advisor', { status: 'ฝึกงานเสร็จแล้ว' });
+    await ok(200, 'PATCH', `${path}/status`, 'admin', { status: 'อนุมัติแล้ว' });
+    await ok(200, 'DELETE', path, 'admin');
+  });
+
+  test('อีเมลแจ้งสถานะ: ผู้รับมาจากฐานข้อมูลเท่านั้น', async () => {
+    const send = (status, as, body) => ok(status, 'POST', '/internship/status-notify', as, { status: 'ทดสอบ', ...body });
+    const printed = [];
+    const log = console.log;
+    console.log = (...args) => printed.push(args.join(' '));
+    try {
+      for (const as of ['admin', 'office', 'advisor', 's1']) {
+        await send(400, as, { to: 'outsider@example.test' });
+        await send(400, as, { to: 'outsider@example.test', studentId: users.s1.code, requestId: requests.s1 });
+      }
+      await send(400, 'advisor', {});
+      await send(400, 'admin', { requestId: requests.s1, studentId: users.s2.code });
+      await send(404, 'admin', { studentId: '0000000000' });
+      await send(404, 'admin', { requestId: 99999999 });
+      await send(403, 'advisor', { requestId: requests.s3 });
+      await send(403, 's1', { requestId: requests.s2 });
+      await send(200, 'advisor', { requestId: requests.s1 });
+    } finally {
+      console.log = log;
+    }
+    assert.ok(!printed.join('\n').includes('outsider@example.test'));
+    assert.ok(printed.join('\n').includes(`${users.s1.username}@example.test`));
+  });
+
+  test('รายชื่อนักศึกษาของบริษัท: สาธารณะเห็นแค่จำนวน', async () => {
+    const path = `/public/companies/${encodeURIComponent('บริษัททดสอบ s1')}/students`;
+    await ok(401, 'GET', path);
+    await ok(403, 'GET', path, 's1');
+    const codes = async (as) => (await ok(200, 'GET', path, as)).data.map((row) => row.studentId);
+    for (const as of ['admin', 'office', 'advisor']) assert.ok((await codes(as)).includes(users.s1.code));
+    assert.ok(!(await codes('other')).includes(users.s1.code));
+    const listed = await ok(200, 'GET', '/public/companies');
+    assert.ok(listed.data.find((row) => row.name === 'บริษัททดสอบ s1').studentCount >= 1);
+    const text = JSON.stringify(listed);
+    assert.ok(!/student(Id|Name)/.test(text) && ['s1', 's2', 's3'].every((as) => !text.includes(users[as].code)));
+  });
+
   test('เจ้าหน้าที่จัดการคำร้อง: จัดการคำร้องได้ทั้งหมด แต่ตั้งค่าระบบและลบไม่ได้', async () => {
     const path = `/requests/${requests.s2}`;
     const all = (await ok(200, 'GET', '/requests', 'office')).data.map((row) => row.id);
@@ -255,7 +342,10 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     const [[{ before }]] = await pool.query('SELECT count(*) AS before FROM iam.accounts');
     assert.ok([401, 403].includes((await call('GET', `/public/requests/${id}?responseToken=wrong`)).status));
     await ok(200, 'GET', `/public/requests/${id}?responseToken=${token}`);
-    await ok(200, 'PATCH', `/public/requests/${id}/status?responseToken=${token}`, null, { status: 'สถานประกอบการตอบรับแล้ว', statusCode: 'COMPANY_ACCEPTED', signature: PNG, signerName: 'พี่เลี้ยง สมมติ', signerPosition: 'หัวหน้า' });
+    await ok(200, 'PATCH', `/public/requests/${id}/status?responseToken=${token}`, null, { status: 'สถานประกอบการตอบรับแล้ว', statusCode: 'COMPANY_ACCEPTED', signature: PNG, signerName: 'พี่เลี้ยง สมมติ', signerPosition: 'หัวหน้า', acceptanceDocument: { fileName: 'a.png', dataUrl: PNG } });
+    // บริษัทเปิดเอกสารที่ตัวเองแนบได้จากหน้าผลลัพธ์ จนกว่าลิงก์จะหมดอายุ
+    const [[{ file }]] = await pool.query("SELECT details #>> '{acceptanceDocument,url}' AS file FROM coop.internships WHERE id = $1", [id]);
+    for (const [query, as, status] of [['', null, 401], [`?token=${token}`, null, 200], ['', 's3', 200], ['', 's1', 403]]) assert.equal((await open(file, as, query)).status, status);
     await ok(403, 'GET', `/public/requests/${id}?responseToken=${token}`); // ใช้ได้ครั้งเดียว
     const [[{ now }]] = await pool.query('SELECT count(*) AS now FROM iam.accounts');
     assert.equal(now, before);
@@ -339,6 +429,29 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     assert.deepEqual([data.supervisionAppointment.date, data.supervisionAppointment.mode, data.supervisionAppointment.advisorId, data.supervisionAppointment.status], [day(-1), 'Online', users.other.id, 'scheduled']);
     const { data: doc } = await ok(201, 'POST', `${path}/supervision-documents`, 'other', { document_name: 'ภาพนิเทศ', data_url: PNG });
     assert.equal((await ok(200, 'GET', path, 'other')).data.supervisionAppointment.documents.length, 1);
+    // เอกสารส่วนตัว: เจ้าของ อาจารย์ที่ดูแล และแอดมิน/เจ้าหน้าที่เท่านั้น ทั้งทาง /uploads และ /files/download
+    const download = `/files/download?key=${encodeURIComponent(doc.url)}`;
+    for (const url of [doc.url, download]) {
+      assert.equal((await open(url)).status, 401);
+      assert.equal((await open(url, null, `${url.includes('?') ? '&' : '?'}token=wrong`)).status, 401);
+      for (const as of ['s1', 'advisor']) assert.equal((await open(url, as)).status, 403, as);
+      for (const as of ['s3', 'other', 'admin', 'office']) {
+        const res = await open(url, as);
+        assert.deepEqual([res.status, res.headers.get('cache-control')], [200, 'private, no-store']);
+      }
+    }
+    for (const odd of [doc.url.replace('/uploads/', '/uploads/banners/%2e%2e/'), doc.url.replace('/uploads/', '/uploads/banners%2f..%2f'), doc.url.replace('supervision', 'Supervision'), `/files/download?key=${encodeURIComponent(doc.url.replace('supervision', 'Supervision'))}`, '/files/download?key=private/documents/x.pdf']) {
+      assert.ok([400, 401, 404].includes((await open(odd)).status), odd);
+    }
+    // URL แบบ object key (SeaweedFS) ใช้กฎเจ้าของเดียวกัน: ผ่านสิทธิ์แล้วจึงถึงขั้นอ่านพื้นที่จัดเก็บ (503 = ยังไม่ได้ตั้งค่า)
+    const object = '/files/download?key=private%2Fsupervision%2Fa1.png&name=x.png&disposition=inline';
+    await pool.query('UPDATE coop.supervision_documents SET url = $1 WHERE id = $2', [`/api${object}`, doc.id]);
+    for (const [as, status] of [[null, 401], ['s1', 403], ['advisor', 403], ['s3', 503], ['other', 503]]) assert.equal((await open(object, as)).status, status, String(as));
+    await pool.query('UPDATE coop.supervision_documents SET url = $1 WHERE id = $2', [doc.url, doc.id]);
+    // อาจารย์อ้างไฟล์ของคนอื่นใส่คำร้องของนักศึกษาตัวเองเพื่อขอเปิดไม่ได้
+    const { data: own } = await ok(200, 'GET', `/requests/${requests.s1}`, 'chair');
+    await ok(200, 'PUT', `/requests/${requests.s1}`, 'chair', { details: { ...own.details, acceptanceDocument: { url: doc.url } } });
+    assert.equal((await open(doc.url, 'chair')).status, 403);
     await ok(200, 'DELETE', `${path}/supervision-documents/${doc.id}`, 'other');
     assert.equal((await ok(200, 'GET', path, 'other')).data.supervisionAppointment.documents.length, 0);
     const inbox = (await ok(200, 'GET', '/notifications', 'other')).data;
@@ -435,7 +548,6 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     const companyId = company.data?.id ?? (await pool.query('SELECT id FROM coop.companies WHERE name = $1', [name]))[0][0].id;
     await ok(200, 'PUT', `/public/companies/${companyId}`, 'admin', { name, phone: '045000000' });
     await ok(200, 'POST', '/public/companies/import', 'admin', { companies: [{ name }, { name: `${name} 2` }] });
-    await ok(200, 'GET', `/public/companies/${encodeURIComponent('บริษัททดสอบ s1')}/students`);
     await ok(200, 'DELETE', `/public/companies/${companyId}`, 'admin');
 
     const news = await ok(201, 'POST', '/announcements', 'admin', { title: 'ประกาศทดสอบ', content: 'เนื้อหา', category: 'ทั่วไป' });
@@ -449,6 +561,13 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     await ok(200, 'PUT', `/banners/${banner.data.id}`, 'admin', { title: 'แบนเนอร์ทดสอบ 2', image_url: 'https://example.test/a.png' });
     await ok(200, 'PATCH', `/banners/${banner.data.id}/toggle`, 'admin');
     await ok(200, 'GET', '/banners', 'admin');
+    const picture = await ok(201, 'POST', '/banners', 'admin', { title: 'แบนเนอร์มีรูป', image_base64: PNG });
+    const [[{ image_url: image }]] = await pool.query('SELECT image_url FROM coop.banners WHERE id = $1', [picture.data.id]);
+    for (const url of [image, `/files/download?key=${encodeURIComponent(image)}`]) {
+      const res = await open(url);
+      assert.deepEqual([image.startsWith('/uploads/banners/'), res.status, res.headers.get('cache-control')], [true, 200, 'public, max-age=3600']);
+    }
+    await ok(200, 'DELETE', `/banners/${picture.data.id}`, 'admin');
     await ok(200, 'DELETE', `/banners/${banner.data.id}`, 'admin');
 
     const holiday = await ok(201, 'POST', '/admin/holidays', 'admin', { date: '2030-01-02', holiday_date: '2030-01-02', name: 'วันหยุดทดสอบ', title: 'วันหยุดทดสอบ' });
@@ -462,11 +581,14 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
 
   test('ย้ายสถานที่ฝึก: ทุกขั้นตอนด้วยลิงก์ token ไม่ต้องมีบัญชี', async () => {
     const { data } = await ok(201, 'POST', '/relocations', 's2', {
-      internship_request_id: requests.s2, reason: 'ทดสอบ', new_company_name: 'บริษัทใหม่สมมติ', mentor_name: 'หัวหน้า สมมติ', mentor_phone: '0800000000', student_signature_data_url: PNG, days_trained: 10, days_remaining: 50,
+      internship_request_id: requests.s2, reason: 'ทดสอบ', new_company_name: 'บริษัทใหม่สมมติ', return_letter_data_url: PNG, mentor_name: 'หัวหน้า สมมติ', mentor_phone: '0800000000', student_signature_data_url: PNG, days_trained: 10, days_remaining: 50,
     });
     const path = `/relocations/${data.id}`;
     await ok(409, 'POST', '/relocations', 's2', { internship_request_id: requests.s2, reason: 'ซ้ำ', new_company_name: 'x', new_company_contact: 'x', student_signature_data_url: PNG });
     assert.equal((await ok(200, 'GET', `/public/relocations/token/${data.company_token}`)).data.student_id, users.s2.code);
+    const returned = (await ok(200, 'GET', `/public/relocations/token/${data.company_token}`)).data.return_letter_file;
+    assert.equal((await open(returned)).status, 401);
+    assert.equal((await open(returned, null, `?token=${data.company_token}`)).status, 200);
     await ok(200, 'POST', `/public/relocations/token/${data.company_token}/approve`, null, { signer_name: 'ผู้ลงนาม สมมติ', signature_data_url: PNG });
     await ok(404, 'POST', `/public/relocations/token/${data.company_token}/approve`, null, { signer_name: 'ผู้ลงนาม สมมติ', signature_data_url: PNG });
     assert.ok(!(await ok(200, 'GET', '/relocations', 'other')).data.some((row) => row.id === data.id));
@@ -476,11 +598,16 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     const own = (await ok(200, 'GET', '/relocations', 's2')).data;
     assert.ok(own.length === 1 && !('dean_token' in own[0]) && own[0].student_id === users.s2.code);
     await ok(200, 'GET', `/public/relocations/dean/${dean}`);
+    assert.equal((await open(returned, null, `?token=${data.company_token}`)).status, 401); // ลิงก์บริษัทเดิมใช้ไปแล้ว
+    assert.equal((await open(returned, null, `?token=${dean}`)).status, 200);
     await ok(200, 'POST', `/public/relocations/dean/${dean}/approve`, null, { decision: 'allow', signature_data_url: PNG });
     await ok(200, 'PATCH', `${path}/training-dates`, 'office', { new_start_date: day(1), new_end_date: day(60) });
     const letter = (await ok(200, 'PATCH', `${path}/request-letter`, 'admin', { file_data_url: PNG, new_start_date: day(1), new_end_date: day(60) })).data;
     await ok(200, 'GET', `${path}/acceptance-link`, 'admin');
     await ok(200, 'GET', `/public/relocations/acceptance/${letter.acceptance_token}`);
+    assert.equal((await open(letter.new_request_letter_file, null, `?token=${letter.acceptance_token}`)).status, 200);
+    assert.equal((await open(returned, null, `?token=${letter.acceptance_token}`)).status, 401); // เปิดได้เฉพาะเอกสารของหน้านั้น
+    for (const [as, status] of [['s2', 200], ['advisor', 200], ['s1', 403], ['other', 403]]) assert.equal((await open(returned, as)).status, status, as);
     await ok(200, 'POST', `/public/relocations/acceptance/${letter.acceptance_token}/respond`, null, { decision: 'accept', signer_name: 'ผู้รับ สมมติ' });
     assert.equal((await ok(200, 'PATCH', `${path}/dispatch-letter`, 'admin', { file_data_url: PNG })).data.status, 'completed');
     assert.equal((await ok(200, 'GET', '/requests', 's2')).data[0].active_company_name, 'บริษัทใหม่สมมติ');
@@ -495,5 +622,30 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     const [[row]] = await pool.query('SELECT s.id, a.active FROM public.students s JOIN iam.accounts a ON a.id = s.account_id WHERE s.student_code = $1', [users.s3.code]);
     assert.ok(row.id && !row.active);
     await ok(401, 'GET', '/auth/me', 's3');
+  });
+
+  test('ปิดบัญชีกลางไม่ได้ถ้าเจ้าของเป็นบุคลากรหรือมีสิทธิ์ใน ERP และไม่มีข้อมูลใดถูกลบ', async () => {
+    const target = await t.addUser('mixed', { student: true });
+    await t.addUser('plain', { student: true });
+    const id = await submit('mixed');
+    const both = { studentIds: [target.code, users.plain.code], deleteUser: true };
+    const active = async () => (await pool.query('SELECT count(*) AS n FROM iam.accounts WHERE id = ANY($1) AND active', [[target.id, users.plain.id]]))[0][0].n;
+    const refuse = async () => {
+      const { message } = await ok(409, 'POST', '/admin/delete-student-data', 'admin', both);
+      assert.ok(message.includes(target.code) && !message.includes(users.plain.code) && message.includes('LASC ERP'));
+      assert.equal(await active(), 2);
+      await ok(200, 'GET', `/requests/${id}`, 'admin');
+    };
+    for (const [module, role] of [['leave', 'office_staff'], ['coop', 'coop_staff']]) {
+      const [[grant]] = await pool.query("INSERT INTO iam.role_grants (id, account_id, module, role, organization_id, provenance) VALUES (gen_random_uuid(), $1, $2, $3, $4, '{}') RETURNING id", [target.id, module, role, target.department.faculty_id]);
+      await refuse();
+      await pool.query('UPDATE iam.role_grants SET revoked_at = now() WHERE id = $1', [grant.id]);
+    }
+    await pool.query("INSERT INTO core.memberships (id, person_id, organization_id, kind, valid_from, source) VALUES (gen_random_uuid(), $1, $2, 'staff', '2020-01-01', '{}')", [target.person, target.department.organization_id]);
+    await refuse();
+    await ok(200, 'POST', '/admin/delete-student-data', 'admin', { studentIds: [target.code] }); // ลบเฉพาะข้อมูลฝึกงานยังทำได้
+    await pool.query("UPDATE core.memberships SET valid_to = '2020-02-01' WHERE person_id = $1", [target.person]);
+    await ok(200, 'POST', '/admin/delete-student-data', 'admin', both);
+    assert.equal(await active(), 0);
   });
 });

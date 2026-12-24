@@ -129,7 +129,7 @@ const PublicRelocationApprovalPage = () => {
                 {field('เหตุผล', data.reason)}
                 {data.return_letter_file && (
                   <div className="py-2">
-                    <a href={fileUrl(data.return_letter_file)} target="_blank" rel="noopener noreferrer"
+                    <a href={fileUrl(data.return_letter_file, token)} target="_blank" rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--coop-primary)] hover:text-[var(--coop-primary)] no-underline">
                       <FileText style={{ width: 13, height: 13 }} />
                       ดูหนังสือส่งตัวกลับ ({data.return_letter_name || 'เอกสาร'})

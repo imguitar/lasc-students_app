@@ -21,7 +21,8 @@ import { buildFileDownloadUrl } from './fileDownload';
  */
 export const getUploadUrl = (storedPath, token) => {
   const url = resolveUploadUrl(storedPath);
-  return token && url.startsWith(`${API_BASE}/uploads/`) ? `${url}?token=${encodeURIComponent(token)}` : url;
+  if (!token || !url.startsWith(`${API_BASE}/`)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`;
 };
 
 /**

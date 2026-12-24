@@ -5,6 +5,21 @@ const { authenticate, authorize } = require('../middlewares/auth');
 const { sendError } = require('../utils/helpers');
 const { deleteInternships } = require('../utils/deleteInternships');
 
+// บัญชีกลางใช้ร่วมกับ lasc-erp: ถ้าเจ้าของเป็นบุคลากรหรือถือสิทธิ์ใด ๆ อยู่ coop ปิดบัญชีให้ไม่ได้
+const assertStudentOnlyAccounts = async (db, studentIds) => {
+  const [blocked] = await db.query(
+    `SELECT s.student_code FROM public.students s JOIN iam.accounts a ON a.id = s.account_id
+     WHERE s.id = ANY($1) AND (
+       EXISTS (SELECT 1 FROM iam.role_grants g WHERE g.account_id = a.id AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > now()))
+       OR EXISTS (SELECT 1 FROM core.memberships m WHERE m.person_id = a.person_id AND m.kind = 'staff' AND m.revoked_at IS NULL AND (m.valid_to IS NULL OR m.valid_to > (now() AT TIME ZONE 'Asia/Bangkok')::date)))
+     ORDER BY s.student_code`,
+    [studentIds]
+  );
+  if (!blocked[0]) return;
+  const codes = blocked.map((row) => row.student_code).join(', ');
+  throw Object.assign(new Error(`ปิดบัญชีไม่ได้ เพราะบัญชีของรหัส ${codes} มีสิทธิ์บุคลากรหรือสิทธิ์ใน LASC ERP อยู่ด้วย กรุณาจัดการบัญชีในระบบ LASC ERP (ยังไม่มีข้อมูลใดถูกลบ)`), { statusCode: 409 });
+};
+
 // POST /api/admin/delete-student-data — ลบข้อมูลฝึกงานของนักศึกษาแบบกลุ่ม
 // ทะเบียนนักศึกษาและบัญชีเป็นของกลางที่ profile/lasc-erp ใช้ร่วมกัน: deleteUser จึงเป็นการปิดบัญชี ไม่ใช่ลบระเบียน
 router.post('/delete-student-data', authenticate, authorize('admin'), async (req, res) => {
@@ -18,6 +33,7 @@ router.post('/delete-student-data', authenticate, authorize('admin'), async (req
     await pool.transaction(async (db) => {
       const [students] = await db.query('SELECT id, account_id FROM public.students WHERE student_code = ANY($1)', [studentIds.map(String)]);
       const ids = students.map((student) => student.id);
+      if (deleteUser) await assertStudentOnlyAccounts(db, ids);
 
       if (deleteRequests) {
         const [requests] = await db.query('SELECT id FROM coop.internships WHERE student_id = ANY($1)', [ids]);

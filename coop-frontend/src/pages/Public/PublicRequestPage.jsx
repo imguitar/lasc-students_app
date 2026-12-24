@@ -626,7 +626,7 @@ const PublicRequestPage = () => {
                     <div className="text-[11px] text-[var(--coop-muted)] mt-0.5">เอกสารยืนยันการตอบรับจากสถานประกอบการ</div>
                   </div>
                   <a
-                    href={getUploadUrl(details.acceptanceDocument.url)}
+                    href={getUploadUrl(details.acceptanceDocument.url, responseToken)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-3 py-1.5 rounded-lg bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] text-[11px] font-semibold transition no-underline shrink-0"
