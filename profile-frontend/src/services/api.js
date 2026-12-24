@@ -28,8 +28,14 @@ const ATTEMPT_KEY = 'student-profile.login-redirect-at';
 const LOGIN_PATH = `${BASE_PATH}/login`;
 const currentPath = () => `${window.location.pathname.slice(BASE_PATH.length) || '/'}${window.location.search}`;
 
+// กำลังออกจากหน้านี้ไปเข้าสู่ระบบแล้ว: การเรียกซ้ำในหน้าเดียวกัน (StrictMode, 401 พร้อมกันหลายคำขอ) ไม่ใช่การวนล็อกอิน
+let leaving = false;
+window.addEventListener('pageshow', (event) => { if (event.persisted) leaving = false; });
+
 /** ไปหน้าเข้าสู่ระบบของ LASC ERP แล้วกลับมาที่ path นี้ (ไม่รวม BASE_PATH); ถ้าเพิ่งวนกลับมาให้หยุดและแจ้งผู้ใช้ */
 export const redirectToLogin = (to = currentPath(), { force = false } = {}) => {
+  if (leaving && !force) return;
+  leaving = true;
   const last = Number(sessionStorage.getItem(ATTEMPT_KEY)) || 0;
   if (!force && Date.now() - last < 15000) {
     window.location.replace(`${LOGIN_PATH}?error=session`);

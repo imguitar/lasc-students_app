@@ -1,0 +1,93 @@
+/* Central Login Redirect Screen — Light Mode (matches lasc-erp /login design) */
+.central-login-redirect {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 32px 16px;
+  isolation: isolate;
+  background: linear-gradient(160deg, #ffffff 0%, #f8f7fc 100%);
+  color: #0f172a;
+}
+.central-login-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.central-login-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+}
+.central-login-glow-a {
+  width: min(620px, 110vw);
+  height: min(620px, 110vw);
+  top: max(-320px, -55vw);
+  left: max(-280px, -50vw);
+  background: radial-gradient(circle, rgba(221, 214, 254, 0.9), rgba(221, 214, 254, 0) 70%);
+}
+.central-login-glow-b {
+  width: min(560px, 100vw);
+  height: min(560px, 100vw);
+  bottom: max(-300px, -50vw);
+  right: max(-260px, -45vw);
+  background: radial-gradient(circle, rgba(243, 232, 255, 1), rgba(243, 232, 255, 0) 70%);
+}
+.central-login-content {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+  max-width: 360px;
+}
+.central-login-emblem {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 1px solid rgba(124, 58, 237, 0.22);
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 8px 24px rgba(76, 40, 137, 0.12);
+}
+.central-login-halo {
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 1.5px solid rgba(124, 58, 237, 0.1);
+  border-top-color: rgba(124, 58, 237, 0.78);
+  border-right-color: rgba(167, 139, 250, 0.45);
+  animation: central-login-spin 1.4s linear infinite;
+}
+.central-login-logo {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.92);
+}
+.central-login-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #475569;
+}
+
+@keyframes central-login-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .central-login-halo { animation: none; }
+}

@@ -7,8 +7,16 @@ const currentPath = () => `${window.location.pathname}${window.location.search}`
 
 const ATTEMPT_KEY = 'coop.login-redirect-at';
 
+// กำลังออกจากหน้านี้ไปเข้าสู่ระบบแล้ว: การเรียกซ้ำในหน้าเดียวกัน (StrictMode, 401 พร้อมกันหลายคำขอ) ไม่ใช่การวนล็อกอิน
+let leaving = false;
+window.addEventListener('pageshow', (event) => { if (event.persisted) leaving = false; });
+
 /** ไปหน้าเข้าสู่ระบบของ LASC ERP แล้วกลับมาที่หน้าเดิม (หรือ path ที่ระบุ) */
 export const redirectToLogin = (next, { force = false } = {}) => {
+  if (leaving && !force) return;
+  // อยู่ที่ /login แล้ว: LoginRedirect เป็นผู้ส่งต่อพร้อมหน้าเดิม 401 ที่ตอบช้าจากหน้าก่อนต้องไม่แย่งส่ง /login ไปแทน
+  if (!force && typeof next !== 'string' && window.location.pathname === '/coop/login') return;
+  leaving = true;
   // เพิ่งเข้าสู่ระบบมาแต่ยังไม่มีเซสชัน: หยุดและแจ้งผู้ใช้แทนการวนซ้ำ
   if (!force && Date.now() - (Number(sessionStorage.getItem(ATTEMPT_KEY)) || 0) < 15000) {
     window.location.replace('/coop/login?error=session');
