@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -6,6 +7,39 @@ const pool = require('../config/db');
 const { authenticate } = require('../middlewares/auth');
 const { toFrontendUser, USER_SELECT_SQL } = require('../utils/helpers');
 const { getJwtSecret } = require('../config/jwt');
+const { ensurePreferencesTable } = require('../utils/notificationPreferenceService');
+
+const issueUserJwt = (user) =>
+  jwt.sign(
+    { id: user.id, username: user.username, role: user.role },
+    getJwtSecret(),
+    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+  );
+
+const getCoopPublicBase = () => {
+  let base = (process.env.COOP_PUBLIC_URL || process.env.FRONTEND_URL || 'http://localhost:5173/coop').replace(/\/+$/, '');
+  if (!base.endsWith('/coop')) base += '/coop';
+  return base;
+};
+
+// ---------------------------------------------------------------
+// LINE Login OAuth2 (เฉพาะบัญชีที่ผูก line_user_id ไว้แล้วเท่านั้น)
+// ---------------------------------------------------------------
+const pendingLineStates = new Map(); // state -> { expiresAt, next }
+const pendingLineTickets = new Map(); // ticket -> { userId, expiresAt, next }
+
+const purgeExpired = (map) => {
+  const now = Date.now();
+  for (const [k, v] of map) {
+    if (!v || v.expiresAt <= now) map.delete(k);
+  }
+};
+
+const getLineLoginConfig = () => ({
+  channelId: String(process.env.LINE_LOGIN_CHANNEL_ID || '').trim(),
+  channelSecret: String(process.env.LINE_LOGIN_CHANNEL_SECRET || '').trim(),
+  callbackUrl: String(process.env.LINE_LOGIN_CALLBACK_URL || '').trim(),
+});
 
 // ---------------------------------------------------------------
 // SSO จากระบบฐานข้อมูลนักศึกษา (profile)
@@ -48,11 +82,7 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ success: false, message: 'ไม่พบผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง' });
     }
 
-    const token = jwt.sign(
-      { id: user.id, username: user.username, role: user.role },
-      getJwtSecret(),
-      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
-    );
+    const token = issueUserJwt(user);
 
     res.json({ success: true, message: 'เข้าสู่ระบบสำเร็จ', token, user: toFrontendUser(user) });
   } catch (error) {
@@ -111,16 +141,188 @@ router.post('/sso', async (req, res) => {
 
     rememberTicketId(payload.jti, payload.exp);
 
-    const token = jwt.sign(
-      { id: user.id, username: user.username, role: user.role },
-      getJwtSecret(),
-      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
-    );
+    const token = issueUserJwt(user);
 
     res.json({ success: true, message: 'เข้าสู่ระบบศูนย์ฝึกสำเร็จ', token, user: toFrontendUser(user) });
   } catch (error) {
     console.error('SSO error:', error);
     res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// GET /api/auth/line — เริ่มต้น LINE Login OAuth2 (สร้าง state ป้องกัน CSRF แล้ว redirect)
+router.get('/line', (req, res) => {
+  const frontendBase = getCoopPublicBase();
+  const { channelId, channelSecret, callbackUrl } = getLineLoginConfig();
+
+  if (!channelId || !channelSecret || !callbackUrl) {
+    return res.redirect(`${frontendBase}/login?error=line_not_configured`);
+  }
+
+  purgeExpired(pendingLineStates);
+  const state = crypto.randomBytes(24).toString('hex');
+  const nextPath = typeof req.query.next === 'string' && req.query.next.startsWith('/') ? req.query.next : '';
+  pendingLineStates.set(state, { expiresAt: Date.now() + 10 * 60 * 1000, next: nextPath });
+
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id: channelId,
+    redirect_uri: callbackUrl,
+    state,
+    scope: 'profile openid',
+  });
+
+  return res.redirect(`https://access.line.me/oauth2/v2.1/authorize?${params.toString()}`);
+});
+
+// GET /api/auth/line/callback — รับ code & state จาก LINE, ตรวจสอบบัญชีที่ผูกไว้, ออก ticket ชั่วคราว
+router.get('/line/callback', async (req, res) => {
+  const frontendBase = getCoopPublicBase();
+
+  try {
+    if (req.query.error) {
+      return res.redirect(`${frontendBase}/login?error=line_auth_cancelled`);
+    }
+
+    const code = String(req.query.code || '').trim();
+    const state = String(req.query.state || '').trim();
+
+    purgeExpired(pendingLineStates);
+    const stateEntry = state ? pendingLineStates.get(state) : null;
+    if (state) pendingLineStates.delete(state);
+
+    if (!code || !stateEntry || stateEntry.expiresAt <= Date.now()) {
+      return res.redirect(`${frontendBase}/login?error=line_invalid_state`);
+    }
+
+    const { channelId, channelSecret, callbackUrl } = getLineLoginConfig();
+    if (!channelId || !channelSecret || !callbackUrl) {
+      return res.redirect(`${frontendBase}/login?error=line_not_configured`);
+    }
+
+    // แลก authorization code เป็น token ฝั่ง backend (ไม่ log secret หรือ token)
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    let tokenData;
+    try {
+      const tokenRes = await fetch('https://api.line.me/oauth2/v2.1/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          code,
+          redirect_uri: callbackUrl,
+          client_id: channelId,
+          client_secret: channelSecret,
+        }).toString(),
+        signal: controller.signal,
+      });
+      if (!tokenRes.ok) {
+        return res.redirect(`${frontendBase}/login?error=line_auth_failed`);
+      }
+      tokenData = await tokenRes.json();
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    // ดึง LINE userId ผ่าน verify id_token หรือ profile API
+    let lineUserId = null;
+    if (tokenData?.id_token) {
+      const verifyRes = await fetch('https://api.line.me/oauth2/v2.1/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          id_token: tokenData.id_token,
+          client_id: channelId,
+        }).toString(),
+      });
+      if (verifyRes.ok) {
+        const verified = await verifyRes.json();
+        lineUserId = verified?.sub || null;
+      }
+    }
+
+    if (!lineUserId && tokenData?.access_token) {
+      const profileRes = await fetch('https://api.line.me/v2/profile', {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      });
+      if (profileRes.ok) {
+        const profile = await profileRes.json();
+        lineUserId = profile?.userId || null;
+      }
+    }
+
+    if (!lineUserId) {
+      return res.redirect(`${frontendBase}/login?error=line_auth_failed`);
+    }
+
+    // อนุญาตเฉพาะบัญชีที่ผูก line_user_id ไว้แล้วเท่านั้น (ห้าม auto-register)
+    await ensurePreferencesTable();
+    const [prefRows] = await pool.query(
+      'SELECT user_id FROM user_notification_preferences WHERE line_user_id = ? LIMIT 1',
+      [lineUserId]
+    );
+    const linkedUserId = prefRows[0]?.user_id;
+    if (!linkedUserId) {
+      return res.redirect(`${frontendBase}/login?error=line_not_linked`);
+    }
+
+    const [userRows] = await pool.query(`${USER_SELECT_SQL} WHERE u.id = ? GROUP BY u.id`, [linkedUserId]);
+    const user = userRows[0];
+    if (!user) {
+      return res.redirect(`${frontendBase}/login?error=line_not_linked`);
+    }
+    if (!user.isActive) {
+      return res.redirect(`${frontendBase}/login?error=line_account_inactive`);
+    }
+
+    purgeExpired(pendingLineTickets);
+    const ticket = crypto.randomBytes(24).toString('hex');
+    pendingLineTickets.set(ticket, {
+      userId: user.id,
+      expiresAt: Date.now() + 60 * 1000,
+      next: stateEntry.next || '',
+    });
+
+    return res.redirect(`${frontendBase}/sso-landing?line_ticket=${encodeURIComponent(ticket)}`);
+  } catch (error) {
+    console.error('LINE Login callback error:', error.message);
+    return res.redirect(`${frontendBase}/login?error=line_auth_failed`);
+  }
+});
+
+// POST /api/auth/line/exchange — แลก line_ticket อายุสั้นเป็น session JWT
+router.post('/line/exchange', async (req, res) => {
+  try {
+    const ticket = String(req.body?.ticket || '').trim();
+    purgeExpired(pendingLineTickets);
+    const entry = ticket ? pendingLineTickets.get(ticket) : null;
+    if (ticket) pendingLineTickets.delete(ticket);
+
+    if (!entry || entry.expiresAt <= Date.now()) {
+      return res.status(401).json({ success: false, message: 'รหัสยืนยัน LINE หมดอายุหรือไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง' });
+    }
+
+    const [rows] = await pool.query(`${USER_SELECT_SQL} WHERE u.id = ? GROUP BY u.id`, [entry.userId]);
+    const user = rows[0];
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'ไม่พบผู้ใช้งานในระบบ' });
+    }
+    if (!user.isActive) {
+      return res.status(403).json({ success: false, message: 'บัญชีถูกระงับการใช้งาน' });
+    }
+
+    const token = issueUserJwt(user);
+    return res.json({
+      success: true,
+      message: 'เข้าสู่ระบบด้วย LINE สำเร็จ',
+      token,
+      user: toFrontendUser(user),
+      next: entry.next || '',
+    });
+  } catch (error) {
+    console.error('LINE exchange error:', error.message);
+    return res.status(500).json({ success: false, message: 'ไม่สามารถเข้าสู่ระบบด้วย LINE ได้' });
   }
 });
 

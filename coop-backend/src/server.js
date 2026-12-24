@@ -12,7 +12,12 @@ require('./config/jwt').getJwtSecret();
   if (fs.existsSync(envPath)) {
     const fileEnv = require('dotenv').parse(fs.readFileSync(envPath));
     for (const [key, value] of Object.entries(fileEnv)) {
-      const isEmailKey = key.startsWith('GMAIL_') || key === 'ADMIN_EMAIL';
+      const isEmailKey =
+        key.startsWith('GMAIL_') ||
+        key.startsWith('SMTP_') ||
+        key.startsWith('EMAIL_') ||
+        key.startsWith('LINE_') ||
+        key === 'ADMIN_EMAIL';
       if (isEmailKey && value && !String(process.env[key] || '').trim()) {
         process.env[key] = value;
       }
@@ -85,7 +90,12 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
 }));
-app.use(express.json({ limit: '50mb' }));
+app.use(express.json({
+  limit: '50mb',
+  verify: (req, res, buf) => {
+    req.rawBody = buf;
+  },
+}));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Static files — รูปแบนเนอร์และไฟล์อัปโหลดอื่น ๆ (เช่น /uploads/banners/xxx.png)

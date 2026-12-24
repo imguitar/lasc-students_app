@@ -3,6 +3,7 @@ const path = require('path');
 const nodemailer = require('nodemailer');
 const { google } = require('googleapis');
 const pool = require('../config/db');
+const { dispatchByRecipientEmail } = require('./notificationDispatcher');
 
 const GMAIL_USER = process.env.GMAIL_USER;
 const GMAIL_CLIENT_ID = process.env.GMAIL_CLIENT_ID;
@@ -14,6 +15,26 @@ const GMAIL_FROM_NAME = process.env.GMAIL_FROM_NAME || 'ระบบงานฝ
 
 const isGmailConfigured = () =>
   Boolean(GMAIL_USER && GMAIL_CLIENT_ID && GMAIL_CLIENT_SECRET && GMAIL_REFRESH_TOKEN);
+
+const isSmtpConfigured = () =>
+  Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+
+const getEmailProvider = () =>
+  String(process.env.EMAIL_PROVIDER || '').trim().toLowerCase();
+
+const resolveSmtpConfig = () => {
+  const host = String(process.env.SMTP_HOST || '').trim();
+  const parsedPort = parseInt(process.env.SMTP_PORT || '587', 10);
+  const port = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 587;
+  const secureEnv = String(process.env.SMTP_SECURE ?? '').trim().toLowerCase();
+  const secure = secureEnv !== '' ? secureEnv === 'true' : port === 465;
+  const user = String(process.env.SMTP_USER || '').trim();
+  const pass = String(process.env.SMTP_PASS || '');
+  const fromName = String(process.env.EMAIL_FROM_NAME || process.env.GMAIL_FROM_NAME || 'ระบบงานฝึกงาน LASC').trim();
+  const rawFrom = String(process.env.SMTP_FROM || '').trim();
+  const from = rawFrom || (fromName ? `"${fromName}" <${user}>` : user);
+  return { host, port, secure, user, pass, from };
+};
 
 // OAuth2 Client — ต่ออายุ access token จาก refresh token อัตโนมัติ
 const createOAuth2Client = () => {
@@ -135,6 +156,54 @@ const sendViaGmailApi = async ({ to, subject, htmlContent }) => {
   return data.id;
 };
 
+const sendViaSmtp = async ({ to, subject, htmlContent }) => {
+  const { host, port, secure, user, pass, from } = resolveSmtpConfig();
+  if (!host || !user || !pass) {
+    console.log('================================================================');
+    console.log('[Mailer] ยังไม่ได้ตั้งค่า SMTP — ไม่ได้ส่งอีเมลจริง');
+    console.log(`ผู้รับ: ${to}`);
+    console.log(`หัวข้อ: ${subject}`);
+    console.log('================================================================');
+    return { success: false, simulated: true, reason: 'smtp_not_configured' };
+  }
+
+  try {
+    console.log(`[Mailer] เตรียมส่งอีเมลผ่าน SMTP (${host}:${port}, secure=${secure}) → to: ${to}`);
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure,
+      auth: { user, pass },
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 20000,
+      tls: {
+        rejectUnauthorized: false,
+      },
+    });
+
+    const html = String(htmlContent || '');
+    const info = await transporter.sendMail({
+      from,
+      to,
+      subject,
+      html,
+      attachments: getInlineImages(html).map(({ cid, filename, contentType, content }) => ({
+        cid,
+        filename,
+        contentType,
+        content,
+        contentDisposition: 'inline',
+      })),
+    });
+    console.log(`[Mailer] ส่งผ่าน SMTP สำเร็จ → ${to} (MessageId: ${info.messageId})`);
+    return { success: true, simulated: false, messageId: info.messageId, via: 'smtp' };
+  } catch (err) {
+    console.error('[Mailer] ส่งผ่าน SMTP ไม่สำเร็จ:', err.code || err.responseCode || err.message);
+    return { success: false, simulated: false, reason: 'smtp_error', error: err.message };
+  }
+};
+
 /**
  * ฟังก์ชันส่งอีเมลส่วนกลาง
  * @param {{ to: string, subject: string, htmlContent: string }} options
@@ -146,13 +215,23 @@ const sendEmail = async ({ to, subject, htmlContent }) => {
     return { success: false, reason: 'missing_recipient' };
   }
 
+  const provider = getEmailProvider();
+
+  if (provider === 'smtp') {
+    return sendViaSmtp({ to, subject, htmlContent });
+  }
+
+  if (provider !== 'gmail_api' && isSmtpConfigured()) {
+    return sendViaSmtp({ to, subject, htmlContent });
+  }
+
   if (!isGmailConfigured()) {
     console.log('================================================================');
-    console.log('[Mailer] ยังไม่ได้ตั้งค่า Gmail OAuth2 — ไม่ได้ส่งอีเมลจริง');
+    console.log('[Mailer] ยังไม่ได้ตั้งค่า SMTP หรือ Gmail OAuth2 — ไม่ได้ส่งอีเมลจริง');
     console.log(`ผู้รับ: ${to}`);
     console.log(`หัวข้อ: ${subject}`);
     console.log('================================================================');
-    return { success: false, simulated: true, reason: 'gmail_not_configured' };
+    return { success: false, simulated: true, reason: 'mail_not_configured' };
   }
 
   try {
@@ -435,6 +514,7 @@ const sendStatusNotifyEmail = async ({
   internshipEndDate,
 }) => {
   const subject = `[LASC] อัปเดตสถานะคำร้องฝึกงาน${requestId ? ` #${requestId}` : ''} — ${status}`;
+  const detailUrl = buildRequestDetailUrl(requestId);
   const htmlContent = buildStatusEmailHtml({
     studentName,
     studentId,
@@ -445,9 +525,25 @@ const sendStatusNotifyEmail = async ({
     position,
     internshipStartDate,
     internshipEndDate,
-    detailUrl: buildRequestDetailUrl(requestId),
+    detailUrl,
   });
-  return sendEmail({ to, subject, htmlContent });
+  return dispatchByRecipientEmail({
+    toEmail: to,
+    sendEmailFn: sendEmail,
+    emailPayload: { subject, htmlContent },
+    linePayload: {
+      title: `อัปเดตคำร้องฝึกงาน${requestId ? ` #${requestId}` : ''}`,
+      statusLabel: status,
+      message: comment || 'กรุณาตรวจสอบรายละเอียดคำร้องในระบบ',
+      details: [
+        studentName && { label: 'นักศึกษา', value: studentName },
+        company && { label: 'สถานประกอบการ', value: company },
+        position && { label: 'ตำแหน่ง', value: position },
+      ].filter(Boolean),
+      actionUrl: detailUrl,
+      actionLabel: 'ดูรายละเอียดคำร้อง',
+    },
+  });
 };
 
 /**
@@ -505,12 +601,29 @@ const sendAdminEvaluationAlertEmail = async ({
   totalScore, maxScore, comments, requestId,
 }) => {
   const subject = `[LASC Admin] สถานประกอบการได้ประเมินผลการฝึกงานของ ${studentName || 'นักศึกษา'} เรียบร้อยแล้ว`;
+  const detailUrl = buildRequestDetailUrl(requestId);
   const htmlContent = buildAdminEvaluationAlertHtml({
     studentName, studentId, companyName, evaluatorName, evaluatorPosition,
     totalScore, maxScore, comments,
-    detailUrl: buildRequestDetailUrl(requestId),
+    detailUrl,
   });
-  return sendEmail({ to, subject, htmlContent });
+  return dispatchByRecipientEmail({
+    toEmail: to,
+    sendEmailFn: sendEmail,
+    emailPayload: { subject, htmlContent },
+    linePayload: {
+      title: 'สถานประกอบการส่งผลประเมินแล้ว',
+      statusLabel: `${totalScore ?? '-'} / ${maxScore ?? 100} คะแนน`,
+      message: `${companyName || 'สถานประกอบการ'} ประเมินผลการฝึกงานของ ${studentName || 'นักศึกษา'} แล้ว`,
+      details: [
+        studentName && { label: 'นักศึกษา', value: studentName },
+        companyName && { label: 'สถานประกอบการ', value: companyName },
+        evaluatorName && { label: 'ผู้ประเมิน', value: evaluatorName },
+      ].filter(Boolean),
+      actionUrl: detailUrl,
+      actionLabel: 'ดูรายงานผลคะแนน',
+    },
+  });
 };
 
 /**
@@ -537,12 +650,24 @@ const buildStudentEvaluationNoticeHtml = ({ studentName, companyName, detailUrl 
 
 const sendStudentEvaluationNoticeEmail = async ({ to, studentName, companyName, requestId }) => {
   const subject = '[LASC] แจ้งเตือน: สถานประกอบการส่งผลการประเมินการฝึกงานแล้ว';
+  const detailUrl = buildRequestDetailUrl(requestId);
   const htmlContent = buildStudentEvaluationNoticeHtml({
     studentName,
     companyName,
-    detailUrl: buildRequestDetailUrl(requestId),
+    detailUrl,
   });
-  return sendEmail({ to, subject, htmlContent });
+  return dispatchByRecipientEmail({
+    toEmail: to,
+    sendEmailFn: sendEmail,
+    emailPayload: { subject, htmlContent },
+    linePayload: {
+      title: 'สถานประกอบการส่งผลประเมินแล้ว',
+      statusLabel: 'บันทึกผลประเมินเรียบร้อยแล้ว',
+      message: `${companyName || 'สถานประกอบการ'} ได้ส่งแบบประเมินผลการปฏิบัติงานของท่านเข้าสู่ระบบแล้ว`,
+      actionUrl: detailUrl,
+      actionLabel: 'ติดตามความคืบหน้า',
+    },
+  });
 };
 
 // ---------- อีเมลถึงสถานประกอบการ ----------
@@ -749,7 +874,16 @@ const sendToAll = async (recipients, build) => {
   const results = [];
   for (const to of recipients) {
     try {
-      results.push(await sendEmail({ to, ...build() }));
+      const payload = build();
+      results.push(await dispatchByRecipientEmail({
+        toEmail: to,
+        sendEmailFn: sendEmail,
+        emailPayload: { subject: payload.subject, htmlContent: payload.htmlContent },
+        linePayload: payload.linePayload || {
+          title: payload.subject,
+          message: 'กรุณาเข้าสู่ระบบเพื่อตรวจสอบรายละเอียด',
+        },
+      }));
     } catch (err) {
       console.error('[Mailer] ส่งอีเมลเจ้าหน้าที่ล้มเหลว:', err.message);
       results.push({ success: false, error: err.message });
@@ -841,6 +975,9 @@ module.exports = {
   findAdminEmails,
   findAdvisorEmails,
   sendEmail,
+  sendViaSmtp,
+  getEmailProvider,
+  isSmtpConfigured,
   sendStatusNotifyEmail,
   sendAdminEvaluationAlertEmail,
   sendStudentEvaluationNoticeEmail,

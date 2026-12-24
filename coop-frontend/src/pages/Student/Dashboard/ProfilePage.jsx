@@ -378,16 +378,16 @@ const ProfilePage = () => {
                   <button
                     type="button"
                     onClick={() => setPassModal({ open: true, newPassword: '', confirmPassword: '', showPass: false, submitting: false, error: '' })}
-                    className="border border-gray-200 text-gray-700 hover:bg-purple-50 hover:text-purple-700 hover:border-purple-300 rounded-xl px-4 py-2 text-sm font-medium transition flex items-center gap-2 cursor-pointer bg-white"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-solid border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 !shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 disabled:opacity-50 cursor-pointer"
                   >
-                    <KeyIcon className="w-4 h-4" /> เปลี่ยนรหัสผ่าน
+                    <KeyIcon className="w-4 h-4 text-slate-500" /> เปลี่ยนรหัสผ่าน
                   </button>
                   {!editing ? (
                     <button
                       type="button"
                       onClick={() => setEditing(true)}
                       disabled={!ready}
-                      className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl px-4 py-2 text-sm font-medium shadow-md shadow-purple-500/20 transition flex items-center gap-2 cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border-0 bg-violet-600 px-4 py-2 text-sm font-medium text-white !shadow-sm transition-colors hover:bg-violet-700 active:bg-violet-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                       <PencilSquareIcon className="w-4 h-4" /> แก้ไขข้อมูล
                     </button>
@@ -397,7 +397,7 @@ const ProfilePage = () => {
                         type="button"
                         onClick={handleCancel}
                         disabled={saving}
-                        className="border border-gray-200 text-gray-500 hover:bg-gray-50 rounded-xl px-4 py-2 text-sm font-medium transition cursor-pointer bg-white disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-solid border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 !shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 disabled:opacity-50 cursor-pointer"
                       >
                         ยกเลิก
                       </button>
@@ -405,7 +405,7 @@ const ProfilePage = () => {
                         type="button"
                         onClick={handleSave}
                         disabled={saving}
-                        className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl px-4 py-2 text-sm font-bold shadow-md shadow-purple-500/20 transition cursor-pointer border-none disabled:opacity-60"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border-0 bg-violet-600 px-4 py-2 text-sm font-medium text-white !shadow-sm transition-colors hover:bg-violet-700 active:bg-violet-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
                         {saving ? 'กำลังบันทึก...' : 'บันทึกการเปลี่ยนแปลง'}
                       </button>

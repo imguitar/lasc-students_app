@@ -125,6 +125,25 @@ const PublicCompaniesPage = () => {
     setInternsLoading(false);
   };
 
+  useEffect(() => {
+    if (!selectedCompanyModal) return undefined;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') closeCompanyModal();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedCompanyModal]);
+
   const provincesList = useMemo(() => {
     const set = new Set();
     companies.forEach((c) => {
@@ -438,11 +457,13 @@ const PublicCompaniesPage = () => {
       {/* Company Detail Modal */}
       {selectedCompanyModal && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-hidden overscroll-contain bg-slate-900/50 backdrop-blur-sm"
           onClick={closeCompanyModal}
+          role="dialog"
+          aria-modal="true"
         >
           <div
-            className="bg-white w-full sm:max-w-2xl sm:rounded-3xl rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden"
+            className="bg-white w-full sm:max-w-2xl rounded-3xl shadow-2xl max-h-[90dvh] sm:max-h-[85vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -485,7 +506,7 @@ const PublicCompaniesPage = () => {
             </div>
 
             {/* Modal Body */}
-            <div className="overflow-y-auto px-6 py-5 flex flex-col gap-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 py-5 space-y-4">
               {/* Interns table */}
               {(selectedCompanyModal.studentCount || 0) > 0 && (
                 <div className="border border-purple-100 rounded-2xl overflow-hidden">
@@ -504,7 +525,7 @@ const PublicCompaniesPage = () => {
                       <span className="text-xs">กำลังโหลดรายชื่อนักศึกษา...</span>
                     </div>
                   ) : interns.length > 0 ? (
-                    <div className="overflow-hidden">
+                    <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead>
                           <tr className="bg-slate-50/80">

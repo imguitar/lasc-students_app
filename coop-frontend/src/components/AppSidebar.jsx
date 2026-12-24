@@ -15,6 +15,7 @@ import {
   LayoutTemplate,
   Bell,
   CalendarRange,
+  Settings,
 } from 'lucide-react';
 import MobileNavDrawer from './MobileNavDrawer';
 import UtilityBar from './UtilityBar';
@@ -48,6 +49,7 @@ const MENU_CONFIG = {
       { path: '/dashboard/payment-proof', label: 'หลักฐานการชำระออกฝึก', icon: CurrencyDollarIcon },
       { path: '/dashboard/check-in', label: 'รายงานประจำวัน', icon: CalendarDaysIcon },
       { path: '/dashboard/profile', label: 'โปรไฟล์', icon: UserIcon },
+      { path: '/dashboard/settings', label: 'การตั้งค่า', icon: Settings },
     ],
   },
   advisor: {
@@ -60,6 +62,7 @@ const MENU_CONFIG = {
       { path: '/advisor-dashboard/relocations', label: 'คำร้องย้ายที่ฝึกงาน', icon: ArrowPathIcon },
       { path: '/advisor-dashboard/progress', label: 'เช็ค Progress', icon: CheckCircleIcon },
       { path: '/advisor-dashboard/profile', label: 'โปรไฟล์', icon: IdentificationIcon },
+      { path: '/advisor-dashboard/settings', label: 'การตั้งค่า', icon: Settings },
     ],
   },
   admin: {
@@ -74,6 +77,7 @@ const MENU_CONFIG = {
       { path: '/admin-dashboard/home-editor', label: 'จัดการหน้าแรก', icon: HomeModernIcon },
       { path: '/admin-dashboard/schedules', label: 'จัดการกำหนดการ', icon: CalendarRange },
       { path: '/admin-dashboard/profile', label: 'โปรไฟล์', icon: IdentificationIcon },
+      { path: '/admin-dashboard/settings', label: 'การตั้งค่า', icon: Settings },
     ],
   },
 };
@@ -86,12 +90,14 @@ const MOBILE_ICONS = {
   '/dashboard/payment-proof': Banknote,
   '/dashboard/check-in': CalendarDays,
   '/dashboard/profile': User,
+  '/dashboard/settings': Settings,
   '/advisor-dashboard': Home,
   '/advisor-dashboard/students': GraduationCap,
   '/advisor-dashboard/supervision': CalendarDays,
   '/advisor-dashboard/relocations': RefreshCw,
   '/advisor-dashboard/progress': CheckCircle2,
   '/advisor-dashboard/profile': User,
+  '/advisor-dashboard/settings': Settings,
   '/admin-dashboard': Home,
   '/admin-dashboard/students': GraduationCap,
   '/admin-dashboard/companies': Building2,
@@ -101,6 +107,7 @@ const MOBILE_ICONS = {
   '/admin-dashboard/home-editor': LayoutTemplate,
   '/admin-dashboard/profile': User,
   '/admin-dashboard/schedules': CalendarRange,
+  '/admin-dashboard/settings': Settings,
 };
 
 // ป้ายสั้นบนแถบล่างมือถือ (ไม่ตัดคำ) — เมนูอื่นใช้ชื่อเต็มจาก MENU_CONFIG
