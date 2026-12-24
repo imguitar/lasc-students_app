@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import lascLogo from '../assets/LASC-SSKRU-1.png';
 import AppSidebar from '../components/AppSidebar';
 import UserProfileMenu from '../components/UserProfileMenu';
@@ -9,6 +9,7 @@ import asyncStorage from '../utils/asyncStorage';
 import { Menu as MenuIcon } from 'lucide-react';
 import '../pages/Admin/Dashboard/AdminDashboardPage.css';
 import '../pages/Student/Dashboard/DashboardPage.css';
+import { readRole, staffMayOpen } from '../utils/roles';
 
 /** เลือกบทบาทจาก path ปัจจุบัน (ใช้ Layout ตัวเดียวสำหรับทุกบทบาท) */
 const roleFromPath = (pathname) => {
@@ -27,6 +28,8 @@ const DashboardLayout = () => {
     await asyncStorage.removeItem('user');
     navigate('/');
   }, [navigate]);
+
+  if (readRole() === 'staff' && !staffMayOpen(location.pathname)) return <Navigate to="/admin-dashboard" replace />;
 
   return (
     <div className={`${role === 'student' ? 'dashboard-container' : 'admin-dashboard-container'} bg-[var(--coop-surface-nested)] min-h-dvh`}>

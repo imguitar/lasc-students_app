@@ -13,6 +13,7 @@ import './AdminDashboardPage.css';
 import RelocationStepper, { RELOCATION_STATUS_LABEL, RelocationDots } from '../../../components/RelocationStepper';
 import SignaturePad from '../../../components/SignaturePad';
 import { getUploadUrl } from '../../../utils/fileUrl';
+import { isOffice } from '../../../utils/roles';
 
 const fileUrl = getUploadUrl;
 
@@ -39,7 +40,7 @@ const AdminRelocationsPage = () => {
         const userStr = localStorage.getItem('user');
         if (!userStr) { navigate('/login?next=' + encodeURIComponent((window.location.pathname + window.location.search).replace(/^\/coop/, '') || '/')); return; }
         const user = JSON.parse(userStr);
-        if (user.role !== 'admin') { navigate('/dashboard'); return; }
+        if (!isOffice(user.role)) { navigate('/dashboard'); return; }
         load();
     }, [navigate]);
 

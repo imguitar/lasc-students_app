@@ -58,7 +58,11 @@ const start = async () => {
       await pool.query("INSERT INTO iam.role_grants (id, account_id, module, role, organization_id, provenance) VALUES (gen_random_uuid(), $1, $2, $3, $4, '{}')",
         [user.id, ...grant, grant[1] === 'program_chair' ? user.department.organization_id : user.department.faculty_id]);
     }
-    if (coopRole) await pool.query('INSERT INTO coop.staff_roles (account_id, role) VALUES ($1, $2)', [user.id, coopRole]);
+    // สิทธิ์ coop ที่หน้าสิทธิ์การใช้งานของ lasc-erp กำหนด (ระดับคณะ)
+    if (coopRole) {
+      await pool.query("INSERT INTO iam.role_grants (id, account_id, module, role, organization_id, provenance) VALUES (gen_random_uuid(), $1, 'coop', $2, $3, '{}')",
+        [user.id, `coop_${coopRole}`, user.department.faculty_id]);
+    }
     if (student) {
       user.code = `69${run}${String(Object.keys(users).length).padStart(2, '0')}`;
       const [[row]] = await pool.query(

@@ -40,6 +40,7 @@ import {
 import { getEffectiveInternshipStatus } from '../../../utils/internshipStatus';
 import StatusBadge from '../../../components/StatusBadge';
 import { MessageSquareQuote, Info, ArrowRight, CalendarX, User, Video, MapPin, LayoutDashboard } from 'lucide-react';
+import { isOffice } from '../../../utils/roles';
 
 const handleDownloadFile = (dataUrl, fileName = 'หนังสือส่งตัวฝึกงาน.pdf') => {
   downloadFileSmart(dataUrl, fileName);
@@ -67,7 +68,7 @@ const DashboardPage = () => {
       return null;
     }
     const user = JSON.parse(userStr);
-    if (user.role === 'admin') { navigate('/admin-dashboard'); return null; }
+    if (isOffice(user.role)) { navigate('/admin-dashboard'); return null; }
     if (user.role === 'advisor') { navigate('/advisor-dashboard'); return null; }
     if (user.role !== 'student') {
       navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));

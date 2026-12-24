@@ -30,6 +30,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import './DashboardPage.css';
+import { roleHome } from '../../../utils/roles';
 
 const timeAgo = (dateStr) => {
   if (!dateStr) return '';
@@ -202,7 +203,7 @@ const StudentNotificationsPage = () => {
 
   const selectedNotice = notifications.find((n) => n.id === selectedId) || null;
   const isAdvisor = userRole === 'advisor';
-  const homePath = isAdvisor ? '/advisor-dashboard' : userRole === 'admin' ? '/admin-dashboard' : '/dashboard';
+  const homePath = roleHome(userRole);
   const isCompanyNotice = selectedNotice?.type === 'company_response';
   const isSupervisionNotice = ['supervision_assigned', 'supervision_completed'].includes(selectedNotice?.type);
   const details = selectedRequest?.details || {};

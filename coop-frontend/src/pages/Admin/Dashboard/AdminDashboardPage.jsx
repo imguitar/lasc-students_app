@@ -46,6 +46,7 @@ import useAsyncData from '../../../hooks/useAsyncData';
 import { LoadingBlock, ErrorRetry } from '../../../components/common/AsyncStates';
 import StatCard from '../../../components/StatCard';
 import { RELOCATION_STATUS_LABEL } from '../../../components/RelocationStepper';
+import { isOffice, roleOf } from '../../../utils/roles';
 
 // โทนสี badge ตามขั้นตอนคำร้องเปลี่ยนสถานที่ฝึกงาน
 const RELOC_BADGE = {
@@ -304,7 +305,7 @@ const AdminDashboardPage = () => {
       return null;
     }
     const user = JSON.parse(userStr);
-    if (String(user.role || '').toLowerCase() !== 'admin') {
+    if (!isOffice(roleOf(user))) {
       navigate('/dashboard');
       return null;
     }

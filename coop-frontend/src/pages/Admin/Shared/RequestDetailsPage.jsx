@@ -13,6 +13,7 @@ import InternshipRequestDetailView from '../../../components/InternshipRequestDe
 import { getUploadUrl } from '../../../utils/fileUrl';
 import { isStudentEditableStatus } from '../../Student/Dashboard/MyRequestsPage';
 import { getEffectiveInternshipStatus } from '../../../utils/internshipStatus';
+import { isOffice } from '../../../utils/roles';
 
 const RequestDetailsPage = () => {
   const { id } = useParams();
@@ -139,7 +140,7 @@ const RequestDetailsPage = () => {
       return;
     }
 
-    if (userRole === 'admin') {
+    if (isOffice(userRole)) {
       handleOpenDispatchModal();
     }
   };
@@ -430,7 +431,7 @@ const RequestDetailsPage = () => {
     let newStatus = '';
     if (userRole === 'advisor') {
       newStatus = 'ไม่อนุมัติ (อาจารย์)';
-    } else if (userRole === 'admin') {
+    } else if (isOffice(userRole)) {
       newStatus = 'ไม่อนุมัติ (Admin)';
     }
 
@@ -500,7 +501,7 @@ const RequestDetailsPage = () => {
   const isAdminPending = normalizedStatus === 'รอผู้ดูแลระบบตรวจสอบ'
     || normalizedStatus === 'รอผู้ดูแลระบบอนุมัติ'
     || normalizedStatus === 'รออนุมัติ';
-  const canApprove = (userRole === 'advisor' && isAdvisorPending) || (userRole === 'admin' && isAdminPending);
+  const canApprove = (userRole === 'advisor' && isAdvisorPending) || (isOffice(userRole) && isAdminPending);
 
   return (
     <div className="request-details-container">
@@ -531,7 +532,7 @@ const RequestDetailsPage = () => {
         <InternshipRequestDetailView
           request={request}
           relocations={relocations}
-          evaluatorEmailAction={userRole === 'admin' && (
+          evaluatorEmailAction={isOffice(userRole) && (
             <Button
               size="small"
               variant="outlined"
@@ -546,7 +547,7 @@ const RequestDetailsPage = () => {
               แก้ไขอีเมลผู้ประเมิน
             </Button>
           )}
-          datesHeaderAction={userRole === 'admin' && !hideScheduleButton && (
+          datesHeaderAction={isOffice(userRole) && !hideScheduleButton && (
             <Button
               variant="contained"
               size="small"
@@ -645,7 +646,7 @@ const RequestDetailsPage = () => {
         )}
 
         {/* ข้อมูลการตอบรับจากสถานประกอบการ (ลายเซ็น/เอกสารแนบ) — admin/advisor ตรวจดูได้ */}
-        {(userRole === 'admin' || userRole === 'advisor')
+        {(isOffice(userRole) || userRole === 'advisor')
           && (details.signature || details.signerName || details.studentPreparation || details.acceptanceDocument?.url) && (
           <section className="detail-section" style={{ marginTop: '30px', padding: '24px', backgroundColor: 'var(--coop-primary-soft)', borderRadius: '12px', border: '1px solid var(--coop-primary-soft-border)' }}>
             <h3 style={{ color: 'var(--coop-primary)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem', fontWeight: 700, margin: '0 0 16px' }}>
@@ -882,7 +883,7 @@ const RequestDetailsPage = () => {
             ย้อนกลับ
           </Button>
           
-          {userRole === 'admin' && !hideQrButton && (
+          {isOffice(userRole) && !hideQrButton && (
             <Button
               variant="contained"
               startIcon={<QrCodeIcon style={{ width: 19, height: 19 }} />}

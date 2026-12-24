@@ -17,6 +17,7 @@ import RelocationSection from '../../../components/student/RelocationSection';
 import { RELOCATION_STATUS_LABEL } from '../../../components/RelocationStepper';
 import { getEffectiveInternshipStatus } from '../../../utils/internshipStatus';
 import StatusBadge from '../../../components/StatusBadge';
+import { isOffice, roleOf } from '../../../utils/roles';
 
 // chip สถานะคำร้องเปลี่ยนแหล่งฝึก — แสดงข้าง StatusBadge ทันทีที่มี relocation ค้างอยู่
 const RelocationStatusChip = ({ status }) => !status ? null : (
@@ -122,7 +123,7 @@ const MyRequestsPage = () => {
     }
     const user = JSON.parse(userStr);
     // admin ไม่มีคำร้องของตัวเอง — กันพิมพ์ URL เข้าหน้านี้ตรงๆ
-    if (String(user.role || '').toLowerCase() === 'admin') {
+    if (isOffice(roleOf(user))) {
       navigate('/admin-dashboard', { replace: true });
       return null;
     }

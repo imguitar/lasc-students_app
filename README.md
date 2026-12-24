@@ -112,7 +112,7 @@ npm run dev
 - ทะเบียนนักศึกษา `public.students` เป็นชุดเดียวกับ มคอ.5 ของ lasc-erp แก้ที่ระบบใดก็เห็นทันที
   ทุกระบบแก้ผ่าน `student_app.update_student`: ค่าว่างไม่ทับของเดิม และแก้จากข้อมูลเก่าได้ `409`
 - ข้อมูลบุคลากร สาขาวิชา ประธานสาขา และรหัสผ่าน จัดการใน lasc-erp ที่เดียว
-- แอดมินของ coop กำหนดใน `coop.staff_roles` ด้วย `coop-backend/scripts/manage-staff-role.js` ไม่ตามสิทธิ์แอดมินของ lasc-erp ส่วน profile ใช้ `profile.staff_roles` แบบเดียวกันด้วย `profile-backend/scripts/manage-staff-role.js`
+- บทบาทของ coop (`coop_admin`, `coop_staff`, `coop_advisor`) อ่านจาก `iam.role_grants` ของ lasc-erp (ต้องรัน migration `0086` ก่อน) หน้าสิทธิ์การใช้งานมีเฉพาะ `coop_admin` แอดมินของ lasc-erp ไม่ได้เป็นแอดมิน coop โดยอัตโนมัติ ส่วน profile ใช้ `profile.staff_roles` ด้วย `profile-backend/scripts/manage-staff-role.js`
 - พี่เลี้ยงสถานประกอบการใช้ลิงก์แบบ token เดิม ไม่ต้องมีบัญชี
 
 ## เข้าสู่ระบบ

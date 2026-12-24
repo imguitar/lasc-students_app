@@ -13,6 +13,7 @@ import PageHeader from '../../../components/PageHeader';
 import StatusBadge from '../../../components/StatusBadge';
 import { getEffectiveInternshipStatus } from '../../../utils/internshipStatus';
 import './AdminDashboardPage.css';
+import { isOffice, readRole, roleOf } from '../../../utils/roles';
 
 const STATUS_FILTER_OPTIONS = [
   { value: 'all', label: 'สถานะทั้งหมด' },
@@ -102,7 +103,7 @@ const AllRequestsOverviewPage = () => {
       return null;
     }
     const user = JSON.parse(userStr);
-    if (String(user.role || '').toLowerCase() !== 'admin') {
+    if (!isOffice(roleOf(user))) {
       navigate('/dashboard');
       return null;
     }
@@ -1057,6 +1058,8 @@ const AllRequestsOverviewPage = () => {
         const isApproved = !isPendingAdmin && !isRejected && !isDispatchWaiting
           && !s.includes('รอสถานประกอบการ') && s !== 'ร่าง' && s !== '';
         const isInterning = s === 'กำลังออกฝึกงาน' || s === 'ออกฝึกงาน';
+        // ลบคำร้องและลิงก์แบบประเมินเป็นสิทธิ์ของผู้ดูแลระบบเท่านั้น
+        const isAdmin = readRole() === 'admin';
         const menuItemClass = 'w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] transition cursor-pointer border-none bg-transparent text-left';
         const goDetail = () => {
           closeActionMenu();
@@ -1135,7 +1138,7 @@ const AllRequestsOverviewPage = () => {
                 พิมพ์/ดาวน์โหลดหนังสือส่งตัว (PDF)
               </button>
             )}
-            {isApproved && (
+            {isAdmin && isApproved && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -1177,7 +1180,7 @@ const AllRequestsOverviewPage = () => {
                 กำหนดวันฝึกงาน
               </button>
             )}
-            {!isInterning && (
+            {isAdmin && !isInterning && (
               <>
                 <div className="my-1 border-t border-[var(--coop-border)]" />
                 <button

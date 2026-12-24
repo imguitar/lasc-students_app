@@ -5,11 +5,12 @@ const { numbered } = pool;
 const { USERS, REQUESTS } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
 const { toFrontendUser, USER_SELECT_SQL, DEPARTMENT_MAP, DEPARTMENT_NAME_TO_ID, updateStudent, sendError } = require('../utils/helpers');
+const { visibleStudents } = require('../utils/oversight');
 
 router.use(authenticate);
 
-const staffOnly = authorize('admin', 'advisor');
-const isStaff = (user) => ['admin', 'advisor'].includes(user.role);
+const staffOnly = authorize('admin', 'staff', 'advisor');
+const isStaff = (user) => ['admin', 'staff', 'advisor'].includes(user.role);
 
 // นักศึกษาที่อยู่ในช่วงฝึกงาน (รหัสขึ้นต้นด้วยปีที่ระบบดูแล)
 const CURRENT_STUDENTS = `u.role = 'student' AND u."studentId" ~ '^(66|67|68|69|student)'`;
@@ -21,6 +22,9 @@ router.get('/', staffOnly, async (req, res) => {
     let sql = `${USER_SELECT_SQL} WHERE true`;
     const params = [];
 
+    // อาจารย์เห็นบุคลากรทุกคน แต่เห็นนักศึกษาเฉพาะที่อยู่ในความรับผิดชอบ
+    const visible = await visibleStudents(req.user);
+    if (visible) { sql += ' AND (u.student_id IS NULL OR u.student_id = ANY(?))'; params.push(visible); }
     if (role) { sql += ' AND u.role = ?'; params.push(role); }
     if (role === 'student') sql += ` AND ${CURRENT_STUDENTS}`;
     // กรองตามสาขา: เทียบชื่อแบบตัด "สาขาวิชา"/ช่องว่าง
@@ -82,6 +86,11 @@ router.get('/students/paged', staffOnly, async (req, res) => {
 
     const where = [CURRENT_STUDENTS];
     const params = [];
+    const visible = await visibleStudents(req.user);
+    if (visible) {
+      where.push('u.student_id = ANY(?)');
+      params.push(visible);
+    }
     if (year && year !== 'all') {
       where.push('starts_with(u."studentId", ?)');
       params.push(String(year).replace(/[^0-9]/g, '').slice(0, 2));
@@ -169,9 +178,20 @@ const loadUser = async (id) => {
   return rows[0] || null;
 };
 
-const selfOrStaff = (req, res, next) => (req.user.id === req.params.id || isStaff(req.user)
-  ? next()
-  : res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์เข้าถึง' }));
+const selfOrStaff = async (req, res, next) => {
+  try {
+    if (req.user.id === req.params.id) return next();
+    if (!isStaff(req.user)) return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์เข้าถึง' });
+    const visible = await visibleStudents(req.user);
+    const target = visible && await loadUser(req.params.id);
+    if (target?.student_id && !visible.includes(target.student_id)) {
+      return res.status(403).json({ success: false, message: 'นักศึกษาคนนี้ไม่ได้อยู่ในความรับผิดชอบของคุณ' });
+    }
+    next();
+  } catch (error) {
+    sendError(res, error);
+  }
+};
 
 // GET /api/users/:id/student-profile — ข้อมูลโปรไฟล์นักศึกษาครบทุกส่วน (เจ้าของบัญชี / admin / advisor)
 router.get('/:id/student-profile', selfOrStaff, async (req, res) => {

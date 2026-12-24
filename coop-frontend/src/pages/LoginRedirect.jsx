@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CoopSplashScreen } from '../components/CoopSplashScreen';
 import { redirectToLogin } from '../utils/sso';
-
-const ROLE_HOME = { admin: '/admin-dashboard', advisor: '/advisor-dashboard', student: '/dashboard' };
+import { roleHome } from '../utils/roles';
 
 const signedInUser = () => {
   try { return JSON.parse(localStorage.getItem('user')); } catch { return null; }
@@ -26,7 +25,7 @@ const LoginRedirect = () => {
     const delay = reduced ? 0 : 2000;
     const user = signedInUser();
     const timer = setTimeout(() => {
-      if (user && window.history.state?.idx > 0) navigate(ROLE_HOME[user.role] || '/', { replace: true });
+      if (user && window.history.state?.idx > 0) navigate(roleHome(user.role), { replace: true });
       else if (user) window.location.replace(`/coop${/^\/(?![/\\])/.test(next) ? next : '/'}`);
       else if (/^\/login(?:[/?]|$)/.test(next) && window.history.state?.idx > 0) {
         if (steppedBackFrom.current === key) return;

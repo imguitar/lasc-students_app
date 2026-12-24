@@ -10,6 +10,7 @@ import {
   AcademicCapIcon,
 } from '@heroicons/react/24/outline';
 import { redirectToLogin } from '../utils/sso';
+import { isOffice } from '../utils/roles';
 
 /**
  * แถบทางลัดหน้าแรก (ธีม Deep Violet & Gold)
@@ -26,7 +27,7 @@ const QuickActionBar = () => {
       return '';
     }
   })();
-  const isAdmin = role === 'admin';
+  const isAdmin = isOffice(role);
   const isAdvisor = role === 'advisor';
 
   const cta = isAdmin

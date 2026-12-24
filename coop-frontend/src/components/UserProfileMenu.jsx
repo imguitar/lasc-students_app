@@ -12,6 +12,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { logout } from '../utils/sso';
+import { isOffice, roleLabel } from '../utils/roles';
 
 // รหัสย่อสาขาวิชา — ตรงกับ DEPARTMENT_SHORT_MAP ฝั่ง backend (helpers.js)
 const DEPARTMENT_SHORT_CODES = [
@@ -120,12 +121,6 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
     setIsLogoutModalOpen(false);
   };
 
-  const getRoleLabel = (r) => {
-    if (r === 'admin') return 'ผู้ดูแลระบบ';
-    if (r === 'advisor' || r === 'teacher') return 'อาจารย์ที่ปรึกษา';
-    return 'นักศึกษา';
-  };
-
   const getMajorLabel = (u) => {
     if (u?.major_short) return u.major_short;
     const raw = String(u?.major || u?.department || u?.department_name || '').trim();
@@ -143,14 +138,14 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
   };
 
   const getProfileLink = () => {
-    if (user?.role === 'admin') return '/admin-dashboard/profile';
+    if (isOffice(user?.role)) return '/admin-dashboard/profile';
     if (user?.role === 'advisor' || user?.role === 'teacher') return '/advisor-dashboard/profile';
     if (user?.role === 'student') return '/dashboard/profile';
     return null;
   };
 
   const getSettingsLink = () => {
-    if (user?.role === 'admin') return '/admin-dashboard/settings';
+    if (isOffice(user?.role)) return '/admin-dashboard/settings';
     if (user?.role === 'advisor' || user?.role === 'teacher') return '/advisor-dashboard/settings';
     return '/dashboard/settings';
   };
@@ -272,7 +267,7 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
               </div>
               <div className="flex flex-row items-center gap-1.5 mt-1.5">
                 <span className="bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] rounded-lg text-[10px] font-bold px-2 py-0.5">
-                  {getRoleLabel(user?.role)}
+                  {roleLabel(user?.role)}
                 </span>
                 {getMajorLabel(user) && (
                   <span className="bg-[var(--coop-surface)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)] rounded-lg text-[10px] font-bold px-2 py-0.5">

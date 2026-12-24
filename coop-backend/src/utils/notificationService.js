@@ -32,9 +32,9 @@ const findUserIdByUsername = async (identifier) => {
   }
 };
 
-const findUserIdsByRole = async (role) => {
+const findUserIdsByRole = async (...roles) => {
   try {
-    const [rows] = await pool.query(`SELECT id FROM ${COOP_USERS} u WHERE role = $1 AND is_active`, [role]);
+    const [rows] = await pool.query(`SELECT id FROM ${COOP_USERS} u WHERE role = ANY($1) AND is_active`, [roles]);
     return rows.map((row) => row.id);
   } catch (error) {
     console.error('[Notification] ค้นหารายชื่อผู้ใช้ตามบทบาทไม่สำเร็จ:', error.message);

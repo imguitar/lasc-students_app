@@ -37,6 +37,7 @@ import {
   CheckCircleIcon,
   BuildingOffice2Icon,
 } from '@heroicons/react/24/outline';
+import { readRole, roleLabel, staffMayOpen } from '../utils/roles';
 
 const MENU_CONFIG = {
   student: {
@@ -83,6 +84,16 @@ const MENU_CONFIG = {
   },
 };
 
+// เจ้าหน้าที่จัดการคำร้องใช้หน้าชุดเดียวกับผู้ดูแลระบบ เฉพาะงานคำร้อง
+MENU_CONFIG.staff = {
+  title: roleLabel('staff'),
+  items: [
+    { path: '/admin-dashboard', label: 'หน้าหลัก', icon: HomeIcon },
+    { path: '/admin-dashboard/requests', label: 'คำร้องฝึกงาน', icon: ClipboardDocumentListIcon },
+    ...MENU_CONFIG.admin.items.filter((item) => item.path !== '/admin-dashboard' && staffMayOpen(item.path)),
+  ],
+};
+
 // ไอคอน Lucide สำหรับ Drawer เต็มจอบนมือถือ (เมนู Desktop ยังใช้ชุดเดิมด้านบน)
 const MOBILE_ICONS = {
   '/admin-dashboard/supervision': CalendarDays,
@@ -101,6 +112,7 @@ const MOBILE_ICONS = {
   '/advisor-dashboard/profile': User,
   '/advisor-dashboard/settings': Settings,
   '/admin-dashboard': Home,
+  '/admin-dashboard/requests': ClipboardList,
   '/admin-dashboard/students': GraduationCap,
   '/admin-dashboard/companies': Building2,
   '/admin-dashboard/checkins': CalendarDays,
@@ -125,11 +137,13 @@ const TAB_PATHS = {
   student: ['/dashboard', '/dashboard/new-request', '/dashboard/my-requests', '/dashboard/check-in', '/dashboard/profile'],
   advisor: ['/advisor-dashboard', '/advisor-dashboard/students', '/advisor-dashboard/supervision', '/advisor-dashboard/relocations', '/advisor-dashboard/profile'],
   admin: ['/admin-dashboard', '/admin-dashboard/students', '/admin-dashboard/checkins', '/admin-dashboard/schedules', '/admin-dashboard/profile'],
+  staff: ['/admin-dashboard', '/admin-dashboard/requests', '/admin-dashboard/relocations', '/admin-dashboard/profile'],
 };
 
 const NOTIFICATION_PATHS = {
   student: '/dashboard/notifications',
   admin: '/admin-dashboard/notifications',
+  staff: '/admin-dashboard/notifications',
 };
 
 const readStoredUser = () => {
@@ -158,7 +172,8 @@ const AppSidebar = ({
   const location = useLocation();
   const navigate = useNavigate();
 
-  const activeRole = role || getDetectedRole();
+  const pathRole = role || getDetectedRole();
+  const activeRole = pathRole === 'admin' && readRole() === 'staff' ? 'staff' : pathRole;
   const roleConfig = MENU_CONFIG[activeRole] || MENU_CONFIG.student;
   const activePath = currentPath || location.pathname;
 

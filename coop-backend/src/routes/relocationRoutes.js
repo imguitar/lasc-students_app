@@ -11,6 +11,7 @@ const { createNotification, findUserIdByUsername, findUserIdsByRole } = require(
 const { sendRelocationRequestEmail } = require('../utils/mailer');
 
 const { requireNumericId, sendError } = require('../utils/helpers');
+const { visibleStudents, assertInternshipVisible, findAdvisorsOfInternship } = require('../utils/oversight');
 
 router.param('id', requireNumericId);
 
@@ -60,9 +61,12 @@ const listQuery = `
   LEFT JOIN public.students p ON p.id = r.student_id
 `;
 
+// สำนักงาน = ผู้ดูแลระบบ หรือเจ้าหน้าที่จัดการคำร้อง
+const isOffice = (user) => ['admin', 'staff'].includes(user.role);
+
 const notifyAdmins = async (payload) => {
   try {
-    const adminIds = await findUserIdsByRole('admin');
+    const adminIds = await findUserIdsByRole('admin', 'staff');
     await Promise.all((adminIds || []).map((id) => createNotification({ userId: id, ...payload })));
   } catch (e) { console.error('[Relocation] notify admins fail:', e.message); }
 };
@@ -74,11 +78,11 @@ const notifyStudent = async (studentId, payload) => {
   } catch (e) { console.error('[Relocation] notify student fail:', e.message); }
 };
 
-// ระบบไม่ได้ผูกอาจารย์ที่ปรึกษากับนักศึกษารายคน — แจ้งอาจารย์ทุกคน (หน้า list กรองตามภาควิชาอยู่แล้ว)
+// แจ้งเฉพาะอาจารย์ที่ดูแลนักศึกษาเจ้าของคำร้อง
 const notifyAdvisors = async (payload) => {
   try {
-    const advisorIds = await findUserIdsByRole('advisor');
-    await Promise.all((advisorIds || []).map((id) => createNotification({ userId: id, ...payload })));
+    const advisors = await findAdvisorsOfInternship(payload.requestId);
+    await Promise.all(advisors.map(({ id }) => createNotification({ userId: id, ...payload })));
   } catch (e) { console.error('[Relocation] notify advisors fail:', e.message); }
 };
 
@@ -186,17 +190,18 @@ router.post('/', authenticate, async (req, res) => {
   }
 });
 
-// ==================== LIST (student=ตัวเอง / advisor+admin=ทั้งหมดตามสถานะ) ====================
+// ==================== LIST (student=ตัวเอง / advisor=นักศึกษาในความรับผิดชอบ / admin+staff=ทั้งหมด) ====================
 router.get('/', authenticate, async (req, res) => {
   try {
     const role = req.user.role;
     let where = '';
     const params = [];
     if (role === 'student') { where = 'WHERE rr.student_id = $1'; params.push(req.user.studentId); }
-    else if (!['advisor', 'admin'].includes(role)) { return res.status(403).json({ success: false, message: 'ไม่มีสิทธิ์' }); }
+    else if (role === 'advisor') { where = 'WHERE r.student_id = ANY($1)'; params.push(await visibleStudents(req.user)); }
+    else if (!isOffice(req.user)) { return res.status(403).json({ success: false, message: 'ไม่มีสิทธิ์' }); }
     const [rows] = await pool.query(`${listQuery} ${where} ORDER BY rr.created_at DESC`, params);
-    // token ลงนามของคณบดีเห็นได้เฉพาะผู้ดูแลระบบ ผู้ยื่นคำร้องต้องอนุมัติแทนคณบดีไม่ได้
-    res.json({ success: true, data: role === 'admin' ? rows : rows.map(({ dean_token, ...row }) => row) });
+    // token ลงนามของคณบดีเห็นได้เฉพาะสำนักงาน ผู้ยื่นคำร้องต้องอนุมัติแทนคณบดีไม่ได้
+    res.json({ success: true, data: isOffice(req.user) ? rows : rows.map(({ dean_token, ...row }) => row) });
   } catch (error) {
     sendError(res, error);
   }
@@ -212,6 +217,7 @@ router.patch('/:id/advisor-review', authenticate, async (req, res) => {
     const [rows] = await pool.query(`SELECT * FROM ${RELOCATIONS} internship_relocation_requests WHERE id = $1`, [req.params.id]);
     const rel = rows[0];
     if (!rel) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
+    await assertInternshipVisible(req.user, rel.internship_request_id);
     if (!['company_approved_waiting_advisor', 'submitted_waiting_advisor'].includes(rel.status)) {
       return res.status(409).json({ success: false, message: 'คำร้องนี้ถูกพิจารณาไปแล้วหรือยังรอการลงนามจากบริษัทเดิม' });
     }
@@ -247,9 +253,9 @@ router.patch('/:id/advisor-review', authenticate, async (req, res) => {
 });
 
 // ==================== ADMIN: ขั้นตอนทีละสถานะ ====================
-const adminOnly = (req, res) => {
-  if (req.user.role !== 'admin') {
-    res.status(403).json({ success: false, message: 'เฉพาะผู้ดูแลระบบเท่านั้น' });
+const officeOnly = (req, res) => {
+  if (!isOffice(req.user)) {
+    res.status(403).json({ success: false, message: 'เฉพาะผู้ดูแลระบบหรือเจ้าหน้าที่จัดการคำร้องเท่านั้น' });
     return false;
   }
   return true;
@@ -317,7 +323,7 @@ const transition = async (req, res, { from, to, fileField, filePrefix, notify, e
 // ขั้น 1: อนุมัติคำร้อง (คณบดีเห็นชอบ — ต้องมีลายเซ็น/บันทึกการตัดสิน)
 router.patch('/:id/admin-approve', authenticate, async (req, res) => {
   try {
-    if (!adminOnly(req, res)) return;
+    if (!officeOnly(req, res)) return;
     const { decision, dean_signature_data_url } = req.body || {};
     if (!['allow', 'deny'].includes(decision)) {
       return res.status(400).json({ success: false, message: 'กรุณาเลือกผลพิจารณา อนุญาต/ไม่อนุญาต' });
@@ -364,7 +370,7 @@ router.patch('/:id/admin-approve', authenticate, async (req, res) => {
 // สร้าง/ดึง one-time link สำหรับคณบดีลงนามอนุญาต (admin gen QR ส่งให้คณบดีเซ็นเอง)
 router.post('/:id/dean-link', authenticate, async (req, res) => {
   try {
-    if (!adminOnly(req, res)) return;
+    if (!officeOnly(req, res)) return;
     const [rows] = await pool.query(`SELECT * FROM ${RELOCATIONS} internship_relocation_requests WHERE id = $1`, [req.params.id]);
     const rel = rows[0];
     if (!rel) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
@@ -383,7 +389,7 @@ router.post('/:id/dean-link', authenticate, async (req, res) => {
 // (เก่า) admin-approve ผ่าน transition — ไม่ใช้แล้ว คงไว้เผื่อ legacy caller โดยไม่มีลายเซ็นจะถูก block ผ่าน path ใหม่ข้างบน
 router.patch('/:id/admin-approve-legacy', authenticate, async (req, res) => {
   try {
-    if (!adminOnly(req, res)) return;
+    if (!officeOnly(req, res)) return;
     await transition(req, res, {
       from: 'advisor_approved_waiting_admin',
       to: 'admin_approved_generating_request_letter',
@@ -399,7 +405,7 @@ router.patch('/:id/admin-approve-legacy', authenticate, async (req, res) => {
 // ขั้น 1 (ทางเลือก): ตีกลับ
 router.patch('/:id/admin-reject', authenticate, async (req, res) => {
   try {
-    if (!adminOnly(req, res)) return;
+    if (!officeOnly(req, res)) return;
     const [rows] = await pool.query(`SELECT * FROM ${RELOCATIONS} internship_relocation_requests WHERE id = $1`, [req.params.id]);
     const rel = rows[0];
     if (!rel) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
@@ -420,7 +426,7 @@ router.patch('/:id/admin-reject', authenticate, async (req, res) => {
 // ขั้น 2: ออกหนังสือขอความอนุเคราะห์ (แนบ PDF + เลือกวิธีนำส่ง: แอดมินอีเมลตรง / นักศึกษาส่งต่อเอง)
 router.patch('/:id/request-letter', authenticate, async (req, res) => {
   try {
-    if (!adminOnly(req, res)) return;
+    if (!officeOnly(req, res)) return;
     // วิธีนำส่งเอกสารถึงสถานประกอบการใหม่ — student_delivery = นศ. ถือลิงก์/PDF ไปส่งเอง, admin_email = คณะส่งอีเมลทางการ
     const dispatchMethod = ['student_delivery', 'admin_email'].includes(req.body?.dispatch_method)
       ? req.body.dispatch_method : 'student_delivery';
@@ -475,7 +481,7 @@ router.patch('/:id/request-letter', authenticate, async (req, res) => {
 // ขั้น 3: บันทึกการตอบรับ (แนบใบตอบรับ)
 router.patch('/:id/acceptance', authenticate, async (req, res) => {
   try {
-    if (!adminOnly(req, res)) return;
+    if (!officeOnly(req, res)) return;
     await transition(req, res, {
       from: 'waiting_company_acceptance',
       to: 'company_accepted_generating_dispatch_letter',
@@ -493,7 +499,7 @@ router.patch('/:id/acceptance', authenticate, async (req, res) => {
 // ขั้น 4: ออกหนังสือส่งตัวฉบับใหม่ (นักศึกษาดาวน์โหลดได้)
 router.patch('/:id/dispatch-letter', authenticate, async (req, res) => {
   try {
-    if (!adminOnly(req, res)) return;
+    if (!officeOnly(req, res)) return;
     await transition(req, res, {
       from: 'company_accepted_generating_dispatch_letter',
       to: 'completed',
@@ -512,7 +518,7 @@ router.patch('/:id/dispatch-letter', authenticate, async (req, res) => {
 // สร้าง/ดึง one-time link สำหรับสถานประกอบการใหม่ตอบรับ (เปิด modal ซ้ำได้จนกว่าบริษัทจะตอบ)
 router.get('/:id/acceptance-link', authenticate, async (req, res) => {
   try {
-    if (!adminOnly(req, res)) return;
+    if (!officeOnly(req, res)) return;
     const [rows] = await pool.query(`SELECT * FROM ${RELOCATIONS} internship_relocation_requests WHERE id = $1`, [req.params.id]);
     const rel = rows[0];
     if (!rel) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
@@ -531,7 +537,7 @@ router.get('/:id/acceptance-link', authenticate, async (req, res) => {
 // แอดมินกำหนดช่วงวันฝึกงาน ณ ที่ใหม่แยกต่างหาก (ใช้ได้ก่อนเสร็จสิ้น — prefill ให้หน้าตอบรับบริษัท)
 router.patch('/:id/training-dates', authenticate, async (req, res) => {
   try {
-    if (!adminOnly(req, res)) return;
+    if (!officeOnly(req, res)) return;
     const { new_start_date, new_end_date } = req.body || {};
     const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
     if (!isDate(new_start_date) || !isDate(new_end_date)) {

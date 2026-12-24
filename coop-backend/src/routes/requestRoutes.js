@@ -10,6 +10,7 @@ const { REQUESTS, HAS_EVALUATIONS } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
 const { parseRequestRow, DEPARTMENT_NAME_TO_ID, numericIds, requireNumericId, sendError, studentUuid, toJson } = require('../utils/helpers');
 const supervisions = require('../utils/supervisionService');
+const { visibleStudents, assertStudentVisible, requireVisibleInternship } = require('../utils/oversight');
 const { createNotification, findUserIdByUsername, findUserIdsByRole } = require('../utils/notificationService');
 const {
   sendStatusNotifyEmail,
@@ -117,13 +118,17 @@ const restoreDetailKeys = (incoming, existing, keys) => {
 
 // authenticate อ่านบทบาทและรหัสนักศึกษาจากฐานข้อมูลทุกคำขอแล้ว — ไม่เชื่อค่าใน body
 const requireActor = (req, res, next) => {
-  if (!['student', 'alumni', 'advisor', 'admin'].includes(req.user.role)) {
+  if (!['student', 'alumni', 'advisor', 'staff', 'admin'].includes(req.user.role)) {
     return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์เข้าถึง' });
   }
   const { role, studentId: ownCode } = req.user;
   req.actor = { role, studentId: ownCode, owns: (studentId) => Boolean(ownCode) && String(studentId ?? '').trim() === ownCode };
   next();
 };
+
+// เจ้าหน้าที่สำนักงาน: ผู้ดูแลระบบ หรือเจ้าหน้าที่จัดการคำร้อง
+const OFFICE_ROLES = ['admin', 'staff'];
+const isOffice = (user) => OFFICE_ROLES.includes(user?.role);
 
 const requireActorRole = (...roles) => [requireActor, (req, res, next) => (roles.includes(req.actor.role)
   ? next()
@@ -235,6 +240,13 @@ router.get('/', authenticate, requireActor, async (req, res) => {
     if (isStudentRole(req.actor.role)) {
       sql += ' AND r."studentId" = ?';
       params.push(req.actor.studentId);
+    } else {
+      // อาจารย์เห็นเฉพาะนักศึกษาในความรับผิดชอบ
+      const visible = await visibleStudents(req.user);
+      if (visible) {
+        sql += ' AND r.student_id = ANY(?)';
+        params.push(visible);
+      }
     }
     if (studentId) {
       sql += ' AND r."studentId" = ?';
@@ -278,7 +290,7 @@ router.get('/', authenticate, requireActor, async (req, res) => {
   }
 });
 
-router.post('/:id/response-qr', authenticate, authorize('admin'), async (req, res) => {
+router.post('/:id/response-qr', authenticate, authorize(...OFFICE_ROLES), async (req, res) => {
   try {
     const [rows] = await pool.query(`SELECT details FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลคำร้อง' });
@@ -313,7 +325,7 @@ router.post('/:id/response-qr', authenticate, authorize('admin'), async (req, re
 });
 
 // GET /api/requests/:id — Private เท่านั้น (public แยกไปที่ publicRequestRoutes)
-router.get('/:id', authenticate, requireActor, (req, res) => handleGetSingleRequest(req, res));
+router.get('/:id', authenticate, requireActor, requireVisibleInternship(), (req, res) => handleGetSingleRequest(req, res));
 
 // POST /api/requests — ยื่นคำร้องใหม่
 router.post('/', authenticate, requireActor, async (req, res) => {
@@ -330,6 +342,7 @@ router.post('/', authenticate, requireActor, async (req, res) => {
     if (isStudent && !req.actor.owns(studentId)) {
       return res.status(403).json({ success: false, message: 'ยื่นคำร้องแทนผู้อื่นไม่ได้' });
     }
+    await assertStudentVisible(req.user, studentId);
 
     let initialCompanyEmail = (company_email !== undefined ? company_email : companyEmail) || null;
     let detailsObj = null;
@@ -351,7 +364,7 @@ router.post('/', authenticate, requireActor, async (req, res) => {
     const submitted = new Date(submittedDate || Date.now());
     // สถานะเริ่มต้น Hardcode — นักศึกษาไม่สามารถกำหนดสถานะเองได้ (กันคำร้องเด้งข้าม flow)
     // internship_start_date / dispatchLetter เริ่มต้น NULL ตาม schema — เขียนได้เฉพาะแอดมินรอบที่ 2
-    const initialStatus = req.actor.role === 'admin'
+    const initialStatus = isOffice(req.actor)
       ? (status || 'รอผู้ดูแลระบบตรวจสอบ')
       : INITIAL_STATUS;
 
@@ -405,7 +418,7 @@ router.post('/', authenticate, requireActor, async (req, res) => {
 });
 
 // PATCH /api/requests/batch/internship-period — กำหนดวันฝึกงานให้หลายคำร้องพร้อมกัน (Admin)
-router.patch('/batch/internship-period', authenticate, authorize('admin'), async (req, res) => {
+router.patch('/batch/internship-period', authenticate, authorize(...OFFICE_ROLES), async (req, res) => {
   try {
     const { ids, startDate, endDate } = req.body;
     if (!Array.isArray(ids) || ids.length === 0) {
@@ -445,7 +458,7 @@ router.patch('/batch/internship-period', authenticate, authorize('admin'), async
 });
 
 // PATCH /api/requests/batch/status — เปลี่ยนสถานะหลายคำร้องพร้อมกัน (Admin)
-router.patch('/batch/status', authenticate, authorize('admin'), async (req, res) => {
+router.patch('/batch/status', authenticate, authorize(...OFFICE_ROLES), async (req, res) => {
   try {
     const { ids, status } = req.body;
     if (!Array.isArray(ids) || ids.length === 0) {
@@ -539,7 +552,7 @@ const updateStatusHandler = async (req, res) => {
       const hasEvalEmail = evaluatorEmail !== undefined || evaluator_email !== undefined;
       const targetEvalEmail = evaluatorEmail !== undefined ? evaluatorEmail : evaluator_email;
       if (hasEvalEmail) {
-        if (req.user?.role !== 'admin' && !isPublic) {
+        if (!isOffice(req.user) && !isPublic) {
           return res.status(403).json({ success: false, message: 'เฉพาะเจ้าหน้าที่สำนักงานคณบดี (Admin) เท่านั้นที่แก้ไขอีเมลผู้ประเมินได้' });
         }
         updates.push('evaluator_email = ?');
@@ -615,7 +628,7 @@ const updateStatusHandler = async (req, res) => {
 
       const c = comment || admin_comment || advisor_comment || company_comment;
       if (c) {
-        if (req.user?.role === 'admin' || admin_comment) {
+        if (isOffice(req.user) || admin_comment) {
           updates.push('admin_comment = ?');
         } else if (req.user?.role === 'advisor' || advisor_comment) {
           updates.push('advisor_comment = ?');
@@ -648,7 +661,7 @@ const updateStatusHandler = async (req, res) => {
             : `${companyName} ปฏิเสธคำร้องของ ${studentLabel}${c ? ` — เหตุผล: ${c}` : ''}`;
           const requestLink = `/dashboard/request/${requestRow.id}`;
 
-          const adminIds = await findUserIdsByRole('admin');
+          const adminIds = await findUserIdsByRole(...OFFICE_ROLES);
           for (const adminId of adminIds) {
             await createNotification({
               userId: adminId,
@@ -736,10 +749,10 @@ const updateStatusHandler = async (req, res) => {
 };
 
 // อาจารย์และแอดมินเท่านั้น — นักศึกษายื่นใหม่ผ่าน PUT /:id
-router.patch('/:id/status', authenticate, requireActorRole('admin', 'advisor'), updateStatusHandler);
+router.patch('/:id/status', authenticate, requireActorRole(...OFFICE_ROLES, 'advisor'), requireVisibleInternship(), updateStatusHandler);
 
 // PATCH /api/requests/:id/internship-period — กำหนดวันฝึกงาน (Admin)
-router.patch('/:id/internship-period', authenticate, authorize('admin'), async (req, res) => {
+router.patch('/:id/internship-period', authenticate, authorize(...OFFICE_ROLES), async (req, res) => {
   try {
     const { startDate, endDate, internshipTerm, note } = req.body;
     const [rows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
@@ -817,7 +830,7 @@ const latestSupervisionId = async (requestId) => {
 };
 
 // POST /api/requests/:id/supervision-documents - แนบเอกสารนิเทศ (PDF/PNG/JPG ≤10MB)
-router.post('/:id/supervision-documents', authenticate, async (req, res) => {
+router.post('/:id/supervision-documents', authenticate, requireVisibleInternship(), async (req, res) => {
   try {
     if (!['admin', 'advisor'].includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'เฉพาะอาจารย์หรือผู้ดูแลระบบเท่านั้น' });
@@ -865,7 +878,7 @@ router.post('/:id/supervision-documents', authenticate, async (req, res) => {
 });
 
 // DELETE /api/requests/:id/supervision-documents/:docId - ลบเอกสารนิเทศ
-router.delete('/:id/supervision-documents/:docId', authenticate, async (req, res) => {
+router.delete('/:id/supervision-documents/:docId', authenticate, requireVisibleInternship(), async (req, res) => {
   try {
     if (!['admin', 'advisor'].includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'เฉพาะอาจารย์หรือผู้ดูแลระบบเท่านั้น' });
@@ -891,7 +904,7 @@ router.delete('/:id/supervision-documents/:docId', authenticate, async (req, res
 });
 
 // PUT /api/requests/:id — นักศึกษาเจ้าของคำร้อง (จำกัดฟิลด์และสถานะ), อาจารย์, แอดมิน
-router.put('/:id', authenticate, requireActor, async (req, res) => {
+router.put('/:id', authenticate, requireActor, requireVisibleInternship(), async (req, res) => {
   try {
     const [rows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
@@ -915,6 +928,7 @@ router.put('/:id', authenticate, requireActor, async (req, res) => {
     const updates = [];
     const params = [];
 
+    if (studentId !== undefined) await assertStudentVisible(req.user, studentId);
     if (studentId !== undefined) { updates.push('student_id = ?'); params.push(await studentUuid(pool, studentId)); }
     if (studentName !== undefined) { updates.push('student_name = ?'); params.push(studentName); }
     if (department !== undefined) { updates.push('department_name = ?'); params.push(department); }
@@ -936,7 +950,7 @@ router.put('/:id', authenticate, requireActor, async (req, res) => {
     // ตรวจการมีคีย์แยกจากค่า เพื่อให้ส่งค่าว่างมาเพื่อล้างอีเมลได้
     const hasEvalEmail = evaluator_email !== undefined || evaluatorEmail !== undefined;
     const targetEmail = evaluator_email !== undefined ? evaluator_email : evaluatorEmail;
-    if (hasEvalEmail && req.actor.role !== 'admin') {
+    if (hasEvalEmail && !isOffice(req.actor)) {
       return res.status(403).json({ success: false, message: 'เฉพาะเจ้าหน้าที่สำนักงานคณบดี (Admin) เท่านั้นที่แก้ไขอีเมลผู้ประเมินได้' });
     }
     if (hasEvalEmail) {

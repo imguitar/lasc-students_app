@@ -23,7 +23,7 @@ description: แนวทางการตกแต่งธีม Light/Dark �
   - ห้ามใช้ `localStorage.clear()` ตอน logout — ลบเฉพาะ key ของระบบตัวเองเท่านั้น
 - **แยกการจัดการ Role ให้ชัดเจน:**
   - ใช้ `lasc-erp` เพื่อยืนยันตัวตน เซสชัน และข้อมูลพื้นฐาน (ชื่อ, สังกัด, สถานะนักศึกษา/บุคลากร, ตำแหน่งประธานสาขา) เท่านั้น
-  - ให้ระบบ `coop` ยึด Role ของระบบ `coop` เป็นหลัก — **ไม่นำสิทธิ์ `admin` / `staff` ของ ERP (`iam:main_admin`, `iam:iam_admin`, `core:core_admin`) มาทับเป็น `admin` ของ `coop` โดยอัตโนมัติ** (ดู `coop-backend/src/utils/coopRole.js` และ env `COOP_ADMIN_ACCOUNT_IDS`)
+  - ให้ระบบ `coop` ยึด Role ของระบบ `coop` เป็นหลัก — **ไม่นำสิทธิ์ `admin` / `staff` ของ ERP (`iam:main_admin`, `iam:iam_admin`, `core:core_admin`) มาทับเป็น `admin` ของ `coop` โดยอัตโนมัติ** (บทบาทมาจาก `iam.role_grants` module `coop` ดู `coop-backend/src/config/sources.js`)
 
 ---
 

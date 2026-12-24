@@ -5,6 +5,7 @@ const { numbered } = pool;
 const { EVALUATION_ROUNDS, REQUESTS, EVALUATIONS, ADVISOR_EVALUATIONS, HAS_EVALUATIONS, COOP_USERS } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
 const { parseRequestRow, requireNumericId, sendError } = require('../utils/helpers');
+const { requireVisibleInternship } = require('../utils/oversight');
 const { sendCompanyEvaluationEmail } = require('../utils/emailService');
 const { buildEvaluationUrl, requireEvaluationToken } = require('../utils/evaluationLinkService');
 const { sendAdminEvaluationAlertEmail, sendStudentEvaluationNoticeEmail, findStudentEmail, notifyStudentStatusChange } = require('../utils/mailer');
@@ -255,7 +256,7 @@ const restrictEvaluationScores = (req, res, next) => {
 };
 
 // GET /api/evaluations/request/:requestId
-router.get('/evaluations/request/:requestId', authenticate, restrictEvaluationScores, async (req, res) => {
+router.get('/evaluations/request/:requestId', authenticate, restrictEvaluationScores, requireVisibleInternship('requestId'), async (req, res) => {
   try {
     const [rows] = await pool.query(`SELECT * FROM ${EVALUATIONS} evaluations WHERE "requestId" = $1`, [req.params.requestId]);
     if (!rows[0]) return res.json({ success: true, data: null });
@@ -355,7 +356,7 @@ router.get('/evaluations/analytics', authenticate, async (req, res) => {
 // =============================================
 
 // GET /api/advisor-evaluations/request/:requestId
-router.get('/advisor-evaluations/request/:requestId', authenticate, restrictEvaluationScores, async (req, res) => {
+router.get('/advisor-evaluations/request/:requestId', authenticate, restrictEvaluationScores, requireVisibleInternship('requestId'), async (req, res) => {
   try {
     const [rows] = await pool.query(`SELECT * FROM ${ADVISOR_EVALUATIONS} advisor_evaluations WHERE "requestId" = $1`, [req.params.requestId]);
     if (!rows[0]) return res.json({ success: true, data: null });

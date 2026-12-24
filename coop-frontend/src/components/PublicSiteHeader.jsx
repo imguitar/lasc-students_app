@@ -8,6 +8,7 @@ import NotificationBell from './NotificationBell';
 import UserProfileMenu from './UserProfileMenu';
 import ThemeToggle from './ThemeToggle';
 import { redirectToLogin } from '../utils/sso';
+import { roleHome, roleLabel, roleOf } from '../utils/roles';
 
 const readUser = () => {
   try {
@@ -25,16 +26,9 @@ const PublicSiteHeader = () => {
   const { pathname } = useLocation();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const user = readUser();
-  const role = String(user?.role || '').toLowerCase();
 
-  const dashboardTo = role === 'admin'
-    ? '/admin-dashboard'
-    : (role === 'advisor' || role === 'teacher')
-      ? '/advisor-dashboard'
-      : '/dashboard';
-  const roleLabel = role === 'admin' ? 'ผู้ดูแลระบบ'
-    : (role === 'advisor' || role === 'teacher') ? 'อาจารย์ที่ปรึกษา'
-      : user ? 'นักศึกษา' : '';
+  const dashboardTo = roleHome(roleOf(user));
+  const userRoleLabel = user ? roleLabel(roleOf(user)) : '';
 
   const tabItems = [
     { key: 'home', label: 'หน้าหลัก', Icon: HomeLucide, to: '/', active: pathname === '/' },
@@ -103,8 +97,8 @@ const PublicSiteHeader = () => {
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
         user={user}
-        roleLabel={roleLabel}
-        subline={user && role === 'student' ? (user.studentId || user.student_id || user.username || '') : ''}
+        roleLabel={userRoleLabel}
+        subline={user && roleOf(user) === 'student' ? (user.studentId || user.student_id || user.username || '') : ''}
         items={drawerItems}
         onLogout={() => window.dispatchEvent(new CustomEvent('request-logout-confirm'))}
         onLogin={() => redirectToLogin()}

@@ -16,6 +16,7 @@ import PageHeader from '../../../components/PageHeader';
 import SignaturePad from '../../../components/SignaturePad';
 import { getUploadUrl } from '../../../utils/fileUrl';
 import { downloadFileSmart } from '../../../utils/documentViewer';
+import { isOffice } from '../../../utils/roles';
 
 const fileUrl = getUploadUrl;
 
@@ -61,7 +62,7 @@ const AdminRelocationDetailPage = () => {
         const userStr = localStorage.getItem('user');
         if (!userStr) { navigate('/login?next=' + encodeURIComponent((window.location.pathname + window.location.search).replace(/^\/coop/, '') || '/')); return; }
         const user = JSON.parse(userStr);
-        if (user.role !== 'admin') { navigate('/dashboard'); return; }
+        if (!isOffice(user.role)) { navigate('/dashboard'); return; }
         load();
     }, [navigate, id]);
 

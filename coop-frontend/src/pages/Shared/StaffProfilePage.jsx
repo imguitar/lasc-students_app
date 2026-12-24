@@ -13,7 +13,7 @@ import { withFromTheme } from '../../utils/themeTransition';
 import { usePasswordAction } from '../../utils/usePasswordAction';
 import '../Admin/Dashboard/AdminDashboardPage.css';
 
-const ROLE_LABELS = { admin: 'ผู้ดูแลระบบ', advisor: 'อาจารย์ที่ปรึกษา / อาจารย์นิเทศ' };
+const ROLE_LABELS = { admin: 'ผู้ดูแลระบบ', staff: 'เจ้าหน้าที่จัดการคำร้อง', advisor: 'อาจารย์ที่ปรึกษา / อาจารย์นิเทศ' };
 const toForm = (contact) => ({ email: contact?.email || '', phone: contact?.phone || '', address: contact?.address || '' });
 
 /** โปรไฟล์บุคลากร: ข้อมูลติดต่อ รูป และรหัสผ่านแก้ได้ที่นี่ (บันทึกที่บัญชีกลาง) ส่วนชื่อ บทบาท และสาขาเป็นข้อมูลจาก LASC ERP */
@@ -151,8 +151,8 @@ const StaffProfile = ({ user, role }) => {
 const StaffProfilePage = ({ role }) => {
   const [user] = useState(() => JSON.parse(localStorage.getItem('user') || 'null'));
   if (!user) return <Navigate to={`/login?next=/${role}-dashboard/profile`} replace />;
-  if (user.role !== role) return <Navigate to="/" replace />;
-  return <StaffProfile user={user} role={role} />;
+  if (user.role !== role && !(role === 'admin' && user.role === 'staff')) return <Navigate to="/" replace />;
+  return <StaffProfile user={user} role={user.role} />;
 };
 
 export default StaffProfilePage;

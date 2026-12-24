@@ -23,6 +23,7 @@ import {
   Inbox,
 } from 'lucide-react';
 import './AdminDashboardPage.css';
+import { isOffice, roleOf } from '../../../utils/roles';
 
 const timeAgo = (dateStr) => {
   if (!dateStr) return '';
@@ -162,7 +163,7 @@ const AdminNotificationsPage = () => {
       return;
     }
     const user = JSON.parse(userStr);
-    if (String(user.role || '').toLowerCase() !== 'admin') {
+    if (!isOffice(roleOf(user))) {
       navigate('/dashboard');
       return;
     }

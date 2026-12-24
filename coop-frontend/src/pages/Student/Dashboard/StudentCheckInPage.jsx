@@ -24,6 +24,7 @@ import './DashboardPage.css';
 import '../../Admin/Shared/CheckInPage.css';
 import AttendanceCalendar from '../../../components/AttendanceCalendar';
 import DailyReportLockedCard from '../../../components/DailyReportLockedCard';
+import { isOffice } from '../../../utils/roles';
 
 // รายงานที่กดส่งหลังวันที่ของรายงาน (backend คำนวณ isBackfill จากเวลาที่บันทึกจริง)
 const isBackfillEntry = (e) => Number(e?.isBackfill) === 1 || e?.isBackfill === true;
@@ -141,7 +142,7 @@ const StudentCheckInPage = () => {
       return null;
     }
     const parsed = JSON.parse(userStr);
-    if (parsed.role === 'admin') { navigate('/admin-dashboard'); return null; }
+    if (isOffice(parsed.role)) { navigate('/admin-dashboard'); return null; }
     if (parsed.role === 'advisor') { navigate('/advisor-dashboard'); return null; }
     if (parsed.role !== 'student') {
       navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));

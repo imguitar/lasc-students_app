@@ -12,6 +12,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import api from '../api/axios';
+import { isOffice } from '../utils/roles';
 
 const timeAgo = (dateStr) => {
   if (!dateStr) return '';
@@ -273,7 +274,7 @@ const NotificationBell = () => {
                 } catch (e) {
                   // ignore
                 }
-                navigate(role === 'admin' ? '/admin-dashboard/notifications' : '/dashboard/notifications');
+                navigate(isOffice(role) ? '/admin-dashboard/notifications' : '/dashboard/notifications');
               }}
               className="text-[var(--coop-primary)] font-semibold hover:underline flex items-center gap-1 cursor-pointer border-0 bg-transparent p-0 outline-none"
               style={{ border: 'none', background: 'transparent' }}

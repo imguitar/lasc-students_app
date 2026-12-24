@@ -31,6 +31,7 @@ import FaqAccordion from '../../components/home/FaqAccordion';
 import HomeFooter from '../../components/home/HomeFooter';
 import QuickActionBar from '../../components/QuickActionBar';
 import MobileTabBar from '../../components/MobileTabBar';
+import { isOffice, roleHome, roleLabel } from '../../utils/roles';
 
 const DEFAULT_BANNER = {
   id: 'default',
@@ -257,18 +258,11 @@ const HomePage = () => {
   const normalizedRole = String(user?.role || '').toLowerCase();
   const navAction = !user
     ? { label: 'เข้าสู่ระบบ', to: null }
-    : normalizedRole === 'admin'
-      ? { label: 'แดชบอร์ด', to: '/admin-dashboard' }
-      : (normalizedRole === 'advisor' || normalizedRole === 'teacher')
-        ? { label: 'แดชบอร์ด', to: '/advisor-dashboard' }
-        : { label: 'แดชบอร์ด', to: '/dashboard' };
+    : { label: 'แดชบอร์ด', to: roleHome(normalizedRole) };
 
-  const homeRoleLabel =
-    normalizedRole === 'admin' ? 'ผู้ดูแลระบบ'
-      : (normalizedRole === 'advisor' || normalizedRole === 'teacher') ? 'อาจารย์ที่ปรึกษา'
-        : user ? 'นักศึกษา' : '';
+  const homeRoleLabel = user ? roleLabel(normalizedRole) : '';
 
-  const notificationsPath = normalizedRole === 'admin'
+  const notificationsPath = isOffice(normalizedRole)
     ? '/admin-dashboard/notifications'
     : normalizedRole === 'student' ? '/dashboard/notifications' : null;
 

@@ -8,7 +8,7 @@
    - `lasc-erp` และ `lasc-students_app` (`coop`, `profile`) deploy แยกคนละโฟลเดอร์ แชร์กันเฉพาะการยืนยันตัวตน, คุกกี้เซสชัน `lasc.session_token` และฐานข้อมูล PostgreSQL กลาง
    - **ห้าม** import CSS, theme token, assets หรือ component ข้ามโฟลเดอร์โปรเจกต์ ทุกอย่างของ `coop-frontend` ต้องจบในโฟลเดอร์ตัวเอง
    - แยก `localStorage` key สำหรับธีมของแต่ละแอป: `coop.theme` (ระบบนี้), `profile.theme` (ระบบฐานข้อมูลนักศึกษา)
-   - แยก Role ชัดเจน: ใช้ `lasc-erp` ยืนยันตัวตน/เซสชันเท่านั้น แต่ `coop` ยึด Role ของ `coop` เป็นหลัก (ไม่นำสิทธิ์ `admin`/`staff` ของ ERP มาทับเป็น `admin` ใน `coop` อัตโนมัติ — ดู `coop-backend/src/utils/coopRole.js` และ env `COOP_ADMIN_ACCOUNT_IDS`)
+   - แยก Role ชัดเจน: ใช้ `lasc-erp` ยืนยันตัวตน/เซสชันเท่านั้น แต่ `coop` ยึด Role ของ `coop` เป็นหลัก (ไม่นำสิทธิ์ `admin`/`staff` ของ ERP มาทับเป็น `admin` ใน `coop` อัตโนมัติ — บทบาทมาจาก `iam.role_grants` module `coop` ดู `coop-backend/src/config/sources.js`)
 
 2. **ธีม Light / Dark (อิงสไตล์ `lasc-erp`):**
    - **Light Mode:** พื้นขาวสะอาดตัดสีม่วง (Header/Topbar/Navbar/Sidebar/เมนู/การ์ด/ตาราง/ฟอร์ม ใช้พื้นขาว ไม่ใช้แถบม่วงทึบ) ใช้สีม่วงในชื่อระบบ ไอคอน ลิงก์ ขอบบาง เงาอ่อน และโฟกัส; CTA ใช้สีม่วงหรือเหลืองทองของคณะ

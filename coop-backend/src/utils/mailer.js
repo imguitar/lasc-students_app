@@ -5,6 +5,7 @@ const { google } = require('googleapis');
 const pool = require('../config/db');
 const { COOP_USERS } = require('../config/sources');
 const { dispatchByRecipientEmail } = require('./notificationDispatcher');
+const { findAdvisorsOfInternship } = require('./oversight');
 
 const GMAIL_USER = process.env.GMAIL_USER;
 const GMAIL_CLIENT_ID = process.env.GMAIL_CLIENT_ID;
@@ -834,12 +835,13 @@ const buildStaffAlertHtml = ({
   return renderEmailLayout({ title, preheader: preheader || headline, content });
 };
 
+// ผู้ดูแลระบบและเจ้าหน้าที่จัดการคำร้อง
 const findAdminEmails = async () => {
   const emails = new Set();
   if (process.env.ADMIN_EMAIL) emails.add(process.env.ADMIN_EMAIL.trim());
   try {
     const [rows] = await pool.query(
-      `SELECT email FROM ${COOP_USERS} u WHERE role = 'admin' AND is_active AND email IS NOT NULL AND email != ''`
+      `SELECT email FROM ${COOP_USERS} u WHERE role IN ('admin', 'staff') AND is_active AND email IS NOT NULL AND email != ''`
     );
     rows.forEach((r) => r.email && emails.add(String(r.email).trim()));
   } catch (err) {
@@ -848,16 +850,11 @@ const findAdminEmails = async () => {
   return [...emails].filter(Boolean);
 };
 
-// อาจารย์ที่เห็นคำร้องของสาขานี้ — กติกาเดียวกับหน้า AdvisorDashboard (ไม่มีสาขา = เห็นทุกสาขา)
-const findAdvisorEmails = async (department) => {
+// อาจารย์ที่ดูแลเจ้าของคำร้องนี้ — กติกาเดียวกับสิทธิ์เห็นคำร้อง (utils/oversight.js)
+const findAdvisorEmails = async (requestId) => {
   try {
-    const [rows] = await pool.query(
-      `SELECT email FROM ${COOP_USERS} u
-       WHERE role = 'advisor' AND is_active AND email IS NOT NULL AND email != ''
-         AND (department_name IS NULL OR department_name = $1)`,
-      [department || '']
-    );
-    return [...new Set(rows.map((r) => String(r.email).trim()).filter(Boolean))];
+    const rows = await findAdvisorsOfInternship(requestId);
+    return [...new Set(rows.map((r) => String(r.email || '').trim()).filter(Boolean))];
   } catch (err) {
     console.warn('[Mailer] ค้นหาอีเมลอาจารย์ไม่สำเร็จ:', err.message);
     return [];
@@ -895,7 +892,7 @@ const sendToAll = async (recipients, build) => {
 
 /** มีคำร้องใหม่รออาจารย์ที่ปรึกษาอนุมัติ */
 const notifyAdvisorsNewRequest = async (request) => {
-  const recipients = await findAdvisorEmails(request.department);
+  const recipients = await findAdvisorEmails(request.id);
   if (!recipients.length) return [];
   const detailUrl = buildStaffDashboardUrl('advisor');
   return sendToAll(recipients, () => ({

@@ -48,10 +48,11 @@ const authenticate = async (req, res, next) => {
   const cookie = readCookie(req);
   if (!cookie) return res.status(401).json({ success: false, message: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' });
   try {
+    // ค้นผู้ใช้ด้วย id จาก subquery เพื่อให้ใช้ดัชนีได้ ถ้า JOIN จะคำนวณ view ของผู้ใช้ทุกคนทุกคำขอ
     const [rows] = await pool.query(
-      `SELECT u.*, s.updated_at < now() - interval '1 hour' AS stale
-       FROM iam.sessions s JOIN ${USERS} u ON u.id = s.user_id
-       WHERE s.token = $1 AND s.expires_at > now() AND u."isActive"`,
+      `SELECT u.*, (SELECT s.updated_at < now() - interval '1 hour' FROM iam.sessions s WHERE s.token = $1) AS stale
+       FROM ${USERS} u
+       WHERE u.id = (SELECT s.user_id FROM iam.sessions s WHERE s.token = $1 AND s.expires_at > now()) AND u."isActive"`,
       [cookie.token]
     );
     if (!rows[0]) return res.status(401).json({ success: false, message: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' });

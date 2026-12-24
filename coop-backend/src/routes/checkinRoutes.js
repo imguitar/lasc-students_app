@@ -3,11 +3,20 @@ const router = express.Router();
 const pool = require('../config/db');
 const { isUniqueViolation } = pool;
 const { REQUESTS, CHECKINS } = require('../config/sources');
-const { authenticate } = require('../middlewares/auth');
+const { authenticate, authorize } = require('../middlewares/auth');
+const { visibleStudents, assertStudentVisible } = require('../utils/oversight');
 const { numericIds, requireNumericId, sendError, studentUuid } = require('../utils/helpers');
 const { LATEST_COMPLETED_RELOC_JOIN, ACTIVE_COMPANY_COLS } = require('../utils/activeCompany');
 
 router.param('id', requireNumericId);
+
+// เจ้าหน้าที่จัดการคำร้องดูรายงานได้อย่างเดียว; นักศึกษาเข้าถึงได้เฉพาะของตนเอง อาจารย์เฉพาะนักศึกษาในความรับผิดชอบ
+const writers = authorize('admin', 'advisor', 'student', 'alumni');
+const assertCheckinsVisible = async (user, ids) => {
+  if (await visibleStudents(user) === null) return;
+  const [rows] = await pool.query(`SELECT DISTINCT "studentId" FROM ${CHECKINS} c WHERE id = ANY($1)`, [ids]);
+  for (const row of rows) await assertStudentVisible(user, row.studentId);
+};
 
 // สถานะคำร้องที่อนุญาตเช็คชื่อ/เซ็นย้อนหลัง:
 // กำลังฝึก + อนุมัติแล้วรอออกฝึก (วันเริ่มผ่านแล้วแต่ cron ยังไม่ flip) + เฟสประเมิน/ปิดงาน (เซ็นย้อนหลังได้)
@@ -57,6 +66,8 @@ router.get('/', authenticate, async (req, res) => {
     const params = [];
     const bind = (value) => { params.push(value); return `$${params.length}`; };
 
+    const visible = await visibleStudents(req.user);
+    if (visible) sql += ` AND dc.student_id = ANY(${bind(visible)})`;
     if (studentId) sql += ` AND dc."studentId" = ${bind(studentId)}`;
     if (date) sql += ` AND dc.date = ${bind(date)}`;
     if (status && status !== 'all') sql += ` AND dc.status = ${bind(status)}`;
@@ -100,8 +111,9 @@ router.get('/overview', authenticate, async (req, res) => {
          WHERE status = ANY($1)
          GROUP BY "studentId"
        ) latest ON latest."latestId" = r.id
+       WHERE $2::uuid[] IS NULL OR r.student_id = ANY($2)
        ORDER BY r."studentName" ASC`,
-      [CHECKIN_REQUEST_STATUSES]
+      [CHECKIN_REQUEST_STATUSES, await visibleStudents(req.user)]
     );
     res.json({ success: true, data: rows });
   } catch (error) {
@@ -114,6 +126,7 @@ router.get('/:id', authenticate, async (req, res) => {
   try {
     const [rows] = await pool.query(`SELECT * FROM ${CHECKINS} daily_checkins WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลเช็คชื่อ' });
+    await assertStudentVisible(req.user, rows[0].studentId);
     res.json({ success: true, data: rows[0] });
   } catch (error) {
     sendError(res, error);
@@ -121,9 +134,10 @@ router.get('/:id', authenticate, async (req, res) => {
 });
 
 // POST /api/checkins — บันทึกเช็คชื่อรายวัน
-router.post('/', authenticate, async (req, res) => {
+router.post('/', authenticate, writers, async (req, res) => {
   try {
     const { studentId, date, status, note, workExperience, supervisorSignature, supervisorName, supervisorComment } = req.body;
+    await assertStudentVisible(req.user, studentId);
 
     // Check internship window: ต้องมีคำร้องที่ถึงช่วงออกฝึก + ไม่ก่อนวันเริ่ม + ไม่ล่วงหน้า
     if (studentId) {
@@ -180,6 +194,7 @@ router.put('/:id', authenticate, async (req, res) => {
     }
     const { date, status, note, workExperience } = req.body;
     if (!date) return res.status(400).json({ success: false, message: 'กรุณาระบุวันที่' });
+    await assertCheckinsVisible(req.user, [Number(req.params.id)]);
     const [, result] = await pool.query(
       `UPDATE coop.daily_checkins SET checkin_date = $1, status = $2, note = $3, work_experience = $4 WHERE id = $5`,
       [String(date).split('T')[0], status || 'present', note || null, workExperience || null, req.params.id]
@@ -196,7 +211,7 @@ router.put('/:id', authenticate, async (req, res) => {
 });
 
 // PATCH /api/checkins/batch-sign — ให้พี่เลี้ยงเซ็นรับรองหลายๆ วันในคราวเดียว
-router.patch('/batch-sign', authenticate, async (req, res) => {
+router.patch('/batch-sign', authenticate, writers, async (req, res) => {
   try {
     const { studentId, dates = [], checkinIds = [], supervisorSignature, supervisorName, supervisorComment } = req.body;
 
@@ -207,6 +222,9 @@ router.patch('/batch-sign', authenticate, async (req, res) => {
     if ((!dates || dates.length === 0) && (!checkinIds || checkinIds.length === 0)) {
       return res.status(400).json({ success: false, message: 'กรุณาเลือกวันที่ต้องการเซ็นรับรองอย่างน้อย 1 วัน' });
     }
+
+    if (studentId) await assertStudentVisible(req.user, studentId);
+    if (checkinIds.length > 0) await assertCheckinsVisible(req.user, numericIds(checkinIds));
 
     // Filter out dates strictly before internship_start_date และวันล่วงหน้า
     let validDates = dates.filter(d => String(d).split('T')[0] <= todayBangkok());
@@ -265,6 +283,7 @@ router.delete('/:id', authenticate, async (req, res) => {
     if (!['admin', 'advisor'].includes(req.user?.role)) {
       return res.status(403).json({ success: false, message: 'เฉพาะผู้ดูแลระบบหรืออาจารย์ที่ปรึกษาเท่านั้น' });
     }
+    await assertCheckinsVisible(req.user, [Number(req.params.id)]);
     const [, result] = await pool.query(`DELETE FROM coop.daily_checkins WHERE id = $1`, [req.params.id]);
     if (result.rowCount === 0) return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลเช็คชื่อ' });
     res.json({ success: true, message: 'ลบเช็คชื่อสำเร็จ' });

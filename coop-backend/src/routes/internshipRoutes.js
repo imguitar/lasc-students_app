@@ -3,6 +3,8 @@ const router = express.Router();
 const pool = require('../config/db');
 const { REQUESTS } = require('../config/sources');
 const { authenticate } = require('../middlewares/auth');
+const { sendError } = require('../utils/helpers');
+const { assertStudentVisible, assertInternshipVisible } = require('../utils/oversight');
 const {
   sendStatusNotifyEmail,
   findStudentEmail,
@@ -12,7 +14,7 @@ const {
 // POST /api/internship/status-notify — ส่งอีเมลแจ้งเตือนเมื่อสถานะคำร้องเปลี่ยน
 // Body: { studentId, studentName, requestId, status, comment?, company?, position?, to? }
 // ผู้รับ: ระบบค้นหาอีเมลจากตาราง user ด้วย studentId เป็นหลัก
-//         (เฉพาะ admin/advisor เท่านั้นที่ส่งถึง `to` ที่ระบุเองได้)
+//         (เฉพาะ admin/staff/advisor เท่านั้นที่ส่งถึง `to` ที่ระบุเองได้)
 router.post('/status-notify', authenticate, async (req, res) => {
   try {
     const {
@@ -33,14 +35,13 @@ router.post('/status-notify', authenticate, async (req, res) => {
       return res.status(400).json({ success: false, message: 'กรุณาระบุ studentId หรืออีเมลผู้รับ' });
     }
 
-    // นักศึกษาส่งแจ้งเตือนได้เฉพาะคำร้องของตัวเอง
-    if (req.user?.role === 'student' && studentId && String(req.user.username) !== String(studentId)) {
-      return res.status(403).json({ success: false, message: 'ไม่มีสิทธิ์แจ้งเตือนคำร้องของผู้อื่น' });
-    }
+    // นักศึกษาส่งแจ้งเตือนได้เฉพาะคำร้องของตัวเอง อาจารย์เฉพาะนักศึกษาในความรับผิดชอบ
+    if (studentId) await assertStudentVisible(req.user, studentId);
+    if (Number.isInteger(Number(requestId))) await assertInternshipVisible(req.user, Number(requestId));
 
-    // หาอีเมลผู้รับ — ค่า `to` ใช้ได้เฉพาะ admin/advisor เพื่อกันระบบถูกใช้เป็น open relay
+    // หาอีเมลผู้รับ — ค่า `to` ใช้ได้เฉพาะ admin/staff/advisor เพื่อกันระบบถูกใช้เป็น open relay
     let recipient = null;
-    if (to && ['admin', 'advisor'].includes(req.user?.role)) {
+    if (to && ['admin', 'staff', 'advisor'].includes(req.user?.role)) {
       recipient = String(to).trim();
     } else {
       recipient = await findStudentEmail(studentId);
@@ -86,6 +87,7 @@ router.post('/status-notify', authenticate, async (req, res) => {
 
     return res.json({ success: true, message: `ส่งอีเมลแจ้งเตือนถึง ${recipient} แล้ว`, messageId: result.messageId });
   } catch (error) {
+    if (error.statusCode) return sendError(res, error);
     console.error('[Internship] status-notify error:', error.message);
     return res.status(500).json({ success: false, message: error.message });
   }

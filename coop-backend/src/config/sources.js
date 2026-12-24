@@ -31,7 +31,7 @@ const CHECKINS = `(SELECT c.id, s.student_code AS "studentId", c.student_id, btr
     c.created_at >= ((c.checkin_date + 1) + time '07:00') AT TIME ZONE 'Asia/Bangkok' AS "isBackfill"
   FROM coop.daily_checkins c JOIN public.students s ON s.id = c.student_id)`;
 
-const PAYMENTS = `(SELECT p.id, s.student_code AS "studentId", p.student_name AS "studentName", p.payment_date_text AS date, p.department_name AS department, p.status,
+const PAYMENTS = `(SELECT p.id, s.student_code AS "studentId", p.student_id, p.student_name AS "studentName", p.payment_date_text AS date, p.department_name AS department, p.status,
     p.slip_data_url AS "slipDataUrl", p.slip_file_name AS "slipFileName", p.created_at, p.updated_at
   FROM coop.payment_proofs p JOIN public.students s ON s.id = p.student_id)`;
 
@@ -68,20 +68,24 @@ const COMPANIES = `(SELECT id, name, business_type AS "businessType", address, p
 const ANNOUNCEMENTS = `(SELECT id, title, content, category, cover_image AS "coverImage", link_url, is_pinned, is_active, author, created_at, updated_at FROM coop.announcements)`;
 
 // บัญชีกลางของ lasc-erp (student_app.users) โดยคง view กลางไว้เหมือนเดิมเพื่อไม่ให้กระทบ ERP และ profile
-// แต่สำหรับ coop จะยึด role จากตาราง coop.staff_roles (active = revoked_at IS NULL) เป็นหลัก
-// หากเป็นผู้ถือสิทธิ์ admin ของ ERP แต่ไม่มีแถว active ใน coop.staff_roles ให้เป็น 'advisor' ใน coop
+// สิทธิ์ใน coop มาจาก iam.role_grants (module 'coop') ที่ยังไม่ถูกถอนและไม่หมดอายุ: coop_admin > coop_staff > coop_advisor → admin / staff / advisor
+// นับเฉพาะสิทธิ์ที่ให้ในระดับมหาวิทยาลัยหรือคณะที่มีสาขาของนักศึกษา; แอดมิน ERP และบุคลากรที่ไม่มีสิทธิ์ coop เป็น 'advisor'
+// นักศึกษายังเป็นนักศึกษาเสมอแม้ถือสิทธิ์ coop
 const COOP_USERS = `(SELECT su.id, su.username, su.email, su.is_active, su.created_at, su.updated_at, su.person_id,
     su.student_id, su.student_code, su.student_status, su.prefix, su.first_name, su.last_name,
     su.phone, su.address, su.avatar_url,
     CASE
       WHEN su.role IN ('student', 'alumni') THEN su.role
-      WHEN sr.role IS NOT NULL THEN sr.role
+      WHEN cg.role IS NOT NULL THEN cg.role
       WHEN su.role = 'admin' THEN 'advisor'
       ELSE su.role
     END AS role,
     su.organization_id, su.department_id, su.department_name, su.is_program_chair, su.chair_department_name, su.student_updated_at
   FROM student_app.users su
-  LEFT JOIN coop.staff_roles sr ON sr.account_id = su.id AND sr.revoked_at IS NULL)`;
+  LEFT JOIN LATERAL (SELECT substr(g.role, 6) AS role FROM iam.role_grants g JOIN core.organizations o ON o.id = g.organization_id
+    WHERE g.account_id = su.id AND g.module = 'coop' AND g.role IN ('coop_admin', 'coop_staff', 'coop_advisor') AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > now())
+      AND (o.kind = 'university' OR EXISTS (SELECT 1 FROM student_app.departments d JOIN core.organizations b ON b.id = d.organization_id WHERE b.parent_id = o.id))
+    ORDER BY array_position(ARRAY['coop_admin', 'coop_staff', 'coop_advisor'], g.role::text) LIMIT 1) cg ON true)`;
 
 const USERS = `(SELECT id, username, email, role, is_active AS "isActive", created_at AS "createdAt", updated_at AS "updatedAt", student_id, student_code AS "studentId", student_code AS profile_id,
     first_name AS firstname, last_name AS lastname, phone, address, avatar_url AS avatar, department_id, department_name AS department, organization_id,
