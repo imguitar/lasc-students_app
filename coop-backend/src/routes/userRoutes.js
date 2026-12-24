@@ -190,6 +190,17 @@ router.get('/:id/student-profile', selfOrStaff, async (req, res) => {
       [row.student_id, row.organization_id]
     );
     const a = facts.address;
+    const currentAddress = a
+      ? {
+          house_no: a.house_no || null,
+          village_no: a.village_no || null,
+          road: a.road || null,
+          subdistrict: a.subdistrict || null,
+          district: a.district || null,
+          province: a.province || null,
+          postal_code: a.postal_code || null,
+        }
+      : null;
     const structured = a
       ? [a.address_line, a.house_no && `เลขที่ ${a.house_no}`, a.village_no && `หมู่ ${a.village_no}`, a.road && `ถนน${a.road}`,
          a.subdistrict && `ต.${a.subdistrict}`, a.district && `อ.${a.district}`, a.province && `จ.${a.province}`, a.postal_code]
@@ -221,6 +232,7 @@ router.get('/:id/student-profile', selfOrStaff, async (req, res) => {
         gpa: facts.gpa || '',
         year_level: yearLevel,
         address: (row.address || '').trim() || structured,
+        current_address: currentAddress,
         student_status: row.student_status || '',
         advisor_name: facts.request?.advisor || '',
         latest_request_status: facts.request?.status || '',

@@ -33,12 +33,21 @@ const readStoredStudent = () => {
   }
 };
 
-// นักศึกษาแก้ได้เฉพาะข้อมูลติดต่อ (อีเมล เบอร์โทรศัพท์ ที่อยู่ปัจจุบัน) และรูป
+const ADDRESS_KEYS = ['house_no', 'village_no', 'road', 'subdistrict', 'district', 'province', 'postal_code'];
+const hasStructuredAddress = (addr) => Boolean(addr && ADDRESS_KEYS.some((k) => String(addr[k] || '').trim() !== ''));
+
+// นักศึกษาแก้ได้เฉพาะข้อมูลติดต่อ (อีเมล เบอร์โทรศัพท์ ที่อยู่ปัจจุบันแบบแยกช่อง) และรูป
 // ชื่อ-นามสกุล คำนำหน้า รหัส และสาขาวิชาเป็นของทะเบียนกลาง จึงเป็น Read-Only
 const buildForm = (d) => ({
   email: d?.email || '',
   phone: d?.phone || '',
-  address: d?.address || '',
+  house_no: d?.currentAddress?.house_no || '',
+  village_no: d?.currentAddress?.village_no || '',
+  road: d?.currentAddress?.road || '',
+  subdistrict: d?.currentAddress?.subdistrict || '',
+  district: d?.currentAddress?.district || '',
+  province: d?.currentAddress?.province || '',
+  postal_code: d?.currentAddress?.postal_code || '',
 });
 
 const ProfilePage = () => {
@@ -62,8 +71,8 @@ const ProfilePage = () => {
       const d = res.data?.data;
       if (!d) throw new Error('empty');
       setData(d);
-      // ยังไม่มีที่อยู่แบบข้อความ: แสดงที่อยู่ที่กรอกแบบแยกช่องในระบบฐานข้อมูลนักศึกษา
-      const shown = { ...own, address: own.address || d.address };
+      const mergedAddr = own.currentAddress || d.current_address || null;
+      const shown = { ...own, address: own.address || d.address, currentAddress: mergedAddr };
       setContact(shown);
       setForm(buildForm(shown));
       setLoadState('ready');
@@ -99,7 +108,11 @@ const ProfilePage = () => {
     setFormError('');
     setForm((prev) => ({
       ...prev,
-      [name]: name === 'phone' ? value.replace(/\D/g, '').slice(0, 10) : value,
+      [name]: name === 'phone'
+        ? value.replace(/\D/g, '').slice(0, 10)
+        : name === 'postal_code'
+          ? value.replace(/\D/g, '').slice(0, 5)
+          : value,
     }));
   };
 
@@ -111,6 +124,7 @@ const ProfilePage = () => {
 
   const validateForm = () => {
     if (form.phone && !/^[0-9]{9,10}$/.test(form.phone)) return 'เบอร์โทรศัพท์ต้องเป็นตัวเลข 9-10 หลัก';
+    if (form.postal_code && !/^[0-9]{5}$/.test(form.postal_code)) return 'รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก';
     return '';
   };
 
@@ -126,9 +140,17 @@ const ProfilePage = () => {
     try {
       // ส่งเฉพาะช่องที่เปลี่ยนและมีค่าจริง ค่าว่างไม่ทับของเดิม
       const before = buildForm(contact);
-      const payload = Object.fromEntries(
-        Object.entries(form).map(([key, value]) => [key, value.trim()]).filter(([key, value]) => value !== '' && value !== before[key])
-      );
+      const payload = {};
+      for (const key of ['email', 'phone']) {
+        const val = String(form[key] || '').trim();
+        if (val !== '' && val !== before[key]) payload[key] = val;
+      }
+      const addrPayload = {};
+      for (const key of ADDRESS_KEYS) {
+        const val = String(form[key] || '').trim();
+        if (val !== '' && val !== before[key]) addrPayload[key] = val;
+      }
+      if (Object.keys(addrPayload).length > 0) payload.currentAddress = addrPayload;
       if (Object.keys(payload).length === 0) {
         handleCancel();
         return;
@@ -138,6 +160,7 @@ const ProfilePage = () => {
       setUser(updatedUser);
       setContact(saved);
       setForm(buildForm(saved));
+      setData((prev) => (prev ? { ...prev, address: saved.address || prev.address, current_address: saved.currentAddress || prev.current_address } : prev));
 
       // ซิงก์เบอร์โทรลงคำร้องที่ยื่นไว้ (ไม่ให้ความล้มเหลวตรงนี้ทำให้การบันทึกโปรไฟล์ล้มเหลว)
       const code = data?.student_code || updatedUser.student_code || updatedUser.username;
@@ -377,18 +400,94 @@ const ProfilePage = () => {
                     placeholder="09xxxxxxxx"
                     inputProps={{ maxLength: 10, inputMode: 'numeric', autoComplete: 'tel' }}
                   />
-                  <ProfileField
-                    editing={editing}
-                    className="sm:col-span-2"
-                    label="ที่อยู่ปัจจุบัน"
-                    name="address"
-                    value={form.address}
-                    onChange={handleChange}
-                    multiline
-                    minRows={2}
-                    maxRows={4}
-                    placeholder="บ้านเลขที่ หมู่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"
-                  />
+                  <div className="sm:col-span-2 mt-1" />
+                  <SectionTitle hint="ตรงกับข้อมูลที่อยู่ปัจจุบันในระบบฐานข้อมูลนักศึกษา">
+                    ที่อยู่ปัจจุบัน
+                  </SectionTitle>
+                  {!hasStructuredAddress(contact?.currentAddress) && contact?.address && (
+                    <div
+                      className="sm:col-span-2 rounded-xl border border-solid border-[var(--coop-border)] bg-[var(--coop-surface-nested)] px-4 py-3 text-xs text-[var(--coop-text-secondary)]"
+                      role="note"
+                    >
+                      <span className="font-semibold text-[var(--coop-text)]">ที่อยู่เดิมที่บันทึกไว้: </span>
+                      <span>{contact.address}</span>
+                      <p className="m-0 mt-1 text-[var(--coop-muted)]">
+                        กรุณาแยกกรอกรายละเอียดด้านล่างแล้วกดบันทึก เพื่อซิงก์ข้อมูลให้ตรงกันทุกระบบ
+                      </p>
+                    </div>
+                  )}
+                  <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-6 gap-x-4 gap-y-3.5">
+                    <ProfileField
+                      editing={editing}
+                      className="col-span-1 sm:col-span-2"
+                      label="บ้านเลขที่"
+                      name="house_no"
+                      value={form.house_no}
+                      onChange={handleChange}
+                      placeholder="เช่น 123/4"
+                      inputProps={{ maxLength: 80 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="col-span-1 sm:col-span-1"
+                      label="หมู่"
+                      name="village_no"
+                      value={form.village_no}
+                      onChange={handleChange}
+                      placeholder="เช่น 5"
+                      inputProps={{ maxLength: 40 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="col-span-2 sm:col-span-3"
+                      label="ถนน"
+                      name="road"
+                      value={form.road}
+                      onChange={handleChange}
+                      placeholder="เช่น ไทยพันทา"
+                      inputProps={{ maxLength: 120 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="col-span-1 sm:col-span-3"
+                      label="ตำบล / แขวง"
+                      name="subdistrict"
+                      value={form.subdistrict}
+                      onChange={handleChange}
+                      placeholder="เช่น โพธิ์"
+                      inputProps={{ maxLength: 120 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="col-span-1 sm:col-span-3"
+                      label="อำเภอ / เขต"
+                      name="district"
+                      value={form.district}
+                      onChange={handleChange}
+                      placeholder="เช่น เมืองศรีสะเกษ"
+                      inputProps={{ maxLength: 120 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="col-span-1 sm:col-span-4"
+                      label="จังหวัด"
+                      name="province"
+                      value={form.province}
+                      onChange={handleChange}
+                      placeholder="เช่น ศรีสะเกษ"
+                      inputProps={{ maxLength: 120 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="col-span-1 sm:col-span-2"
+                      label="รหัสไปรษณีย์"
+                      name="postal_code"
+                      value={form.postal_code}
+                      onChange={handleChange}
+                      placeholder="33000"
+                      inputProps={{ maxLength: 5, inputMode: 'numeric', autoComplete: 'postal-code' }}
+                    />
+                  </div>
                 </div>
               )}
 
