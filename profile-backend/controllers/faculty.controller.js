@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { sendError } = require('../utils/registry');
 
 // @desc    Get all faculties
 // @route   GET /api/faculties
@@ -17,11 +18,6 @@ exports.getAllFaculties = async (req, res) => {
       data: faculties
     });
   } catch (error) {
-    console.error('Error fetching faculties:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching faculties',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching faculties');
   }
 };

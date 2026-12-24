@@ -554,8 +554,8 @@ const findStudentEmail = async (studentId) => {
   const fallback = `stu${studentId}@sskru.ac.th`;
   try {
     const [rows] = await pool.query(
-      'SELECT email FROM `user` WHERE username = ? OR email = ? LIMIT 1',
-      [String(studentId), String(studentId)]
+      'SELECT email FROM student_app.users WHERE student_code = $1 LIMIT 1',
+      [String(studentId)]
     );
     const email = rows[0]?.email || null;
     // ใช้อีเมลจริงถ้ามีและไม่ใช่โดเมนเดิมที่ bounce (@student.sskru.ac.th)
@@ -838,7 +838,7 @@ const findAdminEmails = async () => {
   if (process.env.ADMIN_EMAIL) emails.add(process.env.ADMIN_EMAIL.trim());
   try {
     const [rows] = await pool.query(
-      "SELECT email FROM `user` WHERE role = 'admin' AND isActive = 1 AND email IS NOT NULL AND email != ''"
+      `SELECT email FROM student_app.users WHERE role = 'admin' AND is_active AND email IS NOT NULL AND email != ''`
     );
     rows.forEach((r) => r.email && emails.add(String(r.email).trim()));
   } catch (err) {
@@ -851,9 +851,9 @@ const findAdminEmails = async () => {
 const findAdvisorEmails = async (department) => {
   try {
     const [rows] = await pool.query(
-      `SELECT email FROM \`user\`
-       WHERE role = 'advisor' AND isActive = 1 AND email IS NOT NULL AND email != ''
-         AND (department IS NULL OR department = '' OR department = ?)`,
+      `SELECT email FROM student_app.users
+       WHERE role = 'advisor' AND is_active AND email IS NOT NULL AND email != ''
+         AND (department_name IS NULL OR department_name = $1)`,
       [department || '']
     );
     return [...new Set(rows.map((r) => String(r.email).trim()).filter(Boolean))];

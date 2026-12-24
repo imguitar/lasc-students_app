@@ -1,4 +1,5 @@
 const notificationService = require('../services/notification.service');
+const { sendError } = require('../utils/registry');
 
 // @desc    Get current user's notifications
 // @route   GET /api/notifications
@@ -26,12 +27,7 @@ exports.getNotifications = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error in getNotifications controller:', error);
-    res.status(500).json({
-      success: false,
-      message: 'ไม่สามารถดึงข้อมูลการแจ้งเตือนได้',
-      error: error.message
-    });
+    sendError(res, error, 'ไม่สามารถดึงข้อมูลการแจ้งเตือนได้');
   }
 };
 
@@ -48,12 +44,7 @@ exports.getUnreadCount = async (req, res) => {
       unreadCount: count
     });
   } catch (error) {
-    console.error('Error in getUnreadCount controller:', error);
-    res.status(500).json({
-      success: false,
-      message: 'ไม่สามารถดึงจำนวนการแจ้งเตือนได้',
-      error: error.message
-    });
+    sendError(res, error, 'ไม่สามารถดึงจำนวนการแจ้งเตือนได้');
   }
 };
 
@@ -79,12 +70,7 @@ exports.markAsRead = async (req, res) => {
       message: 'ทำเครื่องหมายว่าอ่านแล้วเรียบร้อย'
     });
   } catch (error) {
-    console.error('Error in markAsRead controller:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการอัปเดตสถานะการแจ้งเตือน',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการอัปเดตสถานะการแจ้งเตือน');
   }
 };
 
@@ -102,12 +88,7 @@ exports.markAllAsRead = async (req, res) => {
       updatedCount: count
     });
   } catch (error) {
-    console.error('Error in markAllAsRead controller:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการอัปเดตสถานะการแจ้งเตือนทั้งหมด',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการอัปเดตสถานะการแจ้งเตือนทั้งหมด');
   }
 };
 
@@ -133,11 +114,6 @@ exports.deleteNotification = async (req, res) => {
       message: 'ลบการแจ้งเตือนเรียบร้อยแล้ว'
     });
   } catch (error) {
-    console.error('Error in deleteNotification controller:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการลบการแจ้งเตือน',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการลบการแจ้งเตือน');
   }
 };

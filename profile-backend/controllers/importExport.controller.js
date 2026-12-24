@@ -1,7 +1,10 @@
 const prisma = require('../prismaClient');
-const bcrypt = require('bcryptjs');
+const { HttpError, registerStudent, updateStudent, sendError } = require('../utils/registry');
 const csv = require('csv-parser');
 const { Parser } = require('json2csv');
+
+// json2csv โยน error เมื่อไม่มีแถว จึงส่งไฟล์ว่างแทน
+const toCsv = (rows) => (rows.length ? new Parser().parse(rows) : '');
 const XLSX = require('xlsx');
 const fs = require('fs');
 const path = require('path');
@@ -28,272 +31,106 @@ const cleanupFile = (filePath) => {
   try { if (fs.existsSync(filePath)) fs.unlinkSync(filePath); } catch (e) { /* ignore */ }
 };
 
+// อ่านไฟล์ CSV/Excel เป็นแถว แล้วลบไฟล์ที่อัปโหลดเสมอ
+const readRows = async (file) => {
+  if (!file) throw new HttpError(400, 'กรุณาเลือกไฟล์');
+  try {
+    if (path.extname(file.originalname).toLowerCase() !== '.csv') {
+      const workbook = XLSX.readFile(file.path);
+      return XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+    }
+    const rows = [];
+    for await (const row of getDecodedCSVStream(file.path).pipe(csv({ mapHeaders: ({ header }) => header.replace(/^\ufeff/, '') }))) rows.push(row);
+    return rows;
+  } finally {
+    cleanupFile(file.path);
+  }
+};
+
+// Column mapping (ไทย / อังกฤษ)
+const COLUMN_MAP = {
+  'รหัสนักศึกษา': 'code', 'รหัสศิษย์เก่า': 'code', 'รหัส': 'code', 'studentid': 'code', 'student id': 'code', 'student_id': 'code', 'alumni_id': 'code',
+  'คำนำหน้า': 'prefix',
+  'ชื่อ': 'first_name', 'ชื่อจริง': 'first_name', 'firstname': 'first_name', 'first name': 'first_name',
+  'นามสกุล': 'last_name', 'lastname': 'last_name', 'last name': 'last_name',
+  'สาขา': 'department', 'สาขาวิชา': 'department',
+  'ปีที่สำเร็จการศึกษา': 'graduation_year',
+  'สถานที่ทำงาน': 'workplace', 'ตำแหน่ง': 'position',
+  'อีเมล': 'email', 'อีเมลล์': 'email',
+  'เบอร์โทร': 'phone', 'เบอร์โทรศัพท์': 'phone', 'โทรศัพท์': 'phone'
+};
+
+const mapColumns = (row) => {
+  const mapped = {};
+  for (const [key, value] of Object.entries(row)) {
+    const name = key.trim();
+    const text = String(value ?? '').trim();
+    if (text) mapped[COLUMN_MAP[name] || COLUMN_MAP[name.toLowerCase()] || name] = text;
+  }
+  return mapped;
+};
+
+const bareDepartment = (name) => name.replace(/^สาขา(วิชา)?/, '').replace(/\s+/g, '');
+
+// เพิ่มหรือเติมข้อมูลในทะเบียนกลางทีละแถว แถวที่ผิดไม่กระทบแถวอื่น และช่องว่างในไฟล์ไม่ทับข้อมูลเดิม
+const importPeople = async (req, res, { graduated }) => {
+  const rows = await readRows(req.file);
+  const departments = await prisma.department.findMany();
+  const errors = [];
+  let successCount = 0;
+  for (const raw of rows) {
+    const data = mapColumns(raw);
+    try {
+      if (!data.code || !data.first_name) throw new HttpError(400, 'ต้องมีรหัสและชื่อ');
+      const department = data.department && departments.find((d) => bareDepartment(d.department_name) === bareDepartment(data.department));
+      if (data.department && !department) throw new HttpError(400, 'ไม่พบสาขาวิชานี้');
+      const existing = await prisma.profile.findFirst({ where: { profile_id: data.code, student_id: { not: null } } });
+      if (!existing && !department) throw new HttpError(400, 'ต้องระบุสาขาวิชา');
+      const fields = {
+        prefix: data.prefix,
+        first_name: data.first_name,
+        last_name: data.last_name,
+        phone: data.phone,
+        department_id: department?.organization_id,
+        ...(graduated ? { student_status: 'graduated', graduation_year: data.graduation_year && Number(data.graduation_year) < 2400 ? Number(data.graduation_year) + 543 : data.graduation_year } : {})
+      };
+      await prisma.$transaction(async (tx) => {
+        const studentId = existing?.student_id || await registerStudent(tx, { code: data.code, email: data.email || `stu${data.code}@sskru.ac.th`, fields, actorId: req.user.id });
+        if (existing) await updateStudent(tx, { studentId, fields, actorId: req.user.id });
+        if (graduated && data.workplace && !(await tx.alumniEmployment.findFirst({ where: { student_id: studentId, company_name: data.workplace } }))) {
+          await tx.alumniEmployment.create({ data: { student_id: studentId, company_name: data.workplace, position: data.position || 'พนักงาน', is_current: true } });
+        }
+      });
+      successCount++;
+    } catch (error) {
+      if (!(error instanceof HttpError)) console.error('[Import] แถวนำเข้าไม่สำเร็จ:', error.code || error.name);
+      errors.push({ student_id: data.code || 'ไม่ระบุ', error: error instanceof HttpError ? error.message : 'ข้อมูลไม่ถูกต้อง' });
+    }
+  }
+  res.json({ success: true, message: 'Import completed', data: { successCount, errorCount: errors.length, errors } });
+};
+
 // @desc    Import students from CSV/Excel
 // @route   POST /api/data/import/students
 // @access  Private (Admin)
 exports.importStudents = async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ success: false, message: 'No file uploaded' });
-    const filePath = req.file.path;
-    const ext = path.extname(req.file.originalname).toLowerCase();
-    let students = [];
-
-    if (ext === '.csv') {
-      if (!fs.existsSync(filePath)) return res.status(400).json({ success: false, message: 'Uploaded file not found' });
-      const results = [];
-      try {
-        const stream = getDecodedCSVStream(filePath);
-        stream
-          .pipe(csv())
-          .on('data', (data) => results.push(data))
-          .on('end', async () => {
-            try { await processStudentImport(results, res); } finally { cleanupFile(filePath); }
-          })
-          .on('error', (err) => { cleanupFile(filePath); if (!res.headersSent) res.status(500).json({ success: false, message: 'Error reading CSV' }); });
-      } catch (err) {
-        cleanupFile(filePath);
-        return res.status(500).json({ success: false, message: 'Error reading CSV file content', error: err.message });
-      }
-    } else if (ext === '.xlsx' || ext === '.xls') {
-      const workbook = XLSX.readFile(filePath);
-      const sheetName = workbook.SheetNames[0];
-      students = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-      await processStudentImport(students, res);
-      cleanupFile(filePath);
-    } else {
-      cleanupFile(filePath);
-      return res.status(400).json({ success: false, message: 'Invalid file format. Only CSV and Excel files are supported.' });
-    }
+    await importPeople(req, res, { graduated: false });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error importing students', error: error.message });
+    sendError(res, error, 'นำเข้าข้อมูลนักศึกษาไม่สำเร็จ');
   }
 };
-
-const STUDENT_COLUMN_MAP = {
-  'รหัสนักศึกษา': 'student_id', 'รหัส': 'student_id',
-  'ชื่อ': 'first_name', 'ชื่อจริง': 'first_name',
-  'นามสกุล': 'last_name', 'คณะ': 'faculty',
-  'สาขา': 'department', 'สาขาวิชา': 'department',
-  'ชั้นปี': 'year', 'ปี': 'year',
-  'อีเมล': 'email', 'อีเมลล์': 'email',
-  'เบอร์โทร': 'phone', 'เบอร์โทรศัพท์': 'phone', 'โทรศัพท์': 'phone',
-  'สถานะ': 'status', 'studentid': 'student_id', 'student id': 'student_id',
-  'firstname': 'first_name', 'first name': 'first_name',
-  'lastname': 'last_name', 'last name': 'last_name',
-};
-
-function mapStudentColumns(row) {
-  const mapped = {};
-  for (const [key, value] of Object.entries(row)) {
-    const trimmedKey = key.trim();
-    const mappedKey = STUDENT_COLUMN_MAP[trimmedKey] || STUDENT_COLUMN_MAP[trimmedKey.toLowerCase()] || trimmedKey;
-    const cleanValue = typeof value === 'string' ? value.trim() : value;
-    if (cleanValue !== '' && cleanValue !== undefined && cleanValue !== null) {
-      mapped[mappedKey] = cleanValue;
-    }
-  }
-  if (mapped.year) mapped.year = parseInt(mapped.year, 10);
-  return mapped;
-}
-
-async function processStudentImport(students, res) {
-  const results = { success: [], errors: [] };
-  for (const rawData of students) {
-    try {
-      const studentData = mapStudentColumns(rawData);
-      await prisma.student.create({ data: studentData });
-      results.success.push(studentData.student_id || 'N/A');
-    } catch (error) {
-      results.errors.push({ student_id: rawData.student_id || rawData['รหัสนักศึกษา'] || rawData['รหัส'] || 'ไม่ระบุ', error: error.message });
-    }
-  }
-  res.json({ success: true, message: 'Import completed', data: { successCount: results.success.length, errorCount: results.errors.length, errors: results.errors } });
-}
 
 // @desc    Import alumni from CSV/Excel
 // @route   POST /api/data/import/alumni
 // @access  Private (Admin)
 exports.importAlumni = async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ success: false, message: 'No file uploaded' });
-    const filePath = req.file.path;
-    const ext = path.extname(req.file.originalname).toLowerCase();
-    let alumni = [];
-
-    if (ext === '.csv') {
-      if (!fs.existsSync(filePath)) return res.status(400).json({ success: false, message: 'File not found' });
-      const results = [];
-      try {
-        const stream = getDecodedCSVStream(filePath);
-        stream
-          .pipe(csv())
-          .on('data', (data) => results.push(data))
-          .on('end', async () => {
-            try { await processAlumniImport(results, res); } finally { cleanupFile(filePath); }
-          })
-          .on('error', (err) => { cleanupFile(filePath); if (!res.headersSent) res.status(500).json({ success: false, message: 'Error reading CSV' }); });
-      } catch (err) {
-        cleanupFile(filePath);
-        return res.status(500).json({ success: false, message: 'Error reading CSV file content', error: err.message });
-      }
-    } else if (ext === '.xlsx' || ext === '.xls') {
-      const workbook = XLSX.readFile(filePath);
-      const sheetName = workbook.SheetNames[0];
-      alumni = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-      await processAlumniImport(alumni, res);
-      cleanupFile(filePath);
-    } else {
-      cleanupFile(filePath);
-      return res.status(400).json({ success: false, message: 'Invalid file format' });
-    }
+    await importPeople(req, res, { graduated: true });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error importing alumni', error: error.message });
+    sendError(res, error, 'นำเข้าข้อมูลศิษย์เก่าไม่สำเร็จ');
   }
 };
-
-const ALUMNI_COLUMN_MAP = {
-  'รหัสศิษย์เก่า': 'alumni_id', 'รหัส': 'alumni_id',
-  'ชื่อ': 'first_name', 'นามสกุล': 'last_name',
-  'คณะ': 'faculty', 'สาขาวิชา': 'department', 'สาขา': 'department',
-  'ปีที่สำเร็จการศึกษา': 'graduation_year',
-  'สถานที่ทำงาน': 'workplace', 'ตำแหน่ง': 'position',
-  'อีเมล': 'email', 'เบอร์โทร': 'phone'
-};
-
-function mapAlumniColumns(row) {
-  const mapped = { contact_info: {} };
-  for (const [key, value] of Object.entries(row)) {
-    const trimmedKey = key.trim();
-    const mappedKey = ALUMNI_COLUMN_MAP[trimmedKey] || ALUMNI_COLUMN_MAP[trimmedKey.toLowerCase()] || trimmedKey;
-    const cleanValue = typeof value === 'string' ? value.trim() : value;
-    if (cleanValue !== '' && cleanValue !== undefined && cleanValue !== null) {
-      if (mappedKey === 'email') mapped.contact_info.email = cleanValue;
-      else if (mappedKey === 'phone') mapped.contact_info.phone = cleanValue;
-      else mapped[mappedKey] = cleanValue;
-    }
-  }
-  if (mapped.graduation_year) mapped.graduation_year = parseInt(mapped.graduation_year, 10);
-  return mapped;
-}
-
-async function processAlumniImport(alumniList, res) {
-  const results = { success: [], errors: [] };
-  for (const rawData of alumniList) {
-    try {
-      const alumniData = mapAlumniColumns(rawData);
-
-      // Auto-create User account for alumni login
-      if (alumniData.alumni_id) {
-        const existingUser = await prisma.user.findUnique({ where: { username: alumniData.alumni_id } });
-        if (!existingUser) {
-          const hashedPassword = await bcrypt.hash(alumniData.alumni_id, 10);
-          const email = alumniData.contact_info?.email || `${alumniData.alumni_id}@alumni.local`;
-          const existingEmail = await prisma.user.findUnique({ where: { email } });
-          const finalEmail = existingEmail ? `${alumniData.alumni_id}_${Date.now()}@alumni.local` : email;
-
-          const user = await prisma.user.create({
-            data: {
-              username: alumniData.alumni_id,
-              email: finalEmail,
-              password: hashedPassword,
-              role: 'alumni',
-              firstName: alumniData.first_name || alumniData.alumni_id,
-              lastName: alumniData.last_name || '',
-            }
-          });
-          alumniData.userId = user.id;
-        } else {
-          alumniData.userId = existingUser.id;
-        }
-      }
-
-      await prisma.alumni.create({ data: alumniData });
-      results.success.push(alumniData.alumni_id || 'N/A');
-    } catch (error) {
-      results.errors.push({ student_id: rawData.alumni_id || rawData['รหัสศิษย์เก่า'] || 'ไม่ระบุ', error: error.message });
-    }
-  }
-  res.json({ success: true, message: 'Import completed', data: { successCount: results.success.length, errorCount: results.errors.length, errors: results.errors } });
-}
-
-// @desc    Import advisors from CSV/Excel
-// @route   POST /api/data/import/advisors
-// @access  Private (Admin)
-exports.importAdvisors = async (req, res) => {
-  try {
-    if (!req.file) return res.status(400).json({ success: false, message: 'No file uploaded' });
-    const filePath = req.file.path;
-    const ext = path.extname(req.file.originalname).toLowerCase();
-    let advisors = [];
-
-    if (ext === '.csv') {
-      if (!fs.existsSync(filePath)) return res.status(400).json({ success: false, message: 'File not found' });
-      const results = [];
-      try {
-        const stream = getDecodedCSVStream(filePath);
-        stream
-          .pipe(csv())
-          .on('data', (data) => results.push(data))
-          .on('end', async () => {
-            try { await processAdvisorImport(results, res); } finally { cleanupFile(filePath); }
-          })
-          .on('error', (err) => { cleanupFile(filePath); if (!res.headersSent) res.status(500).json({ success: false, message: 'Error reading CSV' }); });
-      } catch (err) {
-        cleanupFile(filePath);
-        return res.status(500).json({ success: false, message: 'Error reading CSV file content', error: err.message });
-      }
-    } else if (ext === '.xlsx' || ext === '.xls') {
-      const workbook = XLSX.readFile(filePath);
-      const sheetName = workbook.SheetNames[0];
-      advisors = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-      await processAdvisorImport(advisors, res);
-      cleanupFile(filePath);
-    } else {
-      cleanupFile(filePath);
-      return res.status(400).json({ success: false, message: 'Invalid file format' });
-    }
-  } catch (error) {
-    res.status(500).json({ success: false, message: 'Error importing advisors', error: error.message });
-  }
-};
-
-const ADVISOR_COLUMN_MAP = {
-  'รหัสอาจารย์': 'advisor_id', 'ชื่อ-นามสกุล': 'name', 'ชื่อ': 'name',
-  'คณะ': 'faculty', 'สาขาวิชา': 'department',
-  'อีเมล': 'email', 'เบอร์โทร': 'phone',
-  'ความเชี่ยวชาญ': 'specialization'
-};
-
-function mapAdvisorColumns(row) {
-  const mapped = {};
-  for (const [key, value] of Object.entries(row)) {
-    const trimmedKey = key.trim();
-    const mappedKey = ADVISOR_COLUMN_MAP[trimmedKey] || ADVISOR_COLUMN_MAP[trimmedKey.toLowerCase()] || trimmedKey;
-    const cleanValue = typeof value === 'string' ? value.trim() : value;
-    if (cleanValue !== '' && cleanValue !== undefined && cleanValue !== null) {
-      if (mappedKey === 'specialization') {
-        mapped[mappedKey] = cleanValue.split(',').map(s => s.trim());
-      } else {
-        mapped[mappedKey] = cleanValue;
-      }
-    }
-  }
-  return mapped;
-}
-
-async function processAdvisorImport(advisorsList, res) {
-  const results = { success: [], errors: [] };
-  for (const rawData of advisorsList) {
-    try {
-      const advisorData = mapAdvisorColumns(rawData);
-      await prisma.advisor.create({ data: advisorData });
-      results.success.push(advisorData.advisor_id || 'N/A');
-    } catch (error) {
-      results.errors.push({ student_id: rawData.advisor_id || rawData['รหัสอาจารย์'] || 'ไม่ระบุ', error: error.message });
-    }
-  }
-  res.json({ success: true, message: 'Import completed', data: { successCount: results.success.length, errorCount: results.errors.length, errors: results.errors } });
-}
 
 // @desc    Export students to CSV/Excel
 // @route   GET /api/data/export/students
@@ -301,7 +138,7 @@ async function processAdvisorImport(advisorsList, res) {
 exports.exportStudents = async (req, res) => {
   try {
     const { format = 'csv', faculty, department, year, status } = req.query;
-    let where = {};
+    let where = { student_id: { not: null } };
 
     if (faculty && faculty.trim()) {
       const facultyNum = parseInt(faculty);
@@ -346,8 +183,7 @@ exports.exportStudents = async (req, res) => {
     }));
 
     if (format === 'csv') {
-      const json2csvParser = new Parser();
-      const csvData = json2csvParser.parse(students);
+      const csvData = toCsv(students);
       res.header('Content-Type', 'text/csv; charset=utf-8');
       res.attachment('students.csv');
       return res.send('\ufeff' + csvData);
@@ -363,8 +199,7 @@ exports.exportStudents = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid format. Use csv or xlsx.' });
     }
   } catch (error) {
-    console.error('Export students error:', error);
-    res.status(500).json({ success: false, message: 'Error exporting students', error: error.message });
+    sendError(res, error, 'Error exporting students');
   }
 };
 
@@ -375,7 +210,8 @@ exports.exportAlumni = async (req, res) => {
   try {
     const { format = 'csv', faculty, department, graduation_year } = req.query;
     let where = {
-      student_status: 'alumni'
+      student_id: { not: null },
+      student_status: 'graduated'
     };
 
     if (faculty && faculty.trim()) {
@@ -415,8 +251,7 @@ exports.exportAlumni = async (req, res) => {
     }));
 
     if (format === 'csv') {
-      const json2csvParser = new Parser();
-      const csvData = json2csvParser.parse(alumni);
+      const csvData = toCsv(alumni);
       res.header('Content-Type', 'text/csv; charset=utf-8');
       res.attachment('alumni.csv');
       return res.send('\ufeff' + csvData);
@@ -430,8 +265,7 @@ exports.exportAlumni = async (req, res) => {
       return res.send(buffer);
     }
   } catch (error) {
-    console.error('Export alumni error:', error);
-    res.status(500).json({ success: false, message: 'Error exporting alumni', error: error.message });
+    sendError(res, error, 'Error exporting alumni');
   }
 };
 
@@ -448,7 +282,7 @@ exports.exportProjects = async (req, res) => {
     const projects = await prisma.project.findMany({
       where,
       include: {
-        advisor: true,
+        advisors: { where: { role: 'main' }, include: { profile: true } },
         members: { include: { profile: true } }
       }
     });
@@ -462,14 +296,13 @@ exports.exportProjects = async (req, res) => {
       status: project.status,
       type: project.type,
       has_award: project.has_award ? 'Yes' : 'No',
-      advisor_name: project.advisor?.firstname ? `${project.advisor.prefix || ''} ${project.advisor.firstname} ${project.advisor.lastname || ''}`.trim() : '',
-      members_list: project.members?.map(m => `${m.profile?.firstname || ''} ${m.profile?.lastname || ''} (${m.profile_id})`).join(', ') || '',
+      advisor_name: project.advisors.map(({ profile }) => profile ? `${profile.prefix || ''} ${profile.firstname} ${profile.lastname}`.trim() : '').join(''),
+      members_list: project.members?.map(m => `${m.profile?.firstname || ''} ${m.profile?.lastname || ''} (${m.profile?.profile_id || ''})`).join(', ') || '',
       document_url: project.document_url || ''
     }));
 
     if (format === 'csv') {
-      const json2csvParser = new Parser();
-      const csvData = json2csvParser.parse(flattenedProjects);
+      const csvData = toCsv(flattenedProjects);
       res.header('Content-Type', 'text/csv; charset=utf-8');
       res.attachment('projects.csv');
       return res.send('\ufeff' + csvData);
@@ -483,8 +316,7 @@ exports.exportProjects = async (req, res) => {
       return res.send(buffer);
     }
   } catch (error) {
-    console.error('Export projects error:', error);
-    res.status(500).json({ success: false, message: 'Error exporting projects', error: error.message });
+    sendError(res, error, 'Error exporting projects');
   }
 };
 
@@ -503,10 +335,7 @@ exports.downloadTemplate = async (req, res) => {
         template = [{ student_id: '6610014101', first_name: 'สมชาย', last_name: 'ใจดี', faculty: 'คณะศิลปศาสตร์และวิทยาศาสตร์', department: 'วิทยาการคอมพิวเตอร์', year: 3, email: 'stu6610014101@sskru.ac.th', phone: '0812345678', status: 'Active' }];
         break;
       case 'alumni':
-        template = [{ alumni_id: 'AL12345678', first_name: 'สมหญิง', last_name: 'รักเรียน', faculty: 'คณะเทคโนโลยีสารสนเทศ', department: 'วิทยาการคอมพิวเตอร์', graduation_year: 2023, workplace: 'บริษัท ABC จำกัด', position: 'Software Engineer', employment_status: 'employed' }];
-        break;
-      case 'advisors':
-        template = [{ advisor_id: 'A001', name: 'ผศ.ดร.สมชาย ใจดี', faculty: 'คณะเทคโนโลยีสารสนเทศ', department: 'วิทยาการคอมพิวเตอร์', email: 'somchai@university.ac.th', phone: '0899999991', specialization: 'AI/Machine Learning, Data Science' }];
+        template = [{ alumni_id: '6210014101', first_name: 'สมหญิง', last_name: 'รักเรียน', faculty: 'คณะศิลปศาสตร์และวิทยาศาสตร์', department: 'วิทยาการคอมพิวเตอร์', graduation_year: 2566, workplace: 'บริษัท ABC จำกัด', position: 'Software Engineer', employment_status: 'employed' }];
         break;
       default:
         return res.status(400).json({ success: false, message: 'Invalid template type' });
@@ -528,6 +357,6 @@ exports.downloadTemplate = async (req, res) => {
       return res.send(buffer);
     }
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error generating template', error: error.message });
+    sendError(res, error, 'Error generating template');
   }
 };

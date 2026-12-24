@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { sendError } = require('../utils/registry');
 const emailService = require('../services/email.service');
 const notificationService = require('../services/notification.service');
 
@@ -74,9 +75,9 @@ exports.getAllNewsEvents = async (req, res) => {
     if (search && search.trim()) {
       const keyword = search.trim();
       const searchConditions = [
-        { title: { contains: keyword } },
-        { description: { contains: keyword } },
-        { location: { contains: keyword } }
+        { title: { contains: keyword, mode: 'insensitive' } },
+        { description: { contains: keyword, mode: 'insensitive' } },
+        { location: { contains: keyword, mode: 'insensitive' } }
       ];
       if (where.OR) {
         where.AND = [
@@ -99,15 +100,16 @@ exports.getAllNewsEvents = async (req, res) => {
       orderBy: [
         { is_pinned: 'desc' },
         { event_date: 'asc' },
-        { start_time: 'asc' },
+        { start_time: { sort: 'asc', nulls: 'first' } },
         { created_at: 'desc' }
       ],
       include: {
         creator: {
           select: {
             id: true,
-            username: true,
-            role: true
+            role: true,
+            first_name: true,
+            last_name: true
           }
         },
         department: {
@@ -176,12 +178,7 @@ exports.getAllNewsEvents = async (req, res) => {
       data: filteredEvents
     });
   } catch (error) {
-    console.error('Error fetching news & events:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงข้อมูลข่าวสารและกิจกรรม',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงข้อมูลข่าวสารและกิจกรรม');
   }
 };
 
@@ -201,8 +198,9 @@ exports.getNewsEventById = async (req, res) => {
         creator: {
           select: {
             id: true,
-            username: true,
-            role: true
+            role: true,
+            first_name: true,
+            last_name: true
           }
         },
         department: {
@@ -235,12 +233,7 @@ exports.getNewsEventById = async (req, res) => {
       data: event
     });
   } catch (error) {
-    console.error('Error fetching news event by ID:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงข้อมูล',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงข้อมูล');
   }
 };
 
@@ -348,8 +341,9 @@ exports.createNewsEvent = async (req, res) => {
         creator: {
           select: {
             id: true,
-            username: true,
-            role: true
+            role: true,
+            first_name: true,
+            last_name: true
           }
         },
         department: {
@@ -380,12 +374,7 @@ exports.createNewsEvent = async (req, res) => {
       data: newEvent
     });
   } catch (error) {
-    console.error('Error creating news event:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการสร้างข่าวสาร/กิจกรรม',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการสร้างข่าวสาร/กิจกรรม');
   }
 };
 
@@ -477,8 +466,9 @@ exports.updateNewsEvent = async (req, res) => {
         creator: {
           select: {
             id: true,
-            username: true,
-            role: true
+            role: true,
+            first_name: true,
+            last_name: true
           }
         },
         department: {
@@ -511,12 +501,7 @@ exports.updateNewsEvent = async (req, res) => {
       data: updatedEvent
     });
   } catch (error) {
-    console.error('Error updating news event:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการแก้ไขข้อมูล',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการแก้ไขข้อมูล');
   }
 };
 
@@ -550,12 +535,7 @@ exports.deleteNewsEvent = async (req, res) => {
       message: 'ลบข่าวสาร/กิจกรรมเรียบร้อยแล้ว'
     });
   } catch (error) {
-    console.error('Error deleting news event:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการลบข้อมูล',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการลบข้อมูล');
   }
 };
 
@@ -585,7 +565,7 @@ exports.togglePin = async (req, res) => {
       data: updated
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาด', error: error.message });
+    sendError(res, error, 'เกิดข้อผิดพลาด');
   }
 };
 
@@ -621,7 +601,7 @@ exports.togglePublish = async (req, res) => {
       data: updated
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาด', error: error.message });
+    sendError(res, error, 'เกิดข้อผิดพลาด');
   }
 };
 
@@ -650,16 +630,16 @@ const resolveEventRecipients = async (eventId, options = {}) => {
   const departmentId = options.department_id ? parseInt(options.department_id, 10) : event.department_id;
   const yearLevel = options.year_level ? parseInt(options.year_level, 10) : event.year_level;
   const specificUserIds = Array.isArray(options.specific_user_ids)
-    ? options.specific_user_ids.map(id => parseInt(id, 10)).filter(id => !isNaN(id))
+    ? options.specific_user_ids.map(String).filter(Boolean)
     : [];
 
   // กำหนดเงื่อนไขดึง User
   let userWhere = { isActive: true };
 
   if (targetType === 'teachers') {
-    userWhere.role = { in: ['advisor', 'teacher'] };
+    userWhere.role = 'advisor';
   } else if (targetType === 'everyone') {
-    userWhere.role = { in: ['student', 'advisor', 'teacher'] };
+    userWhere.role = { in: ['student', 'advisor'] };
   } else if (targetType === 'specific' && specificUserIds.length > 0) {
     userWhere.id = { in: specificUserIds };
   } else {
@@ -696,16 +676,16 @@ const resolveEventRecipients = async (eventId, options = {}) => {
   profiles.forEach(p => profileMap.set(p.profile_id, p));
 
   // ดึงประวัติการเลื่อนชั้นปีเพื่อคำนวณชั้นปีจริง
-  const profileIds = profiles.map(p => p.profile_id);
+  const studentIds = profiles.map(p => p.student_id).filter(Boolean);
   const promotionMap = new Map();
 
-  if (profileIds.length > 0) {
+  if (studentIds.length > 0) {
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
 
     const effectiveHistories = await prisma.promotionHistory.findMany({
       where: {
-        profile_id: { in: profileIds },
+        student_id: { in: studentIds },
         status: 'promoted',
         batch: {
           status: 'executed',
@@ -713,6 +693,7 @@ const resolveEventRecipients = async (eventId, options = {}) => {
         }
       },
       include: {
+        profile: { select: { profile_id: true } },
         batch: { select: { academic_year: true, effective_date: true } }
       },
       orderBy: [
@@ -723,8 +704,8 @@ const resolveEventRecipients = async (eventId, options = {}) => {
     });
 
     for (const h of effectiveHistories) {
-      if (!promotionMap.has(h.profile_id)) {
-        promotionMap.set(h.profile_id, h);
+      if (!promotionMap.has(h.profile.profile_id)) {
+        promotionMap.set(h.profile.profile_id, h);
       }
     }
   }
@@ -829,14 +810,7 @@ const autoNotifyEventRecipients = async (event, creatorId) => {
     if (!recipients || recipients.length === 0) return;
 
     // ตรวจสอบว่าใครเคยได้รับการแจ้งเตือนกิจกรรมนี้แล้วบ้าง เพื่อไม่ให้ส่งซ้ำ
-    const existingNotices = await prisma.notification.findMany({
-      where: {
-        request_id: event.id,
-        type: { in: ['activity', 'news', 'news_event'] }
-      },
-      select: { user_id: true }
-    });
-    const alreadyNotifiedUserIds = new Set(existingNotices.map(n => n.user_id));
+    const alreadyNotifiedUserIds = await notificationService.findNotifiedUserIds({ types: ['activity', 'news', 'news_event'], requestId: event.id });
 
     // กรองผู้สร้างออก และกรองคนที่เคยได้รับแจ้งเตือนแล้วออก
     const targetRecipients = recipients.filter(
@@ -927,11 +901,7 @@ exports.getEventEmailRecipients = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error getting email recipients:', error);
-    res.status(500).json({
-      success: false,
-      message: error.message || 'เกิดข้อผิดพลาดในการค้นหาผู้รับอีเมล'
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการค้นหาผู้รับอีเมล');
   }
 };
 
@@ -1060,7 +1030,7 @@ exports.sendNewsEventEmailBatch = async (req, res) => {
           failedCount++;
         }
       } catch (err) {
-        console.error(`Error sending email to ${r.email}:`, err.message);
+        console.error(`Error sending email (event ${event.id}):`, err.message);
         await prisma.eventEmailNotification.update({
           where: { id: notification.id },
           data: {
@@ -1088,11 +1058,7 @@ exports.sendNewsEventEmailBatch = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error sending event emails:', error);
-    res.status(500).json({
-      success: false,
-      message: error.message || 'เกิดข้อผิดพลาดในการส่งอีเมลแจ้งเตือน'
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการส่งอีเมลแจ้งเตือน');
   }
 };
 
@@ -1122,8 +1088,9 @@ exports.getNewsEventEmailHistory = async (req, res) => {
         user: {
           select: {
             id: true,
-            username: true,
-            role: true
+            role: true,
+            first_name: true,
+            last_name: true
           }
         }
       }
@@ -1146,12 +1113,7 @@ exports.getNewsEventEmailHistory = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching email history:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงประวัติการส่งอีเมล',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงประวัติการส่งอีเมล');
   }
 };
 
@@ -1243,11 +1205,7 @@ exports.retryFailedNewsEventEmail = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error retrying failed emails:', error);
-    res.status(500).json({
-      success: false,
-      message: error.message || 'เกิดข้อผิดพลาดในการส่งใหม่อีกครั้ง'
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการส่งใหม่อีกครั้ง');
   }
 };
 

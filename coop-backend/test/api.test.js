@@ -1,0 +1,330 @@
+const { test, before, after, describe } = require('node:test');
+const assert = require('node:assert/strict');
+const { skip, start } = require('./support');
+
+const PNG = `data:image/png;base64,${Buffer.from('test').toString('base64')}`;
+const day = (offset) => new Date(Date.now() + 7 * 3600e3 + offset * 86400e3).toISOString().slice(0, 10);
+
+describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }, () => {
+  let t; let call; let users; let pool;
+  const requests = {};
+
+  const ok = async (status, method, path, as, body) => {
+    const res = await call(method, path, as, body);
+    assert.equal(res.status, status, `${method} ${path} (${as}): ${JSON.stringify(res.body)?.slice(0, 300)}`);
+    return res.body;
+  };
+  const submit = async (as) => {
+    const { data } = await ok(201, 'POST', '/requests', as, {
+      studentId: users[as].code, studentName: `ทดสอบ ${as}`, department: `สาขาวิชา${users[as].department.name}`, company: `บริษัททดสอบ ${as}`, position: 'นักศึกษาฝึกงาน',
+      details: { student_info: { phone: '0890000000' }, startDate: day(-30), endDate: day(30) },
+    });
+    return data.id;
+  };
+
+  before(async () => {
+    t = await start();
+    ({ call, users, pool } = t);
+    await t.addUser('admin', { staff: true, grant: ['iam', 'iam_admin'] });
+    await t.addUser('chair', { staff: true, grant: ['academic', 'program_chair'] });
+    await t.addUser('advisor', { staff: true });
+    await t.addUser('other', { staff: true, department: 1 });
+    await t.addUser('s1', { student: true });
+    await t.addUser('s2', { student: true });
+    await t.addUser('s3', { student: true, department: 1 });
+  });
+  after(() => t.stop());
+
+  test('เซสชันของ lasc-erp ใช้ได้โดยตรง และบทบาทคำนวณจากสิทธิ์จริง', async () => {
+    assert.equal((await call('GET', '/auth/me')).status, 401);
+    assert.equal((await call('GET', '/auth/me', null, undefined, { Cookie: 'lasc.session_token=none.x' })).status, 401);
+    for (const [as, role] of [['admin', 'admin'], ['chair', 'advisor'], ['advisor', 'advisor'], ['s1', 'student']]) {
+      const { user } = await ok(200, 'GET', '/auth/me', as);
+      assert.deepEqual([user.id, user.role, Boolean(user.isDepartmentHead)], [users[as].id, role, as === 'chair']);
+    }
+    const login = await call('GET', '/auth/login?next=/dashboard');
+    assert.equal(login.status, 302);
+    assert.match(login.headers.get('location'), /\/api\/student-apps\/open\?to=/);
+  });
+
+  test('เซสชันหมดอายุ บัญชีถูกปิด หรือออกจากระบบแล้ว ใช้ไม่ได้ทันที', async () => {
+    const user = await t.addUser('temp', { student: true });
+    await ok(200, 'GET', '/auth/me', 'temp');
+    await pool.query('UPDATE iam.accounts SET active = false WHERE id = $1', [user.id]);
+    await ok(401, 'GET', '/auth/me', 'temp');
+    await pool.query('UPDATE iam.accounts SET active = true WHERE id = $1', [user.id]);
+    await pool.query("UPDATE iam.sessions SET updated_at = now() - interval '2 hours' WHERE user_id = $1", [user.id]);
+    assert.match((await call('GET', '/auth/me', 'temp')).headers.get('set-cookie'), /lasc\.session_token=.*Max-Age=28800/);
+    await ok(200, 'POST', '/auth/logout', 'temp');
+    await ok(401, 'GET', '/auth/me', 'temp');
+  });
+
+  test('ผู้ใช้: รายชื่อเฉพาะเจ้าหน้าที่ และค้นหา/แบ่งหน้าได้', async () => {
+    await ok(403, 'GET', '/users?role=advisor', 's1');
+    const advisors = (await ok(200, 'GET', '/users?role=advisor', 'chair')).data;
+    assert.ok(advisors.some((user) => user.id === users.advisor.id));
+    assert.ok(advisors.every((user) => !('password' in user)));
+    assert.equal((await ok(200, 'GET', `/users?role=student&search=${users.s1.code}`, 'advisor')).data.length, 1);
+    const page = await ok(200, 'GET', `/users/students/paged?q=${users.s1.code}&year=69&department=${encodeURIComponent(`สาขาวิชา${users.s1.department.name}`)}`, 'admin');
+    assert.deepEqual([page.meta.total, page.data[0].student_code], [1, users.s1.code]);
+    await ok(200, 'GET', '/users/students/paged?limit=all&includeSlip=1', 'admin');
+    await ok(200, 'GET', `/users?department=${encodeURIComponent('วิทยาการคอมพิวเตอร์')}`, 'admin');
+    await ok(403, 'GET', `/users/${users.s2.id}`, 's1');
+    await ok(200, 'GET', `/users/${users.s1.id}/student-profile`, 's1');
+    await ok(404, 'GET', '/users/ไม่มีบัญชีนี้', 'admin');
+  });
+
+  test('แก้ข้อมูลนักศึกษา: ลงทะเบียนกลาง ค่าว่างไม่ทับ แก้จากข้อมูลเก่าได้ 409', async () => {
+    const path = `/users/${users.s1.id}`;
+    const first = (await ok(200, 'GET', path, 's1')).data;
+    await ok(200, 'PUT', path, 's1', { phone: '0820000000', address: '', name: 'ชื่อ ปลอม', expectedUpdatedAt: first.updatedAt });
+    const [[row]] = await pool.query('SELECT phone, address, first_name_th FROM public.students WHERE id = $1', [users.s1.student]);
+    assert.deepEqual(row, { phone: '0820000000', address: 'ที่อยู่เดิม', first_name_th: 'ทดสอบ' });
+    await ok(409, 'PUT', path, 's1', { phone: '0830000000', expectedUpdatedAt: first.updatedAt });
+    await ok(400, 'PUT', path, 's1', { phone: 'abc' });
+    for (const body of [{ role: 'admin' }, { password: 'NewPassword1' }, { email: 'x@example.test' }, { isActive: false }]) await ok(403, 'PUT', path, 's1', body);
+    await ok(403, 'PUT', path, 's2', { phone: '0830000000' });
+    await ok(403, 'PUT', path, 'advisor', { phone: '0830000000' });
+    await ok(200, 'PUT', path, 'admin', { prefix: 'นาย', name: 'ทดสอบ นามสกุลใหม่', department: 'เทคโนโลยีคอมพิวเตอร์และดิจิทัล' });
+    await ok(200, 'PUT', path, 'admin', { department_id: 1 });
+    await ok(403, 'PUT', `/users/${users.advisor.id}`, 'advisor', { phone: '0830000000' });
+  });
+
+  test('คำร้อง: ยื่น อ่าน แก้ไข ตามสิทธิ์', async () => {
+    for (const as of ['s1', 's2', 's3']) requests[as] = await submit(as);
+    await ok(403, 'POST', '/requests', 's1', { studentId: users.s2.code, company: 'x' });
+    assert.deepEqual((await ok(200, 'GET', '/requests', 's1')).data.map((row) => row.id), [requests.s1]);
+    await ok(200, 'GET', `/requests/${requests.s1}`, 's1');
+    await ok(403, 'GET', `/requests/${requests.s1}`, 's2');
+    await ok(200, 'GET', `/requests?department=${encodeURIComponent(users.s1.department.name)}&search=${users.s1.code}`, 'advisor');
+    await ok(200, 'GET', '/requests?status=all', 'admin');
+    await ok(200, 'PUT', `/requests/${requests.s1}`, 's1', { position: 'ผู้ช่วยนักพัฒนา' });
+    await ok(403, 'PATCH', `/requests/${requests.s1}/status`, 's1', { status: 'อนุมัติแล้ว' });
+    await ok(404, 'GET', '/requests/99999999', 'admin');
+    const bad = await call('GET', '/requests/abc', 'admin');
+    assert.ok([400, 404].includes(bad.status));
+    for (const as of ['s1', 's2', 's3']) {
+      await ok(200, 'PATCH', `/requests/${requests[as]}/status`, 'admin', { status: 'ออกฝึกงาน', startDate: day(-30), endDate: day(30), dispatchLetter: { url: '/uploads/x.pdf' } });
+    }
+    await ok(200, 'PATCH', `/requests/${requests.s1}/internship-period`, 'admin', { startDate: day(-30), endDate: day(30), internship_start_date: day(-30), internship_end_date: day(30) });
+    await ok(200, 'PATCH', '/requests/batch/internship-period', 'admin', { ids: [requests.s1, requests.s2], startDate: day(-30), endDate: day(30), internship_start_date: day(-30), internship_end_date: day(30) });
+    await ok(200, 'PATCH', '/requests/batch/status', 'admin', { ids: [requests.s1, requests.s2], status: 'ออกฝึกงาน' });
+    const saved = (await ok(200, 'GET', `/requests/${requests.s1}`, 'admin')).data;
+    assert.deepEqual([saved.internship_start_date, saved.dispatchLetter.url, saved.studentId], [day(-30), '/uploads/x.pdf', users.s1.code]);
+    const student = (await ok(200, 'GET', `/users?role=student&search=${users.s1.code}`, 'admin')).data[0];
+    assert.equal(student.latest_request_status, 'ออกฝึกงาน');
+  });
+
+  test('คำร้อง: นักศึกษาตั้งค่าของเจ้าหน้าที่เองไม่ได้ และแก้คำร้องที่ล็อกแล้วไม่ได้', async () => {
+    const waiting = 'รออาจารย์ที่ปรึกษาอนุมัติ';
+    const { data } = await ok(201, 'POST', '/requests', 's2', {
+      studentId: users.s2.code, company: 'x', status: 'อนุมัติแล้ว', details: { description: 'd', companyResponseToken: 'forged', companyResponse: {} },
+    });
+    const path = `/requests/${data.id}`;
+    const stored = async () => (await pool.query('SELECT status, company_name, details FROM coop.internships WHERE id = $1', [data.id]))[0][0];
+    assert.deepEqual(await stored(), { status: waiting, company_name: 'x', details: { description: 'd' } });
+    await ok(403, 'PATCH', `/public/requests/${data.id}/status?responseToken=forged`, null, { status: 'ปฏิเสธ' });
+    for (const body of [{ status: 'อนุมัติแล้ว' }, { dispatchLetter: 'x' }, { internship_start_date: '2026-01-01' }, { evaluator_email: 'me@example.test' }, { admin_comment: 'ok' }, { studentId: users.s1.code }]) {
+      await ok(403, 'PUT', path, 's2', { company: 'y', ...body });
+    }
+    await ok(401, 'PUT', path, null, { company: 'y' });
+    await ok(200, 'PUT', path, 's2', { company: 'ใหม่', status: waiting, details: { description: 'งาน', companyResponseToken: 'forged', evaluatorEmail: 'me@example.test' } });
+    assert.deepEqual(await stored(), { status: waiting, company_name: 'ใหม่', details: { description: 'งาน' } });
+    await ok(403, 'PUT', path, 'advisor', { evaluator_email: 'x@example.test' });
+    await ok(200, 'PUT', path, 'admin', { company: 'ง', evaluator_email: 'boss@example.test', internship_start_date: day(-1), internship_end_date: '' });
+    await ok(200, 'PATCH', `${path}/status`, 'admin', { status: 'อนุมัติแล้ว' });
+    await ok(403, 'PUT', path, 's2', { company: 'z' });
+    await ok(200, 'DELETE', path, 'admin');
+  });
+
+  test('สถานประกอบการตอบรับด้วยลิงก์ token โดยไม่มีบัญชี', async () => {
+    const id = requests.s3;
+    await pool.query("UPDATE coop.internships SET status = 'รอสถานประกอบการตอบรับ' WHERE id = $1", [id]);
+    const { data } = await ok(200, 'POST', `/requests/${id}/response-qr`, 'admin');
+    const token = new URL(data.responseUrl, 'http://x').searchParams.get('responseToken');
+    const [[{ before }]] = await pool.query('SELECT count(*) AS before FROM iam.accounts');
+    assert.ok([401, 403].includes((await call('GET', `/public/requests/${id}?responseToken=wrong`)).status));
+    await ok(200, 'GET', `/public/requests/${id}?responseToken=${token}`);
+    await ok(200, 'PATCH', `/public/requests/${id}/status?responseToken=${token}`, null, { status: 'สถานประกอบการตอบรับแล้ว', statusCode: 'COMPANY_ACCEPTED', signature: PNG, signerName: 'พี่เลี้ยง สมมติ', signerPosition: 'หัวหน้า' });
+    await ok(403, 'GET', `/public/requests/${id}?responseToken=${token}`); // ใช้ได้ครั้งเดียว
+    const [[{ now }]] = await pool.query('SELECT count(*) AS now FROM iam.accounts');
+    assert.equal(now, before);
+    await ok(200, 'PATCH', `/requests/${id}/status`, 'admin', { status: 'ออกฝึกงาน' });
+  });
+
+  test('นัดนิเทศ: เฉพาะประธานสาขาของนักศึกษาและแอดมิน, คำนวณชั่วโมงและแก้เองได้', async () => {
+    const visit = { date: day(-5), startTime: '09:00', endTime: '11:30', mode: 'Onsite', advisorId: users.advisor.id };
+    await ok(403, 'POST', '/supervisions', 's1', { requestIds: [requests.s1], ...visit });
+    await ok(403, 'POST', '/supervisions', 'advisor', { requestIds: [requests.s1], ...visit });
+    await ok(403, 'POST', '/supervisions', 'chair', { requestIds: [requests.s1, requests.s3], ...visit }); // s3 อยู่ต่างสาขา
+    for (const wrong of [{ date: '' }, { date: day(90) }, { endTime: '08:00' }, { endTime: '' }, { hours: 30 }, { mode: 'x' }, { advisorId: users.s2.id }, { advisorId: '' }]) {
+      await ok(400, 'POST', '/supervisions', 'chair', { requestIds: [requests.s1], ...visit, ...wrong });
+    }
+    const [one] = (await ok(201, 'POST', '/supervisions', 'chair', { requestIds: [requests.s1], ...visit })).data;
+    assert.deepEqual([one.hours, one.hoursSource, one.status], [2.5, 'computed', 'scheduled']);
+    const manual = (await ok(200, 'PATCH', `/supervisions/${one.id}`, 'advisor', { hours: 3 })).data[0];
+    assert.deepEqual([manual.hours, manual.hoursSource], [3, 'manual']);
+    assert.equal((await ok(200, 'PATCH', `/supervisions/${one.id}`, 'advisor', { hours: null })).data[0].hours, 2.5);
+    await ok(409, 'PATCH', `/supervisions/${one.id}`, 'advisor', { note: 'x', expectedUpdatedAt: one.updatedAt });
+    await ok(403, 'PATCH', `/supervisions/${one.id}`, 'advisor', { date: day(-4) });
+    await ok(403, 'PATCH', `/supervisions/${one.id}`, 'other', { note: 'x' });
+  });
+
+  test('นิเทศกลุ่มนับเวลาจริงครั้งเดียว และนับเฉพาะที่ประธานสาขา/แอดมินยืนยัน', async () => {
+    const hours = async () => (await ok(200, 'GET', '/supervisions/hours', 'advisor')).data.hours;
+    const group = (await ok(201, 'POST', '/supervisions', 'chair', {
+      requestIds: [requests.s1, requests.s2], date: day(-3), startTime: '13:00', endTime: '15:00', mode: 'Onsite', advisorId: users.advisor.id,
+    })).data;
+    assert.equal(group.length, 2);
+    assert.ok(group[0].visitGroupId && group[0].visitGroupId === group[1].visitGroupId);
+    assert.equal(await hours(), 0);
+    for (const as of ['advisor', 'other']) await ok(403, 'PATCH', `/supervisions/${group[0].id}/status`, as, { status: 'approved' });
+    await ok(403, 'PATCH', `/supervisions/${group[0].id}/status`, 's1', { status: 'approved' });
+    await ok(400, 'PATCH', `/supervisions/${group[0].id}/status`, 'chair', { status: 'done' });
+    const approved = (await ok(200, 'PATCH', `/supervisions/${group[0].id}/status`, 'chair', { status: 'approved', applyToGroup: true })).data;
+    assert.ok(approved.every((visit) => visit.status === 'approved' && visit.confirmedBy === users.chair.name));
+    assert.equal(await hours(), 2);
+    await ok(409, 'PATCH', `/supervisions/${group[0].id}`, 'advisor', { hours: 9 });
+    await ok(200, 'PATCH', `/supervisions/${group[0].id}`, 'admin', { hours: 1.5, applyToGroup: true });
+    assert.equal(await hours(), 1.5);
+    await ok(200, 'PATCH', `/supervisions/${group[0].id}/status`, 'admin', { status: 'scheduled', applyToGroup: true });
+    assert.equal(await hours(), 0);
+    await ok(200, 'PATCH', `/supervisions/${group[0].id}/status`, 'admin', { status: 'approved', applyToGroup: true });
+
+    const mine = (await ok(200, 'GET', '/supervisions', 'advisor')).data;
+    assert.ok(mine.length >= 2 && mine.every((visit) => visit.advisorId === users.advisor.id && !visit.canConfirm));
+    assert.equal((await ok(200, 'GET', '/supervisions', 'other')).data.length, 0);
+    assert.ok((await ok(200, 'GET', '/supervisions?status=approved', 'chair')).data.every((visit) => visit.canConfirm && visit.status === 'approved'));
+    const [[{ audited }]] = await pool.query("SELECT count(*) AS audited FROM audit.events WHERE module = 'coop' AND action = 'supervision.approved' AND resource_id = $1", [String(group[0].id)]);
+    assert.equal(audited, 2);
+  });
+
+  test('หน้าเดิมยังนัดนิเทศผ่านคำร้องได้ และแนบ/ลบเอกสารนิเทศได้', async () => {
+    const path = `/requests/${requests.s3}`;
+    await ok(400, 'PATCH', `${path}/appointment`, 'admin', { advisorId: users.other.id });
+    const { data } = await ok(200, 'PATCH', `${path}/appointment`, 'admin', { advisorId: users.other.id, supervision_date: day(-1), supervision_type: 'Online', note: 'ห้องประชุม' });
+    assert.deepEqual([data.supervisionAppointment.date, data.supervisionAppointment.mode, data.supervisionAppointment.advisorId, data.supervisionAppointment.status], [day(-1), 'Online', users.other.id, 'scheduled']);
+    const { data: doc } = await ok(201, 'POST', `${path}/supervision-documents`, 'other', { document_name: 'ภาพนิเทศ', data_url: PNG });
+    assert.equal((await ok(200, 'GET', path, 'other')).data.supervisionAppointment.documents.length, 1);
+    await ok(200, 'DELETE', `${path}/supervision-documents/${doc.id}`, 'other');
+    assert.equal((await ok(200, 'GET', path, 'other')).data.supervisionAppointment.documents.length, 0);
+    const inbox = (await ok(200, 'GET', '/notifications', 'other')).data;
+    assert.ok(JSON.stringify(inbox).includes('ได้รับมอบหมายนิเทศนักศึกษา'));
+    await ok(200, 'PATCH', '/notifications/read-all', 'other');
+    await ok(200, 'GET', '/notifications/settings', 'other');
+  });
+
+  test('ประเมิน: สถานประกอบการไม่มีบัญชี, อาจารย์ที่ได้รับมอบหมายเท่านั้น, ครบสองฝ่ายปิดงาน', async () => {
+    const id = requests.s3;
+    const round = { title: 'รอบทดสอบ', academicYear: '2569', semester: '1', startDate: day(-10), endDate: day(10), isActive: true };
+    const created = await ok(201, 'POST', '/admin/evaluation-rounds', 'admin', round);
+    await ok(200, 'PUT', `/admin/evaluation-rounds/${created.data.id}`, 'admin', { ...round, title: 'รอบทดสอบ 2' });
+    assert.equal((await ok(200, 'GET', '/evaluation-rounds/active')).data.title, 'รอบทดสอบ 2');
+    await ok(200, 'GET', '/evaluation-rounds');
+    const company = { studentId: users.s3.code, evaluatorName: 'ผู้ประเมิน สมมติ', q1: 5, q2: 4, hireFuture: 'รับ', overallScore: 90, strengths: 'ดี' };
+    await ok(400, 'POST', `/public/evaluate/${id}`, null, company); // ยังไม่ถึงวันสิ้นสุดฝึกงาน
+    await ok(200, 'PATCH', `/requests/${id}/internship-period`, 'admin', { startDate: day(-30), endDate: day(0), internship_start_date: day(-30), internship_end_date: day(0) });
+    await ok(200, 'GET', `/public/evaluate/request/${id}`);
+    await ok(201, 'POST', `/public/evaluate/${id}`, null, company);
+    await ok(403, 'GET', `/evaluations/request/${id}`, 's3');
+    await ok(200, 'GET', `/evaluations/request/${id}`, 'other');
+    await ok(403, 'POST', `/advisor-evaluations/request/${id}`, 'advisor', { c1: 5 });
+    await ok(201, 'POST', `/advisor-evaluations/request/${id}`, 'other', { c1: 5, s1: 4, companyComments: 'ดี', studentComments: 'ดี' });
+    const [[row]] = await pool.query('SELECT e.advisor_account_id, e.supervision_id IS NOT NULL AS linked, i.status FROM coop.supervision_evaluations e JOIN coop.internships i ON i.id = e.internship_id WHERE i.id = $1', [id]);
+    assert.deepEqual([row.advisor_account_id, Boolean(row.linked), row.status], [users.other.id, true, 'ฝึกงานเสร็จแล้ว']);
+    await ok(200, 'GET', `/advisor-evaluations/request/${id}`, 'admin');
+    await ok(200, 'GET', '/evaluations/analytics', 'admin');
+    await ok(409, 'PATCH', `/requests/${id}/appointment`, 'admin', { advisorId: users.advisor.id, date: day(-1) });
+    await ok(200, 'DELETE', `/admin/evaluation-rounds/${created.data.id}`, 'admin');
+  });
+
+  test('เช็คชื่อ ชำระเงิน และข้อมูลสาธารณะ', async () => {
+    const code = users.s1.code;
+    await ok(400, 'POST', '/checkins', 's1', { studentId: code, date: day(-1), status: 'present' });
+    const { data } = await ok(201, 'POST', '/checkins', 's1', { studentId: code, date: day(-1), status: 'present', supervisorSignature: PNG, supervisorName: 'พี่เลี้ยง' });
+    await ok(409, 'POST', '/checkins', 's1', { studentId: code, date: day(-1), status: 'present', supervisorSignature: PNG });
+    assert.equal(data.date, day(-1));
+    await ok(200, 'GET', `/checkins?studentId=${code}`, 's1');
+    await ok(200, 'GET', '/checkins/overview', 'advisor');
+    await ok(200, 'GET', `/checkins/${data.id}`, 's1');
+    await ok(200, 'PUT', `/checkins/${data.id}`, 'admin', { date: day(-2), status: 'late' });
+    await ok(200, 'DELETE', `/checkins/${data.id}`, 'admin');
+
+    const pay = await ok(201, 'POST', '/payments', 's1', { studentId: code, studentName: 'ทดสอบ', date: day(0), department: 'x', slipDataUrl: PNG, slipFileName: 'slip.png' });
+    await ok(200, 'GET', '/payments', 'admin');
+    await ok(403, 'PATCH', `/payments/${pay.data.id}/approve`, 's1');
+    await ok(200, 'PATCH', `/payments/${pay.data.id}/approve`, 'admin');
+
+    for (const path of ['/health', '/public/companies', '/public/stats', '/public/contact', '/public/banners', '/public/announcements', '/public/settings', '/holidays', '/internship-rounds', '/internship-rounds/active']) await ok(200, 'GET', path);
+    const refused = await call('GET', '/public/companies', null, undefined, { Origin: 'https://evil.example' });
+    assert.equal(refused.status, 403);
+  });
+
+  test('ข้อมูลที่แอดมินดูแล: บริษัท ประกาศ แบนเนอร์ วันหยุด รอบฝึก ค่าระบบ', async () => {
+    const name = `บริษัททดสอบ ${users.admin.id}`;
+    await ok(401, 'POST', '/public/companies', null, { name });
+    await ok(403, 'POST', '/public/companies', 'advisor', { name });
+    const company = await ok(201, 'POST', '/public/companies', 'admin', { name, address: 'ศรีสะเกษ', departments: ['วิทยาการคอมพิวเตอร์'] });
+    const companyId = company.data?.id ?? (await pool.query('SELECT id FROM coop.companies WHERE name = $1', [name]))[0][0].id;
+    await ok(200, 'PUT', `/public/companies/${companyId}`, 'admin', { name, phone: '045000000' });
+    await ok(200, 'POST', '/public/companies/import', 'admin', { companies: [{ name }, { name: `${name} 2` }] });
+    await ok(200, 'GET', `/public/companies/${encodeURIComponent('บริษัททดสอบ s1')}/students`);
+    await ok(200, 'DELETE', `/public/companies/${companyId}`, 'admin');
+
+    const news = await ok(201, 'POST', '/announcements', 'admin', { title: 'ประกาศทดสอบ', content: 'เนื้อหา', category: 'ทั่วไป' });
+    await ok(200, 'PUT', `/announcements/${news.data.id}`, 'admin', { title: 'ประกาศทดสอบ 2', content: 'เนื้อหา' });
+    await ok(200, 'PATCH', `/announcements/${news.data.id}/pin`, 'admin');
+    await ok(200, 'PATCH', `/announcements/${news.data.id}/toggle`, 'admin');
+    await ok(200, 'GET', '/announcements', 'admin');
+    await ok(200, 'DELETE', `/announcements/${news.data.id}`, 'admin');
+
+    const banner = await ok(201, 'POST', '/banners', 'admin', { title: 'แบนเนอร์ทดสอบ', image_url: 'https://example.test/a.png' });
+    await ok(200, 'PUT', `/banners/${banner.data.id}`, 'admin', { title: 'แบนเนอร์ทดสอบ 2', image_url: 'https://example.test/a.png' });
+    await ok(200, 'PATCH', `/banners/${banner.data.id}/toggle`, 'admin');
+    await ok(200, 'GET', '/banners', 'admin');
+    await ok(200, 'DELETE', `/banners/${banner.data.id}`, 'admin');
+
+    const holiday = await ok(201, 'POST', '/admin/holidays', 'admin', { date: '2030-01-02', holiday_date: '2030-01-02', name: 'วันหยุดทดสอบ', title: 'วันหยุดทดสอบ' });
+    await ok(200, 'DELETE', `/admin/holidays/${holiday.data.id}`, 'admin');
+    const round = await ok(201, 'POST', '/admin/internship-rounds', 'admin', { title: 'รอบฝึกทดสอบ', academicYear: '2569', semester: '1', startDate: day(0), endDate: day(90), requiredHours: 450, isActive: false });
+    await ok(200, 'PUT', `/admin/internship-rounds/${round.data.id}`, 'admin', { title: 'รอบฝึกทดสอบ 2', startDate: day(0), endDate: day(91) });
+    await ok(200, 'GET', `/internship-rounds/preview-end-date?start=${day(0)}&hours=450`);
+    await ok(200, 'DELETE', `/admin/internship-rounds/${round.data.id}`, 'admin');
+    await ok(200, 'GET', '/settings', 'admin');
+  });
+
+  test('ย้ายสถานที่ฝึก: ทุกขั้นตอนด้วยลิงก์ token ไม่ต้องมีบัญชี', async () => {
+    const { data } = await ok(201, 'POST', '/relocations', 's2', {
+      internship_request_id: requests.s2, reason: 'ทดสอบ', new_company_name: 'บริษัทใหม่สมมติ', mentor_name: 'หัวหน้า สมมติ', mentor_phone: '0800000000', student_signature_data_url: PNG, days_trained: 10, days_remaining: 50,
+    });
+    const path = `/relocations/${data.id}`;
+    await ok(409, 'POST', '/relocations', 's2', { internship_request_id: requests.s2, reason: 'ซ้ำ', new_company_name: 'x', new_company_contact: 'x', student_signature_data_url: PNG });
+    assert.equal((await ok(200, 'GET', `/public/relocations/token/${data.company_token}`)).data.student_id, users.s2.code);
+    await ok(200, 'POST', `/public/relocations/token/${data.company_token}/approve`, null, { signer_name: 'ผู้ลงนาม สมมติ', signature_data_url: PNG });
+    await ok(404, 'POST', `/public/relocations/token/${data.company_token}/approve`, null, { signer_name: 'ผู้ลงนาม สมมติ', signature_data_url: PNG });
+    await ok(200, 'PATCH', `${path}/advisor-review`, 'advisor', { approve: true, signature_data_url: PNG });
+    const dean = (await ok(200, 'POST', `${path}/dean-link`, 'admin')).data.token;
+    const own = (await ok(200, 'GET', '/relocations', 's2')).data;
+    assert.ok(own.length === 1 && !('dean_token' in own[0]) && own[0].student_id === users.s2.code);
+    await ok(200, 'GET', `/public/relocations/dean/${dean}`);
+    await ok(200, 'POST', `/public/relocations/dean/${dean}/approve`, null, { decision: 'allow', signature_data_url: PNG });
+    await ok(200, 'PATCH', `${path}/training-dates`, 'admin', { new_start_date: day(1), new_end_date: day(60) });
+    const letter = (await ok(200, 'PATCH', `${path}/request-letter`, 'admin', { file_data_url: PNG, new_start_date: day(1), new_end_date: day(60) })).data;
+    await ok(200, 'GET', `${path}/acceptance-link`, 'admin');
+    await ok(200, 'GET', `/public/relocations/acceptance/${letter.acceptance_token}`);
+    await ok(200, 'POST', `/public/relocations/acceptance/${letter.acceptance_token}/respond`, null, { decision: 'accept', signer_name: 'ผู้รับ สมมติ' });
+    assert.equal((await ok(200, 'PATCH', `${path}/dispatch-letter`, 'admin', { file_data_url: PNG })).data.status, 'completed');
+    assert.equal((await ok(200, 'GET', '/requests', 's2')).data[0].active_company_name, 'บริษัทใหม่สมมติ');
+  });
+
+  test('ลบ: คำร้องที่ยืนยันชั่วโมงแล้วลบไม่ได้, การลบข้อมูลไม่ลบทะเบียนนักศึกษากลาง', async () => {
+    await ok(409, 'DELETE', `/requests/${requests.s1}`, 'admin');
+    await ok(403, 'DELETE', `/requests/${requests.s3}`, 'other');
+    await ok(200, 'DELETE', `/requests/${requests.s3}`, 'admin');
+    await ok(409, 'POST', '/admin/delete-student-data', 'admin', { studentIds: [users.s1.code] });
+    await ok(200, 'POST', '/admin/delete-student-data', 'admin', { studentIds: [users.s3.code], deleteUser: true });
+    const [[row]] = await pool.query('SELECT s.id, a.active FROM public.students s JOIN iam.accounts a ON a.id = s.account_id WHERE s.student_code = $1', [users.s3.code]);
+    assert.ok(row.id && !row.active);
+    await ok(401, 'GET', '/auth/me', 's3');
+  });
+});

@@ -1,3 +1,5 @@
+const { USERS } = require('../config/sources');
+
 const DEPARTMENT_MAP = {
   1: 'สาขาวิชาวิทยาการคอมพิวเตอร์',
   2: 'สาขาวิชาเทคโนโลยีคอมพิวเตอร์และดิจิทัล',
@@ -66,7 +68,7 @@ const toFrontendUser = (row) => {
   return {
     id:            String(row.id),
     username:      row.username,
-    email:         row.email || row.username,
+    email:         row.email || '',
     name:          fullName,
     full_name:     fullName,
     role:          row.role,
@@ -84,29 +86,61 @@ const toFrontendUser = (row) => {
     avatar:        row.avatar || null,
     isActive:      row.isActive,
     is_active:     row.isActive,
-    // ประธานสาขาอ่านจาก departments.department_head_id ของระบบ Profile (ไม่มีคอลัมน์ในตาราง user)
+    // ประธานสาขาตามสิทธิ์ academic:program_chair / ตำแหน่ง branch_chair ใน lasc-erp
     isDepartmentHead: Boolean(row.isDepartmentHead),
     headOfDepartment: row.headOfDepartment || null,
     createdAt:     row.createdAt,
-    updatedAt:     row.updatedAt,
+    // นักศึกษา: เวลาของทะเบียนกลาง ส่งกลับเป็น expectedUpdatedAt ตอนบันทึก
+    updatedAt:     row.student_updated_at || row.updatedAt,
   };
 };
 
-const USER_SELECT_SQL = `
-  SELECT u.*, 
-         MAX(p.profile_id) AS profile_id, 
-         MAX(p.firstname) AS firstname, 
-         MAX(p.lastname) AS lastname, 
-         MAX(p.faculty_id) AS faculty_id, 
-         MAX(p.department_id) AS department_id, 
-         MAX(p.address) AS profile_address,
-         MAX(p.phone) AS profile_phone,
-         MAX(dh.id) IS NOT NULL AS isDepartmentHead,
-         MAX(dh.department_name) AS headOfDepartment
-  FROM \`user\` u
-  LEFT JOIN \`profile\` p ON (p.profile_id = u.username OR p.profile_id = u.email OR (u.studentId IS NOT NULL AND u.studentId != '' AND p.profile_id = u.studentId))
-  LEFT JOIN \`departments\` dh ON dh.department_head_id = p.id
-`;
+// ผู้ใช้จากบัญชีกลางของ lasc-erp ต่อท้ายด้วย WHERE/ORDER ได้เลย (alias u)
+const USER_SELECT_SQL = `SELECT u.* FROM ${USERS} u`;
+
+const requireNumericId = (req, res, next, id) =>
+  (/^\d{1,9}$/.test(id) ? next() : res.status(404).json({ success: false, message: 'ไม่พบข้อมูล' }));
+
+const numericIds = (list) => (Array.isArray(list) ? list : []).map(Number).filter((id) => Number.isInteger(id) && id > 0);
+
+// รหัสนักศึกษา → public.students.id (ตัวจริงของทะเบียนกลาง); ไม่พบ = 400 พร้อมข้อความ ไม่สร้างนักศึกษาใหม่เอง
+const studentUuid = async (db, code) => {
+  const [rows] = await db.query('SELECT id FROM public.students WHERE student_code = $1', [String(code ?? '').trim()]);
+  if (!rows[0]) throw Object.assign(new Error('ไม่พบรหัสนักศึกษานี้ในทะเบียนนักศึกษากลาง'), { statusCode: 400 });
+  return rows[0].id;
+};
+
+// ข้อผิดพลาดที่ผู้ใช้แก้ได้ต้องไม่กลายเป็น 500: LS* = student_app.update_student, 23* / 22* = ข้อมูลไม่ผ่านเงื่อนไขของฐานข้อมูล
+const DATABASE_ERRORS = {
+  LS404: [404, 'ไม่พบนักศึกษาในทะเบียนกลาง'],
+  LS409: [409, 'ข้อมูลนักศึกษาถูกแก้ไขจากระบบอื่นแล้ว กรุณาโหลดข้อมูลใหม่ก่อนบันทึก'],
+  LS400: [400, 'มีข้อมูลที่แก้ไขจากระบบนี้ไม่ได้'],
+  23505: [409, 'ข้อมูลนี้มีอยู่แล้ว'],
+  23503: [409, 'ข้อมูลนี้ถูกใช้งานอยู่ จึงแก้ไขหรือลบไม่ได้'],
+  23514: [400, 'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบวันที่และตัวเลือกอีกครั้ง'],
+  '22P02': [400, 'รูปแบบข้อมูลไม่ถูกต้อง'],
+  22007: [400, 'รูปแบบวันที่ไม่ถูกต้อง'],
+  22008: [400, 'รูปแบบวันที่ไม่ถูกต้อง'],
+};
+
+const sendError = (res, error) => {
+  const [status, message] = DATABASE_ERRORS[error.code] || [error.statusCode || error.httpStatus || 500, error.message];
+  if (status >= 500) console.error('[API]', error);
+  return res.status(status).json({ success: false, message });
+};
+
+// แก้ทะเบียนนักศึกษากลางผ่านฟังก์ชันเดียวกับ profile และ lasc-erp: ค่าว่างไม่ทับของเดิม, แก้จากข้อมูลเก่าได้ 409
+const updateStudent = async (db, { studentId, patch, expectedUpdatedAt = null, actorId }) => {
+  const [[row]] = await db.query('SELECT student_app.update_student($1, $2, $3, $4) AS updated_at', [studentId, JSON.stringify(patch), expectedUpdatedAt || null, actorId]);
+  return row.updated_at;
+};
+
+// ค่าในคอลัมน์ jsonb: object หรือข้อความ JSON เก็บตามเดิม ข้อความอื่นเก็บเป็น string
+const toJson = (value) => {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'string') return JSON.stringify(value);
+  try { JSON.parse(value); return value; } catch (_) { return JSON.stringify(value); }
+};
 
 const parseRequestRow = (row) => {
   if (!row) return null;
@@ -122,28 +156,6 @@ const parseRequestRow = (row) => {
   }
   if (typeof parsed.supervisionReport === 'string') {
     try { parsed.supervisionReport = JSON.parse(parsed.supervisionReport); } catch (_) {}
-  }
-  if (parsed.internship_start_date) {
-    try {
-      const d = new Date(parsed.internship_start_date);
-      if (!isNaN(d.getTime())) {
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        parsed.internship_start_date = `${year}-${month}-${day}`;
-      }
-    } catch (_) {}
-  }
-  if (parsed.internship_end_date) {
-    try {
-      const d = new Date(parsed.internship_end_date);
-      if (!isNaN(d.getTime())) {
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        parsed.internship_end_date = `${year}-${month}-${day}`;
-      }
-    } catch (_) {}
   }
   if (parsed.details && typeof parsed.details === 'object') {
     // Sync ทางเดียว: คอลัมน์ทางการ → details (เพื่อแสดงผล)
@@ -282,6 +294,12 @@ module.exports = {
   inferDepartments,
   toFrontendUser,
   USER_SELECT_SQL,
+  requireNumericId,
+  numericIds,
+  studentUuid,
+  sendError,
+  updateStudent,
+  toJson,
   parseRequestRow,
   normalizeCompanyName,
   addCompanyEntry,

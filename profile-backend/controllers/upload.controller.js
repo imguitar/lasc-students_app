@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { updateStudent, sendError } = require('../utils/registry');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -155,7 +156,7 @@ exports.uploadAvatar = (req, res) => {
         where: { profile_id: profileId }
       });
 
-      if (!profile) {
+      if (!profile?.student_id) {
         fs.unlinkSync(req.file.path);
         return res.status(404).json({ success: false, message: 'ไม่พบโปรไฟล์' });
       }
@@ -170,10 +171,7 @@ exports.uploadAvatar = (req, res) => {
 
       // Save new avatar URL
       const avatarUrl = `/uploads/avatars/${req.file.filename}`;
-      await prisma.profile.update({
-        where: { profile_id: profileId },
-        data: { avatar_url: avatarUrl }
-      });
+      await updateStudent(prisma, { studentId: profile.student_id, fields: { avatar_url: avatarUrl }, actorId: req.user.id });
 
       res.json({
         success: true,
@@ -185,8 +183,7 @@ exports.uploadAvatar = (req, res) => {
       if (req.file && fs.existsSync(req.file.path)) {
         fs.unlinkSync(req.file.path);
       }
-      console.error('Error uploading avatar:', error);
-      res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการอัปโหลดรูปโปรไฟล์', error: error.message });
+      sendError(res, error, 'เกิดข้อผิดพลาดในการอัปโหลดรูปโปรไฟล์');
     }
   });
 };
@@ -206,7 +203,7 @@ exports.deleteAvatar = async (req, res) => {
       where: { profile_id: profileId }
     });
 
-    if (!profile) {
+    if (!profile?.student_id) {
       return res.status(404).json({ success: false, message: 'ไม่พบโปรไฟล์' });
     }
 
@@ -219,15 +216,11 @@ exports.deleteAvatar = async (req, res) => {
     }
 
     // Clear avatar_url in database
-    await prisma.profile.update({
-      where: { profile_id: profileId },
-      data: { avatar_url: null }
-    });
+    await updateStudent(prisma, { studentId: profile.student_id, fields: {}, clear: ['avatar_url'], actorId: req.user.id });
 
     res.json({ success: true, message: 'ลบรูปโปรไฟล์สำเร็จ' });
   } catch (error) {
-    console.error('Error deleting avatar:', error);
-    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการลบรูปโปรไฟล์', error: error.message });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการลบรูปโปรไฟล์');
   }
 };
 
@@ -256,7 +249,8 @@ exports.uploadProjectFile = (req, res) => {
 
       // Check project exists and get owner
       const project = await prisma.studentProject.findUnique({
-        where: { id: projectId }
+        where: { id: projectId },
+        include: { profile: true }
       });
 
       if (!project) {
@@ -265,7 +259,7 @@ exports.uploadProjectFile = (req, res) => {
       }
 
       // Authorization check
-      if (!isOwnerOrAdmin(req, project.profile_id)) {
+      if (!isOwnerOrAdmin(req, project.profile.profile_id)) {
         fs.unlinkSync(req.file.path);
         return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์อัปโหลดไฟล์ให้ผลงานของผู้อื่น' });
       }
@@ -293,8 +287,7 @@ exports.uploadProjectFile = (req, res) => {
       if (req.file && fs.existsSync(req.file.path)) {
         fs.unlinkSync(req.file.path);
       }
-      console.error('Error uploading project file:', error);
-      res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการอัปโหลดไฟล์', error: error.message });
+      sendError(res, error, 'เกิดข้อผิดพลาดในการอัปโหลดไฟล์');
     }
   });
 };
@@ -311,7 +304,7 @@ exports.deleteProjectFile = async (req, res) => {
 
     const fileRecord = await prisma.studentProjectFile.findUnique({
       where: { id: fileId },
-      include: { project: true }
+      include: { project: { include: { profile: true } } }
     });
 
     if (!fileRecord) {
@@ -319,7 +312,7 @@ exports.deleteProjectFile = async (req, res) => {
     }
 
     // Authorization check
-    if (!isOwnerOrAdmin(req, fileRecord.project.profile_id)) {
+    if (!isOwnerOrAdmin(req, fileRecord.project.profile.profile_id)) {
       return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์ลบไฟล์ของผู้อื่น' });
     }
 
@@ -334,8 +327,7 @@ exports.deleteProjectFile = async (req, res) => {
 
     res.json({ success: true, message: 'ลบไฟล์สำเร็จ' });
   } catch (error) {
-    console.error('Error deleting project file:', error);
-    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการลบไฟล์', error: error.message });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการลบไฟล์');
   }
 };
 
@@ -356,8 +348,7 @@ exports.getProjectFiles = async (req, res) => {
 
     res.json({ success: true, data: files });
   } catch (error) {
-    console.error('Error fetching project files:', error);
-    res.status(500).json({ success: false, message: 'Error fetching files', error: error.message });
+    sendError(res, error, 'Error fetching files');
   }
 };
 

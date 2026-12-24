@@ -1,5 +1,34 @@
+const { randomUUID } = require('node:crypto');
 const prisma = require('../prismaClient');
 const { emitNotification } = require('../socket');
+
+// การแจ้งเตือนทุกระบบอยู่ในกล่องเดียวของ lasc-erp (notification.inbox) แยกระบบด้วยคำนำหน้า type
+const TYPE_PREFIX = 'profile:';
+const ownedBy = (userId) => ({ account_id: userId, type: { startsWith: TYPE_PREFIX } });
+const isUuid = (id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(id));
+
+const present = (row) => ({
+  id: row.id,
+  user_id: row.account_id,
+  type: row.type.slice(TYPE_PREFIX.length),
+  title: row.title,
+  message: row.message,
+  link: row.link_path,
+  request_id: row.reference_id,
+  is_read: row.is_read,
+  created_at: row.created_at
+});
+
+const toRow = ({ userId, type, title, message, link, requestId }) => ({
+  id: randomUUID(),
+  account_id: userId,
+  type: TYPE_PREFIX + type,
+  title,
+  message: message || '',
+  link_path: link || null,
+  reference_id: requestId ? String(requestId) : null,
+  created_at: new Date()
+});
 
 /**
  * ดึงรายการแจ้งเตือนของผู้ใช้
@@ -7,7 +36,7 @@ const { emitNotification } = require('../socket');
 const getUserNotifications = async ({ userId, page = 1, limit = 50, unreadOnly = false }) => {
   try {
     const where = {
-      user_id: userId,
+      ...ownedBy(userId),
       ...(unreadOnly ? { is_read: false } : {})
     };
 
@@ -15,23 +44,23 @@ const getUserNotifications = async ({ userId, page = 1, limit = 50, unreadOnly =
     const skip = Math.max((parseInt(page, 10) - 1) * take, 0);
 
     const [notifications, total, unreadCount] = await Promise.all([
-      prisma.notification.findMany({
+      prisma.inbox.findMany({
         where,
         orderBy: { created_at: 'desc' },
         take,
         skip
       }),
-      prisma.notification.count({ where }),
-      prisma.notification.count({
+      prisma.inbox.count({ where }),
+      prisma.inbox.count({
         where: {
-          user_id: userId,
+          ...ownedBy(userId),
           is_read: false
         }
       })
     ]);
 
     return {
-      notifications,
+      notifications: notifications.map(present),
       total,
       unreadCount,
       page: parseInt(page, 10) || 1,
@@ -48,9 +77,9 @@ const getUserNotifications = async ({ userId, page = 1, limit = 50, unreadOnly =
  */
 const getUnreadCount = async (userId) => {
   try {
-    return await prisma.notification.count({
+    return await prisma.inbox.count({
       where: {
-        user_id: userId,
+        ...ownedBy(userId),
         is_read: false
       }
     });
@@ -64,14 +93,16 @@ const getUnreadCount = async (userId) => {
  * ทำเครื่องหมายการแจ้งเตือนรายการเดียวว่าอ่านแล้ว
  */
 const markAsRead = async (notificationId, userId) => {
+  if (!isUuid(notificationId)) return false;
   try {
-    const updated = await prisma.notification.updateMany({
+    const updated = await prisma.inbox.updateMany({
       where: {
-        id: parseInt(notificationId, 10),
-        user_id: userId
+        id: notificationId,
+        ...ownedBy(userId)
       },
       data: {
-        is_read: true
+        is_read: true,
+        read_at: new Date()
       }
     });
     return updated.count > 0;
@@ -86,13 +117,14 @@ const markAsRead = async (notificationId, userId) => {
  */
 const markAllAsRead = async (userId) => {
   try {
-    const updated = await prisma.notification.updateMany({
+    const updated = await prisma.inbox.updateMany({
       where: {
-        user_id: userId,
+        ...ownedBy(userId),
         is_read: false
       },
       data: {
-        is_read: true
+        is_read: true,
+        read_at: new Date()
       }
     });
     return updated.count;
@@ -106,11 +138,12 @@ const markAllAsRead = async (userId) => {
  * ลบการแจ้งเตือนรายการเดียว
  */
 const deleteNotification = async (notificationId, userId) => {
+  if (!isUuid(notificationId)) return false;
   try {
-    const deleted = await prisma.notification.deleteMany({
+    const deleted = await prisma.inbox.deleteMany({
       where: {
-        id: parseInt(notificationId, 10),
-        user_id: userId
+        id: notificationId,
+        ...ownedBy(userId)
       }
     });
     return deleted.count > 0;
@@ -127,17 +160,7 @@ const deleteNotification = async (notificationId, userId) => {
 const createNotification = async ({ userId, type, title, message = null, link = null, requestId = null }) => {
   if (!userId || !type || !title) return null;
   try {
-    const notification = await prisma.notification.create({
-      data: {
-        user_id: userId,
-        type,
-        title,
-        message,
-        link,
-        request_id: requestId ? parseInt(requestId, 10) : null,
-        is_read: false
-      }
-    });
+    const notification = present(await prisma.inbox.create({ data: toRow({ userId, type, title, message, link, requestId }) }));
 
     // Real-time Push ผ่าน Socket.IO
     try {
@@ -163,21 +186,13 @@ const createBatchNotifications = async (items) => {
     const validItems = items.filter(i => (i.userId || i.user_id) && i.type && i.title);
     if (validItems.length === 0) return [];
 
-    const createdNotifications = await prisma.$transaction(
-      validItems.map(item =>
-        prisma.notification.create({
-          data: {
-            user_id: item.userId || item.user_id,
-            type: item.type,
-            title: item.title,
-            message: item.message || null,
-            link: item.link || null,
-            request_id: item.requestId || item.request_id || null,
-            is_read: false
-          }
-        })
-      )
-    );
+    const rows = validItems.map(item => toRow({
+      ...item,
+      userId: item.userId || item.user_id,
+      requestId: item.requestId || item.request_id
+    }));
+    await prisma.inbox.createMany({ data: rows });
+    const createdNotifications = rows.map(row => present({ ...row, is_read: false }));
 
     // Push แจ้งเตือน real-time ให้ผู้ใช้แต่ละคน
     createdNotifications.forEach(notification => {
@@ -195,7 +210,17 @@ const createBatchNotifications = async (items) => {
   }
 };
 
+/** ผู้ที่เคยได้รับแจ้งเตือนเรื่องนี้แล้ว (กันส่งซ้ำ) */
+const findNotifiedUserIds = async ({ types, requestId }) => {
+  const rows = await prisma.inbox.findMany({
+    where: { reference_id: String(requestId), type: { in: types.map((type) => TYPE_PREFIX + type) } },
+    select: { account_id: true }
+  });
+  return new Set(rows.map((row) => row.account_id));
+};
+
 module.exports = {
+  findNotifiedUserIds,
   getUserNotifications,
   getUnreadCount,
   markAsRead,

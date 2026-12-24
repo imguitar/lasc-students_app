@@ -1,15 +1,19 @@
+const { randomUUID } = require('node:crypto');
 const pool = require('../config/db');
+
+// การแจ้งเตือนทุกระบบอยู่ในกล่องเดียวของ lasc-erp (notification.inbox) แยกระบบด้วยคำนำหน้า type
+const TYPE_PREFIX = 'coop:';
 
 // สร้างการแจ้งเตือนให้ user คนเดียว — การล้มเหลวต้องไม่ทำให้ Business Logic หลักพัง
 // จึง catch error ไว้ในตัวเองและคืน null แทนการ throw
 const createNotification = async ({ userId, type, title, message = null, link = null, requestId = null }) => {
   if (!userId || !type || !title) return null;
   try {
-    const [result] = await pool.query(
-      `INSERT INTO notifications (user_id, type, title, message, link, request_id) VALUES (?, ?, ?, ?, ?, ?)`,
-      [userId, type, title, message, link, requestId]
+    const [[row]] = await pool.query(
+      `INSERT INTO notification.inbox (id, account_id, type, title, message, link_path, reference_id) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [randomUUID(), userId, TYPE_PREFIX + type, title, message || '', link, requestId === null || requestId === undefined ? null : String(requestId)]
     );
-    return result.insertId;
+    return row.id;
   } catch (error) {
     console.error('[Notification] สร้างการแจ้งเตือนไม่สำเร็จ:', error.message);
     return null;
@@ -19,7 +23,7 @@ const createNotification = async ({ userId, type, title, message = null, link = 
 const findUserIdByUsername = async (identifier) => {
   if (!identifier) return null;
   try {
-    const [rows] = await pool.query('SELECT id FROM `user` WHERE username = ? OR studentId = ? LIMIT 1', [identifier, identifier]);
+    const [rows] = await pool.query('SELECT id FROM student_app.users WHERE username = $1 OR student_code = $1 LIMIT 1', [String(identifier)]);
     return rows[0]?.id || null;
   } catch (error) {
     console.error('[Notification] ค้นหาผู้ใช้ไม่สำเร็จ:', error.message);
@@ -29,7 +33,7 @@ const findUserIdByUsername = async (identifier) => {
 
 const findUserIdsByRole = async (role) => {
   try {
-    const [rows] = await pool.query('SELECT id FROM `user` WHERE role = ?', [role]);
+    const [rows] = await pool.query('SELECT id FROM student_app.users WHERE role = $1 AND is_active', [role]);
     return rows.map((row) => row.id);
   } catch (error) {
     console.error('[Notification] ค้นหารายชื่อผู้ใช้ตามบทบาทไม่สำเร็จ:', error.message);
@@ -37,4 +41,4 @@ const findUserIdsByRole = async (role) => {
   }
 };
 
-module.exports = { createNotification, findUserIdByUsername, findUserIdsByRole };
+module.exports = { TYPE_PREFIX, createNotification, findUserIdByUsername, findUserIdsByRole };

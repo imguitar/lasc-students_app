@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
+const { REQUESTS } = require('../config/sources');
 const { authenticate } = require('../middlewares/auth');
 const {
   sendStatusNotifyEmail,
@@ -54,7 +55,7 @@ router.post('/status-notify', authenticate, async (req, res) => {
     let resolvedPosition = position;
     if (requestId && (!resolvedCompany || !resolvedPosition)) {
       try {
-        const [rows] = await pool.query('SELECT company, position FROM requests WHERE id = ?', [requestId]);
+        const [rows] = await pool.query(`SELECT company, position FROM ${REQUESTS} requests WHERE id = $1`, [requestId]);
         resolvedCompany = resolvedCompany || rows[0]?.company;
         resolvedPosition = resolvedPosition || rows[0]?.position;
       } catch (_) {}

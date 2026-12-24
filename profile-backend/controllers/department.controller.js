@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { sendError } = require('../utils/registry');
 
 // จัดรูปข้อมูลประธานสาขาให้ frontend ใช้ได้ทันที
 // userMap คือ map ของ username -> user เพื่อดึงอีเมลจริงจากตาราง user
@@ -64,7 +65,8 @@ exports.getAllDepartments = async (req, res) => {
     // นับจำนวนนักศึกษาปัจจุบัน (รุ่น >= 66) และศิษย์เก่า (รุ่น < 66) แยกตามสาขาวิชา (LEFT JOIN logic)
     const profiles = await prisma.profile.findMany({
       where: {
-        department_id: { in: departments.map(d => d.id) }
+        department_id: { in: departments.map(d => d.id) },
+        student_id: { not: null }
       },
       select: {
         department_id: true,
@@ -113,12 +115,7 @@ exports.getAllDepartments = async (req, res) => {
       })
     });
   } catch (error) {
-    console.error('Error fetching departments:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching departments',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching departments');
   }
 };
 
@@ -134,6 +131,7 @@ exports.getDepartmentCounts = async (req, res) => {
     });
 
     const profiles = await prisma.profile.findMany({
+      where: { student_id: { not: null } },
       select: { department_id: true, profile_id: true }
     });
 
@@ -176,12 +174,7 @@ exports.getDepartmentCounts = async (req, res) => {
       data: result
     });
   } catch (error) {
-    console.error('Error fetching department counts:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching department counts',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching department counts');
   }
 };
 
@@ -258,194 +251,11 @@ exports.getDepartment = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching department:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching department',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching department');
   }
 };
 
-// @desc    Create a department
-// @route   POST /api/departments
-// @access  Private (Admin)
-exports.createDepartment = async (req, res) => {
-  try {
-    const { department_name, department_id, faculty_id } = req.body;
-    
-    if (!department_name || !faculty_id) {
-      return res.status(400).json({ success: false, message: 'Please provide department_name and faculty_id' });
-    }
-
-    const department = await prisma.department.create({
-      data: {
-        department_name,
-        department_id,
-        faculty_id: parseInt(faculty_id)
-      }
-    });
-
-    res.status(201).json({
-      success: true,
-      data: department
-    });
-  } catch (error) {
-    console.error('Error creating department:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error creating department',
-      error: error.message
-    });
-  }
-};
-
-// @desc    Update a department
-// @route   PUT /api/departments/:id
-// @access  Private (Admin)
-exports.updateDepartment = async (req, res) => {
-  try {
-    const { department_name, department_id, is_active, faculty_id } = req.body;
-    const departmentId = parseInt(req.params.id);
-
-    const existing = await prisma.department.findUnique({ where: { id: departmentId } });
-    if (!existing) {
-      return res.status(404).json({ success: false, message: 'Department not found' });
-    }
-
-    const department = await prisma.department.update({
-      where: { id: departmentId },
-      data: {
-        department_name: department_name || existing.department_name,
-        department_id: department_id !== undefined ? department_id : existing.department_id,
-        is_active: is_active !== undefined ? is_active : existing.is_active,
-        faculty_id: faculty_id ? parseInt(faculty_id) : existing.faculty_id
-      }
-    });
-
-    res.json({
-      success: true,
-      data: department
-    });
-  } catch (error) {
-    console.error('Error updating department:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error updating department',
-      error: error.message
-    });
-  }
-};
-
-// @desc    กำหนด/ยกเลิกประธานสาขาวิชา
-// @route   PUT /api/departments/:id/head
-// @access  Private (Admin)
-exports.updateDepartmentHead = async (req, res) => {
-  try {
-    const departmentId = parseInt(req.params.id);
-    const { department_head_id } = req.body;
-
-    const department = await prisma.department.findUnique({
-      where: { id: departmentId },
-      include: { faculty: true }
-    });
-
-    if (!department) {
-      return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลสาขาวิชา' });
-    }
-
-    // ค่าว่าง = ยกเลิกการกำหนดประธานสาขา
-    if (department_head_id === undefined || department_head_id === null || department_head_id === '' || department_head_id === 0) {
-      const updated = await prisma.department.update({
-        where: { id: departmentId },
-        data: { department_head_id: null }
-      });
-
-      return res.json({
-        success: true,
-        message: 'ยกเลิกการกำหนดประธานสาขาวิชาเรียบร้อยแล้ว',
-        data: {
-          id: updated.id,
-          department_id: updated.department_id,
-          department_name: updated.department_name,
-          department_head_id: null,
-          department_head: null
-        }
-      });
-    }
-
-    const headProfileId = parseInt(department_head_id);
-    if (Number.isNaN(headProfileId)) {
-      return res.status(400).json({ success: false, message: 'รหัสอาจารย์ที่ส่งมาไม่ถูกต้อง' });
-    }
-
-    const profile = await prisma.profile.findUnique({ where: { id: headProfileId } });
-    if (!profile) {
-      return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลอาจารย์ที่เลือก' });
-    }
-
-    // ต้องเป็นอาจารย์ที่ปรึกษาที่เปิดใช้งานอยู่
-    const advisorUser = await prisma.user.findFirst({
-      where: { username: profile.profile_id, role: 'advisor', isActive: true }
-    });
-
-    if (!advisorUser) {
-      return res.status(400).json({
-        success: false,
-        message: 'อาจารย์ที่เลือกต้องเป็นอาจารย์ที่ปรึกษาและมีสถานะเปิดใช้งานในระบบ'
-      });
-    }
-
-    // ต้องสังกัดสาขานี้เท่านั้น
-    if (profile.department_id !== department.id) {
-      return res.status(400).json({
-        success: false,
-        message: 'อาจารย์ที่เลือกต้องสังกัดอยู่ในสาขาวิชานี้เท่านั้น (ไม่อนุญาตให้เลือกอาจารย์จากสาขาอื่น)'
-      });
-    }
-
-    // อาจารย์ 1 ท่านเป็นประธานได้เพียงสาขาเดียว
-    const headOfOtherDept = await prisma.department.findFirst({
-      where: {
-        department_head_id: profile.id,
-        NOT: { id: department.id }
-      }
-    });
-
-    if (headOfOtherDept) {
-      return res.status(400).json({
-        success: false,
-        message: `อาจารย์ ${profile.firstname} ${profile.lastname} ดำรงตำแหน่งประธานสาขา "${headOfOtherDept.department_name}" อยู่แล้ว (อาจารย์ 1 ท่านไม่สามารถเป็นประธานหลายสาขาพร้อมกันได้)`
-      });
-    }
-
-    const updated = await prisma.department.update({
-      where: { id: department.id },
-      data: { department_head_id: profile.id },
-      include: { head: true, faculty: true }
-    });
-
-    res.json({
-      success: true,
-      message: `แต่งตั้ง ${profile.prefix ? profile.prefix : ''}${profile.firstname} ${profile.lastname} เป็นประธาน${department.department_name} เรียบร้อยแล้ว`,
-      data: {
-        id: updated.id,
-        department_id: updated.department_id,
-        department_name: updated.department_name,
-        faculty_name: updated.faculty?.faculty_name || '',
-        department_head_id: updated.department_head_id,
-        department_head: formatHead(updated.head, { [advisorUser.username]: advisorUser })
-      }
-    });
-  } catch (error) {
-    console.error('Error updating department head:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการกำหนดประธานสาขาวิชา',
-      error: error.message
-    });
-  }
-};
+// ชื่อสาขา สังกัด และประธานสาขาแก้ไขใน lasc-erp (ดู routes/department.routes.js)
 
 // @desc    สรุปสถิติของสาขาวิชา
 // @route   GET /api/departments/:id/stats
@@ -497,8 +307,8 @@ exports.getDepartmentStats = async (req, res) => {
       if (!user || user.role !== 'student') return;
 
       if (p.student_status === 'graduated') graduatedStudents++;
-      else if (p.student_status === 'resigned') resignedStudents++;
-      else if (p.student_status === 'suspended') suspendedStudents++;
+      else if (['resigned', 'withdrawn'].includes(p.student_status)) resignedStudents++;
+      else if (['suspended', 'on_leave'].includes(p.student_status)) suspendedStudents++;
       else if (user.isActive) activeStudents++;
       else otherInactive++;
     });
@@ -548,11 +358,6 @@ exports.getDepartmentStats = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching department stats:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching department stats',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching department stats');
   }
 };

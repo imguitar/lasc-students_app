@@ -1,4 +1,6 @@
 const prisma = require('../prismaClient');
+const { sendError } = require('../utils/registry');
+const { PROJECT_INCLUDE, mapProject } = require('./project.controller');
 
 // @desc    Get dashboard statistics
 // @route   GET /api/dashboard/stats
@@ -98,12 +100,7 @@ exports.getDashboardStats = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching dashboard stats:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching dashboard stats',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching dashboard stats');
   }
 };
 
@@ -146,11 +143,7 @@ exports.getAlumniByFaculty = async (req, res) => {
 
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching alumni by faculty',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching alumni by faculty');
   }
 };
 
@@ -194,11 +187,7 @@ exports.getAlumniByYear = async (req, res) => {
 
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching alumni by year',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching alumni by year');
   }
 };
 
@@ -237,11 +226,7 @@ exports.getStudentsByFaculty = async (req, res) => {
 
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching students by faculty',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching students by faculty');
   }
 };
 
@@ -275,11 +260,7 @@ exports.getRecentAlumni = async (req, res) => {
 
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching recent projects',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching recent projects');
   }
 };
 
@@ -305,11 +286,7 @@ exports.getAwardedProjects = async (req, res) => {
 
     res.json({ success: true, data: awardedProjects });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching awarded projects',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching awarded projects');
   }
 };
 
@@ -398,17 +375,17 @@ exports.getStudentReport = async (req, res) => {
       if (isAlumni) {
         graduatedCount++;
       } else if (u.isActive) {
-        if (p.student_status === 'suspended') {
+        if (['suspended', 'on_leave'].includes(p.student_status)) {
           suspendedCount++;
-        } else if (p.student_status === 'resigned') {
+        } else if (['resigned', 'withdrawn'].includes(p.student_status)) {
           resignedCount++;
         } else {
           activeCount++;
         }
       } else {
-        if (p.student_status === 'resigned') {
+        if (['resigned', 'withdrawn'].includes(p.student_status)) {
           resignedCount++;
-        } else if (p.student_status === 'suspended') {
+        } else if (['suspended', 'on_leave'].includes(p.student_status)) {
           suspendedCount++;
         } else {
           inactiveCount++;
@@ -486,8 +463,7 @@ exports.getStudentReport = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching student report:', error);
-    res.status(500).json({ success: false, message: 'Error fetching student report', error: error.message });
+    sendError(res, error, 'Error fetching student report');
   }
 };
 
@@ -503,7 +479,7 @@ exports.getProjectReport = async (req, res) => {
     if (status && status.trim() !== '') where.status = status.trim();
     if (type && type.trim() !== '') where.type = type.trim();
     if (advisor && advisor.trim() !== '') {
-      where.advisor_profile_id = advisor.trim();
+      where.advisors = { some: { role: 'main', profile: { profile_id: advisor.trim() } } };
     }
 
     if (faculty && faculty.trim() !== '') {
@@ -574,14 +550,7 @@ exports.getProjectReport = async (req, res) => {
     // Fetch matching projects list for display in the status report
     const projectsList = await prisma.project.findMany({
       where,
-      include: {
-        advisor: { include: { department: true } },
-        advisors: {
-          include: { profile: { include: { department: true } } },
-          orderBy: { role: 'asc' }
-        },
-        members: { include: { profile: true } }
-      },
+      include: PROJECT_INCLUDE,
       orderBy: { created_at: 'desc' },
       take: 100
     });
@@ -602,7 +571,7 @@ exports.getProjectReport = async (req, res) => {
     // Get advisor list for filter
     const advisors = await prisma.profile.findMany({
       where: {
-        projectsAsAdvisor: { some: {} }
+        projectAdvisors: { some: { role: 'main' } }
       },
       select: { profile_id: true, firstname: true, lastname: true }
     });
@@ -628,11 +597,11 @@ exports.getProjectReport = async (req, res) => {
         total: totalProjects,
         byStatus: statusCounts,
         byYear: projectsByYearArray,
-        projects: projectsList.map(p => ({
+        projects: projectsList.map(mapProject).map(p => ({
           ...p,
-          advisor_name: p.advisor ? `${p.advisor.firstname} ${p.advisor.lastname}`.trim() : (p.advisors?.[0]?.profile ? `${p.advisors[0].profile.firstname} ${p.advisors[0].profile.lastname}`.trim() : '-'),
-          department_name: p.advisor?.department?.department_name || p.advisors?.[0]?.profile?.department?.department_name || '-',
-          members_names: (p.members || []).map(m => m.profile ? `${m.profile.firstname} ${m.profile.lastname}`.trim() : '').filter(Boolean).join(', ')
+          advisor_name: p.advisors[0]?.name || '-',
+          department_name: p.advisors[0]?.department || '-',
+          members_names: p.members.map(m => `${m.first_name} ${m.last_name}`.trim()).join(', ')
         })),
         filterOptions: {
           advisors: advisors.map(a => ({ 
@@ -647,8 +616,7 @@ exports.getProjectReport = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching project report:', error);
-    res.status(500).json({ success: false, message: 'Error fetching project report', error: error.message });
+    sendError(res, error, 'Error fetching project report');
   }
 };
 
@@ -669,9 +637,7 @@ exports.getContactInfo = async (req, res) => {
     };
 
     try {
-      const rows = await prisma.$queryRawUnsafe(
-        "SELECT setting_value FROM site_settings WHERE setting_key = 'contact_info' LIMIT 1"
-      );
+      const rows = await prisma.$queryRaw`SELECT setting_value FROM coop.site_settings WHERE setting_key = 'contact_info'`;
       if (rows && rows.length > 0 && rows[0].setting_value) {
         const parsed = typeof rows[0].setting_value === 'string'
           ? JSON.parse(rows[0].setting_value)
@@ -689,7 +655,7 @@ exports.getContactInfo = async (req, res) => {
         });
       }
     } catch (_) {
-      // site_settings table does not exist or query error; proceed with default
+      // อ่านค่าไม่ได้หรือไม่ใช่ JSON: ใช้ค่าเริ่มต้น
     }
 
     return res.json({
@@ -697,11 +663,7 @@ exports.getContactInfo = async (req, res) => {
       data: defaultInfo
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Error fetching contact info',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching contact info');
   }
 };
 

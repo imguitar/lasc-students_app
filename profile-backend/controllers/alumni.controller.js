@@ -1,35 +1,46 @@
 const prisma = require('../prismaClient');
-const bcrypt = require('bcryptjs');
+const { HttpError, updateStudent, registerStudent, updateStudentAccount, sendError } = require('../utils/registry');
+const { projectsOf, PROJECT_INCLUDE, mapProject } = require('./project.controller');
 
-// Helper function to find or create faculty and department
-const getOrSetupFacultyAndDept = async (facultyName, deptName, deptCode) => {
-  let faculty = await prisma.faculty.findFirst({ where: { faculty_name: facultyName } });
-  if (!faculty) {
-    faculty = await prisma.faculty.create({ data: { faculty_name: facultyName } });
-  }
-
-  let department = null;
-  if (deptCode) {
-    department = await prisma.department.findUnique({ where: { department_id: deptCode } });
-  }
-  if (!department) {
-    department = await prisma.department.findFirst({ 
-      where: { department_name: deptName, faculty_id: faculty.id } 
-    });
-  }
-  if (!department) {
-    const generatedCode = deptCode || `D${Date.now().toString().slice(-4)}`;
-    department = await prisma.department.create({
-      data: { 
-        department_name: deptName, 
-        department_id: generatedCode,
-        faculty_id: faculty.id 
-      }
-    });
-  }
-
-  return { facultyId: faculty.id, departmentId: department.id };
+const findStudent = async (code, include) => {
+  const profile = await prisma.profile.findFirst({ where: { profile_id: String(code), student_id: { not: null } }, include });
+  if (!profile) throw new HttpError(404, 'ไม่พบข้อมูลศิษย์เก่า');
+  return profile;
 };
+
+// ศิษย์เก่าแก้ได้เฉพาะข้อมูลของตนเอง
+const assertCanWrite = (user, studentId) => {
+  if (user.role !== 'admin' && user.student_id !== studentId) throw new HttpError(403, 'คุณแก้ไขได้เฉพาะข้อมูลของตนเอง');
+};
+
+// สาขาวิชาต้องมีอยู่แล้วใน lasc-erp ไม่สร้างใหม่จากหน้านี้
+const findOrganizationId = async (data) => {
+  const code = String(data.department_id || '').trim();
+  const name = String(data.department || '').replace(/^สาขา(วิชา)?/, '').trim();
+  if (!code && !name) return undefined;
+  const department = await prisma.department.findFirst({
+    where: code ? { OR: [{ department_id: code }, ...(/^\d+$/.test(code) ? [{ id: Number(code) }] : [])] } : { department_name: { contains: name } }
+  });
+  if (!department) throw new HttpError(400, 'ไม่พบสาขาวิชาที่ระบุ');
+  return department.organization_id;
+};
+
+const alumniFields = async (data) => ({
+  prefix: data.prefix,
+  first_name: data.first_name || data.firstname,
+  last_name: data.last_name || data.lastname,
+  first_name_en: data.first_name_en,
+  last_name_en: data.last_name_en,
+  phone: data.phone || data.contact_info?.phone,
+  bio: data.bio,
+  linkedin_url: data.linkedin_url || data.contact_info?.linkedin,
+  github_url: data.github_url || data.contact_info?.github,
+  portfolio_url: data.portfolio_url || data.contact_info?.portfolio,
+  graduation_year: data.graduation_year,
+  graduation_batch: data.graduation_batch,
+  graduation_date: data.graduation_date,
+  department_id: await findOrganizationId(data)
+});
 
 // @desc    Get all alumni
 // @route   GET /api/alumni
@@ -38,22 +49,19 @@ exports.getAllAlumni = async (req, res) => {
   try {
     const { faculty, department, department_id, graduation_year, graduation_batch, employment_status, search } = req.query;
     
-    // Find all users with role 'student' or 'alumni'
     const users = await prisma.user.findMany({
-      where: { role: { in: ['student', 'alumni'] } },
-      select: { id: true, username: true, email: true, isActive: true, role: true }
+      where: { student_id: { not: null } },
+      select: { id: true, student_id: true, email: true, isActive: true, role: true }
     });
-    const userMap = {};
-    users.forEach(u => { userMap[u.username] = u; });
+    const userMap = new Map(users.map(u => [u.student_id, u]));
 
     // ดึง Profiles ของผู้ใช้ทั้งหมด แล้วแยกผู้ที่เป็นศิษย์เก่า:
     // 1. profile_id ที่ขึ้นต้นด้วย 2 หลัก < 66 (เช่น 65, 64, 63, ...)
-    // 2. หรือ user.role เป็น 'alumni'
-    // 3. หรือมี graduation_year
-    // 4. หรือมีประวัติการทำงานใน alumniEmployments
+    // 2. หรือสถานะสำเร็จการศึกษา / มี graduation_year
+    // 3. หรือมีประวัติการทำงานใน alumniEmployments
     const allProfiles = await prisma.profile.findMany({
       where: {
-        profile_id: { in: users.map(u => u.username) }
+        student_id: { not: null }
       },
       include: {
         faculty: true,
@@ -61,7 +69,7 @@ exports.getAllAlumni = async (req, res) => {
         alumniEmployments: {
           orderBy: [
             { is_current: 'desc' },
-            { start_date: 'desc' }
+            { start_date: { sort: 'desc', nulls: 'last' } }
           ]
         },
         studentSkills: {
@@ -76,13 +84,12 @@ exports.getAllAlumni = async (req, res) => {
       const match = p.profile_id && p.profile_id.match(/^(\d{2})/);
       const isOlderBatch = match && parseInt(match[1], 10) < 66;
       const isGraduated = p.student_status === 'graduated' || p.graduation_year !== null;
-      const isAlumniRole = userMap[p.profile_id]?.role === 'alumni';
       const hasEmployment = p.alumniEmployments && p.alumniEmployments.length > 0;
-      return isOlderBatch || isGraduated || isAlumniRole || hasEmployment;
+      return isOlderBatch || isGraduated || hasEmployment;
     });
 
     let alumniList = profiles.map(p => {
-      const user = userMap[p.profile_id];
+      const user = userMap.get(p.student_id);
       const currentJob = p.alumniEmployments.find(e => e.is_current) || p.alumniEmployments[0] || null;
       
       // Calculate or read graduation year
@@ -134,7 +141,8 @@ exports.getAllAlumni = async (req, res) => {
           github: p.github_url || '',
           portfolio: p.portfolio_url || ''
         },
-        userId: user?.id || null
+        userId: user?.id || null,
+        updated_at: p.updated_at
       };
     });
 
@@ -200,12 +208,7 @@ exports.getAllAlumni = async (req, res) => {
       data: alumniList
     });
   } catch (error) {
-    console.error('Error fetching alumni:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Error fetching alumni',
-      error: error.message 
-    });
+    sendError(res, error, 'Error fetching alumni');
   }
 };
 
@@ -214,20 +217,13 @@ exports.getAllAlumni = async (req, res) => {
 // @access  Private
 exports.getAlumni = async (req, res) => {
   try {
-    const idParam = req.params.id;
-    const isNum = !isNaN(parseInt(idParam));
-
-    const profile = await prisma.profile.findFirst({
-      where: isNum 
-        ? { OR: [{ id: parseInt(idParam) }, { profile_id: idParam }] }
-        : { profile_id: idParam },
-      include: {
+    const profile = await findStudent(req.params.id, {
         faculty: true,
         department: true,
         alumniEmployments: {
           orderBy: [
             { is_current: 'desc' },
-            { start_date: 'desc' }
+            { start_date: { sort: 'desc', nulls: 'last' } }
           ]
         },
         studentSkills: {
@@ -237,30 +233,15 @@ exports.getAlumni = async (req, res) => {
           orderBy: { created_at: 'desc' }
         },
         addresses: true
-      }
     });
-
-    if (!profile) {
-      return res.status(404).json({ success: false, message: 'Alumni not found' });
-    }
 
     // Find linked User
     const user = await prisma.user.findFirst({
-      where: { username: profile.profile_id }
+      where: { student_id: profile.student_id }
     });
 
     // Find projects created or joined
-    const projects = await prisma.project.findMany({
-      where: {
-        OR: [
-          { created_by_profile_id: profile.profile_id },
-          { members: { some: { profile_id: profile.profile_id } } }
-        ]
-      },
-      include: {
-        advisor: true
-      }
-    });
+    const projects = (await prisma.project.findMany({ where: projectsOf(profile), include: PROJECT_INCLUDE })).map(mapProject);
 
     const currentJob = profile.alumniEmployments.find(e => e.is_current) || profile.alumniEmployments[0] || null;
 
@@ -290,6 +271,7 @@ exports.getAlumni = async (req, res) => {
       department: profile.department?.department_name || '',
       department_id: profile.department?.department_id || '',
       employment_status: currentJob ? 'employed' : 'unemployed',
+      updated_at: profile.updated_at,
       workplace: currentJob?.company_name || 'ยังไม่ได้ระบุ',
       position: currentJob?.position || 'ยังไม่ได้ระบุ',
       current_job: currentJob,
@@ -322,8 +304,7 @@ exports.getAlumni = async (req, res) => {
 
     res.json({ success: true, data });
   } catch (error) {
-    console.error('Error fetching alumni detail:', error);
-    res.status(500).json({ success: false, message: 'Error fetching alumni details', error: error.message });
+    sendError(res, error, 'Error fetching alumni details');
   }
 };
 
@@ -341,85 +322,30 @@ exports.createAlumni = async (req, res) => {
       return res.status(400).json({ success: false, message: 'กรุณาระบุรหัสศิษย์เก่า และชื่อ' });
     }
 
-    // 1. Setup Faculty and Department
-    const facName = data.faculty || 'คณะวิทยาศาสตร์และเทคโนโลยี';
-    const deptName = data.department || 'สาขาวิทยาการคอมพิวเตอร์';
-    const deptCode = data.department_id || null;
-    const { facultyId, departmentId } = await getOrSetupFacultyAndDept(facName, deptName, deptCode);
-
-    // 2. Calculate Graduation Year
+    // ปีที่จบ: ถ้าไม่ระบุ คำนวณจากรหัส
     let gradYear = data.graduation_year ? parseInt(data.graduation_year, 10) : null;
     if (!gradYear && /^\d{2}/.test(alumniId)) {
       gradYear = 2500 + parseInt(alumniId.substring(0, 2), 10) + 4;
     }
+    const fields = { ...await alumniFields(data), graduation_year: gradYear, student_status: 'graduated' };
+    const code = String(alumniId).trim();
+    const existing = await prisma.profile.findFirst({ where: { profile_id: code, student_id: { not: null } } });
 
-    // 3. Upsert User with role 'alumni'
-    const existingUser = await prisma.user.findUnique({ where: { username: alumniId } });
-    if (!existingUser) {
-      const defaultPassword = await bcrypt.hash(alumniId, 10);
-      await prisma.user.create({
-        data: {
-          username: alumniId,
-          email: data.contact_info?.email || data.email || `${alumniId}@alumni.sskru.ac.th`,
-          password: defaultPassword,
-          role: 'alumni',
-          isActive: true
-        }
-      });
-    } else if (existingUser.role !== 'alumni') {
-      await prisma.user.update({
-        where: { id: existingUser.id },
-        data: { role: 'alumni' }
-      });
-    }
+    await prisma.$transaction((tx) => existing
+      ? updateStudent(tx, { studentId: existing.student_id, fields, actorId: req.user.id })
+      : registerStudent(tx, {
+          code,
+          email: data.contact_info?.email || data.email || `${code}@alumni.sskru.ac.th`,
+          fields,
+          actorId: req.user.id
+        }));
+    const profile = await prisma.profile.findUnique({ where: { profile_id: code } });
 
-    // 4. Upsert Profile
-    const profile = await prisma.profile.upsert({
-      where: { profile_id: alumniId },
-      update: {
-        prefix: data.prefix || undefined,
-        firstname: firstName,
-        lastname: lastName,
-        first_name_en: data.first_name_en || undefined,
-        last_name_en: data.last_name_en || undefined,
-        faculty_id: facultyId,
-        department_id: departmentId,
-        graduation_year: gradYear,
-        graduation_batch: data.graduation_batch || null,
-        graduation_date: data.graduation_date ? new Date(data.graduation_date) : null,
-        student_status: 'graduated',
-        phone: data.phone || data.contact_info?.phone || undefined,
-        bio: data.bio || undefined,
-        linkedin_url: data.linkedin_url || data.contact_info?.linkedin || undefined,
-        github_url: data.github_url || data.contact_info?.github || undefined,
-        portfolio_url: data.portfolio_url || data.contact_info?.portfolio || undefined
-      },
-      create: {
-        profile_id: alumniId,
-        prefix: data.prefix || 'นาย',
-        firstname: firstName,
-        lastname: lastName,
-        first_name_en: data.first_name_en || null,
-        last_name_en: data.last_name_en || null,
-        faculty_id: facultyId,
-        department_id: departmentId,
-        graduation_year: gradYear,
-        graduation_batch: data.graduation_batch || null,
-        graduation_date: data.graduation_date ? new Date(data.graduation_date) : null,
-        student_status: 'graduated',
-        phone: data.phone || data.contact_info?.phone || null,
-        bio: data.bio || null,
-        linkedin_url: data.linkedin_url || data.contact_info?.linkedin || null,
-        github_url: data.github_url || data.contact_info?.github || null,
-        portfolio_url: data.portfolio_url || data.contact_info?.portfolio || null
-      }
-    });
-
-    // 5. Add Employment if provided
+    // Add Employment if provided
     if (data.workplace || data.company_name) {
       await prisma.alumniEmployment.create({
         data: {
-          profile_id: profile.profile_id,
+          student_id: profile.student_id,
           company_name: data.workplace || data.company_name,
           position: data.position || 'พนักงาน',
           department: data.work_department || null,
@@ -432,12 +358,11 @@ exports.createAlumni = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'เพิ่มข้อมูลศิษย์เก่าสำเร็จ — บัญชีผู้ใช้ถูกสร้างอัตโนมัติ',
+      message: 'เพิ่มข้อมูลศิษย์เก่าสำเร็จ — เข้าสู่ระบบผ่าน LASC ERP',
       data: profile
     });
   } catch (error) {
-    console.error('Error creating alumni:', error);
-    res.status(500).json({ success: false, message: 'Error creating alumni', error: error.message });
+    sendError(res, error, 'Error creating alumni');
   }
 };
 
@@ -447,66 +372,23 @@ exports.createAlumni = async (req, res) => {
 exports.updateAlumni = async (req, res) => {
   try {
     const data = req.body;
-    const idParam = req.params.id;
-    const isNum = !isNaN(parseInt(idParam));
+    const profile = await findStudent(req.params.id);
+    assertCanWrite(req.user, profile.student_id);
+    const isAdmin = req.user.role === 'admin';
+    const fields = await alumniFields(data);
+    // สาขาและข้อมูลสำเร็จการศึกษาเป็นของแอดมิน
+    if (!isAdmin) for (const key of ['department_id', 'graduation_year', 'graduation_batch', 'graduation_date']) delete fields[key];
 
-    const profile = await prisma.profile.findFirst({
-      where: isNum 
-        ? { OR: [{ id: parseInt(idParam) }, { profile_id: idParam }] }
-        : { profile_id: idParam }
+    await prisma.$transaction(async (tx) => {
+      await updateStudent(tx, { studentId: profile.student_id, fields, expectedUpdatedAt: data.expected_updated_at, actorId: req.user.id });
+      const email = data.email || data.contact_info?.email;
+      if (isAdmin && email && !email.endsWith('@alumni.local')) await updateStudentAccount(tx, { studentId: profile.student_id, email, actorId: req.user.id });
     });
-
-    if (!profile) return res.status(404).json({ success: false, message: 'Alumni not found' });
-
-    let facultyId = profile.faculty_id;
-    let departmentId = profile.department_id;
-
-    if (data.faculty && data.department) {
-      const fd = await getOrSetupFacultyAndDept(data.faculty, data.department, data.department_id);
-      facultyId = fd.facultyId;
-      departmentId = fd.departmentId;
-    } else if (data.department_id) {
-      const dep = await prisma.department.findUnique({ where: { department_id: data.department_id } });
-      if (dep) {
-        departmentId = dep.id;
-        facultyId = dep.faculty_id;
-      }
-    }
-
-    const updatedProfile = await prisma.profile.update({
-      where: { id: profile.id },
-      data: {
-        prefix: data.prefix !== undefined ? data.prefix : profile.prefix,
-        firstname: data.first_name || data.firstname || profile.firstname,
-        lastname: data.last_name !== undefined ? data.last_name : profile.lastname,
-        first_name_en: data.first_name_en !== undefined ? data.first_name_en : profile.first_name_en,
-        last_name_en: data.last_name_en !== undefined ? data.last_name_en : profile.last_name_en,
-        phone: data.phone !== undefined ? data.phone : (data.contact_info?.phone || profile.phone),
-        bio: data.bio !== undefined ? data.bio : profile.bio,
-        graduation_year: data.graduation_year !== undefined ? parseInt(data.graduation_year) : profile.graduation_year,
-        graduation_batch: data.graduation_batch !== undefined ? data.graduation_batch : profile.graduation_batch,
-        graduation_date: data.graduation_date !== undefined ? (data.graduation_date ? new Date(data.graduation_date) : null) : profile.graduation_date,
-        linkedin_url: data.linkedin_url !== undefined ? data.linkedin_url : (data.contact_info?.linkedin || profile.linkedin_url),
-        github_url: data.github_url !== undefined ? data.github_url : (data.contact_info?.github || profile.github_url),
-        portfolio_url: data.portfolio_url !== undefined ? data.portfolio_url : (data.contact_info?.portfolio || profile.portfolio_url),
-        faculty_id: facultyId,
-        department_id: departmentId
-      }
-    });
-
-    // Update email in User if provided
-    const newEmail = data.email || data.contact_info?.email;
-    if (newEmail) {
-      await prisma.user.updateMany({
-        where: { username: profile.profile_id },
-        data: { email: newEmail }
-      });
-    }
 
     // Update or add Employment
     if (data.workplace || data.company_name) {
       const currentEmp = await prisma.alumniEmployment.findFirst({
-        where: { profile_id: profile.profile_id, is_current: true }
+        where: { student_id: profile.student_id, is_current: true }
       });
 
       if (currentEmp) {
@@ -521,7 +403,7 @@ exports.updateAlumni = async (req, res) => {
       } else {
         await prisma.alumniEmployment.create({
           data: {
-            profile_id: profile.profile_id,
+            student_id: profile.student_id,
             company_name: data.workplace || data.company_name,
             position: data.position || 'พนักงาน',
             location: data.work_location || null,
@@ -531,10 +413,10 @@ exports.updateAlumni = async (req, res) => {
       }
     }
 
+    const updatedProfile = await prisma.profile.findUnique({ where: { profile_id: profile.profile_id } });
     res.json({ success: true, message: 'Alumni updated successfully', data: updatedProfile });
   } catch (error) {
-    console.error('Error updating alumni:', error);
-    res.status(500).json({ success: false, message: 'Error updating alumni', error: error.message });
+    sendError(res, error, 'Error updating alumni');
   }
 };
 
@@ -543,20 +425,12 @@ exports.updateAlumni = async (req, res) => {
 // @access  Private (Admin)
 exports.deleteAlumni = async (req, res) => {
   try {
-    const idParam = req.params.id;
-    const isNum = !isNaN(parseInt(idParam));
-
-    const profile = await prisma.profile.findFirst({
-      where: isNum ? { OR: [{ id: parseInt(idParam) }, { profile_id: idParam }] } : { profile_id: idParam }
-    });
-
-    if (profile) {
-      await prisma.profile.delete({ where: { id: profile.id } });
-      await prisma.user.delete({ where: { username: profile.profile_id } }).catch(() => {});
-    }
-    res.json({ success: true, message: 'Alumni deleted successfully' });
+    const profile = await findStudent(req.params.id);
+    // ทะเบียนกลางใช้ร่วมกับ มคอ.5 และสหกิจศึกษา จึงไม่ลบประวัติ ปิดเฉพาะบัญชี
+    await prisma.$transaction((tx) => updateStudentAccount(tx, { studentId: profile.student_id, active: false, actorId: req.user.id }));
+    res.json({ success: true, message: 'ปิดการใช้งานบัญชีแล้ว ข้อมูลในทะเบียนกลางยังคงอยู่' });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error deleting alumni', error: error.message });
+    sendError(res, error, 'Error deleting alumni');
   }
 };
 
@@ -575,17 +449,20 @@ exports.addEmployment = async (req, res) => {
       return res.status(400).json({ success: false, message: 'กรุณาระบุรหัสศิษย์เก่า บริษัท และตำแหน่ง' });
     }
 
+    const { student_id } = await findStudent(profile_id);
+    assertCanWrite(req.user, student_id);
+
     // If marked current, mark other employments of this profile as not current
     if (is_current) {
       await prisma.alumniEmployment.updateMany({
-        where: { profile_id },
+        where: { student_id },
         data: { is_current: false }
       });
     }
 
     const employment = await prisma.alumniEmployment.create({
       data: {
-        profile_id,
+        student_id,
         company_name,
         position,
         department: department || null,
@@ -601,8 +478,7 @@ exports.addEmployment = async (req, res) => {
 
     res.status(201).json({ success: true, message: 'เพิ่มประวัติการทำงานสำเร็จ', data: employment });
   } catch (error) {
-    console.error('Error adding employment:', error);
-    res.status(500).json({ success: false, message: 'Error adding employment', error: error.message });
+    sendError(res, error, 'Error adding employment');
   }
 };
 
@@ -616,10 +492,11 @@ exports.updateEmployment = async (req, res) => {
 
     const existing = await prisma.alumniEmployment.findUnique({ where: { id: empId } });
     if (!existing) return res.status(404).json({ success: false, message: 'Employment record not found' });
+    assertCanWrite(req.user, existing.student_id);
 
     if (data.is_current) {
       await prisma.alumniEmployment.updateMany({
-        where: { profile_id: existing.profile_id },
+        where: { student_id: existing.student_id },
         data: { is_current: false }
       });
     }
@@ -642,8 +519,7 @@ exports.updateEmployment = async (req, res) => {
 
     res.json({ success: true, message: 'แก้ไขประวัติการทำงานสำเร็จ', data: updated });
   } catch (error) {
-    console.error('Error updating employment:', error);
-    res.status(500).json({ success: false, message: 'Error updating employment', error: error.message });
+    sendError(res, error, 'Error updating employment');
   }
 };
 
@@ -653,10 +529,12 @@ exports.updateEmployment = async (req, res) => {
 exports.deleteEmployment = async (req, res) => {
   try {
     const empId = parseInt(req.params.id);
+    const existing = await prisma.alumniEmployment.findUnique({ where: { id: empId } });
+    if (!existing) return res.status(404).json({ success: false, message: 'Employment record not found' });
+    assertCanWrite(req.user, existing.student_id);
     await prisma.alumniEmployment.delete({ where: { id: empId } });
     res.json({ success: true, message: 'ลบประวัติการทำงานสำเร็จ' });
   } catch (error) {
-    console.error('Error deleting employment:', error);
-    res.status(500).json({ success: false, message: 'Error deleting employment', error: error.message });
+    sendError(res, error, 'Error deleting employment');
   }
 };

@@ -1,8 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
+const { REQUESTS, RELOCATIONS, COMPANIES } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
-const { normalizeCompanyName, addCompanyEntry } = require('../utils/helpers');
+const { normalizeCompanyName, addCompanyEntry, numericIds, requireNumericId } = require('../utils/helpers');
+
+router.param('id', requireNumericId);
 
 // /companies เปิด public เฉพาะการอ่าน — ทุก method ที่เขียนข้อมูล (รวม route ที่เพิ่มในอนาคต) ต้องเป็น admin
 const requireAdmin = authorize('admin');
@@ -18,20 +21,19 @@ router.get('/companies', async (req, res) => {
     const map = new Map();
 
     // 1. ดึงข้อมูลสถานประกอบการทางการจากตาราง companies
-    let compSql = 'SELECT * FROM `companies` WHERE 1=1';
+    let compSql = `SELECT * FROM ${COMPANIES} companies WHERE true`;
     const compParams = [];
     if (search) {
-      compSql += ' AND (name LIKE ? OR businessType LIKE ? OR positions LIKE ? OR address LIKE ? OR province LIKE ?)';
-      const s = `%${search}%`;
-      compParams.push(s, s, s, s, s);
+      compParams.push(`%${search}%`);
+      compSql += ' AND concat_ws(chr(10), name, "businessType", positions, address, province) ILIKE $1';
     }
     if (province && province !== 'all') {
-      compSql += ' AND province = ?';
       compParams.push(province);
+      compSql += ` AND province = $${compParams.length}`;
     }
     if (businessType && businessType !== 'all') {
-      compSql += ' AND businessType LIKE ?';
       compParams.push(`%${businessType}%`);
+      compSql += ` AND "businessType" ILIKE $${compParams.length}`;
     }
     compSql += ' ORDER BY id DESC';
 
@@ -64,8 +66,8 @@ router.get('/companies', async (req, res) => {
     // 2. ดึงข้อมูลสถานประกอบการเพิ่มเติมจากคำร้องนักศึกษา (รุ่นพี่/ปัจจุบัน) ที่ไม่ถูกปฏิเสธหรือยกเลิก
     const completedStatuses = ['ฝึกงานเสร็จแล้ว', 'เสร็จสิ้นสมบูรณ์', 'ผ่านการฝึกงาน', 'ประเมินเสร็จแล้ว', 'ประเมินจากสถานประกอบการแล้ว', 'ประเมินจากอาจารย์แล้ว'];
     const [requestRows] = await pool.query(`
-      SELECT * FROM requests 
-      WHERE status NOT LIKE '%ไม่อนุมัติ%'
+      SELECT id, company, department, position, status, details, company_email, evaluator_email FROM ${REQUESTS} requests
+      WHERE status NOT ILIKE '%ไม่อนุมัติ%'
         AND status NOT IN ('ปฏิเสธ', 'ยกเลิก', 'ร่าง')
       ORDER BY updated_at DESC
     `).catch(() => [[]]);
@@ -170,7 +172,7 @@ router.get('/companies', async (req, res) => {
     // นับจำนวนนักศึกษาที่ยื่นคำร้อง/ฝึกงานในแต่ละบริษัท (ไม่นับสถานะที่ถูกปฏิเสธ/ยกเลิก)
     const [countRows] = await pool.query(`
       SELECT company, COUNT(*) AS c
-      FROM requests
+      FROM ${REQUESTS} requests
       WHERE company IS NOT NULL AND TRIM(company) != ''
         AND status NOT IN ('ไม่อนุมัติ', 'ปฏิเสธ', 'ยกเลิก')
       GROUP BY company
@@ -197,47 +199,42 @@ router.get('/companies/:name/students', async (req, res) => {
     const name = String(req.params.name || '').trim();
     if (!name) return res.status(400).json({ success: false, message: 'กรุณาระบุชื่อสถานประกอบการ' });
     const core = name.replace(/\s+/g, '');
+    // เทียบชื่อแบบตัดช่องว่าง และยอมให้ชื่อหนึ่งเป็นส่วนหนึ่งของอีกชื่อ
+    const sameCompany = (column) => `(nullif(replace(trim(${column}), ' ', ''), '') IS NOT NULL AND (strpos(lower(replace(trim(${column}), ' ', '')), lower($1::text)) > 0 OR strpos(lower($1::text), lower(replace(trim(${column}), ' ', ''))) > 0))`;
 
     const [rows] = await pool.query(`
-      SELECT r.id, r.studentId, r.studentName, r.department, r.position, r.status,
-             r.internship_start_date, r.internship_end_date, r.supervisionAppointment, r.submittedDate,
-             p.firstname, p.lastname,
+      SELECT r.id, r."studentId", r."studentName", r.department, r.position, r.status,
+             r.internship_start_date, r.internship_end_date, r."supervisionAppointment", r."submittedDate",
+             p.first_name_th AS firstname, p.last_name_th AS lastname,
              reloc.new_company_name AS relocated_to,
              reloc.updated_at AS relocated_at
-      FROM requests r
-      LEFT JOIN profile p ON p.profile_id = r.studentId
-      LEFT JOIN internship_relocation_requests reloc
+      FROM ${REQUESTS} r
+      LEFT JOIN public.students p ON p.id = r.student_id
+      LEFT JOIN ${RELOCATIONS} reloc
         ON reloc.id = (
-          SELECT MAX(rr.id) FROM internship_relocation_requests rr
+          SELECT MAX(rr.id) FROM ${RELOCATIONS} rr
           WHERE rr.internship_request_id = r.id AND rr.status = 'completed'
         )
-      WHERE REPLACE(TRIM(r.company), ' ', '') = ?
-         OR REPLACE(TRIM(r.company), ' ', '') LIKE CONCAT('%', ?, '%')
-         OR ? LIKE CONCAT('%', NULLIF(REPLACE(TRIM(r.company), ' ', ''), ''), '%')
-      ORDER BY r.studentId ASC, r.id DESC
-    `, [core, core, core]);
+      WHERE ${sameCompany('r.company')}
+      ORDER BY r."studentId" ASC, r.id DESC
+    `, [core]);
 
     // นักศึกษาที่ย้ายเข้ามาฝึกที่บริษัทนี้ (คำร้องตั้งต้นอยู่ที่อื่น แต่ย้ายเข้าสำเร็จ)
     const [inRows] = await pool.query(`
-      SELECT r.id, r.studentId, r.studentName, r.department, r.position, r.status, r.company,
-             r.internship_start_date, r.internship_end_date, r.supervisionAppointment, r.submittedDate,
-             p.firstname, p.lastname,
+      SELECT r.id, r."studentId", r."studentName", r.department, r.position, r.status, r.company,
+             r.internship_start_date, r.internship_end_date, r."supervisionAppointment", r."submittedDate",
+             p.first_name_th AS firstname, p.last_name_th AS lastname,
              reloc.updated_at AS relocated_in_at
-      FROM requests r
-      JOIN internship_relocation_requests reloc
+      FROM ${REQUESTS} r
+      JOIN ${RELOCATIONS} reloc
         ON reloc.id = (
-          SELECT MAX(rr.id) FROM internship_relocation_requests rr
+          SELECT MAX(rr.id) FROM ${RELOCATIONS} rr
           WHERE rr.internship_request_id = r.id AND rr.status = 'completed'
         )
-      LEFT JOIN profile p ON p.profile_id = r.studentId
-      WHERE (REPLACE(TRIM(reloc.new_company_name), ' ', '') = ?
-         OR REPLACE(TRIM(reloc.new_company_name), ' ', '') LIKE CONCAT('%', ?, '%')
-         OR ? LIKE CONCAT('%', NULLIF(REPLACE(TRIM(reloc.new_company_name), ' ', ''), ''), '%'))
-        AND NOT (REPLACE(TRIM(r.company), ' ', '') = ?
-         OR REPLACE(TRIM(r.company), ' ', '') LIKE CONCAT('%', ?, '%')
-         OR ? LIKE CONCAT('%', NULLIF(REPLACE(TRIM(r.company), ' ', ''), ''), '%'))
-      ORDER BY r.studentId ASC, r.id DESC
-    `, [core, core, core, core, core, core]);
+      LEFT JOIN public.students p ON p.id = r.student_id
+      WHERE ${sameCompany('reloc.new_company_name')} AND NOT coalesce(${sameCompany('r.company')}, false)
+      ORDER BY r."studentId" ASC, r.id DESC
+    `, [core]);
 
     const seenRequestIds = new Set(rows.map((r) => r.id));
 
@@ -313,8 +310,8 @@ router.post('/companies/import', async (req, res) => {
 
       try {
         await pool.query(
-          `INSERT INTO \`companies\` (name, businessType, address, province, contactPerson, phone, email, website, positions, benefits, note, department, departments)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO coop.companies (name, business_type, address, province, contact_person, phone, email, website, positions, benefits, note, department, departments)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
           [name, businessType || null, address || null, province || null, contactPerson || null, phone || null, email || null, website || null, positions || null, benefits || null, note || null, department || null, department || null]
         );
         inserted++;
@@ -346,13 +343,13 @@ router.post('/companies', async (req, res) => {
     const deptStr = Array.isArray(departments) ? departments.join(', ') : (department || null);
     const deptsJson = Array.isArray(departments) ? JSON.stringify(departments) : (departments || deptStr);
 
-    const [result] = await pool.query(
-      `INSERT INTO \`companies\` (name, businessType, address, province, contactPerson, phone, email, website, positions, benefits, note, imageUrl, department, departments)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    const [[result]] = await pool.query(
+      `INSERT INTO coop.companies (name, business_type, address, province, contact_person, phone, email, website, positions, benefits, note, image_url, department, departments)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
       [name.trim(), businessType || null, address || null, province || null, contactPerson || null, phone || null, email || null, website || null, positions || null, benefits || null, note || null, imageUrl || null, deptStr, deptsJson]
     );
 
-    const [newRow] = await pool.query('SELECT * FROM `companies` WHERE id = ?', [result.insertId]);
+    const [newRow] = await pool.query(`SELECT * FROM ${COMPANIES} companies WHERE id = $1`, [result.id]);
     res.status(201).json({ success: true, message: 'เพิ่มสถานประกอบการสำเร็จ', data: newRow[0] });
   } catch (error) {
     console.error('Add company error:', error);
@@ -372,12 +369,12 @@ router.put('/companies/:id', async (req, res) => {
     const deptsJson = Array.isArray(departments) ? JSON.stringify(departments) : (departments || deptStr);
 
     await pool.query(
-      `UPDATE \`companies\` SET name = ?, businessType = ?, address = ?, province = ?, contactPerson = ?, phone = ?, email = ?, website = ?, positions = ?, benefits = ?, note = ?, imageUrl = ?, department = ?, departments = ?
-       WHERE id = ?`,
+      `UPDATE coop.companies SET updated_at = now(), name = $1, business_type = $2, address = $3, province = $4, contact_person = $5, phone = $6, email = $7, website = $8, positions = $9, benefits = $10, note = $11, image_url = $12, department = $13, departments = $14
+       WHERE id = $15`,
       [name.trim(), businessType || null, address || null, province || null, contactPerson || null, phone || null, email || null, website || null, positions || null, benefits || null, note || null, imageUrl || null, deptStr, deptsJson, req.params.id]
     );
 
-    const [updated] = await pool.query('SELECT * FROM `companies` WHERE id = ?', [req.params.id]);
+    const [updated] = await pool.query(`SELECT * FROM ${COMPANIES} companies WHERE id = $1`, [req.params.id]);
     res.json({ success: true, message: 'อัปเดตข้อมูลสำเร็จ', data: updated[0] });
   } catch (error) {
     console.error('Update company error:', error);
@@ -393,7 +390,7 @@ router.post('/companies/batch-delete', async (req, res) => {
       return res.status(400).json({ success: false, message: 'กรุณาระบุรายการที่ต้องการลบ' });
     }
 
-    await pool.query('DELETE FROM `companies` WHERE id IN (?)', [ids]);
+    await pool.query(`DELETE FROM coop.companies WHERE id = ANY($1)`, [numericIds(ids)]);
     res.json({ success: true, message: `ลบสถานประกอบการเรียบร้อยแล้ว ${ids.length} รายการ` });
   } catch (error) {
     console.error('Batch delete error:', error);
@@ -404,7 +401,7 @@ router.post('/companies/batch-delete', async (req, res) => {
 // DELETE /api/public/companies/:id — ลบสถานประกอบการ
 router.delete('/companies/:id', async (req, res) => {
   try {
-    await pool.query('DELETE FROM `companies` WHERE id = ?', [req.params.id]);
+    await pool.query(`DELETE FROM coop.companies WHERE id = $1`, [req.params.id]);
     res.json({ success: true, message: 'ลบสถานประกอบการเรียบร้อยแล้ว' });
   } catch (error) {
     console.error('Delete company error:', error);
@@ -417,19 +414,19 @@ router.delete('/companies/:id', async (req, res) => {
 // สำเร็จ  = พ้นวันสิ้นสุดฝึกแล้ว + สถานะยืนยันว่าประเมินจากสถานประกอบการครบแล้วเท่านั้น
 router.get('/stats', async (req, res) => {
   try {
-    const [[{ c: companies }]] = await pool.query('SELECT COUNT(*) AS c FROM `companies`').catch(() => [[{ c: 0 }]]);
+    const [[{ c: companies }]] = await pool.query(`SELECT COUNT(*) AS c FROM ${COMPANIES} companies`).catch(() => [[{ c: 0 }]]);
 
     const [[{ c: activeStudents }]] = await pool.query(`
-      SELECT COUNT(*) AS c FROM requests
+      SELECT COUNT(*) AS c FROM ${REQUESTS} requests
       WHERE status IN ('ออกฝึกงาน', 'กำลังออกฝึกงาน')
-        AND (internship_start_date IS NULL OR DATE(internship_start_date) <= CURDATE())
-        AND (internship_end_date IS NULL OR DATE(internship_end_date) >= CURDATE())
+        AND (internship_start_date IS NULL OR internship_start_date <= (now() AT TIME ZONE 'Asia/Bangkok')::date)
+        AND (internship_end_date IS NULL OR internship_end_date >= (now() AT TIME ZONE 'Asia/Bangkok')::date)
     `).catch(() => [[{ c: 0 }]]);
 
     const [[{ c: completedStudents }]] = await pool.query(`
-      SELECT COUNT(*) AS c FROM requests
+      SELECT COUNT(*) AS c FROM ${REQUESTS} requests
       WHERE status IN ('ประเมินเสร็จแล้ว', 'ฝึกงานเสร็จแล้ว', 'ผ่านการฝึกงาน', 'เสร็จสิ้นสมบูรณ์')
-        AND (internship_end_date IS NULL OR DATE(internship_end_date) < CURDATE())
+        AND (internship_end_date IS NULL OR internship_end_date < (now() AT TIME ZONE 'Asia/Bangkok')::date)
     `).catch(() => [[{ c: 0 }]]);
 
     res.json({ success: true, data: { companies, activeStudents, completedStudents } });
@@ -447,7 +444,7 @@ router.get('/contact', async (req, res) => {
     let settingRows = [];
     try {
       [settingRows] = await pool.query(
-        "SELECT setting_value FROM site_settings WHERE setting_key = 'contact_info'"
+        `SELECT setting_value FROM coop.site_settings WHERE setting_key = 'contact_info'`
       );
     } catch (_) { /* table ยังไม่มี — ใช้ fallback ด้านล่าง */ }
     if (settingRows[0]?.setting_value) {
@@ -468,22 +465,16 @@ router.get('/contact', async (req, res) => {
       } catch (_) { /* ไม่ใช่ JSON — ข้ามไป fallback */ }
     }
 
-    const [rows] = await pool.query(`
-      SELECT u.id, u.username, u.email, u.phone, 
-             p.firstname, p.lastname, p.phone as profile_phone
-      FROM \`user\` u
-      LEFT JOIN \`profile\` p ON (p.profile_id = u.username OR p.profile_id = u.email)
-      WHERE u.role = 'admin'
-      ORDER BY u.id ASC
-      LIMIT 1
-    `);
+    const [rows] = await pool.query(
+      "SELECT username, email, phone, first_name AS firstname, last_name AS lastname FROM student_app.users WHERE role = 'admin' AND is_active ORDER BY created_at, id LIMIT 1"
+    );
 
     if (rows.length > 0) {
       const admin = rows[0];
       const fullName = (admin.firstname && admin.lastname) 
         ? `${admin.firstname} ${admin.lastname}`.trim()
         : (admin.username || 'ผู้ดูแลระบบ');
-      const phone = admin.phone || admin.profile_phone || '';
+      const phone = admin.phone || '';
       const email = admin.email || '';
 
       return res.json({

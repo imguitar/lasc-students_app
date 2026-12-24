@@ -1,7 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
+const { REQUESTS } = require('../config/sources');
 const { publicInternals } = require('./requestRoutes');
+const { requireNumericId } = require('../utils/helpers');
+
+router.param('id', requireNumericId);
 
 const { handleGetSingleRequest, updateStatusHandler, isCompanyResponseTokenUsable } = publicInternals;
 
@@ -13,7 +17,7 @@ const { handleGetSingleRequest, updateStatusHandler, isCompanyResponseTokenUsabl
  */
 const requireCompanyResponseToken = async (req, res, next) => {
   try {
-    const [rows] = await pool.query('SELECT details FROM requests WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query(`SELECT details FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลคำร้อง' });
     if (!isCompanyResponseTokenUsable(rows[0].details, req.query.responseToken)) {
       return res.status(403).json({ success: false, message: 'ลิงก์ตอบรับไม่ถูกต้อง หมดอายุ หรือถูกใช้งานไปแล้ว' });

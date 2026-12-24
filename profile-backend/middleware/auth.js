@@ -1,68 +1,31 @@
-const jwt = require('jsonwebtoken');
-const prisma = require('../prismaClient');
+const { readCookie, findSessionUser, extendSession } = require('../utils/session');
 
-// Verify JWT token
 const auth = async (req, res, next) => {
+  const cookie = readCookie(req.headers.cookie);
+  if (!cookie) {
+    return res.status(401).json({ success: false, message: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' });
+  }
   try {
-    const token = req.header('Authorization')?.replace('Bearer ', '');
-    
-    if (!token) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'No authentication token, access denied' 
-      });
+    const session = await findSessionUser(cookie.token);
+    if (!session) {
+      return res.status(401).json({ success: false, message: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' });
     }
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        role: true,
-        isActive: true
-      }
-    });
-    
-    if (!user || !user.isActive) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Token is not valid or user is inactive' 
-      });
-    }
-
-    req.user = user;
-    req.userId = decoded.userId;
+    if (session.stale) await extendSession(res, cookie);
+    req.user = session.user;
+    req.userId = session.user.id;
     next();
   } catch (error) {
-    console.error('Auth Middleware Error:', error);
-    res.status(401).json({ 
-      success: false, 
-      message: 'Token is not valid' 
-    });
+    console.error('Auth Middleware Error:', error.message);
+    res.status(503).json({ success: false, message: 'ระบบยืนยันตัวตนขัดข้องชั่วคราว' });
   }
 };
 
 // Check user role
-const authorize = (...roles) => {
-  return (req, res, next) => {
-    if (!req.user) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'User not authenticated' 
-      });
-    }
-
-    if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ 
-        success: false, 
-        message: 'You do not have permission to perform this action' 
-      });
-    }
-
-    next();
-  };
+const authorize = (...roles) => (req, res, next) => {
+  if (!req.user || !roles.includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์ทำรายการนี้' });
+  }
+  next();
 };
 
 module.exports = { auth, authorize };
