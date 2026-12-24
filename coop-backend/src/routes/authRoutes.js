@@ -14,7 +14,20 @@ router.get('/login', (req, res) => res.redirect(302, loginUrl(req.query.next, re
 router.get('/me', authenticate, async (req, res) => {
   try {
     const [rows] = await pool.query(`${USER_SELECT_SQL} WHERE u.id = $1`, [req.user.id]);
-    res.json({ success: true, user: { ...toFrontendUser(rows[0]), account_url: erpUrl('/account') } });
+    const frontendUser = toFrontendUser(rows[0]);
+    let advisorCode = null;
+    if (!rows[0]?.student_id && !rows[0]?.student_code) {
+      try {
+        const [codeRows] = await pool.query(
+          'SELECT core.ensure_advisor_code($1, $2::uuid) AS advisor_code',
+          [rows[0].id, rows[0].person_id || null]
+        );
+        advisorCode = codeRows?.[0]?.advisor_code || null;
+      } catch (codeErr) {
+        console.warn('[auth/me] advisor_code lookup failed:', codeErr.message);
+      }
+    }
+    res.json({ success: true, user: { ...frontendUser, advisor_code: advisorCode, account_url: erpUrl('/account') } });
   } catch (error) {
     sendError(res, error);
   }

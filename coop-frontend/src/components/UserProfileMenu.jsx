@@ -30,6 +30,9 @@ const DEPARTMENT_SHORT_CODES = [
   ['สาขาวิชาเทคโนโลยีโยธาและสถาปัตยกรรม', 'CA'],
 ];
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (val) => typeof val === 'string' && UUID_RE.test(val.trim());
+
 const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
   const navigate = useNavigate();
   const containerRef = useRef(null);
@@ -164,12 +167,10 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
     user?.username ||
     'นายอภิชาติ กรมพันธ์';
 
-  const studentId =
-    user?.studentId ||
-    user?.student_id ||
-    user?.student_code ||
-    user?.username ||
-    '6610014111';
+  const rawId = isStudent
+    ? (user?.studentId || user?.student_id || user?.student_code || user?.username)
+    : (user?.advisor_code || user?.staff_code || user?.employee_code || user?.username);
+  const displayCode = rawId && !isUuid(rawId) ? rawId : '';
 
   // ตัวอักษร Avatar อิงตามตัวแรกของชื่อ เช่น "น" ตามรูปอ้างอิง 100%
   const avatarLetter = (
@@ -227,7 +228,7 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
       >
         <div
           className={`${compact ? 'h-9 w-9 min-w-[36px] min-h-[36px]' : 'h-8 w-8 min-w-[32px] min-h-[32px]'} shrink-0 rounded-full text-white font-bold text-xs flex items-center justify-center shadow-xs`}
-          style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #d946ef 50%, #ea580c 100%)' }}
+          style={{ background: 'linear-gradient(135deg, #4c1d95 0%, var(--coop-primary) 100%)' }}
         >
           {avatarLetter}
         </div>
@@ -254,7 +255,7 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
           <div className="flex flex-row items-center gap-3 p-2 mb-1 text-left">
             <div
               className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-[16px] text-white font-bold text-base flex items-center justify-center shrink-0 shadow-xs"
-              style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #d946ef 50%, #ea580c 100%)' }}
+              style={{ background: 'linear-gradient(135deg, #4c1d95 0%, var(--coop-primary) 100%)' }}
             >
               {avatarLetter}
             </div>
@@ -262,9 +263,11 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
               <div className="text-sm font-bold text-[var(--coop-text)] leading-snug truncate">
                 {displayName}
               </div>
-              <div className="text-xs text-[var(--coop-muted)] font-normal mt-0.5">
-                รหัส: {studentId}
-              </div>
+              {displayCode && (
+                <div className="text-xs text-[var(--coop-muted)] font-normal mt-0.5">
+                  รหัส: {displayCode}
+                </div>
+              )}
               <div className="flex flex-row items-center gap-1.5 mt-1.5">
                 <span className="bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] rounded-lg text-[10px] font-bold px-2 py-0.5">
                   {roleLabel(user?.role)}
@@ -341,7 +344,7 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
           {/* เส้นคั่นก่อนออกจากระบบ */}
           <div className="border-t border-[var(--coop-border)] my-1.5" />
 
-          {/* ปุ่มล่างสุด: "ออกจากระบบ (Log out)" */}
+          {/* ปุ่มล่างสุด: "ออกจากระบบ" */}
           <button
             type="button"
             onClick={handleLogoutClick}
@@ -349,7 +352,7 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
             style={{ border: 'none', background: 'transparent' }}
           >
             <LogOut className="w-4 h-4 text-[var(--coop-danger)] shrink-0" />
-            <span>ออกจากระบบ (Log out)</span>
+            <span>ออกจากระบบ</span>
           </button>
         </div>
       )}
