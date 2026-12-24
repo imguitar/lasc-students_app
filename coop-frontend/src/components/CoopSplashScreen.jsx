@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import lascLogo from '../assets/LASC-SSKRU-1.png';
 import { clearFromThemeFromUrl, getCurrentTheme, readInitialFromTheme } from '../utils/themeTransition';
 import '../pages/LoginRedirect.css';
@@ -31,7 +32,7 @@ export function CoopSplashScreen({ statusText = 'กำลังโหลดร�
     };
   }, [plan, reduced]);
 
-  return (
+  const node = (
     <main
       className="coop-splash"
       data-splash-theme={splashTheme}
@@ -78,6 +79,8 @@ export function CoopSplashScreen({ statusText = 'กำลังโหลดร�
       </div>
     </main>
   );
+
+  return typeof document !== 'undefined' ? createPortal(node, document.body) : node;
 }
 
 export default CoopSplashScreen;

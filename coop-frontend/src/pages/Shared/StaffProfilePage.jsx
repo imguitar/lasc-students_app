@@ -7,7 +7,9 @@ import Button from '../../components/common/Button';
 import ChangePasswordModal from '../../components/profile/ChangePasswordModal';
 import ProfilePhoto from '../../components/profile/ProfilePhoto';
 import { ProfileField, ProfileSectionTitle } from '../../components/profile/ProfileFields';
+import { CoopSplashScreen } from '../../components/CoopSplashScreen';
 import { errorMessage, getContact, saveContact } from '../../utils/ownAccount';
+import { withFromTheme } from '../../utils/themeTransition';
 import { usePasswordAction } from '../../utils/usePasswordAction';
 import '../Admin/Dashboard/AdminDashboardPage.css';
 
@@ -22,6 +24,20 @@ const StaffProfile = ({ user, role }) => {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [passwordOpen, setPasswordOpen] = usePasswordAction();
+  const [leavingToErp, setLeavingToErp] = useState(false);
+
+  const handleOpenErpAccount = (e) => {
+    if (!user.account_url) return;
+    const target = withFromTheme(user.account_url);
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) {
+      e.currentTarget.href = target;
+      return;
+    }
+    e.preventDefault();
+    setLeavingToErp(true);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.setTimeout(() => window.location.assign(target), reduced ? 0 : 2000);
+  };
 
   const load = useCallback(async () => {
     setFeedback(null);
@@ -57,6 +73,10 @@ const StaffProfile = ({ user, role }) => {
     }
     return undefined;
   };
+
+  if (leavingToErp) {
+    return <CoopSplashScreen statusText="กำลังเข้าสู่ระบบส่วนกลาง (LASC ERP)..." />;
+  }
 
   return (
     <main className="admin-main">
@@ -109,7 +129,8 @@ const StaffProfile = ({ user, role }) => {
           <div className="mt-6 pt-5 border-t border-[var(--coop-divider)] flex flex-wrap items-center justify-between gap-3">
             <p className="m-0 text-xs text-[var(--coop-muted)]">การเชื่อมต่อ LINE และตั้งค่าบัญชีขั้นสูงอยู่ที่ LASC ERP</p>
             <a
-              href={user.account_url}
+              href={user.account_url ? withFromTheme(user.account_url) : undefined}
+              onClick={handleOpenErpAccount}
               className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-solid border-[var(--coop-border)] bg-transparent text-[var(--coop-text-secondary)] hover:border-[var(--coop-border-strong)] text-sm font-medium no-underline transition-colors"
             >
               <ExternalLink className="w-4 h-4" aria-hidden="true" /> จัดการบัญชีใน LASC ERP

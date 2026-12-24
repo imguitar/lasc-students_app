@@ -3,7 +3,7 @@
   --coop-splash-fade: 650ms ease-in-out;
   position: fixed;
   inset: 0;
-  z-index: 190;
+  z-index: 9999;
   min-height: 100dvh;
   display: grid;
   place-items: center;
