@@ -210,10 +210,10 @@ const AppSidebar = ({
     ? [
         {
           key: 'lasc-erp',
-          label: 'ระบบส่วนกลาง (LASC ERP)',
+          label: 'ระบบส่วนกลาง',
           Icon: ShieldCheck,
           href: withFromTheme(getErpUrl()),
-          onClick: (e) => handleOpenExternal(getErpUrl(), 'กำลังเข้าสู่ระบบส่วนกลาง (LASC ERP)...', e),
+          onClick: (e) => handleOpenExternal(getErpUrl(), 'กำลังเข้าสู่ระบบส่วนกลาง...', e),
         },
         {
           key: 'student-profile',
@@ -391,7 +391,7 @@ const AppSidebar = ({
                         style={{ width: 18, height: 18, flexShrink: 0, strokeWidth: 2 }}
                         className="shrink-0"
                       />
-                      <span className="truncate text-sm">
+                      <span className="whitespace-nowrap text-sm">
                         {item.label}
                       </span>
                     </div>

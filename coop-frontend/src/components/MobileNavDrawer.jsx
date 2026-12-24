@@ -125,7 +125,7 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
                   >
                     <span className="flex items-center gap-3 min-w-0">
                       <Icon className="w-5 h-5 shrink-0" />
-                      <span className="truncate">{label}</span>
+                      <span className="whitespace-nowrap">{label}</span>
                     </span>
                     <ExternalLink className="w-4 h-4 shrink-0 opacity-75" aria-hidden="true" />
                   </a>

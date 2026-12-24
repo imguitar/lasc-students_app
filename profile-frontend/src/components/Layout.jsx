@@ -99,7 +99,7 @@ const Layout = () => {
         <aside
           className={`pf-sidebar fixed md:sticky top-16 left-0 h-[calc(100vh-4rem)] backdrop-blur-md transition-all duration-300 ease-in-out z-40 overflow-y-auto custom-scrollbar flex flex-col ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-          } w-64`}
+          } w-[272px] shrink-0`}
         >
           <nav className="p-4 space-y-1.5 flex-1 pb-10">
             {/* User Profile Card for Mobile Drawer */}
@@ -148,37 +148,37 @@ const Layout = () => {
               );
             })}
 
-            {/* ข้ามไปยังระบบศูนย์ฝึก โดยใช้สิทธิ์เดิมที่ล็อกอินไว้แล้ว */}
+            {/* ข้ามไปยังระบบอื่น ๆ โดยใช้สิทธิ์เดิมที่ล็อกอินไว้แล้ว */}
             <div className="pt-3 mt-3 border-t border-[var(--pf-border)]">
-              <div className="px-3 pb-2 text-xs font-semibold text-[var(--pf-muted)] uppercase tracking-wider">
-                ระบบอื่น
+              <div className="px-3 pb-2 text-xs font-semibold text-[var(--pf-muted)] tracking-wider">
+                ระบบอื่น ๆ
               </div>
-              <button
-                type="button"
-                onClick={handleOpenCoop}
-                className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 group text-[var(--pf-text-secondary)] hover:text-[var(--pf-primary)] hover:bg-[var(--pf-soft)]"
-              >
-                <Building size={18} className="text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)] transition-transform duration-200 group-hover:scale-110" />
-                <span className="text-sm text-left flex-1">
-                  ระบบศูนย์ฝึกประสบการณ์
-                </span>
-                <ExternalLink size={14} className="text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)]" />
-              </button>
               {!['student', 'alumni'].includes(user?.role) && (
                 <a
                   href={withFromTheme(ERP_URL)}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => { e.currentTarget.href = withFromTheme(ERP_URL); }}
-                  className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 group text-[var(--pf-text-secondary)] hover:text-[var(--pf-primary)] hover:bg-[var(--pf-soft)]"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all duration-200 group text-[var(--pf-text-secondary)] hover:text-[var(--pf-primary)] hover:bg-[var(--pf-soft)]"
                 >
-                  <ShieldCheck size={18} className="text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)] transition-transform duration-200 group-hover:scale-110" />
-                  <span className="text-sm text-left flex-1">
-                    ระบบส่วนกลาง (LASC ERP)
+                  <ShieldCheck size={18} className="shrink-0 text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)] transition-transform duration-200 group-hover:scale-110" />
+                  <span className="text-[13px] text-left flex-1 whitespace-nowrap">
+                    ระบบส่วนกลาง
                   </span>
-                  <ExternalLink size={14} className="text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)]" />
+                  <ExternalLink size={14} className="shrink-0 text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)] opacity-70" />
                 </a>
               )}
+              <button
+                type="button"
+                onClick={handleOpenCoop}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all duration-200 group text-[var(--pf-text-secondary)] hover:text-[var(--pf-primary)] hover:bg-[var(--pf-soft)]"
+              >
+                <Building size={18} className="shrink-0 text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)] transition-transform duration-200 group-hover:scale-110" />
+                <span className="text-[13px] text-left flex-1 whitespace-nowrap">
+                  ระบบฝึกประสบการณ์วิชาชีพ
+                </span>
+                <ExternalLink size={14} className="shrink-0 text-[var(--pf-muted)] group-hover:text-[var(--pf-primary)] opacity-70" />
+              </button>
               {logoutError && (
                 <p className="px-4 pt-1 text-xs text-rose-600">{logoutError}</p>
               )}
