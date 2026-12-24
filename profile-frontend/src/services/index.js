@@ -7,7 +7,14 @@ export const authService = {
     return response.status === 200 ? response.data.data : null;
   },
 
-  logout: () => api.post('/auth/logout')
+  logout: () => api.post('/auth/logout'),
+
+  // ข้อมูลติดต่อ รูป และรหัสผ่านของตนเอง (บันทึกที่บัญชีกลางของ LASC ERP)
+  getContact: async () => (await api.get('/auth/contact')).data.data,
+  updateContact: async (fields, expectedVersion) => (await api.patch('/auth/contact', { ...fields, expectedVersion })).data.data,
+  changePassword: (currentPassword, newPassword) => api.post('/auth/password', { currentPassword, newPassword }),
+  setAvatar: async (dataUrl) => (await api.put('/auth/avatar', { dataUrl })).data.data.avatar,
+  removeAvatar: () => api.delete('/auth/avatar')
 };
 
 export const studentService = {
@@ -401,6 +408,9 @@ export { chatBoardService } from './chatBoard.service';
 // เข้าระบบศูนย์ฝึกประสบการณ์โดยไม่ต้องล็อกอินใหม่
 // ระบบศูนย์ฝึกประสบการณ์ใช้เซสชันเดียวกัน จึงเปิดได้ทันที
 export const COOP_URL = `${(import.meta.env.VITE_COOP_URL || (import.meta.env.DEV ? 'http://127.0.0.1:5173/coop' : '/coop')).replace(/\/+$/, '')}/`;
+
+// ระบบส่วนกลาง (LASC ERP) ใช้เซสชันเดียวกัน
+export const ERP_URL = `${(import.meta.env.VITE_ERP_APP_URL || (import.meta.env.DEV ? 'http://127.0.0.1:5199' : '/')).replace(/\/+$/, '')}/`;
 
 export const promotionService = {
   preview: async (data) => {

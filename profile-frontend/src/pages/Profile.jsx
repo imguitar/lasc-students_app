@@ -10,10 +10,13 @@ import {
   Plus, Trash2, Code2, Briefcase, FolderGit2, Award, ExternalLink, 
   CheckCircle2, BookOpen, Sparkles, Building2, Calendar, Layers, Star, 
   Clock, Globe, ArrowRight, RefreshCw, X, AlertCircle, Camera, UploadCloud, Image as ImageIcon,
-  MapPin, School, GraduationCap, Paperclip, CheckSquare, Square, Check, Search, Filter, Printer
+  MapPin, School, GraduationCap, Paperclip, CheckSquare, Square, Check, Search, Filter, Printer, Lock
 } from 'lucide-react';
 import api from '../services/api';
-import { studentService, skillService, uploadService, projectService } from '../services';
+import { authService, studentService, skillService, uploadService, projectService } from '../services';
+import { ChangePasswordDialog, ContactDialog } from '../components/OwnAccountDialogs';
+import { usePasswordAction } from '../utils/usePasswordAction';
+import { squareAvatar } from '../utils/squareAvatar';
 import { 
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter 
 } from '../components/ui/dialog';
@@ -48,7 +51,18 @@ const PORTFOLIO_CATEGORIES = [
 ];
 
 const Profile = () => {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, refreshUser } = useAuth();
+  const isStaff = !['student', 'alumni'].includes(user?.role);
+  // ข้อมูลติดต่อจากบัญชีกลาง (ใช้ร่วมกับ LASC ERP และระบบศูนย์ฝึก)
+  const [contact, setContact] = useState(null);
+  const [contactError, setContactError] = useState('');
+  const [isContactOpen, setIsContactOpen] = useState(false);
+  const [isPasswordOpen, setIsPasswordOpen] = usePasswordAction();
+  const loadContact = React.useCallback(() => {
+    setContactError('');
+    return authService.getContact().then(setContact, (failure) => setContactError(failure.response?.data?.message || 'โหลดข้อมูลติดต่อไม่สำเร็จ'));
+  }, []);
+  useEffect(() => { loadContact(); }, [loadContact]);
   const { toast } = useToast();
   const fileInputRef = useRef(null);
 
@@ -870,7 +884,9 @@ const Profile = () => {
   const avatarInitials = ((user?.profile?.firstname || user?.firstName || user?.username || 'U').charAt(0) +
     (user?.profile?.lastname || user?.lastName || '').charAt(0)).toUpperCase() || 'U';
 
-  const currentAvatarUrl = resumeData?.profile?.avatar_url || user?.profile?.avatar_url || user?.avatar_url;
+  const storedAvatarUrl = isStaff ? contact?.avatar : resumeData?.profile?.avatar_url || user?.profile?.avatar_url || user?.avatar_url;
+  // รูปสำเร็จรูปของ LASC ERP (preset:) ไม่มีไฟล์ให้แสดงในระบบนี้
+  const currentAvatarUrl = storedAvatarUrl?.startsWith('preset:') ? null : storedAvatarUrl;
 
   const handleAvatarFileSelect = (e) => {
     const file = e.target.files?.[0];
@@ -904,9 +920,12 @@ const Profile = () => {
     setAvatarLoading(true);
     try {
       const profileId = user?.profile?.profile_id || user?.student_id || user?.username;
-      const res = await uploadService.uploadAvatar(profileId, avatarFile);
+      const res = isStaff
+        ? { success: true, data: { avatar_url: await authService.setAvatar(await squareAvatar(avatarFile)) } }
+        : await uploadService.uploadAvatar(profileId, avatarFile);
       if (res.success) {
         const newAvatarUrl = res.data?.avatar_url;
+        setContact((prev) => prev && { ...prev, avatar: newAvatarUrl });
         toast({
           title: "อัปโหลดรูปโปรไฟล์สำเร็จ",
           description: "เปลี่ยนรูปประจำตัวเรียบร้อยแล้ว"
@@ -938,7 +957,7 @@ const Profile = () => {
       toast({
         variant: "destructive",
         title: "เกิดข้อผิดพลาด",
-        description: err.response?.data?.message || "ไม่สามารถอัปโหลดรูปโปรไฟล์ได้"
+        description: err.response?.data?.message || (err.response ? null : err.message) || "ไม่สามารถอัปโหลดรูปโปรไฟล์ได้"
       });
     } finally {
       setAvatarLoading(false);
@@ -949,8 +968,9 @@ const Profile = () => {
     setAvatarLoading(true);
     try {
       const profileId = user?.profile?.profile_id || user?.student_id || user?.username;
-      const res = await uploadService.deleteAvatar(profileId);
+      const res = isStaff ? await authService.removeAvatar().then(() => ({ success: true })) : await uploadService.deleteAvatar(profileId);
       if (res.success) {
+        setContact((prev) => prev && { ...prev, avatar: null });
         toast({
           title: "ลบรูปโปรไฟล์สำเร็จ",
           description: "รีเซ็ตรูปประจำตัวเป็นรูปเริ่มต้นแล้ว"
@@ -1215,14 +1235,19 @@ const Profile = () => {
                 <User className="w-4 h-4 text-purple-600" />
                 ข้อมูลช่องทางติดต่อ
               </h3>
+              {contactError && (
+                <p role="alert" className="text-xs text-rose-700">
+                  {contactError} <button type="button" onClick={loadContact} className="font-semibold underline">ลองใหม่</button>
+                </p>
+              )}
               <div className="space-y-3 text-xs">
                 <div className="flex items-center text-gray-700">
                   <Mail className="w-4 h-4 text-purple-600 mr-2.5 shrink-0" />
-                  <span className="font-medium truncate">{user?.email || '-'}</span>
+                  <span className="font-medium truncate">{contact?.email || user?.email || '-'}</span>
                 </div>
                 <div className="flex items-center text-gray-700">
                   <Phone className="w-4 h-4 text-purple-600 mr-2.5 shrink-0" />
-                  <span>{resumeData?.profile?.phone || user?.phone || 'ยังไม่ได้ระบุ'}</span>
+                  <span>{contact?.phone || resumeData?.profile?.phone || user?.phone || 'ยังไม่ได้ระบุ'}</span>
                 </div>
                 {resumeData?.profile?.linkedin_url && (
                   <div className="flex items-center text-gray-700">
@@ -1248,7 +1273,7 @@ const Profile = () => {
                     <span className="text-gray-600 text-[11px]">
                       {(() => {
                         const cur = resumeData?.addresses?.current || resumeData?.address;
-                        if (!cur) return 'ยังไม่ได้ระบุที่อยู่';
+                        if (!cur) return contact?.address || 'ยังไม่ได้ระบุที่อยู่';
                         const parts = [
                           cur.house_no ? `บ้านเลขที่ ${cur.house_no}` : '',
                           cur.village_no ? `หมู่ ${cur.village_no}` : '',
@@ -1258,12 +1283,15 @@ const Profile = () => {
                           cur.province ? `จ.${cur.province}` : '',
                           cur.postal_code || ''
                         ].filter(Boolean);
-                        return parts.length > 0 ? parts.join(' ') : (cur.address_line || 'ยังไม่ได้ระบุที่อยู่');
+                        return parts.length > 0 ? parts.join(' ') : (cur.address_line || contact?.address || 'ยังไม่ได้ระบุที่อยู่');
                       })()}
                     </span>
                   </div>
                 </div>
               </div>
+              <Button type="button" disabled={!contact} onClick={() => setIsContactOpen(true)} className="w-full h-11 rounded-xl bg-purple-600 hover:bg-purple-700 text-white">
+                <Edit className="w-4 h-4 mr-2" aria-hidden="true" /> แก้ไขข้อมูลติดต่อ
+              </Button>
             </div>
 
             {/* Bio Card */}
@@ -1283,10 +1311,14 @@ const Profile = () => {
           <div className="md:col-span-2 space-y-6">
             {/* Academic Detail Card */}
             <div className="bg-white rounded-2xl border border-purple-100/50 p-6 shadow-sm">
-              <h3 className="text-sm font-bold text-purple-950 uppercase tracking-wider mb-4 flex items-center gap-2">
+              <h3 className="text-sm font-bold text-purple-950 uppercase tracking-wider mb-1 flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-purple-600" />
                 ข้อมูลสังกัดและสถานะทางการศึกษา
               </h3>
+              <p className="text-xs text-gray-500 mb-4 flex items-start gap-1.5">
+                <Lock className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
+                ข้อมูลจากทะเบียนกลาง รวมถึงบทบาทในระบบนี้ ({getRoleLabel(user?.role)}) แก้ไขเองไม่ได้ หากไม่ถูกต้องกรุณาแจ้งผู้ดูแลระบบ
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
                   <span className="text-gray-400 block mb-1">รหัสประจำตัว</span>
@@ -1327,10 +1359,15 @@ const Profile = () => {
                 <KeyRound className="w-4 h-4 text-purple-600" />
                 ความปลอดภัยบัญชี
               </h3>
-              <p className="text-sm text-gray-600 mb-3">รหัสผ่านและการเชื่อมต่อ LINE ใช้ร่วมกันทุกระบบ จัดการได้ที่ LASC ERP</p>
-              <a href={user?.account_url} className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium">
-                <KeyRound className="w-4 h-4" aria-hidden="true" /> จัดการบัญชีและรหัสผ่าน
-              </a>
+              <p className="text-sm text-gray-600 mb-3">รหัสผ่านใช้ร่วมกันทุกระบบ ส่วนการเชื่อมต่อ LINE และตั้งค่าบัญชีขั้นสูงอยู่ที่ LASC ERP</p>
+              <div className="flex flex-wrap gap-2.5">
+                <Button type="button" disabled={!contact} onClick={() => setIsPasswordOpen(true)} className="h-11 px-5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white">
+                  <KeyRound className="w-4 h-4 mr-2" aria-hidden="true" /> {contact?.hasPassword === false ? 'ตั้งรหัสผ่าน' : 'เปลี่ยนรหัสผ่าน'}
+                </Button>
+                <a href={user?.account_url} className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl border border-purple-200 text-purple-700 hover:bg-purple-50 text-sm font-medium">
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" /> จัดการบัญชีใน LASC ERP
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -3609,6 +3646,33 @@ const Profile = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {isContactOpen && contact && (
+        <ContactDialog
+          contact={contact}
+          showAddress={isStaff}
+          onClose={() => setIsContactOpen(false)}
+          onReload={() => { setIsContactOpen(false); loadContact(); }}
+          onSaved={(saved) => {
+            setContact(saved);
+            setIsContactOpen(false);
+            refreshUser();
+            if (!isStaff) fetchFullStudentData();
+            toast({ title: 'บันทึกข้อมูลติดต่อแล้ว', description: 'มีผลกับทุกระบบที่ใช้บัญชีนี้' });
+          }}
+        />
+      )}
+      {isPasswordOpen && contact && (
+        <ChangePasswordDialog
+          hasPassword={contact.hasPassword}
+          onClose={() => setIsPasswordOpen(false)}
+          onSaved={() => {
+            setIsPasswordOpen(false);
+            setContact((prev) => ({ ...prev, hasPassword: true }));
+            toast({ title: 'เปลี่ยนรหัสผ่านแล้ว', description: 'ใช้รหัสใหม่ได้กับทุกระบบ' });
+          }}
+        />
+      )}
 
       {/* Avatar Upload Dialog */}
       <Dialog open={isAvatarOpen} onOpenChange={setIsAvatarOpen}>

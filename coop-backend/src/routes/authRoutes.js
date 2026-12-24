@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const { authenticate, signOut } = require('../middlewares/auth');
-const { erpUrl, loginUrl } = require('../config/erp');
+const { erpUrl, loginUrl, ownAccount } = require('../config/erp');
 const { toFrontendUser, USER_SELECT_SQL, sendError } = require('../utils/helpers');
 
 // บัญชี รหัสผ่าน Google และ LINE Login อยู่ที่ lasc-erp ที่เดียว ระบบนี้ใช้เซสชันเดียวกัน (ดู middlewares/auth.js)
@@ -29,5 +29,12 @@ router.post('/logout', async (req, res) => {
     sendError(res, error);
   }
 });
+
+// ข้อมูลติดต่อ รูป และรหัสผ่านของบัญชีตนเอง: บันทึกที่บัญชีกลางของ lasc-erp
+router.get('/contact', authenticate, ownAccount.getContact);
+router.patch('/contact', authenticate, ownAccount.updateContact);
+router.post('/password', authenticate, ownAccount.changePassword);
+router.put('/avatar', authenticate, ownAccount.setAvatar);
+router.delete('/avatar', authenticate, ownAccount.removeAvatar);
 
 module.exports = router;
