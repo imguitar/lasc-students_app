@@ -1,0 +1,364 @@
+/* ==========================================================================
+ * LASC Student Database (profile-frontend) — Central Theme Tokens & Shared Navbar
+ * Locked to Light Mode. Single source of truth for BOTH Home & Dashboard.
+ * ========================================================================== */
+
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+
+  /* Core surfaces (anchored to Dashboard Layout.jsx) */
+  --pf-bg: #faf9fe;
+  --pf-surface: #ffffff;
+  --pf-surface-nested: #f6f3fc;
+  --pf-nav-bg: rgba(255, 255, 255, 0.88);
+  --pf-nav-border: rgba(233, 213, 255, 0.75);
+  --pf-nav-shadow: 0 2px 12px rgba(46, 16, 101, 0.04);
+
+  /* Typography */
+  --pf-text: #0f172a;
+  --pf-text-secondary: #4b425d;
+  --pf-muted: #6c6280;
+
+  /* Brand & Accent */
+  --pf-brand-accent: #7c3aed; /* purple-600: identical on Home & Dashboard */
+  --pf-primary: #6d28d9;
+  --pf-primary-bright: #7c3aed;
+  --pf-primary-hover: #5b21b6;
+  --pf-soft: #f5f3ff;
+  --pf-soft-border: #e9d5ff;
+  --pf-border: #e9e2f3;
+  --pf-border-strong: #c4b5fd;
+
+  /* Role pill (amber, matching Dashboard Layout.jsx) */
+  --pf-gold: #b45309;
+  --pf-gold-bg: #fffbeb;
+  --pf-gold-border: #fde68a;
+
+  /* Elevation */
+  --pf-shadow: 0 1px 3px rgba(46, 16, 101, 0.04), 0 8px 22px rgba(46, 16, 101, 0.04);
+  --pf-shadow-hover: 0 8px 22px rgba(46, 16, 101, 0.09);
+  --pf-menu-shadow: 0 16px 40px rgba(30, 16, 56, 0.16);
+
+  /* Status */
+  --pf-warn-bg: #fffbeb;
+  --pf-warn-border: #fde68a;
+  --pf-warn-text: #92400e;
+  --pf-danger: #be123c;
+}
+
+/* ==========================================================================
+ * Shared Navbar (Home & Dashboard — 100% identical structure & colors)
+ * ========================================================================== */
+.pf-navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  height: 64px;
+  background: var(--pf-nav-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--pf-nav-border);
+  box-shadow: var(--pf-nav-shadow);
+  font-family: 'Outfit', 'Kanit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.pf-navbar-inner {
+  width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pf-navbar-inner.is-contained {
+  max-width: 1180px;
+}
+@media (min-width: 640px) {
+  .pf-navbar-inner { padding: 0 24px; }
+}
+@media (min-width: 1024px) {
+  .pf-navbar-inner:not(.is-contained) { padding: 0 32px; }
+}
+
+.pf-navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pf-nav-menu-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--pf-soft-border);
+  background: var(--pf-surface);
+  color: var(--pf-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.pf-nav-menu-btn:hover {
+  background: var(--pf-soft);
+  border-color: var(--pf-border-strong);
+}
+@media (min-width: 768px) {
+  .pf-nav-menu-btn { display: none; }
+}
+
+.pf-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+}
+.pf-brand-logo {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.pf-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pf-brand-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--pf-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pf-brand-accent {
+  color: var(--pf-brand-accent);
+  font-weight: 800;
+}
+.pf-brand-sub {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--pf-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 640px) {
+  .pf-brand-title { font-size: 17px; }
+  .pf-brand-sub { font-size: 11.5px; }
+}
+@media (max-width: 420px) {
+  .pf-brand-sub { display: none; }
+}
+
+.pf-navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Shared Notification Bell Button */
+.pf-bell-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 1px solid var(--pf-soft-border);
+  background: var(--pf-surface);
+  color: var(--pf-primary);
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.pf-bell-btn:hover,
+.pf-bell-btn.is-open {
+  background: var(--pf-soft);
+  border-color: var(--pf-border-strong);
+}
+
+/* Navbar primary button (Login on logged-out Home / Shortcut on logged-in Home) */
+.pf-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--pf-primary);
+  background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: filter 0.15s ease;
+}
+.pf-nav-btn:hover { filter: brightness(1.08); }
+@media (max-width: 639px) {
+  .pf-nav-shortcut { display: none; }
+}
+@media (max-width: 420px) {
+  .pf-nav-btn { padding: 0 10px; font-size: 12px; gap: 4px; }
+}
+
+/* Shared User Profile Dropdown (HomeUserMenu — used on Home & Dashboard) */
+.pf-user { position: relative; }
+.pf-user-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 3px 6px 3px 4px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--pf-text);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.pf-user-trigger:hover,
+.pf-user-trigger[aria-expanded="true"] {
+  background: var(--pf-soft);
+  border-color: var(--pf-soft-border);
+}
+.pf-user-avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--pf-soft);
+  border: 1px solid var(--pf-soft-border);
+  color: var(--pf-brand-accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+.pf-user-info {
+  display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+  text-align: left;
+  gap: 3px;
+}
+@media (min-width: 640px) {
+  .pf-user-info { display: flex; }
+}
+.pf-user-name {
+  max-width: 165px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pf-text);
+}
+.pf-user-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--pf-gold);
+  background: var(--pf-gold-bg);
+  border: 1px solid var(--pf-gold-border);
+  white-space: nowrap;
+}
+.pf-user-chevron {
+  width: 15px;
+  height: 15px;
+  color: var(--pf-muted);
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+.pf-user-trigger[aria-expanded="true"] .pf-user-chevron { transform: rotate(180deg); }
+@media (max-width: 420px) {
+  .pf-user-chevron { display: none; }
+}
+
+.pf-user-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 260px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border: 1px solid var(--pf-border);
+  border-radius: 14px;
+  background: var(--pf-surface);
+  box-shadow: var(--pf-menu-shadow);
+  z-index: 60;
+}
+.pf-user-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 6px;
+  padding: 10px 10px 12px;
+  border-bottom: 1px solid var(--pf-border);
+  overflow-wrap: anywhere;
+}
+.pf-user-head strong { font-size: 13.5px; line-height: 1.35; color: var(--pf-text); }
+.pf-user-head-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--pf-muted);
+}
+.pf-user-menu > a,
+.pf-user-menu > button {
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pf-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pf-user-menu > :is(a, button):hover { background: var(--pf-soft); }
+.pf-user-menu svg { width: 17px; height: 17px; flex-shrink: 0; }
+.pf-user-menu > a svg { color: var(--pf-primary); }
+.pf-user-menu > .pf-user-logout { color: var(--pf-danger); }
+.pf-user-menu > button:disabled { opacity: 0.7; cursor: progress; }
+.pf-user-menu > p { margin: 4px 10px 8px; font-size: 12px; color: var(--pf-danger); }
+
+.pf-navbar :is(a, button):focus-visible {
+  outline: 2px solid var(--pf-primary-bright);
+  outline-offset: 2px;
+}
+
+/* Dashboard shell dark-mode alignment */
+.pf-shell {
+  min-height: 100vh;
+  background-color: var(--pf-bg);
+  color: var(--pf-text);
+}
+.pf-sidebar {
+  background: var(--pf-nav-bg);
+  border-right: 1px solid var(--pf-nav-border);
+}
