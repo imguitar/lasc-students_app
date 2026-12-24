@@ -12,11 +12,11 @@ const VARIANTS = {
   primary:
     'bg-violet-600 text-white border-0 shadow-sm hover:bg-violet-700 active:bg-violet-800',
   success:
-    'bg-emerald-600 text-white border-0 shadow-sm hover:bg-emerald-700 active:bg-emerald-800',
+    'bg-[var(--coop-success-solid)] text-white border-0 shadow-sm hover:bg-[var(--coop-success-solid-hover)] active:bg-[var(--coop-success-solid-hover)]',
   secondary:
-    'border border-solid border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100',
+    'border border-solid border-[var(--coop-border)] bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] shadow-sm hover:bg-[var(--coop-surface-hover)] hover:border-[var(--coop-border-strong)] hover:text-[var(--coop-text)]',
   danger:
-    'bg-rose-600 text-white border-0 shadow-sm hover:bg-rose-700 active:bg-rose-800',
+    'bg-[var(--coop-danger-solid)] text-white border-0 shadow-sm hover:bg-[var(--coop-danger-solid-hover)] active:bg-[var(--coop-danger-solid-hover)]',
 };
 
 const BASE =

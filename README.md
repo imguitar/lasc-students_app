@@ -1,6 +1,6 @@
 # LASC Students App
 
-Monorepo สำหรับระบบบริการนักศึกษา คณะศิลปศาสตร์และวิทยาศาสตร์ ประกอบด้วยระบบฐานข้อมูลนักศึกษาและระบบศูนย์ฝึกนักศึกษา โดยทั้งสองระบบใช้ฐานข้อมูล MySQL ร่วมกัน
+Monorepo สำหรับระบบบริการนักศึกษา คณะศิลปศาสตร์และวิทยาศาสตร์ ประกอบด้วยระบบฐานข้อมูลนักศึกษาและระบบศูนย์ฝึกนักศึกษา โดยทั้งสองระบบใช้ฐานข้อมูล PostgreSQL บัญชี เซสชัน และ LINE OA ของ `lasc-erp`
 
 ## ระบบภายในโครงการ
 
@@ -16,8 +16,8 @@ Monorepo สำหรับระบบบริการนักศึกษ�
 ├── profile-frontend/   # React + Vite
 ├── profile-backend/    # Express + Prisma
 ├── coop-frontend/      # React + Vite
-├── coop-backend/       # Express + MySQL
-├── db/                 # Schema, reference data และ migration
+├── coop-backend/       # Express + pg
+├── db/                 # SQL ของ MySQL เดิม (ใช้อ้างอิงตอนย้ายข้อมูลเท่านั้น)
 ├── docker-compose.yml
 └── DOCKER.md           # คู่มือ Docker ฉบับละเอียด
 ```
@@ -28,6 +28,7 @@ Monorepo สำหรับระบบบริการนักศึกษ�
 
 - Docker Desktop หรือ Docker Engine พร้อม Docker Compose
 - Git
+- `lasc-erp` ที่รัน migration ครบและเปิดอยู่
 
 เตรียม environment และเริ่มทุก service:
 
@@ -43,20 +44,35 @@ docker compose ps
 docker compose logs -f
 ```
 
-เมื่อ MySQL เริ่มด้วย data volume ใหม่ ระบบจะนำเข้า schema และข้อมูลอ้างอิงจาก `db/` โดยอัตโนมัติ
+ระบบนี้ไม่มีฐานข้อมูลของตัวเอง schema ทั้งหมดอยู่ใน `lasc-erp/migrations`
 
 ## URL สำหรับ Local Development
 
 | Service | URL |
 |---|---|
-| Profile frontend | http://localhost:3000 |
-| Profile API | http://localhost:5001/api |
-| Co-op frontend | http://localhost:5173/coop |
-| Co-op API | http://localhost:5002/api |
-| phpMyAdmin | http://localhost:8080 |
-| MySQL | `localhost:3307` |
+| Profile frontend | http://127.0.0.1:3000/student-profile |
+| Profile API | http://127.0.0.1:5001/api |
+| Co-op frontend | http://127.0.0.1:5173/coop |
+| Co-op API | http://127.0.0.1:5002/api |
+| LASC ERP (เข้าสู่ระบบ) | http://127.0.0.1:5199 |
 
-พอร์ตและค่าการเชื่อมต่อสามารถแก้ไขได้ในไฟล์ `.env`
+ทุกระบบต้องเปิดด้วย hostname เดียวกัน (`127.0.0.1`) เพราะคุกกี้เซสชันผูกกับ hostname
+
+## Environment
+
+| ตัวแปร | ใช้ที่ | ความหมาย |
+|---|---|---|
+| `DATABASE_URL` | ทั้งสอง backend | PostgreSQL ของ lasc-erp |
+| `DB_POOL_MAX` | coop | จำนวน connection สูงสุด (ค่าเริ่มต้น 10); profile ใช้ `?connection_limit=` ใน `DATABASE_URL` |
+| `ERP_API_URL` | ทั้งสอง backend | ที่อยู่ API ของ lasc-erp เมื่อเรียกจาก backend (ข้อมูลติดต่อ รูป และรหัสผ่านของตนเอง) ไม่ตั้ง = ใช้ `ERP_WEB_URL`; ใน docker compose คือ `http://host.docker.internal:4199` |
+| `ERP_WEB_URL` | ทั้งสอง backend | ที่อยู่หน้าเว็บ lasc-erp (หน้าเข้าสู่ระบบ) |
+| `PROFILE_PUBLIC_URL`, `COOP_PUBLIC_URL` | ทั้งสอง backend | ที่อยู่ที่ผู้ใช้เปิด รวม path `/student-profile` หรือ `/coop` ใช้กลับมาหลังเข้าสู่ระบบและทำลิงก์ในอีเมล |
+| `AUTH_COOKIE_PREFIX`, `AUTH_COOKIE_DOMAIN` | ทั้งสอง backend | ต้องตรงกับที่ lasc-erp ใช้ (ค่าเริ่มต้น `lasc` และไม่ระบุ domain) |
+| `CORS_ORIGIN` | ทั้งสอง backend | เว็บที่เรียก API ได้ (origin เท่านั้น ไม่มี path) คั่นด้วยจุลภาค |
+| `LINE_MESSAGING_ACCESS_TOKEN`, `LINE_OA_ADD_FRIEND_URL` | coop | LINE OA ตัวเดียวกับ lasc-erp |
+| `SMTP_*`, `GMAIL_*`, `EMAIL_*`, `ADMIN_EMAIL` | ทั้งสอง backend | ส่งอีเมล (เหมือนเดิม) |
+| `VITE_API_URL`, `VITE_COOP_URL` | profile-frontend | ที่อยู่ API และหน้าเว็บ coop ไม่ตั้ง = `/student-profile/api` และ `/coop` บน hostname เดียวกัน |
+| `VITE_API_BASE_URL`, `VITE_PROFILE_URL` | coop-frontend | ที่อยู่ API และหน้าเว็บ profile |
 
 ## คำสั่งที่ใช้บ่อย
 
@@ -68,7 +84,7 @@ docker compose logs -f <service>
 docker compose up -d --build <service>
 ```
 
-ชื่อ service ที่ใช้งานได้ ได้แก่ `mysql`, `phpmyadmin`, `profile-backend`, `profile-frontend`, `coop-backend` และ `coop-frontend`
+ชื่อ service ที่ใช้งานได้ ได้แก่ `profile-backend`, `profile-frontend`, `coop-backend` และ `coop-frontend`
 
 ## พัฒนาโดยไม่ใช้ Docker
 
@@ -91,30 +107,28 @@ npm run dev
 
 ก่อนเปิด backend โดยไม่ใช้ Docker ต้องตั้งค่า database และ environment ตามไฟล์ `.env.example` ภายในแต่ละโฟลเดอร์
 
-## ฐานข้อมูล
+## ฐานข้อมูลและบัญชี
 
-- `db/01-schema.sql` — โครงสร้างฐานข้อมูลกลาง
-- `db/02-reference-data.sql` — ข้อมูลคณะและสาขาวิชาที่ระบบต้องใช้
-- `db/migrations/` — migration สำหรับฐานข้อมูลเดิม
+- ทะเบียนนักศึกษา `public.students` เป็นชุดเดียวกับ มคอ.5 ของ lasc-erp แก้ที่ระบบใดก็เห็นทันที
+  ทุกระบบแก้ผ่าน `student_app.update_student`: ค่าว่างไม่ทับของเดิม และแก้จากข้อมูลเก่าได้ `409`
+- ข้อมูลบุคลากร สาขาวิชา ประธานสาขา และรหัสผ่าน จัดการใน lasc-erp ที่เดียว
+- บทบาทของ coop (`coop_admin`, `coop_staff`, `coop_advisor`) อ่านจาก `iam.role_grants` ของ lasc-erp (ต้องรัน migration `0086` ก่อน) หน้าสิทธิ์การใช้งานมีเฉพาะ `coop_admin` แอดมินของ lasc-erp ไม่ได้เป็นแอดมิน coop โดยอัตโนมัติ ส่วน profile ใช้ `profile.staff_roles` ด้วย `profile-backend/scripts/manage-staff-role.js`
+- พี่เลี้ยงสถานประกอบการใช้ลิงก์แบบ token เดิม ไม่ต้องมีบัญชี
 
-## เข้าสู่ระบบครั้งเดียว (SSO)
+## เข้าสู่ระบบ
 
-ผู้ใช้ล็อกอินที่ระบบฐานข้อมูลนักศึกษาเท่านั้น แล้วเลือกเมนู **ระบบศูนย์ฝึกประสบการณ์**
-ในแถบเมนูด้านซ้ายเพื่อเข้าระบบศูนย์ฝึกต่อได้ทันทีโดยไม่ต้องกรอกรหัสผ่านซ้ำ ใช้ได้กับทุก role
+ผู้ใช้เข้าสู่ระบบที่ lasc-erp ครั้งเดียว แล้วใช้ profile และ coop ได้ทันที backend อ่านคุกกี้เซสชันของ lasc-erp
+แล้วตรวจกับ `iam.sessions` เองทุกคำขอ หน้าเว็บไม่เก็บ token ออกจากระบบที่ใดที่หนึ่งถือว่าออกจากทุกระบบ
 
-ขั้นตอนเบื้องหลัง:
+## ทดสอบ backend
 
-1. `POST /api/auth/sso-ticket` (ระบบ Profile) ออกตั๋วอายุ 60 วินาที ใช้ได้ครั้งเดียว
-2. เบราว์เซอร์ไปที่ `<COOP_PUBLIC_URL>/sso?ticket=...`
-3. `POST /api/auth/sso` (ระบบ Coop) ตรวจตั๋ว อ่านผู้ใช้จากตาราง `user` ที่ใช้ร่วมกัน
-   แล้วออก token ของระบบศูนย์ฝึกให้
+ทดสอบกับ PostgreSQL จริงบนสำเนาชั่วคราวเท่านั้น (สร้างโดย `lasc-erp/scripts/student-migration/copy-database.ts`):
 
-ตั๋วไม่ใช่ session token และหน้า `/sso` จะลบตั๋วออกจาก URL ทันทีที่แลกเสร็จ
-ต้องตั้ง `SSO_SHARED_SECRET` ให้ตรงกันทั้งสอง backend มิฉะนั้นเมนูนี้จะแจ้งว่ายังเชื่อมระบบไม่ได้
+```bash
+TEST_DATABASE_URL=postgres://lasc_erp_app@127.0.0.1:<port>/lasc_erp_migration_copy npm test
+```
 
-หน้า login ของระบบศูนย์ฝึก (`/coop/login`) ยังใช้งานได้ตามปกติสำหรับกรณีเข้าตรง
-
-ทั้ง Profile และ Co-op ใช้ฐานข้อมูล `lascstudent` ร่วมกัน กรุณาสำรองข้อมูลก่อนรัน migration หรือสร้าง volume ใหม่ใน production
+`tests/e2e` เขียนไว้กับ MySQL และหน้า login เดิม ยังไม่ได้ปรับให้ใช้กับระบบใหม่
 
 ## เอกสารเพิ่มเติม
 

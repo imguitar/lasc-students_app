@@ -61,27 +61,27 @@ const Modal = ({
         role="dialog"
         aria-modal="true"
         aria-label={typeof title === 'string' ? title : undefined}
-        className={`w-full ${maxWidthClass} rounded-t-[28px] rounded-b-none md:rounded-2xl max-h-[90vh] flex flex-col bg-white overflow-hidden shadow-2xl transition-transform duration-300 ease-out ${
+        className={`w-full ${maxWidthClass} rounded-t-[28px] rounded-b-none md:rounded-2xl max-h-[90vh] flex flex-col bg-[var(--coop-modal-bg)] border border-solid border-[var(--coop-border)] text-[var(--coop-text)] overflow-hidden shadow-2xl transition-transform duration-300 ease-out ${
           visible ? 'translate-y-0' : 'translate-y-full md:translate-y-0'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* แถบจับลาก (มือถือเท่านั้น) */}
         <div className="flex justify-center pt-3 pb-1 md:hidden" aria-hidden="true">
-          <span className="bg-slate-300 w-10 h-1.5 rounded-full" />
+          <span className="bg-[var(--coop-border-strong)] w-10 h-1.5 rounded-full" />
         </div>
 
         {(title || onClose) && (
           <div className="flex items-start justify-between gap-3 px-6 pt-3 md:pt-5 pb-2">
             <div className="flex items-start gap-3 min-w-0">
               {Icon && (
-                <span className="w-10 h-10 rounded-xl bg-purple-50 border border-[#E9E5F5] text-purple-800 flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-xl bg-[var(--coop-primary-soft)] border border-solid border-[var(--coop-primary-soft-border)] text-[var(--coop-primary)] flex items-center justify-center shrink-0">
                   <Icon className="w-5 h-5" aria-hidden="true" />
                 </span>
               )}
               <div className="min-w-0">
-                {title && <h3 className="m-0 text-base md:text-lg font-bold text-slate-900 leading-snug">{title}</h3>}
-                {subtitle && <p className="m-0 mt-0.5 text-xs md:text-sm text-slate-500 leading-relaxed">{subtitle}</p>}
+                {title && <h3 className="m-0 text-base md:text-lg font-bold text-[var(--coop-text)] leading-snug">{title}</h3>}
+                {subtitle && <p className="m-0 mt-0.5 text-xs md:text-sm text-[var(--coop-muted)] leading-relaxed">{subtitle}</p>}
               </div>
             </div>
             {onClose && (
@@ -89,7 +89,7 @@ const Modal = ({
                 type="button"
                 onClick={onClose}
                 aria-label="ปิดหน้าต่าง"
-                className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 border-0 bg-transparent cursor-pointer transition-colors"
+                className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-[var(--coop-muted)] hover:text-[var(--coop-text)] hover:bg-[var(--coop-surface-hover)] border-0 bg-transparent cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -100,7 +100,7 @@ const Modal = ({
         <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-4">{children}</div>
 
         {actions && (
-          <div className="sticky bottom-0 bg-white/95 backdrop-blur-md px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 grid grid-cols-2 gap-3">
+          <div className="sticky bottom-0 bg-[var(--coop-modal-bg)] backdrop-blur-md px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-solid border-[var(--coop-divider)] grid grid-cols-2 gap-3">
             {actions}
           </div>
         )}

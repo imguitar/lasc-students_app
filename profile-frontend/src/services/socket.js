@@ -1,25 +1,15 @@
 import { io } from 'socket.io-client';
+import { BACKEND_URL } from './api';
 
 let socket = null;
 
 export const getSocket = () => {
-  const token = localStorage.getItem('token');
-  if (!token) return null;
-
   if (!socket) {
-    let socketUrl = window.location.origin;
-    const apiUrl = import.meta.env.VITE_API_URL;
-    if (apiUrl && apiUrl.startsWith('http')) {
-      try {
-        const urlObj = new URL(apiUrl);
-        socketUrl = urlObj.origin;
-      } catch (e) {
-        socketUrl = window.location.origin;
-      }
-    }
+    const backend = new URL(BACKEND_URL || '/', window.location.origin);
 
-    socket = io(socketUrl, {
-      auth: { token },
+    socket = io(backend.origin, {
+      path: `${backend.pathname.replace(/\/+$/, '')}/socket.io`,
+      withCredentials: true,
       transports: ['websocket', 'polling'],
       autoConnect: true,
       reconnection: true,

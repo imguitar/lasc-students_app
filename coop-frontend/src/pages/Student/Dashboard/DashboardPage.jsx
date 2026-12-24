@@ -40,6 +40,7 @@ import {
 import { getEffectiveInternshipStatus } from '../../../utils/internshipStatus';
 import StatusBadge from '../../../components/StatusBadge';
 import { MessageSquareQuote, Info, ArrowRight, CalendarX, User, Video, MapPin, LayoutDashboard } from 'lucide-react';
+import { isOffice } from '../../../utils/roles';
 
 const handleDownloadFile = (dataUrl, fileName = 'หนังสือส่งตัวฝึกงาน.pdf') => {
   downloadFileSmart(dataUrl, fileName);
@@ -67,7 +68,7 @@ const DashboardPage = () => {
       return null;
     }
     const user = JSON.parse(userStr);
-    if (user.role === 'admin') { navigate('/admin-dashboard'); return null; }
+    if (isOffice(user.role)) { navigate('/admin-dashboard'); return null; }
     if (user.role === 'advisor') { navigate('/advisor-dashboard'); return null; }
     if (user.role !== 'student') {
       navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));
@@ -291,55 +292,26 @@ const DashboardPage = () => {
         <>
         {/* Timeline & Important Schedule Card */}
         <div
-          className="rounded-[24px] bg-white border border-violet-100 shadow-[0_8px_30px_rgba(124,58,237,0.04)] p-6 mb-6"
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '24px',
-            border: '1px solid #ede9fe',
-            boxShadow: '0 8px 30px rgba(124, 58, 237, 0.04)',
-            padding: '24px',
-            marginBottom: '24px',
-          }}
+          className="rounded-[24px] bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-[var(--coop-shadow)] p-6 mb-6"
         >
           <div className="flex items-center justify-between flex-wrap gap-2.5 mb-5">
             <div className="flex items-center gap-3">
               <div
-                className="w-10 h-10 rounded-2xl bg-violet-50 text-violet-600 border border-violet-200/80 flex items-center justify-center shrink-0"
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 16,
-                  backgroundColor: '#f5f3ff',
-                  borderColor: 'rgba(221, 214, 254, 0.8)',
-                  color: '#7c3aed',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
+                className="w-10 h-10 rounded-2xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center shrink-0"
               >
                 <CalendarIcon style={{ width: 22, height: 22 }} />
               </div>
               <div>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.25 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'var(--coop-text)', lineHeight: 1.25 }}>
                   กำหนดการสำคัญการฝึกประสบการณ์วิชาชีพ
                 </Typography>
-                <Typography variant="caption" sx={{ color: '#64748b', mt: 0.5, display: 'block' }}>
+                <Typography variant="caption" sx={{ color: 'var(--coop-muted)', mt: 0.5, display: 'block' }}>
                   ข้อมูลและกรอบระยะเวลาสำคัญที่นักศึกษาต้องติดตาม
                 </Typography>
               </div>
             </div>
             <span
-              className="bg-violet-50 text-violet-700 border border-violet-200 rounded-full px-3 py-1 text-xs font-bold"
-              style={{
-                backgroundColor: '#f5f3ff',
-                color: '#6d28d9',
-                border: '1px solid #ddd6fe',
-                borderRadius: 9999,
-                padding: '4px 12px',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                display: 'inline-block',
-              }}
+              className="bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] rounded-full px-3 py-1 text-xs font-bold inline-block"
             >
               ปีการศึกษา {scheduleData?.academicYear || '2569'}
             </span>
@@ -347,52 +319,25 @@ const DashboardPage = () => {
 
           {hasSchedule ? (
             <div
-              className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-4 border-t border-dashed border-slate-100"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                gap: 14,
-                paddingTop: 16,
-                borderTop: '1px dashed #f1f5f9',
-              }}
+              className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-4 border-t border-dashed border-[var(--coop-divider)]"
             >
               {/* Timeline Item 1 */}
               <div
-                className="rounded-2xl border border-slate-100 bg-slate-50/40 p-4 flex items-start gap-3.5"
-                style={{
-                  borderRadius: 16,
-                  border: '1px solid #f1f5f9',
-                  backgroundColor: 'rgba(248, 250, 252, 0.4)',
-                  padding: 16,
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 14,
-                }}
+                className="rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-4 flex items-start gap-3.5"
               >
                 <div
-                  className="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0 mt-0.5"
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 12,
-                    backgroundColor: '#f5f3ff',
-                    color: '#7c3aed',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
+                  className="w-9 h-9 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0 mt-0.5"
                 >
                   <ClockIcon style={{ width: 18, height: 18 }} />
                 </div>
                 <div>
-                  <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600, display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontWeight: 600, display: 'block' }}>
                     ระยะเวลาฝึกงาน
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#1e293b', mt: 0.25 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'var(--coop-text)', mt: 0.25 }}>
                     {formatThaiDate(scheduleData.startDate)} – {formatThaiDate(scheduleData.endDate)}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mt: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block', mt: 0.5 }}>
                     {latestCompletedReloc?.new_company_name
                       ? `ปฏิบัติงานจริง ณ ${latestCompletedReloc.new_company_name} (ย้ายสถานที่ฝึกงาน)`
                       : 'ปฏิบัติงานจริง ณ สถานประกอบการที่ได้รับการอนุมัติ'}
@@ -402,11 +347,11 @@ const DashboardPage = () => {
 
               {/* Timeline Item 2 */}
               <div
-                className="rounded-2xl border border-slate-100 bg-slate-50/40 p-4 flex items-start gap-3.5"
+                className="rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-4 flex items-start gap-3.5"
                 style={{
                   borderRadius: 16,
-                  border: '1px solid #f1f5f9',
-                  backgroundColor: 'rgba(248, 250, 252, 0.4)',
+                  border: '1px solid var(--coop-border)',
+                  backgroundColor: 'var(--coop-surface-nested)',
                   padding: 16,
                   display: 'flex',
                   alignItems: 'flex-start',
@@ -414,13 +359,13 @@ const DashboardPage = () => {
                 }}
               >
                 <div
-                  className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0 mt-0.5"
+                  className="w-9 h-9 rounded-xl bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] flex items-center justify-center shrink-0 mt-0.5"
                   style={{
                     width: 36,
                     height: 36,
                     borderRadius: 12,
-                    backgroundColor: '#fef2f2',
-                    color: '#dc2626',
+                    backgroundColor: 'var(--coop-danger-bg)',
+                    color: 'var(--coop-danger)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -430,13 +375,13 @@ const DashboardPage = () => {
                   <DocumentTextIcon style={{ width: 18, height: 18 }} />
                 </div>
                 <div>
-                  <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600, display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--coop-muted)', fontWeight: 600, display: 'block' }}>
                     กำหนดส่งเอกสารประเมิน / เล่มรายงาน
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#dc2626', mt: 0.25 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'var(--coop-danger)', mt: 0.25 }}>
                     ภายในวันที่ {scheduleData.documentDeadline ? formatThaiDate(scheduleData.documentDeadline) : formatThaiDate(scheduleData.endDate)}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mt: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: 'var(--coop-muted)', display: 'block', mt: 0.5 }}>
                     ส่งแบบประเมินและเล่มรายงานการฝึกงานฉบับสมบูรณ์
                   </Typography>
                 </div>
@@ -444,11 +389,11 @@ const DashboardPage = () => {
             </div>
           ) : (
             <div
-              className="rounded-2xl border border-dashed border-violet-200 bg-violet-50/30 p-8 flex flex-col items-center justify-center text-center gap-2 mt-4"
+              className="rounded-2xl border border-dashed border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] p-8 flex flex-col items-center justify-center text-center gap-2 mt-4"
               style={{
                 borderRadius: '16px',
-                border: '1px dashed #ddd6fe',
-                backgroundColor: 'rgba(245, 243, 255, 0.3)',
+                border: '1px dashed var(--coop-primary-soft-border)',
+                backgroundColor: 'var(--coop-primary-soft)',
                 padding: '32px',
                 display: 'flex',
                 flexDirection: 'column',
@@ -458,11 +403,11 @@ const DashboardPage = () => {
                 gap: 8,
               }}
             >
-              <CalendarX className="w-8 h-8 text-violet-400" />
-              <div className="text-sm font-bold text-slate-700">
+              <CalendarX className="w-8 h-8 text-[var(--coop-primary)]" />
+              <div className="text-sm font-bold text-[var(--coop-text-secondary)]">
                 ยังไม่มีการประกาศกำหนดการ
               </div>
-              <div className="text-xs text-slate-400">
+              <div className="text-xs text-[var(--coop-muted)]">
                 ผู้ดูแลระบบยังไม่ได้กำหนดกรอบระยะเวลาการฝึกงานและวันส่งเอกสาร
               </div>
             </div>
@@ -478,31 +423,31 @@ const DashboardPage = () => {
           });
           return (
             <div
-              className={`mb-6 bg-white rounded-2xl border border-slate-200/80 border-l-4 shadow-sm hover:shadow-md transition-shadow overflow-hidden ${
+              className={`mb-6 bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] border-l-4 shadow-sm hover:shadow-md transition-shadow overflow-hidden ${
                 isCompleted ? 'border-l-emerald-500' : 'border-l-violet-600'
               }`}
             >
-              <div className="p-4 sm:p-5 bg-gradient-to-br from-violet-50/40 via-white to-indigo-50/30">
+              <div className="p-4 sm:p-5 bg-gradient-to-br from-[var(--coop-primary-soft)] via-[var(--coop-surface)] to-[var(--coop-primary-soft)]">
                 {/* Header: icon + title + badges */}
                 <div className="flex items-start gap-3.5">
                   <div
                     className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                      isCompleted ? 'bg-emerald-100 text-emerald-600' : 'bg-violet-100 text-violet-700'
+                      isCompleted ? 'bg-[var(--coop-success-bg)] text-[var(--coop-success)]' : 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)]'
                     }`}
                   >
                     {isCompleted ? <CheckCircleIcon style={{ width: 24, height: 24 }} /> : <CalendarIcon style={{ width: 24, height: 24 }} />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-base sm:text-lg font-bold text-slate-800 m-0">
+                      <h3 className="text-base sm:text-lg font-bold text-[var(--coop-text)] m-0">
                         {isCompleted ? 'ผลการนิเทศงาน (นิเทศเสร็จสิ้น)' : 'กำหนดการนิเทศงาน'}
                       </h3>
                       {/* Mode badge */}
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                           isOnline
-                            ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            ? 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border-[var(--coop-primary-soft-border)]'
+                            : 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border-[var(--coop-success-border)]'
                         }`}
                       >
                         {isOnline ? <Video className="w-3 h-3" /> : <MapPin className="w-3 h-3" />}
@@ -512,14 +457,14 @@ const DashboardPage = () => {
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                           isCompleted
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                            ? 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border-[var(--coop-success-border)]'
+                            : 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]'
                         }`}
                       >
                         {isCompleted ? 'นิเทศเรียบร้อยแล้ว' : 'รอนิเทศงาน'}
                       </span>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-500 m-0 mt-1">
+                    <p className="text-xs sm:text-sm text-[var(--coop-muted)] m-0 mt-1">
                       {isCompleted
                         ? 'อาจารย์นิเทศงานได้ดำเนินการนิเทศและประเมินผลการฝึกงานของคุณเรียบร้อยแล้ว'
                         : 'อาจารย์ที่ปรึกษาได้กำหนดวันนิเทศงานของคุณเรียบร้อยแล้ว'}
@@ -528,27 +473,27 @@ const DashboardPage = () => {
                 </div>
 
                 {/* Appointment info box */}
-                <div className="bg-slate-50 border border-slate-100 rounded-xl p-3.5 mt-3.5 space-y-2">
+                <div className="bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl p-3.5 mt-3.5 space-y-2">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-                      <CalendarIcon style={{ width: 14, height: 14 }} className="text-violet-500" />
+                    <span className="inline-flex items-center gap-1.5 text-xs text-[var(--coop-muted)] font-medium">
+                      <CalendarIcon style={{ width: 14, height: 14 }} className="text-[var(--coop-primary)]" />
                       วันที่นิเทศ:
                     </span>
-                    <span className="text-sm font-bold text-slate-800">{dateLabel}</span>
+                    <span className="text-sm font-bold text-[var(--coop-text)]">{dateLabel}</span>
                   </div>
                   {appt.advisorName && (
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-                        <User className="w-3.5 h-3.5 text-violet-500" />
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[var(--coop-muted)] font-medium">
+                        <User className="w-3.5 h-3.5 text-[var(--coop-primary)]" />
                         อาจารย์นิเทศ:
                       </span>
-                      <span className="text-sm font-semibold text-slate-700">{appt.advisorName}</span>
+                      <span className="text-sm font-semibold text-[var(--coop-text-secondary)]">{appt.advisorName}</span>
                     </div>
                   )}
                   {appt.note && (
                     <div className="flex items-start gap-2">
-                      <span className="text-xs text-slate-500 font-medium shrink-0">หมายเหตุ:</span>
-                      <span className="text-xs text-slate-600 leading-relaxed">{appt.note}</span>
+                      <span className="text-xs text-[var(--coop-muted)] font-medium shrink-0">หมายเหตุ:</span>
+                      <span className="text-xs text-[var(--coop-text-secondary)] leading-relaxed">{appt.note}</span>
                     </div>
                   )}
                 </div>
@@ -557,7 +502,7 @@ const DashboardPage = () => {
                 <div className="mt-3.5 flex justify-end">
                   <Link
                     to="/dashboard/notifications"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-600 hover:text-violet-700 transition no-underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--coop-primary)] hover:text-[var(--coop-primary)] transition no-underline"
                   >
                     ดูรายละเอียดในการแจ้งเตือน
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -620,7 +565,7 @@ const DashboardPage = () => {
             </div>
           ) : (
              <div className="no-request-tracker">
-              <ClockIcon className="no-request-emoji" style={{width:48, height:48, margin:"0 auto", display:"block", color:"#9ca3af"}} />
+              <ClockIcon className="no-request-emoji" style={{width:48, height:48, margin:"0 auto", display:"block", color:"var(--coop-muted)"}} />
                 <p>คุณยังไม่มีคำร้องที่กำลังดำเนินการ</p>
              </div>
           )}
@@ -633,7 +578,7 @@ const DashboardPage = () => {
             <h2>คำร้องล่าสุด</h2>
             {/* If active request exists, hide the button or show disabled state */}
             {hasActiveRequest && (
-                 <span className="info-text text-muted" style={{ fontSize: '0.9rem', color: '#e53e3e' }}>
+                 <span className="info-text text-muted" style={{ fontSize: '0.9rem', color: 'var(--coop-danger)' }}>
                     *คุณมีคำร้องที่กำลังดำเนินการ (ต้องรอผลการอนุมัติ/ปฏิเสธก่อนยื่นใหม่)
                  </span>
             )}
@@ -648,21 +593,14 @@ const DashboardPage = () => {
                 return (
                   <div
                     key={request.id}
-                    className="rounded-[24px] bg-white border border-slate-100 shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-6 transition-all hover:shadow-[0_12px_36px_rgba(124,58,237,0.06)]"
-                    style={{
-                      backgroundColor: '#ffffff',
-                      borderRadius: '24px',
-                      border: '1px solid #f1f5f9',
-                      boxShadow: '0 8px 30px rgba(0, 0, 0, 0.04)',
-                      padding: '24px',
-                    }}
+                    className="rounded-[24px] bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-[var(--coop-shadow)] p-6 transition-all"
                   >
                     <div className="flex justify-between items-start gap-4 flex-wrap sm:flex-nowrap mb-2">
                       <div>
-                        <h3 className="text-lg font-extrabold text-slate-900 mb-1 leading-snug">
+                        <h3 className="text-lg font-extrabold text-[var(--coop-text)] mb-1 leading-snug">
                           {request.companyName}
                         </h3>
-                        <p className="text-sm font-medium text-slate-500 m-0">
+                        <p className="text-sm font-medium text-[var(--coop-muted)] m-0">
                           {request.position}
                         </p>
                       </div>
@@ -671,34 +609,34 @@ const DashboardPage = () => {
 
                     {/* Rejection Comments */}
                     {(request.status === 'ไม่อนุมัติ (Admin)' && request.admin_comment) && (
-                      <div className="rounded-xl bg-rose-50/50 border border-rose-100/80 border-l-4 border-l-rose-500 p-3.5 flex flex-col gap-1 mt-3">
-                        <div className="text-xs font-bold text-rose-900 flex items-center gap-2">
-                          <Info className="w-4 h-4 text-rose-600 shrink-0" />
+                      <div className="rounded-xl bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] border-l-4 border-l-rose-500 p-3.5 flex flex-col gap-1 mt-3">
+                        <div className="text-xs font-bold text-[var(--coop-danger)] flex items-center gap-2">
+                          <Info className="w-4 h-4 text-[var(--coop-danger)] shrink-0" />
                           <span>เหตุผลที่ไม่อนุมัติ (Admin):</span>
                         </div>
-                        <p className="text-xs text-slate-600 pl-6 leading-relaxed m-0">
+                        <p className="text-xs text-[var(--coop-text-secondary)] pl-6 leading-relaxed m-0">
                           {request.admin_comment}
                         </p>
                       </div>
                     )}
                     {(request.status === 'ไม่อนุมัติ (อาจารย์)' && request.advisor_comment) && (
-                      <div className="rounded-xl bg-rose-50/50 border border-rose-100/80 border-l-4 border-l-rose-500 p-3.5 flex flex-col gap-1 mt-3">
-                        <div className="text-xs font-bold text-rose-900 flex items-center gap-2">
-                          <Info className="w-4 h-4 text-rose-600 shrink-0" />
+                      <div className="rounded-xl bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] border-l-4 border-l-rose-500 p-3.5 flex flex-col gap-1 mt-3">
+                        <div className="text-xs font-bold text-[var(--coop-danger)] flex items-center gap-2">
+                          <Info className="w-4 h-4 text-[var(--coop-danger)] shrink-0" />
                           <span>เหตุผลที่ไม่อนุมัติ (อาจารย์):</span>
                         </div>
-                        <p className="text-xs text-slate-600 pl-6 leading-relaxed m-0">
+                        <p className="text-xs text-[var(--coop-text-secondary)] pl-6 leading-relaxed m-0">
                           {request.advisor_comment}
                         </p>
                       </div>
                     )}
                     {(request.status === 'ปฏิเสธ' && request.company_comment) && (
-                      <div className="rounded-xl bg-rose-50/50 border border-rose-100/80 border-l-4 border-l-rose-500 p-3.5 flex flex-col gap-1 mt-3">
-                        <div className="text-xs font-bold text-rose-900 flex items-center gap-2">
-                          <Info className="w-4 h-4 text-rose-600 shrink-0" />
+                      <div className="rounded-xl bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] border-l-4 border-l-rose-500 p-3.5 flex flex-col gap-1 mt-3">
+                        <div className="text-xs font-bold text-[var(--coop-danger)] flex items-center gap-2">
+                          <Info className="w-4 h-4 text-[var(--coop-danger)] shrink-0" />
                           <span>เหตุผลที่ปฏิเสธ (บริษัท):</span>
                         </div>
-                        <p className="text-xs text-slate-600 pl-6 leading-relaxed m-0">
+                        <p className="text-xs text-[var(--coop-text-secondary)] pl-6 leading-relaxed m-0">
                           {request.company_comment}
                         </p>
                       </div>
@@ -706,23 +644,23 @@ const DashboardPage = () => {
 
                     {/* Admin / Advisor Comments without emojis */}
                     {request.status !== 'ไม่อนุมัติ (Admin)' && request.status !== 'ไม่อนุมัติ (อาจารย์)' && request.admin_comment && (
-                      <div className="rounded-xl bg-violet-50/50 border border-violet-100/80 border-l-4 border-l-violet-500 p-3.5 flex flex-col gap-1 mt-3">
-                        <div className="text-xs font-bold text-violet-900 flex items-center gap-2">
-                          <Info className="w-4 h-4 text-violet-600 shrink-0" />
+                      <div className="rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] border-l-4 border-l-violet-500 p-3.5 flex flex-col gap-1 mt-3">
+                        <div className="text-xs font-bold text-[var(--coop-primary)] flex items-center gap-2">
+                          <Info className="w-4 h-4 text-[var(--coop-primary)] shrink-0" />
                           <span>ข้อความ/คำแนะนำจากผู้ดูแลระบบ:</span>
                         </div>
-                        <p className="text-xs text-slate-600 pl-6 leading-relaxed m-0">
+                        <p className="text-xs text-[var(--coop-text-secondary)] pl-6 leading-relaxed m-0">
                           {request.admin_comment}
                         </p>
                       </div>
                     )}
                     {request.status !== 'ไม่อนุมัติ (Admin)' && request.status !== 'ไม่อนุมัติ (อาจารย์)' && request.advisor_comment && (
-                      <div className="rounded-xl bg-violet-50/50 border border-violet-100/80 border-l-4 border-l-violet-500 p-3.5 flex flex-col gap-1 mt-3">
-                        <div className="text-xs font-bold text-violet-900 flex items-center gap-2">
-                          <MessageSquareQuote className="w-4 h-4 text-violet-600 shrink-0" />
+                      <div className="rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] border-l-4 border-l-violet-500 p-3.5 flex flex-col gap-1 mt-3">
+                        <div className="text-xs font-bold text-[var(--coop-primary)] flex items-center gap-2">
+                          <MessageSquareQuote className="w-4 h-4 text-[var(--coop-primary)] shrink-0" />
                           <span>ข้อความ/คำแนะนำจากอาจารย์ที่ปรึกษา:</span>
                         </div>
-                        <p className="text-xs text-slate-600 pl-6 leading-relaxed m-0">
+                        <p className="text-xs text-[var(--coop-text-secondary)] pl-6 leading-relaxed m-0">
                           {request.advisor_comment}
                         </p>
                       </div>
@@ -730,14 +668,14 @@ const DashboardPage = () => {
 
                     {/* หนังสือส่งตัวฉบับใหม่จากการย้ายที่อนุมัติแล้ว — แสดงเหนือฉบับเดิม */}
                     {doneReloc?.new_dispatch_letter_file && (
-                      <div className="mt-3.5 p-3.5 rounded-2xl border border-emerald-100 bg-emerald-50/30 flex items-center justify-between flex-wrap gap-3">
+                      <div className="mt-3.5 p-3.5 rounded-2xl border border-[var(--coop-success-border)] bg-[var(--coop-success-bg)] flex items-center justify-between flex-wrap gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-emerald-100/70 text-emerald-700 flex items-center justify-center shrink-0">
+                          <div className="w-9 h-9 rounded-xl bg-[var(--coop-success-bg)] text-[var(--coop-success)] flex items-center justify-center shrink-0">
                             <DocumentTextIcon style={{ width: 20, height: 20 }} />
                           </div>
                           <div>
-                            <div className="text-sm font-bold text-slate-800">หนังสือส่งตัวฉบับใหม่ ({doneReloc.new_company_name})</div>
-                            <div className="text-xs text-emerald-600/80 font-medium">ออกหลังอนุมัติการย้ายสถานที่ฝึกงาน</div>
+                            <div className="text-sm font-bold text-[var(--coop-text)]">หนังสือส่งตัวฉบับใหม่ ({doneReloc.new_company_name})</div>
+                            <div className="text-xs text-[var(--coop-success)] font-medium">ออกหลังอนุมัติการย้ายสถานที่ฝึกงาน</div>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -745,7 +683,7 @@ const DashboardPage = () => {
                             href={getUploadUrl(doneReloc.new_dispatch_letter_file)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-11 px-4 rounded-xl shadow-xs transition flex items-center gap-1.5 no-underline"
+                            className="bg-[var(--coop-success-solid)] hover:bg-[var(--coop-success-solid-hover)] text-white font-semibold text-xs h-11 px-4 rounded-xl shadow-xs transition flex items-center gap-1.5 no-underline"
                           >
                             <EyeIcon style={{ width: 14, height: 14 }} />
                             <span>ดูเอกสาร</span>
@@ -756,7 +694,7 @@ const DashboardPage = () => {
                               const url = getUploadUrl(doneReloc.new_dispatch_letter_file);
                               downloadFileSmart(url, `หนังสือส่งตัว_${doneReloc.new_company_name || 'ใหม่'}${(url.match(/\.[a-z]+$/i) || ['.pdf'])[0]}`);
                             }}
-                            className="bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-xs h-11 px-4 rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                            className="bg-[var(--coop-surface)] hover:bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)] font-semibold text-xs h-11 px-4 rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
                           >
                             <ArrowDownTrayIcon style={{ width: 14, height: 14 }} />
                             <span>ดาวน์โหลด</span>
@@ -767,16 +705,16 @@ const DashboardPage = () => {
 
                     {/* Dispatch Letter Box — ซ่อนเมื่อมีหนังสือส่งตัวฉบับใหม่จากการย้ายแล้ว */}
                     {request.dispatchLetter && !doneReloc?.new_dispatch_letter_file && (
-                      <div className="mt-3.5 p-3.5 rounded-2xl border border-violet-100 bg-violet-50/30 flex items-center justify-between flex-wrap gap-3">
+                      <div className="mt-3.5 p-3.5 rounded-2xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] flex items-center justify-between flex-wrap gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-violet-100/70 text-violet-700 flex items-center justify-center shrink-0">
+                          <div className="w-9 h-9 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0">
                             <DocumentTextIcon style={{ width: 20, height: 20 }} />
                           </div>
                           <div>
-                            <div className="text-sm font-bold text-slate-800">
+                            <div className="text-sm font-bold text-[var(--coop-text)]">
                               เอกสารหนังสือส่งตัวฝึกงาน (Dispatch Letter)
                             </div>
-                            <div className="text-xs text-violet-600/80 font-medium">
+                            <div className="text-xs text-[var(--coop-primary)] font-medium">
                               {request.dispatchLetter.fileName || 'หนังสือส่งตัวจากผู้ดูแลระบบ'}
                             </div>
                           </div>
@@ -802,8 +740,7 @@ const DashboardPage = () => {
                                 const letter = request.dispatchLetter;
                                 handleDownloadFile(letter.dataUrl, letter.fileName || 'หนังสือส่งตัวฝึกงาน.pdf');
                               }}
-                              className="border border-violet-200 text-violet-700 hover:bg-violet-50 font-semibold text-xs h-11 px-4 rounded-xl transition flex items-center gap-1.5 cursor-pointer bg-white"
-                              style={{ border: '1px solid #ddd6fe', color: '#6d28d9', backgroundColor: '#ffffff' }}
+                              className="border border-[var(--coop-primary-soft-border)] text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] font-semibold text-xs h-11 px-4 rounded-xl transition flex items-center gap-1.5 cursor-pointer bg-[var(--coop-surface)]"
                             >
                               <ArrowDownTrayIcon style={{ width: 14, height: 14 }} />
                               <span>ดาวน์โหลด</span>
@@ -814,17 +751,17 @@ const DashboardPage = () => {
                     )}
 
                     {/* Card Footer */}
-                    <div className="flex justify-between items-center gap-4 pt-4 mt-4 border-t border-slate-100">
-                      <div className="text-xs text-slate-400 flex items-center gap-1.5">
+                    <div className="flex justify-between items-center gap-4 pt-4 mt-4 border-t border-[var(--coop-border)]">
+                      <div className="text-xs text-[var(--coop-muted)] flex items-center gap-1.5">
                         <span>ยื่นเมื่อ:</span>
-                        <span className="font-medium text-slate-600">
+                        <span className="font-medium text-[var(--coop-text-secondary)]">
                           {formatThaiDateTime(request.submittedDate).date} {formatThaiDateTime(request.submittedDate).time}
                         </span>
                       </div>
                       <Link
                         to={`/dashboard/request/${request.id}`}
-                        className="text-violet-600 hover:text-violet-700 font-semibold text-xs transition flex items-center gap-1 no-underline group"
-                        style={{ color: '#7c3aed', textDecoration: 'none' }}
+                        className="text-[var(--coop-primary)] hover:text-[var(--coop-primary)] font-semibold text-xs transition flex items-center gap-1 no-underline group"
+                        style={{ color: 'var(--coop-primary)', textDecoration: 'none' }}
                       >
                         <span>ดูรายละเอียด</span>
                         <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />

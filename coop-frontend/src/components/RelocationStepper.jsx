@@ -36,20 +36,20 @@ export const RELOCATION_STATUS_LABEL = {
 const RelocationStepper = ({ status }) => {
   if (status === 'rejected') {
     return (
-      <div className="flex items-center gap-2 rounded-xl bg-red-50 border border-red-100 px-3.5 py-2.5">
-        <XCircle className="w-4 h-4 text-red-500 shrink-0" />
-        <span className="text-xs font-semibold text-red-600">คำร้องไม่ได้รับอนุมัติ / ถูกตีกลับ</span>
+      <div className="flex items-center gap-2 rounded-xl bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] px-3.5 py-2.5">
+        <XCircle className="w-4 h-4 text-[var(--coop-danger)] shrink-0" />
+        <span className="text-xs font-semibold text-[var(--coop-danger)]">คำร้องไม่ได้รับอนุมัติ / ถูกตีกลับ</span>
       </div>
     );
   }
   const doneIndex = STEP_OF_STATUS[status] ?? -1;
   const icon = (done, active) => done ? (
-    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+    <CheckCircle2 className="w-5 h-5 text-[var(--coop-success)] shrink-0" />
   ) : (
-    <Circle className={`w-5 h-5 shrink-0 ${active ? 'text-violet-500' : 'text-slate-300'}`} />
+    <Circle className={`w-5 h-5 shrink-0 ${active ? 'text-[var(--coop-primary)]' : 'text-[var(--coop-muted)]'}`} />
   );
   const labelClass = (done, active) =>
-    `${done ? 'text-emerald-600' : active ? 'text-violet-600 font-semibold' : 'text-slate-400'}`;
+    `${done ? 'text-[var(--coop-success)]' : active ? 'text-[var(--coop-primary)] font-semibold' : 'text-[var(--coop-muted)]'}`;
   return (
     <>
       {/* Mobile: แนวตั้ง — อ่าน label ยาวได้เต็มบรรทัด ไม่ล้น */}
@@ -62,7 +62,7 @@ const RelocationStepper = ({ status }) => {
               <div className="flex flex-col items-center w-5 shrink-0">
                 {icon(done, active)}
                 {idx < STEPS.length - 1 && (
-                  <div className={`w-px flex-1 min-h-[10px] ${idx < doneIndex ? 'bg-emerald-300' : 'bg-slate-200'}`} />
+                  <div className={`w-px flex-1 min-h-[10px] ${idx < doneIndex ? 'bg-emerald-300' : 'bg-[var(--coop-surface-hover)]'}`} />
                 )}
               </div>
               <span className={`text-xs font-medium pb-4 leading-5 ${labelClass(done, active)}`}>
@@ -86,7 +86,7 @@ const RelocationStepper = ({ status }) => {
                 </span>
               </div>
               {idx < STEPS.length - 1 && (
-                <div className={`h-px flex-1 mx-1 mb-4 ${idx < doneIndex ? 'bg-emerald-300' : 'bg-slate-200'}`} />
+                <div className={`h-px flex-1 mx-1 mb-4 ${idx < doneIndex ? 'bg-emerald-300' : 'bg-[var(--coop-surface-hover)]'}`} />
               )}
             </div>
           );
@@ -99,7 +99,7 @@ const RelocationStepper = ({ status }) => {
 // จุดสถานะแบบกะทัดรัดสำหรับตารางจอเล็ก — hover ดู label ผ่าน title tooltip
 export const RelocationDots = ({ status }) => {
   if (status === 'rejected') {
-    return <XCircle className="w-4 h-4 text-red-500" title={RELOCATION_STATUS_LABEL.rejected} />;
+    return <XCircle className="w-4 h-4 text-[var(--coop-danger)]" title={RELOCATION_STATUS_LABEL.rejected} />;
   }
   const doneIndex = STEP_OF_STATUS[status] ?? -1;
   return (
@@ -107,7 +107,7 @@ export const RelocationDots = ({ status }) => {
       {STEPS.map((s, idx) => (
         <span
           key={s}
-          className={`w-2 h-2 rounded-full shrink-0 ${idx <= doneIndex ? 'bg-emerald-500' : idx === doneIndex + 1 ? 'bg-violet-500' : 'bg-slate-200'}`}
+          className={`w-2 h-2 rounded-full shrink-0 ${idx <= doneIndex ? 'bg-emerald-500' : idx === doneIndex + 1 ? 'bg-violet-500' : 'bg-[var(--coop-surface-hover)]'}`}
         />
       ))}
     </div>

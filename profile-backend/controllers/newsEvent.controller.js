@@ -1,6 +1,15 @@
 const prisma = require('../prismaClient');
+const { HttpError, sendError } = require('../utils/registry');
+const { PROFILE_WEB_URL } = require('../utils/erp');
+const { readNews } = require('../utils/newsInput');
+const { deleteNewsFiles, downloadUrl } = require('../utils/newsFiles');
 const emailService = require('../services/email.service');
 const notificationService = require('../services/notification.service');
+
+/**
+ * ข่าวสารและประกาศของทั้ง profile และ coop อยู่ใน student_app.news_events ตารางเดียว เขียนได้จากที่นี่ที่เดียว
+ * ใครเห็นข่าวใดตัดสินใน student_app.visible_news (lasc-erp migration 0087) ซึ่ง coop-backend ใช้ร่วมกัน
+ */
 
 // Helper to convert BE or CE year to CE number
 const parseYearToCE = (yearStr) => {
@@ -21,167 +30,142 @@ const computeStudentYear = (profileId) => {
   return Math.max(1, currentBE - entryBE + 1);
 };
 
-// @desc    Get all news and events with target group filtering
+const include = {
+  creator: { select: { id: true, role: true, first_name: true, last_name: true } },
+  department: { select: { id: true, department_name: true, department_id: true } },
+  faculty: { select: { id: true, faculty_name: true } }
+};
+
+const publishedAt = (row) => row.publish_at || row.created_at;
+const newestFirst = (a, b) => Number(b.is_pinned) - Number(a.is_pinned) || publishedAt(b) - publishedAt(a);
+
+const present = ({ image_url, attachment_url, attachment_name, type, legacy_announcement_id, notified_at, author_name, ...row }) => ({
+  ...row,
+  cover_image: image_url,
+  attachments: row.attachments.map((file) => ({ ...file, download_url: downloadUrl(file) })),
+  author: author_name || [row.creator?.first_name, row.creator?.last_name].filter(Boolean).join(' ') || null,
+  published_at: publishedAt(row)
+});
+const filesOf = (row) => [row.image_url, ...row.gallery.map((file) => file.url), ...row.attachments.map((file) => file.url)].filter(Boolean);
+
+const newsId = (req) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, 'รหัสไม่ถูกต้อง');
+  return id;
+};
+
+/**
+ * สิทธิ์จัดการข่าว: แอดมินจัดการได้ทั้งหมด, ผู้ดูแลระบบฝึกประสบการณ์จัดการข่าวที่แสดงใน coop,
+ * อาจารย์สร้างข่าวใน profile ถึงสาขาของตนเอง; null = ไม่มีสิทธิ์
+ */
+const newsScope = async (user) => {
+  if (user.role === 'admin') return { all: true, systems: ['profile', 'coop'] };
+  if (!['advisor', 'teacher'].includes(user.role)) return null;
+  const [{ coop }] = await prisma.$queryRaw`SELECT student_app.is_coop_admin(${user.id}) AS coop`;
+  return { all: false, coop, systems: coop ? ['profile', 'coop'] : ['profile'] };
+};
+exports.newsScope = newsScope;
+
+const requireScope = async (req) => {
+  const scope = await newsScope(req.user);
+  if (!scope) throw new HttpError(403, 'คุณไม่มีสิทธิ์จัดการข่าวสาร');
+  return scope;
+};
+const manageable = (scope, user) => (scope.all ? {} : { OR: [{ created_by: user.id }, ...(scope.coop ? [{ target_systems: { equals: ['coop'] } }] : [])] });
+const requireManageable = async (req) => {
+  const scope = await requireScope(req);
+  const row = await prisma.newsEvent.findFirst({ where: { id: newsId(req), ...manageable(scope, req.user) } });
+  if (row) return { scope, row };
+  if (await prisma.newsEvent.count({ where: { id: newsId(req) } })) throw new HttpError(403, 'คุณจัดการได้เฉพาะข่าวที่ตนเองดูแล');
+  throw new HttpError(404, 'ไม่พบข่าวนี้');
+};
+
+/** ผู้ที่ไม่ใช่แอดมินเลือกได้เฉพาะระบบและกลุ่มผู้อ่านในขอบเขตของตนเอง */
+const applyScope = async (data, scope, user) => {
+  if (scope.all || (scope.coop && data.target_systems.includes('coop'))) {
+    if (data.target_type.startsWith('department') && !data.department_id) throw new HttpError(400, 'กรุณาเลือกสาขาวิชา');
+    return data;
+  }
+  if (data.target_systems.includes('coop')) throw new HttpError(403, 'เฉพาะแอดมินและผู้ดูแลระบบฝึกประสบการณ์วิชาชีพเผยแพร่ข่าวในระบบฝึกประสบการณ์ได้');
+  const profile = await prisma.profile.findUnique({ where: { profile_id: user.username }, select: { department_id: true } });
+  if (!profile?.department_id) throw new HttpError(400, 'ไม่พบข้อมูลสาขาวิชาของคุณ จึงไม่สามารถสร้างข่าวสารได้');
+  return { ...data, target_type: data.target_type.endsWith('year') ? 'department_year' : 'department', department_id: profile.department_id, faculty_id: null };
+};
+
+/**
+ * แจ้งเตือนในแอปครั้งเดียวต่อข่าว เมื่อข่าวแสดงใน profile แล้ว (ข่าวที่ตั้งเวลาไว้ถูกเรียกจาก server.js ทุกนาที)
+ * จองข่าวด้วย notified_at ก่อนส่ง จึงไม่ซ้ำแม้มีหลายคำขอพร้อมกัน
+ */
+const notifyLiveNews = async () => {
+  const live = await prisma.$queryRaw`
+    UPDATE student_app.news_events n SET notified_at = now()
+    WHERE n.notified_at IS NULL AND student_app.news_is_live(n, 'profile') RETURNING n.id, n.title, n.summary, n.category`;
+  for (const news of live) {
+    // ข่าวถึงทุกคนแจ้งเฉพาะนักศึกษาตามเดิม ข่าวที่เลือกบทบาทแจ้งตามบทบาทนั้น
+    const readers = await prisma.$queryRaw`
+      SELECT v.account_id FROM student_app.news_viewers v JOIN student_app.news_events n ON n.id = ${news.id}
+      WHERE v.account_id IS DISTINCT FROM n.created_by AND student_app.news_reaches(n, v)
+        AND CASE WHEN 'all' = ANY (n.target_roles) THEN 'student' = ANY (v.roles) ELSE v.roles && n.target_roles END`;
+    const label = news.category === 'กิจกรรม' ? 'กิจกรรมใหม่' : 'ข่าวสารใหม่';
+    await notificationService.createBatchNotifications(readers.map(({ account_id }) => ({
+      userId: account_id,
+      type: news.category === 'กิจกรรม' ? 'activity' : 'news',
+      title: `${label}: ${news.title}`,
+      message: news.summary || `มี${label} "${news.title}" สำหรับคุณ`,
+      link: `/news-events?id=${news.id}`,
+      requestId: news.id
+    })));
+    console.log(`[News] แจ้งเตือนข่าว #${news.id} ถึง ${readers.length} คน`);
+  }
+};
+exports.notifyLiveNews = notifyLiveNews;
+
+/** เผยแพร่ทันที = เวลาเผยแพร่คือตอนนี้ (เวลาของฐานข้อมูล ซึ่งใช้ตัดสินว่าข่าวแสดงแล้วหรือยัง) */
+const afterSave = async (id) => {
+  await prisma.$executeRaw`UPDATE student_app.news_events SET publish_at = now() WHERE id = ${id} AND status = 'published' AND publish_at IS NULL`;
+  notifyLiveNews().catch((error) => console.error('[News] แจ้งเตือนไม่สำเร็จ:', error.message));
+  return present(await prisma.newsEvent.findUnique({ where: { id }, include }));
+};
+
+// @desc    ข่าวที่ผู้ใช้คนนี้เห็นใน profile ตอนนี้ (ปักหมุดก่อน แล้วเรียงใหม่ไปเก่า)
 // @route   GET /api/news-events
 // @access  Private
 exports.getAllNewsEvents = async (req, res) => {
   try {
-    const { month, year, type, is_published, search, target_type } = req.query;
-    const userRole = req.user.role;
-    const where = {};
+    const { month, year, category, search } = req.query;
+    const visible = await prisma.$queryRaw`SELECT id FROM student_app.visible_news(${req.user.id}, 'profile')`;
+    const where = { id: { in: visible.map((row) => row.id) }, AND: [] };
+    if (category) where.category = category;
 
-    // 1. Role-based publish visibility
-    if (userRole === 'admin') {
-      if (is_published !== undefined && is_published !== '') {
-        where.is_published = is_published === 'true' || is_published === true;
-      }
-    } else if (userRole === 'advisor' || userRole === 'teacher') {
-      // Advisors see published news, OR their own unpublished drafts
-      where.OR = [
-        { is_published: true },
-        { created_by: req.user.id }
-      ];
-    } else {
-      where.is_published = true;
-    }
-
-    // 2. Filter by category type
-    if (type && type !== 'ALL' && type !== 'ทั้งหมด') {
-      where.type = type;
-    }
-
-    // 3. Filter by date (month & year)
     const ceYear = parseYearToCE(year);
-    const m = month ? parseInt(month, 10) : null;
-
-    if (ceYear && m && m >= 1 && m <= 12) {
-      const startOfMonth = new Date(Date.UTC(ceYear, m - 1, 1, 0, 0, 0));
-      const endOfMonth = new Date(Date.UTC(ceYear, m, 0, 23, 59, 59, 999));
-      where.event_date = {
-        gte: startOfMonth,
-        lte: endOfMonth
-      };
-    } else if (ceYear) {
-      const startOfYear = new Date(Date.UTC(ceYear, 0, 1, 0, 0, 0));
-      const endOfYear = new Date(Date.UTC(ceYear, 11, 31, 23, 59, 59, 999));
-      where.event_date = {
-        gte: startOfYear,
-        lte: endOfYear
-      };
+    const m = parseInt(month, 10);
+    if (ceYear) {
+      const monthly = m >= 1 && m <= 12;
+      const range = { gte: new Date(Date.UTC(ceYear, monthly ? m - 1 : 0, 1)), lt: new Date(Date.UTC(monthly ? ceYear : ceYear + 1, monthly ? m : 0, 1)) };
+      where.AND.push({ OR: [{ event_date: range }, { event_date: null, publish_at: range }, { event_date: null, publish_at: null, created_at: range }] });
+    }
+    if (typeof search === 'string' && search.trim()) {
+      const contains = { contains: search.trim(), mode: 'insensitive' };
+      where.AND.push({ OR: ['title', 'summary', 'description', 'location'].map((field) => ({ [field]: contains })) });
     }
 
-    // 4. Search by keyword
-    if (search && search.trim()) {
-      const keyword = search.trim();
-      const searchConditions = [
-        { title: { contains: keyword } },
-        { description: { contains: keyword } },
-        { location: { contains: keyword } }
-      ];
-      if (where.OR) {
-        where.AND = [
-          { OR: where.OR },
-          { OR: searchConditions }
-        ];
-        delete where.OR;
-      } else {
-        where.OR = searchConditions;
-      }
-    }
-
-    // 5. Target group filtering for non-admin
-    const userProfile = await prisma.profile.findUnique({
-      where: { profile_id: req.user.username }
-    });
-
-    const events = await prisma.newsEvent.findMany({
-      where,
-      orderBy: [
-        { is_pinned: 'desc' },
-        { event_date: 'asc' },
-        { start_time: 'asc' },
-        { created_at: 'desc' }
-      ],
-      include: {
-        creator: {
-          select: {
-            id: true,
-            username: true,
-            role: true
-          }
-        },
-        department: {
-          select: {
-            id: true,
-            department_name: true,
-            department_id: true
-          }
-        },
-        faculty: {
-          select: {
-            id: true,
-            faculty_name: true
-          }
-        }
-      }
-    });
-
-    // In-memory target group filtering for precise match
-    let filteredEvents = events;
-    if (userRole !== 'admin') {
-      const studentYear = computeStudentYear(userProfile?.profile_id);
-      const userDeptId = userProfile?.department_id;
-      const userFacultyId = userProfile?.faculty_id;
-
-      filteredEvents = events.filter((ev) => {
-        // Creator always sees their own events
-        if (ev.created_by === req.user.id) return true;
-
-        const target = ev.target_type || 'all';
-
-        // Public to everyone
-        if (target === 'all') return true;
-
-        // Faculty target
-        if (target === 'faculty') {
-          return !ev.faculty_id || ev.faculty_id === userFacultyId;
-        }
-
-        // Department target
-        if (target === 'department') {
-          return !ev.department_id || ev.department_id === userDeptId;
-        }
-
-        // Year level target (for students)
-        if (target === 'year') {
-          if (userRole === 'advisor' || userRole === 'teacher') return true;
-          return !ev.year_level || ev.year_level === studentYear;
-        }
-
-        // Department + Year target
-        if (target === 'department_year') {
-          const deptMatch = !ev.department_id || ev.department_id === userDeptId;
-          if (userRole === 'advisor' || userRole === 'teacher') return deptMatch;
-          const yearMatch = !ev.year_level || ev.year_level === studentYear;
-          return deptMatch && yearMatch;
-        }
-
-        return true;
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      count: filteredEvents.length,
-      data: filteredEvents
-    });
+    const rows = await prisma.newsEvent.findMany({ where, include });
+    res.status(200).json({ success: true, count: rows.length, data: rows.sort(newestFirst).map(present) });
   } catch (error) {
-    console.error('Error fetching news & events:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงข้อมูลข่าวสารและกิจกรรม',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงข้อมูลข่าวสารและกิจกรรม');
+  }
+};
+
+// @desc    ข่าวทุกสถานะที่ผู้ใช้จัดการได้ (ไม่รวมเนื้อหาเต็ม)
+// @route   GET /api/news-events/manage
+// @access  Private (ผู้มีสิทธิ์จัดการข่าว)
+exports.getManagedNews = async (req, res) => {
+  try {
+    const scope = await requireScope(req);
+    const rows = await prisma.newsEvent.findMany({ where: manageable(scope, req.user), include });
+    res.json({ success: true, data: rows.sort(newestFirst).map((row) => ({ ...present(row), content: undefined, description: undefined })) });
+  } catch (error) {
+    sendError(res, error, 'ดึงรายการข่าวไม่สำเร็จ');
   }
 };
 
@@ -190,439 +174,75 @@ exports.getAllNewsEvents = async (req, res) => {
 // @access  Private
 exports.getNewsEventById = async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    if (isNaN(id)) {
-      return res.status(400).json({ success: false, message: 'รหัสไม่ถูกต้อง' });
-    }
-
-    const event = await prisma.newsEvent.findUnique({
-      where: { id },
-      include: {
-        creator: {
-          select: {
-            id: true,
-            username: true,
-            role: true
-          }
-        },
-        department: {
-          select: {
-            id: true,
-            department_name: true,
-            department_id: true
-          }
-        },
-        faculty: {
-          select: {
-            id: true,
-            faculty_name: true
-          }
-        }
-      }
-    });
-
-    if (!event) {
-      return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลข่าวสารหรือกิจกรรมนี้' });
-    }
-
-    // Role check: non-admin & non-creator cannot view unpublished events
-    if (req.user.role !== 'admin' && event.created_by !== req.user.id && !event.is_published) {
-      return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลข่าวสารหรือกิจกรรมนี้' });
-    }
-
-    res.status(200).json({
-      success: true,
-      data: event
-    });
+    const id = newsId(req);
+    const scope = await newsScope(req.user);
+    const [visible] = await prisma.$queryRaw`SELECT 1 AS found FROM student_app.visible_news(${req.user.id}, 'profile') WHERE id = ${id}`;
+    const event = (visible || scope) && await prisma.newsEvent.findFirst({ where: { id, ...(visible ? {} : manageable(scope, req.user)) }, include });
+    if (!event) throw new HttpError(404, 'ไม่พบข่าวนี้ หรือข่าวยังไม่เผยแพร่');
+    res.status(200).json({ success: true, data: present(event) });
   } catch (error) {
-    console.error('Error fetching news event by ID:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงข้อมูล',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงข้อมูล');
   }
 };
 
-// @desc    Create a new news/event
+// @desc    Create a news item
 // @route   POST /api/news-events
-// @access  Private (Admin, Advisor, Teacher)
 exports.createNewsEvent = async (req, res) => {
   try {
-    const {
-      title,
-      type,
-      description,
-      event_date,
-      end_date,
-      start_time,
-      end_time,
-      location,
-      image_url,
-      attachment_url,
-      attachment_name,
-      is_pinned,
-      is_published,
-      target_type,
-      department_id,
-      faculty_id,
-      year_level
-    } = req.body;
-
-    if (!title || !title.trim()) {
-      return res.status(400).json({ success: false, message: 'กรุณากรอกหัวข้อข่าว/กิจกรรม' });
-    }
-
-    if (!type || !type.trim()) {
-      return res.status(400).json({ success: false, message: 'กรุณาเลือกประเภท' });
-    }
-
-    if (!event_date) {
-      return res.status(400).json({ success: false, message: 'กรุณาระบุวันที่จัดกิจกรรม' });
-    }
-
-    const parsedDate = new Date(event_date);
-    if (isNaN(parsedDate.getTime())) {
-      return res.status(400).json({ success: false, message: 'รูปแบบวันที่จัดกิจกรรมไม่ถูกต้อง' });
-    }
-
-    let parsedEndDate = null;
-    if (end_date) {
-      parsedEndDate = new Date(end_date);
-      if (isNaN(parsedEndDate.getTime())) {
-        return res.status(400).json({ success: false, message: 'รูปแบบวันสิ้นสุดกิจกรรมไม่ถูกต้อง' });
-      }
-    }
-
-    const userRole = req.user.role;
-    let finalTargetType = target_type || 'all';
-    let finalDeptId = department_id ? parseInt(department_id, 10) : null;
-    let finalFacultyId = faculty_id ? parseInt(faculty_id, 10) : null;
-    let finalYearLevel = year_level ? parseInt(year_level, 10) : null;
-
-    // Permissions for Advisor/Teacher
-    if (userRole === 'advisor' || userRole === 'teacher') {
-      const profile = await prisma.profile.findUnique({
-        where: { profile_id: req.user.username }
-      });
-
-      if (!profile || !profile.department_id) {
-        return res.status(400).json({
-          success: false,
-          message: 'ไม่พบข้อมูลสาขาวิชาของอาจารย์ ไม่สามารถสร้างข่าวสารได้'
-        });
-      }
-
-      // Advisor news is bound to their department
-      finalDeptId = profile.department_id;
-      finalFacultyId = profile.faculty_id;
-
-      // If advisor set 'all', change to their department or let them target their department/year
-      if (!['department', 'department_year'].includes(finalTargetType)) {
-        finalTargetType = finalYearLevel ? 'department_year' : 'department';
-      }
-    }
-
-    const newEvent = await prisma.newsEvent.create({
-      data: {
-        title: title.trim(),
-        type: type.trim(),
-        description: description ? description.trim() : '',
-        event_date: parsedDate,
-        end_date: parsedEndDate,
-        start_time: start_time ? start_time.trim() : null,
-        end_time: end_time ? end_time.trim() : null,
-        location: location ? location.trim() : null,
-        image_url: image_url ? image_url.trim() : null,
-        attachment_url: attachment_url ? attachment_url.trim() : null,
-        attachment_name: attachment_name ? attachment_name.trim() : null,
-        is_pinned: Boolean(is_pinned),
-        is_published: is_published !== undefined ? Boolean(is_published) : true,
-        created_by: req.user.id,
-        target_type: finalTargetType,
-        department_id: finalDeptId,
-        faculty_id: finalFacultyId,
-        year_level: finalYearLevel
-      },
-      include: {
-        creator: {
-          select: {
-            id: true,
-            username: true,
-            role: true
-          }
-        },
-        department: {
-          select: {
-            id: true,
-            department_name: true,
-            department_id: true
-          }
-        },
-        faculty: {
-          select: {
-            id: true,
-            faculty_name: true
-          }
-        }
-      }
-    });
-
-    if (newEvent.is_published) {
-      autoNotifyEventRecipients(newEvent, req.user.id).catch(err =>
-        console.error('[NewsEvent] Auto-notify error on create:', err.message)
-      );
-    }
-
-    res.status(201).json({
-      success: true,
-      message: 'สร้างข่าวสาร/กิจกรรมเรียบร้อยแล้ว',
-      data: newEvent
-    });
+    const scope = await requireScope(req);
+    const data = await applyScope(readNews(req.body), scope, req.user);
+    const { id } = await prisma.newsEvent.create({ data: { ...data, created_by: req.user.id }, select: { id: true } });
+    res.status(201).json({ success: true, message: 'บันทึกข่าวเรียบร้อยแล้ว', data: await afterSave(id) });
   } catch (error) {
-    console.error('Error creating news event:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการสร้างข่าวสาร/กิจกรรม',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการสร้างข่าว');
   }
 };
 
-// @desc    Update a news/event
+// @desc    Update a news item (ส่งมาเฉพาะฟิลด์ที่แก้ได้)
 // @route   PUT /api/news-events/:id
-// @access  Private (Admin, or Author Advisor)
 exports.updateNewsEvent = async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    if (isNaN(id)) {
-      return res.status(400).json({ success: false, message: 'รหัสไม่ถูกต้อง' });
-    }
-
-    const existing = await prisma.newsEvent.findUnique({ where: { id } });
-    if (!existing) {
-      return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลที่ต้องการแก้ไข' });
-    }
-
-    // Role check: Advisor can only edit their own news
-    if (req.user.role !== 'admin' && existing.created_by !== req.user.id) {
-      return res.status(403).json({
-        success: false,
-        message: 'คุณสามารถแก้ไขได้เฉพาะข่าวสาร/กิจกรรมที่ตนเองเป็นผู้สร้างเท่านั้น'
-      });
-    }
-
-    const {
-      title,
-      type,
-      description,
-      event_date,
-      end_date,
-      start_time,
-      end_time,
-      location,
-      image_url,
-      attachment_url,
-      attachment_name,
-      is_pinned,
-      is_published,
-      target_type,
-      department_id,
-      faculty_id,
-      year_level
-    } = req.body;
-
-    const updateData = {};
-    if (title !== undefined) updateData.title = title.trim();
-    if (type !== undefined) updateData.type = type.trim();
-    if (description !== undefined) updateData.description = description ? description.trim() : '';
-    if (event_date !== undefined) {
-      const parsedDate = new Date(event_date);
-      if (isNaN(parsedDate.getTime())) {
-        return res.status(400).json({ success: false, message: 'รูปแบบวันที่ไม่ถูกต้อง' });
-      }
-      updateData.event_date = parsedDate;
-    }
-    if (end_date !== undefined) {
-      if (end_date) {
-        const parsedEndDate = new Date(end_date);
-        if (isNaN(parsedEndDate.getTime())) {
-          return res.status(400).json({ success: false, message: 'รูปแบบวันสิ้นสุดไม่ถูกต้อง' });
-        }
-        updateData.end_date = parsedEndDate;
-      } else {
-        updateData.end_date = null;
-      }
-    }
-    if (start_time !== undefined) updateData.start_time = start_time ? start_time.trim() : null;
-    if (end_time !== undefined) updateData.end_time = end_time ? end_time.trim() : null;
-    if (location !== undefined) updateData.location = location ? location.trim() : null;
-    if (image_url !== undefined) updateData.image_url = image_url ? image_url.trim() : null;
-    if (attachment_url !== undefined) updateData.attachment_url = attachment_url ? attachment_url.trim() : null;
-    if (attachment_name !== undefined) updateData.attachment_name = attachment_name ? attachment_name.trim() : null;
-    if (is_pinned !== undefined) updateData.is_pinned = Boolean(is_pinned);
-    if (is_published !== undefined) updateData.is_published = Boolean(is_published);
-
-    if (target_type !== undefined) updateData.target_type = target_type;
-    if (req.user.role === 'admin') {
-      if (department_id !== undefined) updateData.department_id = department_id ? parseInt(department_id, 10) : null;
-      if (faculty_id !== undefined) updateData.faculty_id = faculty_id ? parseInt(faculty_id, 10) : null;
-    }
-    if (year_level !== undefined) updateData.year_level = year_level ? parseInt(year_level, 10) : null;
-
-    const updatedEvent = await prisma.newsEvent.update({
-      where: { id },
-      data: updateData,
-      include: {
-        creator: {
-          select: {
-            id: true,
-            username: true,
-            role: true
-          }
-        },
-        department: {
-          select: {
-            id: true,
-            department_name: true,
-            department_id: true
-          }
-        },
-        faculty: {
-          select: {
-            id: true,
-            faculty_name: true
-          }
-        }
-      }
-    });
-
-    const wasPublished = existing.is_published;
-    const isNowPublished = updatedEvent.is_published;
-    if (!wasPublished && isNowPublished) {
-      autoNotifyEventRecipients(updatedEvent, req.user.id).catch(err =>
-        console.error('[NewsEvent] Auto-notify error on update:', err.message)
-      );
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'อัปเดตข้อมูลข่าวสาร/กิจกรรมเรียบร้อยแล้ว',
-      data: updatedEvent
-    });
+    const { scope, row } = await requireManageable(req);
+    const known = filesOf(row);
+    const data = await applyScope(readNews({ ...row, cover_image: row.image_url, ...req.body }, known), scope, req.user);
+    await prisma.newsEvent.update({ where: { id: row.id }, data });
+    const kept = filesOf(data);
+    await deleteNewsFiles(known.filter((url) => !kept.includes(url)));
+    res.status(200).json({ success: true, message: 'บันทึกการแก้ไขเรียบร้อยแล้ว', data: await afterSave(row.id) });
   } catch (error) {
-    console.error('Error updating news event:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการแก้ไขข้อมูล',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการแก้ไขข้อมูล');
   }
 };
 
-// @desc    Delete a news/event
+// @desc    Delete a news item
 // @route   DELETE /api/news-events/:id
-// @access  Private (Admin, or Author Advisor)
 exports.deleteNewsEvent = async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    if (isNaN(id)) {
-      return res.status(400).json({ success: false, message: 'รหัสไม่ถูกต้อง' });
-    }
-
-    const existing = await prisma.newsEvent.findUnique({ where: { id } });
-    if (!existing) {
-      return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลที่ต้องการลบ' });
-    }
-
-    // Role check: Advisor can only delete their own news
-    if (req.user.role !== 'admin' && existing.created_by !== req.user.id) {
-      return res.status(403).json({
-        success: false,
-        message: 'คุณสามารถลบได้เฉพาะข่าวสาร/กิจกรรมที่ตนเองเป็นผู้สร้างเท่านั้น'
-      });
-    }
-
-    await prisma.newsEvent.delete({ where: { id } });
-
-    res.status(200).json({
-      success: true,
-      message: 'ลบข่าวสาร/กิจกรรมเรียบร้อยแล้ว'
-    });
+    const { row } = await requireManageable(req);
+    await prisma.newsEvent.delete({ where: { id: row.id } });
+    await deleteNewsFiles(filesOf(row));
+    res.status(200).json({ success: true, message: 'ลบข่าวเรียบร้อยแล้ว' });
   } catch (error) {
-    console.error('Error deleting news event:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการลบข้อมูล',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการลบข้อมูล');
   }
 };
 
 // @desc    Toggle pinned status
 // @route   PATCH /api/news-events/:id/pin
-// @access  Private (Admin or Creator)
 exports.togglePin = async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    const existing = await prisma.newsEvent.findUnique({ where: { id } });
-    if (!existing) {
-      return res.status(404).json({ success: false, message: 'ไม่พบข้อมูล' });
-    }
-
-    if (req.user.role !== 'admin' && existing.created_by !== req.user.id) {
-      return res.status(403).json({ success: false, message: 'ไม่มีสิทธิ์ดำเนินการนี้' });
-    }
-
-    const updated = await prisma.newsEvent.update({
-      where: { id },
-      data: { is_pinned: !existing.is_pinned }
-    });
-
-    res.status(200).json({
-      success: true,
-      message: `เปลี่ยนสถานะปักหมุดเป็น: ${updated.is_pinned ? 'ปักหมุด' : 'ยกเลิกปักหมุด'}`,
-      data: updated
-    });
+    const { row } = await requireManageable(req);
+    const { is_pinned } = await prisma.newsEvent.update({ where: { id: row.id }, data: { is_pinned: !row.is_pinned } });
+    res.status(200).json({ success: true, message: is_pinned ? 'ปักหมุดข่าวแล้ว' : 'เลิกปักหมุดแล้ว', data: { id: row.id, is_pinned } });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาด', error: error.message });
+    sendError(res, error, 'เกิดข้อผิดพลาด');
   }
 };
 
-// @desc    Toggle published status
-// @route   PATCH /api/news-events/:id/publish
-// @access  Private (Admin or Creator)
-exports.togglePublish = async (req, res) => {
-  try {
-    const id = parseInt(req.params.id, 10);
-    const existing = await prisma.newsEvent.findUnique({ where: { id } });
-    if (!existing) {
-      return res.status(404).json({ success: false, message: 'ไม่พบข้อมูล' });
-    }
-
-    if (req.user.role !== 'admin' && existing.created_by !== req.user.id) {
-      return res.status(403).json({ success: false, message: 'ไม่มีสิทธิ์ดำเนินการนี้' });
-    }
-
-    const updated = await prisma.newsEvent.update({
-      where: { id },
-      data: { is_published: !existing.is_published }
-    });
-
-    if (!existing.is_published && updated.is_published) {
-      autoNotifyEventRecipients(updated, req.user.id).catch(err =>
-        console.error('[NewsEvent] Auto-notify error on toggle publish:', err.message)
-      );
-    }
-
-    res.status(200).json({
-      success: true,
-      message: `เปลี่ยนสถานะเผยแพร่เป็น: ${updated.is_published ? 'เผยแพร่' : 'แบบร่าง'}`,
-      data: updated
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาด', error: error.message });
-  }
+/** อีเมลส่งได้เฉพาะข่าวที่ผู้รับเปิดอ่านใน profile ได้แล้ว แบบร่างต้องไม่หลุดออกไปทางอีเมล */
+const requireLive = async (id) => {
+  const [row] = await prisma.$queryRaw`SELECT student_app.news_is_live(n, 'profile') AS live FROM student_app.news_events n WHERE id = ${id}`;
+  if (row && !row.live) throw new HttpError(400, 'ส่งอีเมลได้เฉพาะข่าวที่กำลังเผยแพร่ในระบบฐานข้อมูลนักศึกษา');
 };
 
 // =========================================================================
@@ -650,16 +270,16 @@ const resolveEventRecipients = async (eventId, options = {}) => {
   const departmentId = options.department_id ? parseInt(options.department_id, 10) : event.department_id;
   const yearLevel = options.year_level ? parseInt(options.year_level, 10) : event.year_level;
   const specificUserIds = Array.isArray(options.specific_user_ids)
-    ? options.specific_user_ids.map(id => parseInt(id, 10)).filter(id => !isNaN(id))
+    ? options.specific_user_ids.map(String).filter(Boolean)
     : [];
 
   // กำหนดเงื่อนไขดึง User
   let userWhere = { isActive: true };
 
   if (targetType === 'teachers') {
-    userWhere.role = { in: ['advisor', 'teacher'] };
+    userWhere.role = 'advisor';
   } else if (targetType === 'everyone') {
-    userWhere.role = { in: ['student', 'advisor', 'teacher'] };
+    userWhere.role = { in: ['student', 'advisor'] };
   } else if (targetType === 'specific' && specificUserIds.length > 0) {
     userWhere.id = { in: specificUserIds };
   } else {
@@ -696,16 +316,16 @@ const resolveEventRecipients = async (eventId, options = {}) => {
   profiles.forEach(p => profileMap.set(p.profile_id, p));
 
   // ดึงประวัติการเลื่อนชั้นปีเพื่อคำนวณชั้นปีจริง
-  const profileIds = profiles.map(p => p.profile_id);
+  const studentIds = profiles.map(p => p.student_id).filter(Boolean);
   const promotionMap = new Map();
 
-  if (profileIds.length > 0) {
+  if (studentIds.length > 0) {
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
 
     const effectiveHistories = await prisma.promotionHistory.findMany({
       where: {
-        profile_id: { in: profileIds },
+        student_id: { in: studentIds },
         status: 'promoted',
         batch: {
           status: 'executed',
@@ -713,6 +333,7 @@ const resolveEventRecipients = async (eventId, options = {}) => {
         }
       },
       include: {
+        profile: { select: { profile_id: true } },
         batch: { select: { academic_year: true, effective_date: true } }
       },
       orderBy: [
@@ -723,8 +344,8 @@ const resolveEventRecipients = async (eventId, options = {}) => {
     });
 
     for (const h of effectiveHistories) {
-      if (!promotionMap.has(h.profile_id)) {
-        promotionMap.set(h.profile_id, h);
+      if (!promotionMap.has(h.profile.profile_id)) {
+        promotionMap.set(h.profile.profile_id, h);
       }
     }
   }
@@ -820,61 +441,6 @@ const resolveEventRecipients = async (eventId, options = {}) => {
   return { event, recipients };
 };
 
-/**
- * Helper สร้างการแจ้งเตือน in-app สำหรับกิจกรรม/ข่าวสารให้ผู้ใช้กลุ่มเป้าหมายอัตโนมัติ
- */
-const autoNotifyEventRecipients = async (event, creatorId) => {
-  try {
-    const { recipients } = await resolveEventRecipients(event.id);
-    if (!recipients || recipients.length === 0) return;
-
-    // ตรวจสอบว่าใครเคยได้รับการแจ้งเตือนกิจกรรมนี้แล้วบ้าง เพื่อไม่ให้ส่งซ้ำ
-    const existingNotices = await prisma.notification.findMany({
-      where: {
-        request_id: event.id,
-        type: { in: ['activity', 'news', 'news_event'] }
-      },
-      select: { user_id: true }
-    });
-    const alreadyNotifiedUserIds = new Set(existingNotices.map(n => n.user_id));
-
-    // กรองผู้สร้างออก และกรองคนที่เคยได้รับแจ้งเตือนแล้วออก
-    const targetRecipients = recipients.filter(
-      r => r.userId && r.userId !== creatorId && !alreadyNotifiedUserIds.has(r.userId)
-    );
-
-    if (targetRecipients.length === 0) return;
-
-    const isActivity = event.type === 'activity';
-    const typeLabel = isActivity ? 'กิจกรรมใหม่' : 'ข่าวสารใหม่';
-    const title = `${typeLabel}: ${event.title}`;
-
-    let msg = event.description ? event.description.trim() : '';
-    if (msg.length > 120) {
-      msg = msg.substring(0, 120) + '...';
-    }
-    if (!msg) {
-      msg = isActivity
-        ? `มีกิจกรรมใหม่ "${event.title}" สำหรับคุณ`
-        : `มีข่าวสารใหม่ "${event.title}" สำหรับคุณ`;
-    }
-
-    const items = targetRecipients.map(r => ({
-      userId: r.userId,
-      type: isActivity ? 'activity' : 'news',
-      title,
-      message: msg,
-      link: '/news-events',
-      requestId: event.id
-    }));
-
-    await notificationService.createBatchNotifications(items);
-    console.log(`[NewsEvent] Auto-created in-app notifications for ${items.length} users (Event #${event.id})`);
-  } catch (err) {
-    console.error('[NewsEvent] Failed to auto-notify event recipients:', err.message);
-  }
-};
-
 // @desc    Preview email recipients for an event
 // @route   GET /api/news-events/:id/email-recipients
 // @access  Private (Admin only)
@@ -927,11 +493,7 @@ exports.getEventEmailRecipients = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error getting email recipients:', error);
-    res.status(500).json({
-      success: false,
-      message: error.message || 'เกิดข้อผิดพลาดในการค้นหาผู้รับอีเมล'
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการค้นหาผู้รับอีเมล');
   }
 };
 
@@ -956,6 +518,8 @@ exports.sendNewsEventEmailBatch = async (req, res) => {
       end_time,
       location
     } = req.body;
+
+    await requireLive(id);
 
     // หากมีการระบุหรือแก้ไขเวลาและสถานที่ในคำขอส่งอีเมล ให้บันทึกลงฐานข้อมูลกิจกรรมด้วย
     const updateEventData = {};
@@ -986,7 +550,6 @@ exports.sendNewsEventEmailBatch = async (req, res) => {
     }
 
     const batchId = `batch_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const clientUrl = req.headers.origin || process.env.PROFILE_PUBLIC_URL || 'http://localhost:3000';
 
     let sentCount = 0;
     let failedCount = 0;
@@ -1037,7 +600,7 @@ exports.sendNewsEventEmailBatch = async (req, res) => {
           to: r.email,
           recipientName: r.name,
           event,
-          clientUrl
+          clientUrl: PROFILE_WEB_URL
         });
 
         if (sendResult.success) {
@@ -1060,7 +623,7 @@ exports.sendNewsEventEmailBatch = async (req, res) => {
           failedCount++;
         }
       } catch (err) {
-        console.error(`Error sending email to ${r.email}:`, err.message);
+        console.error(`Error sending email (event ${event.id}):`, err.message);
         await prisma.eventEmailNotification.update({
           where: { id: notification.id },
           data: {
@@ -1088,11 +651,7 @@ exports.sendNewsEventEmailBatch = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error sending event emails:', error);
-    res.status(500).json({
-      success: false,
-      message: error.message || 'เกิดข้อผิดพลาดในการส่งอีเมลแจ้งเตือน'
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการส่งอีเมลแจ้งเตือน');
   }
 };
 
@@ -1122,8 +681,9 @@ exports.getNewsEventEmailHistory = async (req, res) => {
         user: {
           select: {
             id: true,
-            username: true,
-            role: true
+            role: true,
+            first_name: true,
+            last_name: true
           }
         }
       }
@@ -1146,12 +706,7 @@ exports.getNewsEventEmailHistory = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching email history:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงประวัติการส่งอีเมล',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงประวัติการส่งอีเมล');
   }
 };
 
@@ -1169,6 +724,8 @@ exports.retryFailedNewsEventEmail = async (req, res) => {
     if (!event) {
       return res.status(404).json({ success: false, message: 'ไม่พบกิจกรรมนี้' });
     }
+
+    await requireLive(id);
 
     const { notification_ids } = req.body;
     const where = {
@@ -1190,7 +747,6 @@ exports.retryFailedNewsEventEmail = async (req, res) => {
       });
     }
 
-    const clientUrl = req.headers.origin || process.env.PROFILE_PUBLIC_URL || 'http://localhost:3000';
     let sentCount = 0;
     let failedCount = 0;
 
@@ -1200,7 +756,7 @@ exports.retryFailedNewsEventEmail = async (req, res) => {
           to: log.recipient_email,
           recipientName: log.recipient_name,
           event,
-          clientUrl
+          clientUrl: PROFILE_WEB_URL
         });
 
         if (sendResult.success) {
@@ -1243,11 +799,7 @@ exports.retryFailedNewsEventEmail = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error retrying failed emails:', error);
-    res.status(500).json({
-      success: false,
-      message: error.message || 'เกิดข้อผิดพลาดในการส่งใหม่อีกครั้ง'
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการส่งใหม่อีกครั้ง');
   }
 };
 

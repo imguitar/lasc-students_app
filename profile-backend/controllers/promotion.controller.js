@@ -1,4 +1,7 @@
 const prisma = require('../prismaClient');
+const { updateStudent, sendError } = require('../utils/registry');
+
+const creatorName = (creator) => [creator?.first_name, creator?.last_name].filter(Boolean).join(' ') || 'N/A';
 
 // Helper: คำนวณ prefix ของรหัสนักศึกษาจากปีการศึกษาและชั้นปี
 // เช่น academic_year=2569, from_year=1 → entryBE=2569 → prefix="69"
@@ -69,37 +72,14 @@ exports.previewPromotion = async (req, res) => {
       prefixMap[item.prefix] = item.year;
     });
 
-    // ค้นหา User ที่ role = student, isActive = true, username ขึ้นต้นด้วย prefix
-    const users = await prisma.user.findMany({
-      where: {
-        role: 'student',
-        isActive: true,
-        OR: targetPrefixes.map(item => ({ username: { startsWith: item.prefix } }))
-      },
-      select: { id: true, username: true, email: true, isActive: true }
-    });
-
-    if (users.length === 0) {
-      return res.json({
-        success: true,
-        data: {
-          academic_year: academicYear,
-          from_year: isAllYears ? 'all' : fromYear,
-          to_year: isAllYears ? 'all' : toYear,
-          students: [],
-          total: 0,
-          eligible_count: 0,
-          ineligible_count: 0
-        }
-      });
-    }
-
-    const userUsernames = users.map(u => u.username);
-
-    // ค้นหา Profile ที่ตรงกัน
+    // นักศึกษาในทะเบียนกลางที่รหัสตรงรุ่นและกำลังศึกษา มีบัญชีหรือไม่ก็ได้ (ยกเว้นบัญชีที่ถูกปิด)
     const profileWhere = {
-      profile_id: { in: userUsernames },
-      student_status: 'active' // ต้องเป็น active เท่านั้น (ไม่ใช่ graduated, inactive, suspended, withdrawn)
+      student_id: { not: null },
+      student_status: 'active', // ต้องเป็น active เท่านั้น (ไม่ใช่ graduated, inactive, suspended, withdrawn)
+      AND: [
+        { OR: targetPrefixes.map(item => ({ profile_id: { startsWith: item.prefix } })) },
+        { OR: [{ account_id: null }, { user: { isActive: true } }] }
+      ]
     };
 
     // กรองตาม department ถ้าระบุ
@@ -145,24 +125,18 @@ exports.previewPromotion = async (req, res) => {
           batch_id: { in: batchIds },
           status: 'promoted'
         },
-        select: { profile_id: true }
+        select: { student_id: true }
       });
-      alreadyPromotedIds = new Set(previousPromotions.map(p => p.profile_id));
+      alreadyPromotedIds = new Set(previousPromotions.map(p => p.student_id));
     }
 
     // สร้างรายชื่อพร้อมสถานะ
-    const userMap = {};
-    users.forEach(u => { userMap[u.username] = u; });
-
     const students = profiles.map(p => {
-      const user = userMap[p.profile_id];
-      if (!user) return null;
-
       const prefix = p.profile_id.substring(0, 2);
       const studentFromYear = prefixMap[prefix] || (academicYear - (2500 + parseInt(prefix, 10)) + 1);
       const studentToYear = studentFromYear + 1;
 
-      const isAlreadyPromoted = alreadyPromotedIds.has(p.profile_id);
+      const isAlreadyPromoted = alreadyPromotedIds.has(p.student_id);
 
       let eligibilityStatus = 'eligible'; // พร้อมเลื่อน
       let eligibilityReason = '';
@@ -189,7 +163,7 @@ exports.previewPromotion = async (req, res) => {
         eligibility_reason: eligibilityReason,
         student_status: p.student_status
       };
-    }).filter(Boolean);
+    });
 
     res.json({
       success: true,
@@ -210,12 +184,7 @@ exports.previewPromotion = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error in previewPromotion:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการตรวจสอบนักศึกษาที่เข้าเกณฑ์',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการตรวจสอบนักศึกษาที่เข้าเกณฑ์');
   }
 };
 
@@ -276,14 +245,14 @@ exports.executePromotion = async (req, res) => {
       const alreadyPromoted = await prisma.promotionHistory.findMany({
         where: {
           batch_id: { in: batchIds },
-          profile_id: { in: selected_profile_ids },
+          profile: { profile_id: { in: selected_profile_ids } },
           status: 'promoted'
         },
-        select: { profile_id: true }
+        select: { profile: { select: { profile_id: true } } }
       });
 
       if (alreadyPromoted.length > 0) {
-        const duplicateIds = alreadyPromoted.map(p => p.profile_id);
+        const duplicateIds = alreadyPromoted.map(p => p.profile.profile_id);
         return res.status(400).json({
           success: false,
           message: `นักศึกษาจำนวน ${duplicateIds.length} คนเคยถูกเลื่อนในรอบปีการศึกษานี้แล้ว`,
@@ -296,9 +265,10 @@ exports.executePromotion = async (req, res) => {
     const validProfiles = await prisma.profile.findMany({
       where: {
         profile_id: { in: selected_profile_ids },
+        student_id: { not: null },
         student_status: 'active'
       },
-      select: { profile_id: true }
+      select: { profile_id: true, student_id: true }
     });
 
     const validProfileIds = validProfiles.map(p => p.profile_id);
@@ -313,7 +283,7 @@ exports.executePromotion = async (req, res) => {
     }
 
     // คำนวณ from_year และ to_year ของแต่ละคน
-    const studentDataList = validProfileIds.map(profileId => {
+    const studentDataList = validProfiles.map(({ profile_id: profileId, student_id }) => {
       let sFromYear = fromYear;
       let sToYear = toYear;
       if (isAllYears) {
@@ -322,7 +292,7 @@ exports.executePromotion = async (req, res) => {
         sToYear = sFromYear + 1;
       }
       return {
-        profile_id: profileId,
+        student_id,
         from_year: sFromYear,
         to_year: sToYear
       };
@@ -352,7 +322,7 @@ exports.executePromotion = async (req, res) => {
       await tx.promotionHistory.createMany({
         data: studentDataList.map(item => ({
           batch_id: batch.id,
-          profile_id: item.profile_id,
+          student_id: item.student_id,
           from_year: item.from_year,
           to_year: item.to_year,
           status: 'promoted'
@@ -362,28 +332,19 @@ exports.executePromotion = async (req, res) => {
       // 3. ถ้ามีคนที่ to_year >= 5 (สำเร็จการศึกษา)
       const graduatingIds = studentDataList
         .filter(item => item.to_year >= 5)
-        .map(item => item.profile_id);
+        .map(item => item.student_id);
 
-      if (graduatingIds.length > 0) {
-        // Update profiles
-        await tx.profile.updateMany({
-          where: { profile_id: { in: graduatingIds } },
-          data: {
-            student_status: 'graduated',
-            graduation_year: academicYear,
-            graduation_date: new Date(effective_date)
-          }
-        });
-
-        // Update user roles
-        await tx.user.updateMany({
-          where: { username: { in: graduatingIds } },
-          data: { role: 'alumni' }
+      // จบการศึกษา = สถานะในทะเบียนกลาง; บทบาทศิษย์เก่าคำนวณจากสถานะนี้
+      for (const studentId of graduatingIds) {
+        await updateStudent(tx, {
+          studentId,
+          fields: { student_status: 'graduated', graduation_year: academicYear, graduation_date: effective_date },
+          actorId: req.user.id
         });
       }
 
       return batch;
-    });
+    }, { timeout: 60000 });
 
     const graduatingCount = studentDataList.filter(item => item.to_year >= 5).length;
     let message = '';
@@ -410,12 +371,7 @@ exports.executePromotion = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error in executePromotion:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดำเนินการเลื่อนชั้นปี',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดำเนินการเลื่อนชั้นปี');
   }
 };
 
@@ -430,7 +386,7 @@ exports.getPromotionHistory = async (req, res) => {
       orderBy: { created_at: 'desc' },
       include: {
         creator: {
-          select: { id: true, username: true, email: true }
+          select: { id: true, first_name: true, last_name: true, email: true }
         }
       }
     });
@@ -445,7 +401,7 @@ exports.getPromotionHistory = async (req, res) => {
       notes: b.notes,
       total_eligible: b.total_eligible,
       total_promoted: b.total_promoted,
-      created_by: b.creator?.username || 'N/A',
+      created_by: creatorName(b.creator),
       created_by_email: b.creator?.email || '',
       created_at: b.created_at,
       executed_at: b.executed_at
@@ -453,12 +409,7 @@ exports.getPromotionHistory = async (req, res) => {
 
     res.json({ success: true, count: data.length, data });
   } catch (error) {
-    console.error('Error in getPromotionHistory:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงประวัติการเลื่อนชั้นปี',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงประวัติการเลื่อนชั้นปี');
   }
 };
 
@@ -478,7 +429,7 @@ exports.getPromotionBatchDetail = async (req, res) => {
       where: { id: batchId },
       include: {
         creator: {
-          select: { id: true, username: true, email: true }
+          select: { id: true, first_name: true, last_name: true, email: true }
         },
         histories: {
           include: {
@@ -489,7 +440,7 @@ exports.getPromotionBatchDetail = async (req, res) => {
               }
             }
           },
-          orderBy: { profile_id: 'asc' }
+          orderBy: { profile: { profile_id: 'asc' } }
         }
       }
     });
@@ -499,7 +450,7 @@ exports.getPromotionBatchDetail = async (req, res) => {
     }
 
     const students = batch.histories.map(h => ({
-      profile_id: h.profile_id,
+      profile_id: h.profile?.profile_id || '',
       prefix: h.profile?.prefix || '',
       firstname: h.profile?.firstname || '',
       lastname: h.profile?.lastname || '',
@@ -523,7 +474,7 @@ exports.getPromotionBatchDetail = async (req, res) => {
         notes: batch.notes,
         total_eligible: batch.total_eligible,
         total_promoted: batch.total_promoted,
-        created_by: batch.creator?.username || 'N/A',
+        created_by: creatorName(batch.creator),
         created_by_email: batch.creator?.email || '',
         created_at: batch.created_at,
         executed_at: batch.executed_at,
@@ -531,12 +482,7 @@ exports.getPromotionBatchDetail = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error in getPromotionBatchDetail:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงรายละเอียดรอบการเลื่อนชั้น',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงรายละเอียดรอบการเลื่อนชั้น');
   }
 };
 
@@ -563,41 +509,28 @@ exports.rollbackPromotionBatch = async (req, res) => {
 
     // ถ้ามีคนที่จบการศึกษา (to_year >= 5) ในรอบนี้ ให้ rollback กลับเป็น active student
     const graduatedHistories = batch.histories.filter(h => h.to_year >= 5);
-    const graduatedProfileIds = graduatedHistories.map(h => h.profile_id);
+    const graduatedStudentIds = graduatedHistories.map(h => h.student_id);
 
     await prisma.$transaction(async (tx) => {
-      if (graduatedProfileIds.length > 0) {
-        await tx.profile.updateMany({
-          where: { profile_id: { in: graduatedProfileIds } },
-          data: {
-            student_status: 'active',
-            graduation_year: null,
-            graduation_date: null
-          }
-        });
-
-        await tx.user.updateMany({
-          where: { username: { in: graduatedProfileIds } },
-          data: { role: 'student' }
+      for (const studentId of graduatedStudentIds) {
+        await updateStudent(tx, {
+          studentId,
+          fields: { student_status: 'active' },
+          clear: ['graduation_year', 'graduation_date'],
+          actorId: req.user.id
         });
       }
 
-      // ลบ batch (histories จะถูกลบตาม CASCADE)
       await tx.promotionBatch.delete({
         where: { id: batchId }
       });
-    });
+    }, { timeout: 60000 });
 
     res.json({
       success: true,
       message: `ยกเลิกรอบการเลื่อนชั้นปี #${batchId} สำเร็จ รายชื่อนักศึกษาทั้งหมดถูกย้อนกลับสถานะเดิมเรียบร้อยแล้ว`
     });
   } catch (error) {
-    console.error('Error in rollbackPromotionBatch:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการยกเลิกรอบการเลื่อนชั้น',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการยกเลิกรอบการเลื่อนชั้น');
   }
 };

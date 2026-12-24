@@ -1,16 +1,5 @@
 const prisma = require('../prismaClient');
-const bcrypt = require('bcryptjs');
-
-// Helper function to find or create faculty and department
-const getOrSetupFacultyAndDept = async (facultyName, deptName) => {
-  let faculty = await prisma.faculty.findFirst({ where: { faculty_name: facultyName } });
-  if (!faculty) faculty = await prisma.faculty.create({ data: { faculty_name: facultyName } });
-
-  let department = await prisma.department.findFirst({ where: { department_name: deptName, faculty_id: faculty.id } });
-  if (!department) department = await prisma.department.create({ data: { department_name: deptName, faculty_id: faculty.id } });
-
-  return { facultyId: faculty.id, departmentId: department.id };
-};
+const { sendError } = require('../utils/registry');
 
 // @desc    Get all advisors
 // @route   GET /api/advisors
@@ -42,25 +31,41 @@ exports.getAllAdvisors = async (req, res) => {
     const facultyMap = {};
     faculties.forEach(f => facultyMap[f.id] = f.faculty_name);
     const departmentMap = {};
-    // ประธานสาขา: map จาก profile.id -> ชื่อสาขาที่ดำรงตำแหน่งอยู่
-    const headDeptMap = {};
-    departments.forEach(d => {
-      departmentMap[d.id] = d.department_name;
-      if (d.department_head_id) headDeptMap[d.department_head_id] = d.department_name;
-    });
+    departments.forEach(d => { departmentMap[d.id] = d.department_name; });
 
 
     
     const userMap = {};
     users.forEach(u => { userMap[u.username] = u; });
 
+    // ดึงรหัสอาจารย์รูปแบบ ADxxxx (สร้างให้อัตโนมัติหากยังไม่มี)
+    const codeRows = await prisma.$queryRawUnsafe(
+      'SELECT account_id, advisor_code FROM core.advisor_codes'
+    );
+    const advisorCodeMap = {};
+    for (const row of codeRows) {
+      advisorCodeMap[row.account_id] = row.advisor_code;
+    }
+    for (const u of users) {
+      if (!advisorCodeMap[u.id]) {
+        const ensured = await prisma.$queryRawUnsafe(
+          'SELECT core.ensure_advisor_code($1, $2::uuid) AS advisor_code',
+          u.id,
+          u.person_id || null
+        );
+        if (ensured?.[0]?.advisor_code) advisorCodeMap[u.id] = ensured[0].advisor_code;
+      }
+    }
+
     let advisors = profiles.map(p => {
       const user = userMap[p.profile_id];
       if (!user) return null;
+      const advisorCode = advisorCodeMap[user.id] || null;
 
       return {
         id: p.id,
-        advisor_id: p.profile_id,
+        advisor_id: advisorCode || '',
+        advisor_code: advisorCode,
         prefix: p.prefix || '',
         name: `${p.prefix ? p.prefix + ' ' : ''}${p.firstname} ${p.lastname}`.trim(),
         first_name: p.firstname,
@@ -74,8 +79,8 @@ exports.getAllAdvisors = async (req, res) => {
         phone: p.phone || '',
         avatar_url: p.avatar_url || '',
         userId: user.id,
-        is_department_head: !!headDeptMap[p.id],
-        head_of_department: headDeptMap[p.id] || null
+        is_department_head: !!user.chair_department_name,
+        head_of_department: user.chair_department_name
       };
     }).filter(Boolean);
 
@@ -115,11 +120,7 @@ exports.getAllAdvisors = async (req, res) => {
       data: advisors
     });
   } catch (error) {
-    res.status(500).json({ 
-      success: false, 
-      message: 'Error fetching advisors',
-      error: error.message 
-    });
+    sendError(res, error, 'Error fetching advisors');
   }
 };
 
@@ -130,175 +131,4 @@ exports.getAdvisor = async (req, res) => {
   res.json({ success: true, data: {} });
 };
 
-// @desc    Create new advisor
-// @route   POST /api/advisors
-// @access  Private (Admin)
-exports.createAdvisor = async (req, res) => {
-  try {
-    const data = { ...req.body };
-    if (!data.advisor_id || (!data.name && !data.first_name)) {
-      return res.status(400).json({ success: false, message: 'Missing required fields' });
-    }
-
-    let firstName = data.first_name || data.name;
-    let lastName = data.last_name || '';
-    if (data.name && data.name.includes(' ') && !data.first_name) {
-       const parts = data.name.split(' ');
-       firstName = parts[0];
-       lastName = parts.slice(1).join(' ');
-    }
-
-    // 1. Setup Faculty and Department
-    const facName = data.faculty || 'Unspecified Faculty';
-    const deptName = data.department || 'Unspecified Department';
-    const { facultyId, departmentId } = await getOrSetupFacultyAndDept(facName, deptName);
-
-    // 2. Upsert User
-    const existingUser = await prisma.user.findUnique({ where: { username: data.advisor_id } });
-    if (!existingUser) {
-      const defaultPassword = await bcrypt.hash('password123', 10);
-      await prisma.user.create({
-        data: {
-          username: data.advisor_id,
-          email: data.email || `${data.advisor_id.toLowerCase()}@example.com`,
-          password: defaultPassword,
-          role: 'advisor',
-          isActive: data.isActive !== undefined ? data.isActive : true
-        }
-      });
-    }
-
-    // 3. Create Profile
-    const profile = await prisma.profile.create({
-      data: {
-        profile_id: data.advisor_id,
-        firstname: firstName,
-        lastname: lastName,
-        faculty_id: facultyId,
-        department_id: departmentId
-      }
-    });
-    
-    res.status(201).json({
-      success: true,
-      message: 'Advisor created successfully',
-      data: profile
-    });
-  } catch (error) {
-    if (error.code === 'P2002') {
-      return res.status(400).json({ success: false, message: 'Advisor ID already exists' });
-    }
-    res.status(500).json({ success: false, message: 'Error creating advisor', error: error.message });
-  }
-};
-
-// @desc    Update advisor
-// @route   PUT /api/advisors/:id
-// @access  Private (Admin)
-exports.updateAdvisor = async (req, res) => {
-  try {
-    const data = req.body;
-    
-    const profile = await prisma.profile.findUnique({ where: { id: parseInt(req.params.id) } });
-    if (!profile) return res.status(404).json({ success: false, message: 'Advisor not found' });
-
-    let facultyId = profile.faculty_id;
-    let departmentId = profile.department_id;
-
-    if (data.faculty && data.department) {
-      const fd = await getOrSetupFacultyAndDept(data.faculty, data.department);
-      facultyId = fd.facultyId;
-      departmentId = fd.departmentId;
-    }
-
-    let firstName = data.first_name || profile.firstname;
-    let lastName = data.last_name || profile.lastname;
-    if (data.name && data.name.includes(' ') && !data.first_name) {
-       const parts = data.name.split(' ');
-       firstName = parts[0];
-       lastName = parts.slice(1).join(' ');
-    } else if (data.name && !data.name.includes(' ') && !data.first_name) {
-       firstName = data.name;
-    }
-
-    await prisma.profile.update({
-      where: { id: profile.id },
-      data: {
-        firstname: firstName,
-        lastname: lastName,
-        faculty_id: facultyId,
-        department_id: departmentId
-      }
-    });
-
-    if (data.isActive !== undefined) {
-      const user = await prisma.user.findUnique({ where: { username: profile.profile_id } });
-      if (user) {
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            isActive: data.isActive
-          }
-        });
-      }
-    }
-
-    res.json({ success: true, message: 'Advisor updated successfully' });
-  } catch (error) {
-    res.status(500).json({ success: false, message: 'Error updating advisor', error: error.message });
-  }
-};
-
-// @desc    Delete advisor
-// @route   DELETE /api/advisors/:id
-// @access  Private (Admin)
-exports.deleteAdvisor = async (req, res) => {
-  try {
-    const profile = await prisma.profile.findUnique({ where: { id: parseInt(req.params.id) } });
-    if (profile) {
-      await prisma.profile.delete({ where: { id: profile.id } });
-      await prisma.user.delete({ where: { username: profile.profile_id } }).catch(() => {});
-    }
-    res.json({ success: true, message: 'Advisor deleted successfully' });
-  } catch (error) {
-    res.status(500).json({ success: false, message: 'Error deleting advisor', error: error.message });
-  }
-};
-
-// @desc    Get next available advisor ID
-// @route   GET /api/advisors/next-id/generate
-// @access  Private (Admin)
-exports.getNextAdvisorId = async (req, res) => {
-  try {
-    // Generate next ID from User table for advisors
-    const users = await prisma.user.findMany({
-      where: { role: 'advisor' },
-      select: { username: true }
-    });
-
-    let maxNum = 0;
-    users.forEach(u => {
-      if (u.username) {
-        const match = u.username.match(/^(?:AD|ADV)(\d+)$/i);
-        if (match) {
-          const num = parseInt(match[1]);
-          if (num > maxNum) maxNum = num;
-        }
-      }
-    });
-
-    const nextNum = maxNum + 1;
-    const nextId = `AD${String(nextNum).padStart(3, '0')}`;
-
-    res.json({
-      success: true,
-      nextId
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error generating next advisor ID',
-      error: error.message
-    });
-  }
-};
+// เพิ่ม แก้ไข และปิดบัญชีอาจารย์ทำใน lasc-erp (ดู routes/advisor.routes.js)

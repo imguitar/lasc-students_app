@@ -1,33 +1,34 @@
 const prisma = require('../prismaClient');
-const bcrypt = require('bcryptjs');
+const { updateStudent, registerStudent, updateStudentAccount, sendError } = require('../utils/registry');
+const { visibleTo, educationsVisibleTo, internshipsVisibleTo } = require('../utils/privacy');
+const { projectsOf, PROJECT_INCLUDE, mapProject } = require('./project.controller');
 
-// Helper to resolve profile by id (number) or profile_id (string)
-const findProfileByIdOrCode = async (idOrCode) => {
-  const isNum = !isNaN(parseInt(idOrCode)) && /^\d+$/.test(idOrCode) && idOrCode.length < 10;
+// นักศึกษาในทะเบียนกลาง ค้นด้วยรหัสนักศึกษา (id ของโปรไฟล์คือรหัสเดียวกัน)
+const findProfileByIdOrCode = async (code) => {
   return await prisma.profile.findFirst({
-    where: isNum ? { OR: [{ id: parseInt(idOrCode) }, { profile_id: idOrCode }] } : { profile_id: idOrCode },
+    where: { profile_id: String(code), student_id: { not: null } },
     include: {
       faculty: true,
       department: true,
       addresses: true,
       educations: { orderBy: { order_index: 'asc' } },
       studentSkills: { include: { skill: true } },
-      internships: { orderBy: { start_date: 'desc' } },
+      internships: { orderBy: { start_date: { sort: 'desc', nulls: 'last' } } },
       studentProjects: { orderBy: { created_at: 'desc' }, include: { files: true } },
       alumniEmployments: { orderBy: { is_current: 'desc' } }
     }
   });
 };
 
-// นักศึกษา/ศิษย์เก่าเขียนได้เฉพาะข้อมูลของตัวเอง (username = profile_id); role อื่นเป็นไปตาม route เดิม
-const canWriteStudentRecord = (user, profileId) =>
-  !['student', 'alumni'].includes(user.role) || user.username === profileId;
+// นักศึกษา/ศิษย์เก่าเขียนได้เฉพาะข้อมูลของตัวเอง; role อื่นเป็นไปตาม route เดิม
+const canWriteStudentRecord = (user, studentId) =>
+  !['student', 'alumni'].includes(user.role) || user.student_id === studentId;
 
 const denyStudentWrite = (res) =>
   res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์แก้ไขข้อมูลของนักศึกษาคนอื่น' });
 
 // ฟิลด์ที่นักศึกษาแก้ไขของตัวเองได้ — role, status, student_status, สาขา และข้อมูลสำเร็จการศึกษาเป็นของ admin
-const STUDENT_EDITABLE_FIELDS = ['prefix', 'first_name', 'last_name', 'first_name_en', 'last_name_en', 'phone', 'bio', 'email'];
+const STUDENT_EDITABLE_FIELDS = ['prefix', 'first_name', 'last_name', 'first_name_en', 'last_name_en', 'phone', 'bio'];
 
 const pickFields = (source, fields) =>
   Object.fromEntries(fields.filter((key) => source?.[key] !== undefined).map((key) => [key, source[key]]));
@@ -39,7 +40,7 @@ exports.getAllStudents = async (req, res) => {
   try {
     const { faculty, department, department_id, year, status, search, type } = req.query;
     const filterType = (type || 'current').toLowerCase().trim();
-    const where = {};
+    const where = { student_id: { not: null } };
 
     // 1. Department Mapping (รองรับทั้ง id ตัวเลข, department_id รหัสข้อความ, และชื่อสาขา)
     if (department_id && typeof department_id === 'string' && department_id.trim() !== '') {
@@ -74,7 +75,7 @@ exports.getAllStudents = async (req, res) => {
 
       if (!targetDept) {
         targetDept = await prisma.department.findFirst({
-          where: { department_name: { contains: deptTrim } }
+          where: { department_name: { contains: deptTrim, mode: 'insensitive' } }
         });
       }
 
@@ -104,69 +105,34 @@ exports.getAllStudents = async (req, res) => {
     if (search && typeof search === 'string' && search.trim() !== '') {
       const searchStr = search.trim();
       where.OR = [
-        { firstname: { contains: searchStr } },
-        { lastname: { contains: searchStr } },
-        { profile_id: { contains: searchStr } }
+        { firstname: { contains: searchStr, mode: 'insensitive' } },
+        { lastname: { contains: searchStr, mode: 'insensitive' } },
+        { profile_id: { contains: searchStr, mode: 'insensitive' } }
       ];
     }
 
-    // 2. Users filter — ครอบคลุมทั้ง role 'student' และ 'alumni' เพื่อรองรับข้อมูลจริงในระบบ
-    const userWhere = { role: { in: ['student', 'alumni'] } };
-    if (status && typeof status === 'string' && status.trim() !== '') {
-      userWhere.isActive = status.trim() === 'Active';
-    }
-    
-    let users = await prisma.user.findMany({ where: userWhere });
-
-    // Dynamic Filter ตามรหัสรุ่นจาก Student ID / Username:
-    // current: 2 ตัวแรก >= 66
-    // alumni: 2 ตัวแรก < 66
-    // all: ไม่กรองรุ่น
-    if (filterType === 'current') {
-      users = users.filter(u => {
-        const match = u.username && u.username.match(/^(\d{2})/);
-        return match && parseInt(match[1], 10) >= 66;
-      });
-    } else if (filterType === 'alumni') {
-      users = users.filter(u => {
-        const match = u.username && u.username.match(/^(\d{2})/);
-        return (match && parseInt(match[1], 10) < 66) || u.role === 'alumni';
-      });
-    }
-
-    if (users.length === 0) {
-      return res.json({ success: true, count: 0, data: [] });
-    }
-
-    const userUsernames = users.map(u => u.username);
-    
-    // 3. Fetch Profiles in chunks
-    let profiles = [];
-    const CHUNK_SIZE = 1000;
-    
-    for (let i = 0; i < userUsernames.length; i += CHUNK_SIZE) {
-      const chunk = userUsernames.slice(i, i + CHUNK_SIZE);
-      const profilesChunk = await prisma.profile.findMany({
-        where: {
-          ...where,
-          profile_id: { in: chunk }
-        },
-        orderBy: { profile_id: 'desc' }
-      });
-      profiles = profiles.concat(profilesChunk);
-    }
+    // 2. ทะเบียนนักศึกษาทั้งหมดที่ตรงเงื่อนไข พร้อมบัญชี (บางคนยังไม่มีบัญชี)
+    const [allProfiles, users] = await Promise.all([
+      prisma.profile.findMany({ where, orderBy: { profile_id: 'desc' } }),
+      prisma.user.findMany({ where: { student_id: { not: null } } })
+    ]);
+    const userMap = new Map(users.map(u => [u.student_id, u]));
+    const wantsActive = status && typeof status === 'string' && status.trim() !== '' ? status.trim() === 'Active' : null;
+    const profiles = wantsActive === null
+      ? allProfiles
+      : allProfiles.filter(p => (userMap.get(p.student_id)?.isActive || false) === wantsActive);
 
     // 4. Fetch latest effective promotions for these profiles (where effective_date <= today)
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
 
-    const profileIds = profiles.map(p => p.profile_id);
+    const studentIds = profiles.map(p => p.student_id);
     const promotionMap = new Map();
 
-    if (profileIds.length > 0) {
+    if (studentIds.length > 0) {
       const effectiveHistories = await prisma.promotionHistory.findMany({
         where: {
-          profile_id: { in: profileIds },
+          student_id: { in: studentIds },
           status: 'promoted',
           batch: {
             status: 'executed',
@@ -186,8 +152,8 @@ exports.getAllStudents = async (req, res) => {
       });
 
       for (const h of effectiveHistories) {
-        if (!promotionMap.has(h.profile_id)) {
-          promotionMap.set(h.profile_id, h);
+        if (!promotionMap.has(h.student_id)) {
+          promotionMap.set(h.student_id, h);
         }
       }
     }
@@ -199,18 +165,13 @@ exports.getAllStudents = async (req, res) => {
     const departmentMap = {};
     departments.forEach(d => departmentMap[d.id] = d.department_name);
 
-    const userMap = {};
-    users.forEach(u => { userMap[u.username] = u; });
-
     const parsedYearFilter = (year && typeof year === 'string' && year.trim() !== '') 
       ? parseInt(year.trim(), 10) 
       : null;
 
     let students = profiles.map(p => {
-      const user = userMap[p.profile_id];
-      if (!user) return null;
-
-      const promo = promotionMap.get(p.profile_id);
+      const user = userMap.get(p.student_id);
+      const promo = promotionMap.get(p.student_id);
       let calYear;
       let isGraduatedByPromo = false;
 
@@ -222,10 +183,10 @@ exports.getAllStudents = async (req, res) => {
       } else {
         const entryBE = 2500 + parseInt(p.profile_id.substring(0, 2), 10);
         const currentBE = new Date().getFullYear() + 543;
-        calYear = Math.max(1, currentBE - entryBE + 1);
+        calYear = Math.max(1, currentBE - entryBE + 1) || 1;
       }
 
-      const isGraduated = p.student_status === 'graduated' || p.graduation_year !== null || isGraduatedByPromo || user.role === 'alumni';
+      const isGraduated = p.student_status === 'graduated' || p.graduation_year !== null || isGraduatedByPromo;
 
       // กรองตาม filterType
       if (filterType === 'current') {
@@ -243,7 +204,7 @@ exports.getAllStudents = async (req, res) => {
         return null;
       }
 
-      return {
+      return visibleTo(req.user, p.student_id, {
         id: p.id,
         student_id: p.profile_id,
         prefix: p.prefix,
@@ -257,14 +218,15 @@ exports.getAllStudents = async (req, res) => {
         department_id: p.department_id ? p.department_id.toString() : '',
         year: calYear,
         student_status: isGraduated ? 'graduated' : (p.student_status || 'active'),
-        status: user.isActive ? 'Active' : 'Inactive',
-        email: (user.email && !user.email.includes('@student.sskru.ac.th'))
+        status: user?.isActive ? 'Active' : 'Inactive',
+        email: (user?.email && !user.email.includes('@student.sskru.ac.th'))
           ? user.email
           : `stu${p.profile_id}@sskru.ac.th`,
         phone: p.phone || '',
         avatar_url: p.avatar_url || '',
-        userId: user.id
-      };
+        userId: user?.id || null,
+        updated_at: p.updated_at
+      });
     }).filter(Boolean);
 
     res.json({
@@ -273,12 +235,7 @@ exports.getAllStudents = async (req, res) => {
       data: students
     });
   } catch (error) {
-    console.error('API Error in getAllStudents:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Error fetching students',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching students');
   }
 };
 
@@ -293,29 +250,18 @@ exports.getStudent = async (req, res) => {
     }
 
     const user = await prisma.user.findFirst({
-      where: { username: profile.profile_id }
+      where: { student_id: profile.student_id }
     });
 
     // Find Thesis / Senior Project
-    const thesisProjects = await prisma.project.findMany({
-      where: {
-        OR: [
-          { created_by_profile_id: profile.profile_id },
-          { members: { some: { profile_id: profile.profile_id } } }
-        ]
-      },
-      include: {
-        advisor: true,
-        members: { include: { profile: true } }
-      }
-    });
+    const thesisProjects = (await prisma.project.findMany({ where: projectsOf(profile), include: PROJECT_INCLUDE })).map(mapProject);
 
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
 
     const latestPromo = await prisma.promotionHistory.findFirst({
       where: {
-        profile_id: profile.profile_id,
+        student_id: profile.student_id,
         status: 'promoted',
         batch: {
           status: 'executed',
@@ -385,6 +331,7 @@ exports.getStudent = async (req, res) => {
       internships: profile.internships,
       student_projects: profile.studentProjects,
       thesis_projects: thesisProjects,
+      updated_at: profile.updated_at,
       employments: profile.alumniEmployments,
       user: user ? {
         id: user.id,
@@ -395,10 +342,9 @@ exports.getStudent = async (req, res) => {
       } : null
     };
 
-    res.json({ success: true, data });
+    res.json({ success: true, data: visibleTo(req.user, profile.student_id, data) });
   } catch (error) {
-    console.error('Error in getStudent:', error);
-    res.status(500).json({ success: false, message: 'Error fetching student details', error: error.message });
+    sendError(res, error, 'Error fetching student details');
   }
 };
 
@@ -413,17 +359,17 @@ exports.getStudentByCode = async (req, res) => {
       include: { faculty: true, department: true }
     });
 
-    if (!profile) {
+    if (!profile?.student_id) {
       return res.status(404).json({ success: false, message: 'Student ID not found' });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { username: code }
+    const user = await prisma.user.findFirst({
+      where: { student_id: profile.student_id }
     });
 
     res.json({
       success: true,
-      data: {
+      data: visibleTo(req.user, profile.student_id, {
         id: profile.id,
         student_id: profile.profile_id,
         prefix: profile.prefix || '',
@@ -440,11 +386,10 @@ exports.getStudentByCode = async (req, res) => {
           : `stu${profile.profile_id}@sskru.ac.th`,
         phone: profile.phone || '',
         graduation_year: profile.graduation_year || null
-      }
+      })
     });
   } catch (error) {
-    console.error('Error in getStudentByCode:', error);
-    res.status(500).json({ success: false, message: 'Error fetching student by code', error: error.message });
+    sendError(res, error, 'Error fetching student by code');
   }
 };
 
@@ -459,17 +404,17 @@ exports.getResume = async (req, res) => {
     }
 
     // Authorization: Students can only view their own resume
-    if ((req.user.role === 'student' || req.user.role === 'alumni') && req.user.username !== profile.profile_id) {
+    if (!canWriteStudentRecord(req.user, profile.student_id)) {
       return res.status(403).json({ success: false, message: 'You do not have permission to access this resume' });
     }
 
     const user = await prisma.user.findFirst({
-      where: { username: profile.profile_id }
+      where: { student_id: profile.student_id }
     });
 
     // Fetch or create Resume record for this student
     let resumeRecord = await prisma.resume.findUnique({
-      where: { profile_id: profile.profile_id },
+      where: { student_id: profile.student_id },
       include: {
         works: {
           orderBy: { order_index: 'asc' },
@@ -484,7 +429,7 @@ exports.getResume = async (req, res) => {
 
     if (!resumeRecord) {
       resumeRecord = await prisma.resume.create({
-        data: { profile_id: profile.profile_id },
+        data: { student_id: profile.student_id },
         include: {
           works: {
             include: {
@@ -503,18 +448,8 @@ exports.getResume = async (req, res) => {
     const selectedPortfolioWorkIds = (resumeRecord.works || []).map(w => w.portfolio_work_id);
 
     // Thesis project
-    const thesis = await prisma.project.findFirst({
-      where: {
-        OR: [
-          { created_by_profile_id: profile.profile_id },
-          { members: { some: { profile_id: profile.profile_id } } }
-        ]
-      },
-      include: {
-        advisor: { include: { department: true } },
-        members: { include: { profile: true } }
-      }
-    });
+    const thesisRow = await prisma.project.findFirst({ where: projectsOf(profile), include: PROJECT_INCLUDE, orderBy: { id: 'asc' } });
+    const thesis = thesisRow && mapProject(thesisRow);
 
     // Categorize skills
     const skillsByCategory = {
@@ -601,19 +536,19 @@ exports.getResume = async (req, res) => {
         title_th: thesis.title_th,
         title_en: thesis.title_en,
         description: thesis.description,
-        advisor: thesis.advisor ? `${thesis.advisor.firstname} ${thesis.advisor.lastname}`.trim() : '',
+        advisor: thesis.advisor?.name || '',
         status: thesis.status,
         year: thesis.year,
         has_award: thesis.has_award,
         document_url: thesis.document_url
       } : null,
-      employments: profile.alumniEmployments
+      employments: profile.alumniEmployments,
+      updated_at: profile.updated_at
     };
 
     res.json({ success: true, data: resumeData });
   } catch (error) {
-    console.error('Error fetching resume:', error);
-    res.status(500).json({ success: false, message: 'Error generating resume', error: error.message });
+    sendError(res, error, 'Error generating resume');
   }
 };
 
@@ -628,7 +563,7 @@ exports.updateResume = async (req, res) => {
     }
 
     // Authorization: Students can only update their own resume
-    if ((req.user.role === 'student' || req.user.role === 'alumni') && req.user.username !== profile.profile_id) {
+    if (!canWriteStudentRecord(req.user, profile.student_id)) {
       return res.status(403).json({ success: false, message: 'You do not have permission to update this resume' });
     }
 
@@ -658,19 +593,11 @@ exports.updateResume = async (req, res) => {
     }
 
     // 1. Update Profile fields
-    await prisma.profile.update({
-      where: { id: profile.id },
-      data: {
-        first_name_en: first_name_en !== undefined ? first_name_en : profile.first_name_en,
-        last_name_en: last_name_en !== undefined ? last_name_en : profile.last_name_en,
-        phone: phone !== undefined ? phone : profile.phone,
-        birth_date: birth_date ? new Date(birth_date) : profile.birth_date,
-        bio: bio !== undefined ? bio : profile.bio,
-        avatar_url: avatar_url !== undefined ? avatar_url : profile.avatar_url,
-        linkedin_url: linkedin_url !== undefined ? linkedin_url : profile.linkedin_url,
-        github_url: github_url !== undefined ? github_url : profile.github_url,
-        portfolio_url: portfolio_url !== undefined ? portfolio_url : profile.portfolio_url
-      }
+    await updateStudent(prisma, {
+      studentId: profile.student_id,
+      fields: { first_name_en, last_name_en, phone, birth_date, bio, avatar_url, linkedin_url, github_url, portfolio_url },
+      expectedUpdatedAt: req.body.expected_updated_at,
+      actorId: req.user.id
     });
 
     const buildAddressLine = (addr) => {
@@ -690,7 +617,7 @@ exports.updateResume = async (req, res) => {
     // 2. Upsert Current Address
     if (current_address) {
       const existingCurrent = await prisma.studentAddress.findFirst({
-        where: { profile_id: profile.profile_id, type: 'current' }
+        where: { student_id: profile.student_id, type: 'current' }
       });
 
       const currentData = {
@@ -712,7 +639,7 @@ exports.updateResume = async (req, res) => {
       } else {
         await prisma.studentAddress.create({
           data: {
-            profile_id: profile.profile_id,
+            student_id: profile.student_id,
             type: 'current',
             ...currentData
           }
@@ -723,7 +650,7 @@ exports.updateResume = async (req, res) => {
     // 3. Upsert Registered Address
     if (registered_address) {
       const existingReg = await prisma.studentAddress.findFirst({
-        where: { profile_id: profile.profile_id, type: 'registered' }
+        where: { student_id: profile.student_id, type: 'registered' }
       });
 
       const registeredData = {
@@ -745,7 +672,7 @@ exports.updateResume = async (req, res) => {
       } else {
         await prisma.studentAddress.create({
           data: {
-            profile_id: profile.profile_id,
+            student_id: profile.student_id,
             type: 'registered',
             ...registeredData
           }
@@ -755,8 +682,7 @@ exports.updateResume = async (req, res) => {
 
     res.json({ success: true, message: 'บันทึกข้อมูล Resume สำเร็จ' });
   } catch (error) {
-    console.error('Error updating resume:', error);
-    res.status(500).json({ success: false, message: 'Error updating resume', error: error.message });
+    sendError(res, error, 'Error updating resume');
   }
 };
 
@@ -774,12 +700,12 @@ exports.getResumeWorks = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Student/Profile not found' });
     }
 
-    if ((req.user.role === 'student' || req.user.role === 'alumni') && req.user.username !== profile.profile_id) {
+    if (!canWriteStudentRecord(req.user, profile.student_id)) {
       return res.status(403).json({ success: false, message: 'You do not have permission to access this resume' });
     }
 
     let resumeRecord = await prisma.resume.findUnique({
-      where: { profile_id: profile.profile_id },
+      where: { student_id: profile.student_id },
       include: {
         works: {
           orderBy: { order_index: 'asc' },
@@ -794,7 +720,7 @@ exports.getResumeWorks = async (req, res) => {
 
     if (!resumeRecord) {
       resumeRecord = await prisma.resume.create({
-        data: { profile_id: profile.profile_id },
+        data: { student_id: profile.student_id },
         include: {
           works: {
             include: {
@@ -820,8 +746,7 @@ exports.getResumeWorks = async (req, res) => {
       data: selectedWorks
     });
   } catch (error) {
-    console.error('Error fetching resume works:', error);
-    res.status(500).json({ success: false, message: 'Error fetching resume works', error: error.message });
+    sendError(res, error, 'Error fetching resume works');
   }
 };
 
@@ -835,7 +760,7 @@ exports.syncResumeWorks = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Student/Profile not found' });
     }
 
-    if ((req.user.role === 'student' || req.user.role === 'alumni') && req.user.username !== profile.profile_id) {
+    if (!canWriteStudentRecord(req.user, profile.student_id)) {
       return res.status(403).json({ success: false, message: 'You do not have permission to update this resume' });
     }
 
@@ -849,7 +774,7 @@ exports.syncResumeWorks = async (req, res) => {
     if (ids.length > 0) {
       const studentProjects = await prisma.studentProject.findMany({
         where: {
-          profile_id: profile.profile_id,
+          student_id: profile.student_id,
           id: { in: ids }
         },
         select: { id: true }
@@ -860,12 +785,12 @@ exports.syncResumeWorks = async (req, res) => {
     }
 
     let resumeRecord = await prisma.resume.findUnique({
-      where: { profile_id: profile.profile_id }
+      where: { student_id: profile.student_id }
     });
 
     if (!resumeRecord) {
       resumeRecord = await prisma.resume.create({
-        data: { profile_id: profile.profile_id }
+        data: { student_id: profile.student_id }
       });
     }
 
@@ -893,8 +818,7 @@ exports.syncResumeWorks = async (req, res) => {
       count: validIds.length
     });
   } catch (error) {
-    console.error('Error syncing resume works:', error);
-    res.status(500).json({ success: false, message: 'Error syncing resume works', error: error.message });
+    sendError(res, error, 'Error syncing resume works');
   }
 };
 
@@ -908,7 +832,7 @@ exports.addResumeWork = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Student/Profile not found' });
     }
 
-    if ((req.user.role === 'student' || req.user.role === 'alumni') && req.user.username !== profile.profile_id) {
+    if (!canWriteStudentRecord(req.user, profile.student_id)) {
       return res.status(403).json({ success: false, message: 'You do not have permission to update this resume' });
     }
 
@@ -920,19 +844,19 @@ exports.addResumeWork = async (req, res) => {
 
     // Verify project belongs to this student
     const project = await prisma.studentProject.findFirst({
-      where: { id: workId, profile_id: profile.profile_id }
+      where: { id: workId, student_id: profile.student_id }
     });
     if (!project) {
       return res.status(404).json({ success: false, message: 'Portfolio work not found for this student' });
     }
 
     let resumeRecord = await prisma.resume.findUnique({
-      where: { profile_id: profile.profile_id }
+      where: { student_id: profile.student_id }
     });
 
     if (!resumeRecord) {
       resumeRecord = await prisma.resume.create({
-        data: { profile_id: profile.profile_id }
+        data: { student_id: profile.student_id }
       });
     }
 
@@ -957,8 +881,7 @@ exports.addResumeWork = async (req, res) => {
 
     res.status(201).json({ success: true, message: 'เพิ่มผลงานเข้าเรซูเม่สำเร็จ', portfolio_work_id: workId });
   } catch (error) {
-    console.error('Error adding resume work:', error);
-    res.status(500).json({ success: false, message: 'Error adding resume work', error: error.message });
+    sendError(res, error, 'Error adding resume work');
   }
 };
 
@@ -972,7 +895,7 @@ exports.removeResumeWork = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Student/Profile not found' });
     }
 
-    if ((req.user.role === 'student' || req.user.role === 'alumni') && req.user.username !== profile.profile_id) {
+    if (!canWriteStudentRecord(req.user, profile.student_id)) {
       return res.status(403).json({ success: false, message: 'You do not have permission to update this resume' });
     }
 
@@ -982,7 +905,7 @@ exports.removeResumeWork = async (req, res) => {
     }
 
     const resumeRecord = await prisma.resume.findUnique({
-      where: { profile_id: profile.profile_id }
+      where: { student_id: profile.student_id }
     });
 
     if (resumeRecord) {
@@ -999,8 +922,7 @@ exports.removeResumeWork = async (req, res) => {
 
     res.json({ success: true, message: 'ยกเลิกผลงานออกจากเรซูเม่สำเร็จ' });
   } catch (error) {
-    console.error('Error removing resume work:', error);
-    res.status(500).json({ success: false, message: 'Error removing resume work', error: error.message });
+    sendError(res, error, 'Error removing resume work');
   }
 };
 
@@ -1017,7 +939,7 @@ exports.getStudentSkills = async (req, res) => {
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
 
     const studentSkills = await prisma.studentSkill.findMany({
-      where: { profile_id: profile.profile_id },
+      where: { student_id: profile.student_id },
       include: { skill: true }
     });
 
@@ -1031,7 +953,7 @@ exports.getStudentSkills = async (req, res) => {
 
     res.json({ success: true, count: result.length, data: result });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching skills', error: error.message });
+    sendError(res, error, 'Error fetching skills');
   }
 };
 
@@ -1042,14 +964,14 @@ exports.addStudentSkill = async (req, res) => {
   try {
     const profile = await findProfileByIdOrCode(req.params.id);
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
-    if (!canWriteStudentRecord(req.user, profile.profile_id)) return denyStudentWrite(res);
+    if (!canWriteStudentRecord(req.user, profile.student_id)) return denyStudentWrite(res);
 
     const { skill_id, skill_name, category, level } = req.body;
 
     let targetSkillId = skill_id;
     if (!targetSkillId && skill_name) {
       // Find or create skill
-      let skill = await prisma.skill.findUnique({ where: { name: skill_name.trim() } });
+      let skill = await prisma.skill.findFirst({ where: { name: { equals: skill_name.trim(), mode: 'insensitive' } } });
       if (!skill) {
         skill = await prisma.skill.create({
           data: {
@@ -1067,8 +989,8 @@ exports.addStudentSkill = async (req, res) => {
 
     const studentSkill = await prisma.studentSkill.upsert({
       where: {
-        profile_id_skill_id: {
-          profile_id: profile.profile_id,
+        student_id_skill_id: {
+          student_id: profile.student_id,
           skill_id: targetSkillId
         }
       },
@@ -1076,7 +998,7 @@ exports.addStudentSkill = async (req, res) => {
         level: level || 'intermediate'
       },
       create: {
-        profile_id: profile.profile_id,
+        student_id: profile.student_id,
         skill_id: targetSkillId,
         level: level || 'intermediate'
       },
@@ -1095,8 +1017,7 @@ exports.addStudentSkill = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error adding skill:', error);
-    res.status(500).json({ success: false, message: 'Error adding skill', error: error.message });
+    sendError(res, error, 'Error adding skill');
   }
 };
 
@@ -1107,21 +1028,21 @@ exports.deleteStudentSkill = async (req, res) => {
   try {
     const profile = await findProfileByIdOrCode(req.params.id);
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
-    if (!canWriteStudentRecord(req.user, profile.profile_id)) return denyStudentWrite(res);
+    if (!canWriteStudentRecord(req.user, profile.student_id)) return denyStudentWrite(res);
 
     const skillIdParam = parseInt(req.params.skillId);
 
     // Can delete by studentSkill id or by skill_id
     await prisma.studentSkill.deleteMany({
       where: {
-        profile_id: profile.profile_id,
+        student_id: profile.student_id,
         OR: [{ id: skillIdParam }, { skill_id: skillIdParam }]
       }
     });
 
     res.json({ success: true, message: 'ลบทักษะสำเร็จ' });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error deleting skill', error: error.message });
+    sendError(res, error, 'Error deleting skill');
   }
 };
 
@@ -1138,13 +1059,13 @@ exports.getStudentInternships = async (req, res) => {
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
 
     const internships = await prisma.internship.findMany({
-      where: { profile_id: profile.profile_id },
-      orderBy: { start_date: 'desc' }
+      where: { student_id: profile.student_id },
+      orderBy: { start_date: { sort: 'desc', nulls: 'last' } }
     });
 
-    res.json({ success: true, count: internships.length, data: internships });
+    res.json({ success: true, count: internships.length, data: internshipsVisibleTo(req.user, profile.student_id, internships) });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching internships', error: error.message });
+    sendError(res, error, 'Error fetching internships');
   }
 };
 
@@ -1155,7 +1076,7 @@ exports.createInternship = async (req, res) => {
   try {
     const profile = await findProfileByIdOrCode(req.params.id);
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
-    if (!canWriteStudentRecord(req.user, profile.profile_id)) return denyStudentWrite(res);
+    if (!canWriteStudentRecord(req.user, profile.student_id)) return denyStudentWrite(res);
 
     const data = req.body;
     if (!data.company_name || !data.position) {
@@ -1164,7 +1085,7 @@ exports.createInternship = async (req, res) => {
 
     const internship = await prisma.internship.create({
       data: {
-        profile_id: profile.profile_id,
+        student_id: profile.student_id,
         company_name: data.company_name,
         position: data.position,
         department: data.department || null,
@@ -1184,8 +1105,7 @@ exports.createInternship = async (req, res) => {
 
     res.status(201).json({ success: true, message: 'บันทึกข้อมูลการฝึกงานสำเร็จ', data: internship });
   } catch (error) {
-    console.error('Error creating internship:', error);
-    res.status(500).json({ success: false, message: 'Error creating internship', error: error.message });
+    sendError(res, error, 'Error creating internship');
   }
 };
 
@@ -1197,7 +1117,7 @@ exports.updateInternship = async (req, res) => {
     const intId = parseInt(req.params.internshipId);
     const existing = await prisma.internship.findUnique({ where: { id: intId } });
     if (!existing) return res.status(404).json({ success: false, message: 'Internship not found' });
-    if (!canWriteStudentRecord(req.user, existing.profile_id)) return denyStudentWrite(res);
+    if (!canWriteStudentRecord(req.user, existing.student_id)) return denyStudentWrite(res);
     const data = req.body;
 
     const updated = await prisma.internship.update({
@@ -1209,12 +1129,12 @@ exports.updateInternship = async (req, res) => {
         address: data.address,
         start_date: data.start_date ? new Date(data.start_date) : undefined,
         end_date: data.end_date ? new Date(data.end_date) : undefined,
-        hours: data.hours !== undefined ? parseInt(data.hours) : undefined,
+        hours: data.hours !== undefined ? (parseInt(data.hours, 10) || 0) : undefined,
         description: data.description,
         skills_used: data.skills_used,
         project_outcome: data.project_outcome !== undefined ? data.project_outcome : undefined,
         attachment_url: data.attachment_url !== undefined ? data.attachment_url : undefined,
-        evaluation_score: data.evaluation_score !== undefined ? parseFloat(data.evaluation_score) : undefined,
+        evaluation_score: data.evaluation_score !== undefined ? (parseFloat(data.evaluation_score) || null) : undefined,
         evaluation_status: data.evaluation_status,
         status: data.status
       }
@@ -1222,7 +1142,7 @@ exports.updateInternship = async (req, res) => {
 
     res.json({ success: true, message: 'แก้ไขข้อมูลการฝึกงานสำเร็จ', data: updated });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error updating internship', error: error.message });
+    sendError(res, error, 'Error updating internship');
   }
 };
 
@@ -1234,11 +1154,11 @@ exports.deleteInternship = async (req, res) => {
     const intId = parseInt(req.params.internshipId);
     const existing = await prisma.internship.findUnique({ where: { id: intId } });
     if (!existing) return res.status(404).json({ success: false, message: 'Internship not found' });
-    if (!canWriteStudentRecord(req.user, existing.profile_id)) return denyStudentWrite(res);
+    if (!canWriteStudentRecord(req.user, existing.student_id)) return denyStudentWrite(res);
     await prisma.internship.delete({ where: { id: intId } });
     res.json({ success: true, message: 'ลบข้อมูลการฝึกงานสำเร็จ' });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error deleting internship', error: error.message });
+    sendError(res, error, 'Error deleting internship');
   }
 };
 
@@ -1255,13 +1175,13 @@ exports.getStudentEducations = async (req, res) => {
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
 
     const educations = await prisma.studentEducation.findMany({
-      where: { profile_id: profile.profile_id },
+      where: { student_id: profile.student_id },
       orderBy: { order_index: 'asc' }
     });
 
-    res.json({ success: true, count: educations.length, data: educations });
+    res.json({ success: true, count: educations.length, data: educationsVisibleTo(req.user, profile.student_id, educations) });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching educations', error: error.message });
+    sendError(res, error, 'Error fetching educations');
   }
 };
 
@@ -1272,7 +1192,7 @@ exports.createStudentEducation = async (req, res) => {
   try {
     const profile = await findProfileByIdOrCode(req.params.id);
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
-    if (!canWriteStudentRecord(req.user, profile.profile_id)) return denyStudentWrite(res);
+    if (!canWriteStudentRecord(req.user, profile.student_id)) return denyStudentWrite(res);
 
     const { level, institution_name, major, start_year, end_year, gpa, order_index } = req.body;
     if (!level || !institution_name) {
@@ -1281,7 +1201,7 @@ exports.createStudentEducation = async (req, res) => {
 
     const education = await prisma.studentEducation.create({
       data: {
-        profile_id: profile.profile_id,
+        student_id: profile.student_id,
         level: level.trim(),
         institution_name: institution_name.trim(),
         major: major ? major.trim() : null,
@@ -1294,8 +1214,7 @@ exports.createStudentEducation = async (req, res) => {
 
     res.status(201).json({ success: true, message: 'บันทึกประวัติการศึกษาสำเร็จ', data: education });
   } catch (error) {
-    console.error('Error creating education:', error);
-    res.status(500).json({ success: false, message: 'Error creating education', error: error.message });
+    sendError(res, error, 'Error creating education');
   }
 };
 
@@ -1307,7 +1226,7 @@ exports.updateStudentEducation = async (req, res) => {
     const eduId = parseInt(req.params.educationId, 10);
     const existing = await prisma.studentEducation.findUnique({ where: { id: eduId } });
     if (!existing) return res.status(404).json({ success: false, message: 'Education not found' });
-    if (!canWriteStudentRecord(req.user, existing.profile_id)) return denyStudentWrite(res);
+    if (!canWriteStudentRecord(req.user, existing.student_id)) return denyStudentWrite(res);
     const { level, institution_name, major, start_year, end_year, gpa, order_index } = req.body;
 
     const updated = await prisma.studentEducation.update({
@@ -1325,7 +1244,7 @@ exports.updateStudentEducation = async (req, res) => {
 
     res.json({ success: true, message: 'แก้ไขประวัติการศึกษาสำเร็จ', data: updated });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error updating education', error: error.message });
+    sendError(res, error, 'Error updating education');
   }
 };
 
@@ -1337,11 +1256,11 @@ exports.deleteStudentEducation = async (req, res) => {
     const eduId = parseInt(req.params.educationId, 10);
     const existing = await prisma.studentEducation.findUnique({ where: { id: eduId } });
     if (!existing) return res.status(404).json({ success: false, message: 'Education not found' });
-    if (!canWriteStudentRecord(req.user, existing.profile_id)) return denyStudentWrite(res);
+    if (!canWriteStudentRecord(req.user, existing.student_id)) return denyStudentWrite(res);
     await prisma.studentEducation.delete({ where: { id: eduId } });
     res.json({ success: true, message: 'ลบประวัติการศึกษาสำเร็จ' });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error deleting education', error: error.message });
+    sendError(res, error, 'Error deleting education');
   }
 };
 
@@ -1358,19 +1277,19 @@ exports.getStudentProjects = async (req, res) => {
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
 
     // Authorization: Students can only view their own projects
-    if ((req.user.role === 'student' || req.user.role === 'alumni') && req.user.username !== profile.profile_id) {
+    if (!canWriteStudentRecord(req.user, profile.student_id)) {
       return res.status(403).json({ success: false, message: 'You do not have permission to access these projects' });
     }
 
     const projects = await prisma.studentProject.findMany({
-      where: { profile_id: profile.profile_id },
+      where: { student_id: profile.student_id },
       include: { files: true },
       orderBy: { created_at: 'desc' }
     });
 
     res.json({ success: true, count: projects.length, data: projects });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching student projects', error: error.message });
+    sendError(res, error, 'Error fetching student projects');
   }
 };
 
@@ -1383,7 +1302,7 @@ exports.createStudentProject = async (req, res) => {
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
 
     // Authorization: Students can only create projects for themselves
-    if ((req.user.role === 'student' || req.user.role === 'alumni') && req.user.username !== profile.profile_id) {
+    if (!canWriteStudentRecord(req.user, profile.student_id)) {
       return res.status(403).json({ success: false, message: 'You do not have permission to manage these projects' });
     }
 
@@ -1394,7 +1313,7 @@ exports.createStudentProject = async (req, res) => {
 
     const project = await prisma.studentProject.create({
       data: {
-        profile_id: profile.profile_id,
+        student_id: profile.student_id,
         title: data.title,
         description: data.description || null,
         category: data.category || 'Coursework',
@@ -1417,8 +1336,7 @@ exports.createStudentProject = async (req, res) => {
 
     res.status(201).json({ success: true, message: 'บันทึกผลงานสำเร็จ', data: project });
   } catch (error) {
-    console.error('Error creating student project:', error);
-    res.status(500).json({ success: false, message: 'Error creating student project', error: error.message });
+    sendError(res, error, 'Error creating student project');
   }
 };
 
@@ -1432,7 +1350,7 @@ exports.updateStudentProject = async (req, res) => {
     if (!existing) return res.status(404).json({ success: false, message: 'Project not found' });
 
     // Authorization: Students can only update their own project
-    if ((req.user.role === 'student' || req.user.role === 'alumni') && req.user.username !== existing.profile_id) {
+    if (!canWriteStudentRecord(req.user, existing.student_id)) {
       return res.status(403).json({ success: false, message: 'You do not have permission to update this project' });
     }
 
@@ -1444,8 +1362,8 @@ exports.updateStudentProject = async (req, res) => {
         title: data.title,
         description: data.description,
         category: data.category,
-        academic_year: data.academic_year !== undefined ? parseInt(data.academic_year) : undefined,
-        semester: data.semester !== undefined ? parseInt(data.semester) : undefined,
+        academic_year: data.academic_year !== undefined ? (parseInt(data.academic_year, 10) || null) : undefined,
+        semester: data.semester !== undefined ? (parseInt(data.semester, 10) || null) : undefined,
         course_name: data.course_name,
         technologies: data.technologies,
         github_url: data.github_url,
@@ -1457,13 +1375,13 @@ exports.updateStudentProject = async (req, res) => {
         skills_used: data.skills_used,
         internship_company: data.internship_company,
         is_published: data.is_published !== undefined ? Boolean(data.is_published) : undefined,
-        year: data.year !== undefined ? parseInt(data.year) : undefined
+        year: data.year !== undefined ? (parseInt(data.year, 10) || null) : undefined
       }
     });
 
     res.json({ success: true, message: 'แก้ไขผลงานสำเร็จ', data: updated });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error updating project', error: error.message });
+    sendError(res, error, 'Error updating project');
   }
 };
 
@@ -1477,14 +1395,14 @@ exports.deleteStudentProject = async (req, res) => {
     if (!existing) return res.status(404).json({ success: false, message: 'Project not found' });
 
     // Authorization: Students can only delete their own project
-    if ((req.user.role === 'student' || req.user.role === 'alumni') && req.user.username !== existing.profile_id) {
+    if (!canWriteStudentRecord(req.user, existing.student_id)) {
       return res.status(403).json({ success: false, message: 'You do not have permission to delete this project' });
     }
 
     await prisma.studentProject.delete({ where: { id: projId } });
     res.json({ success: true, message: 'ลบผลงานสำเร็จ' });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error deleting project', error: error.message });
+    sendError(res, error, 'Error deleting project');
   }
 };
 
@@ -1522,69 +1440,26 @@ exports.createStudent = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Department not found' });
     }
 
-    // Upsert User
-    const existingUser = await prisma.user.findUnique({ where: { username: data.student_id } });
     const studentEmail = (data.email && !data.email.includes('@student.sskru.ac.th'))
       ? data.email
       : `stu${data.student_id}@sskru.ac.th`;
+    const fields = { prefix: data.prefix, first_name: data.first_name, last_name: data.last_name, phone: data.phone, department_id: department.organization_id };
+    const code = String(data.student_id).trim();
+    const existing = req.query.upsert === 'true' ? await findProfileByIdOrCode(code) : null;
 
-    if (!existingUser) {
-      const defaultPassword = await bcrypt.hash(data.student_id, 10);
-      await prisma.user.create({
-        data: {
-          username: data.student_id,
-          email: studentEmail,
-          password: defaultPassword,
-          role: 'student',
-          isActive: data.status === 'Active' || !data.status ? true : false
-        }
-      });
-    }
+    // มีในทะเบียนแล้วแต่ยังไม่มีบัญชี: registerStudent เปิดบัญชีบนรายการเดิมเมื่อชื่อตรงกัน
+    await prisma.$transaction((tx) => existing?.account_id
+      ? updateStudent(tx, { studentId: existing.student_id, fields, actorId: req.user.id })
+      : registerStudent(tx, { code, email: studentEmail, fields, actorId: req.user.id }));
+    const profile = await prisma.profile.findUnique({ where: { profile_id: existing?.profile_id || code } });
 
-    // Upsert Profile
-    let profile;
-    if (req.query.upsert === 'true') {
-      profile = await prisma.profile.upsert({
-        where: { profile_id: data.student_id },
-        update: {
-          prefix: data.prefix,
-          firstname: data.first_name,
-          lastname: data.last_name,
-          faculty_id: department.faculty_id,
-          department_id: department.id
-        },
-        create: {
-          profile_id: data.student_id,
-          prefix: data.prefix,
-          firstname: data.first_name,
-          lastname: data.last_name,
-          faculty_id: department.faculty_id,
-          department_id: department.id
-        }
-      });
-    } else {
-      profile = await prisma.profile.create({
-        data: {
-          profile_id: data.student_id,
-          prefix: data.prefix,
-          firstname: data.first_name,
-          lastname: data.last_name,
-          faculty_id: department.faculty_id,
-          department_id: department.id
-        }
-      });
-    }
-    
     res.status(201).json({
       success: true,
       message: 'Student processed successfully',
       data: profile
     });
   } catch (error) {
-    if (error.code === 'P2002') {
-      return res.status(400).json({ success: false, message: 'Student ID already exists' });
-    }
-    res.status(500).json({ success: false, message: 'Error creating student', error: error.message });
+    sendError(res, error, 'Error creating student');
   }
 };
 
@@ -1595,79 +1470,50 @@ exports.updateStudent = async (req, res) => {
   try {
     const profile = await findProfileByIdOrCode(req.params.id);
     if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
-    if (!canWriteStudentRecord(req.user, profile.profile_id)) return denyStudentWrite(res);
+    if (!canWriteStudentRecord(req.user, profile.student_id)) return denyStudentWrite(res);
 
     const isAdmin = req.user.role === 'admin';
+    if (!isAdmin && req.body.email && req.body.email !== req.user.email) {
+      return res.status(403).json({ success: false, message: 'การเปลี่ยนอีเมลต้องติดต่อผู้ดูแลระบบ' });
+    }
     const data = isAdmin ? req.body : pickFields(req.body, STUDENT_EDITABLE_FIELDS);
 
-    // email ใช้เข้าสู่ระบบและจับคู่บัญชีในระบบศูนย์ฝึก นักศึกษาจึงต้องใส่อีเมลจริงเท่านั้น
-    if (!isAdmin && data.email && data.email !== req.user.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email))) {
-      return res.status(400).json({ success: false, message: 'รูปแบบอีเมลไม่ถูกต้อง' });
-    }
-    // ตรวจอีเมลซ้ำก่อนเขียน เพื่อไม่ให้โปรไฟล์ถูกบันทึกไปครึ่งเดียว
-    if (data.email) {
-      const emailOwner = await prisma.user.findUnique({ where: { email: data.email } });
-      if (emailOwner && emailOwner.username !== profile.profile_id) {
-        return res.status(409).json({ success: false, message: 'อีเมลนี้ถูกใช้งานแล้ว' });
-      }
-    }
-
-    let facultyId = profile.faculty_id;
-    let departmentId = profile.department_id;
-
+    let organizationId;
     if (data.department_id) {
-      const department = await prisma.department.findUnique({ where: { department_id: data.department_id } });
+      const department = await prisma.department.findUnique({ where: { department_id: String(data.department_id) } });
       if (!department) {
         return res.status(400).json({ success: false, message: 'Department not found' });
       }
-      departmentId = department.id;
-      facultyId = department.faculty_id;
+      organizationId = department.organization_id;
     }
 
-    const updated = await prisma.profile.update({
-      where: { id: profile.id },
-      data: {
-        prefix: data.prefix !== undefined ? data.prefix : profile.prefix,
-        firstname: data.first_name || profile.firstname,
-        lastname: data.last_name || profile.lastname,
-        first_name_en: data.first_name_en !== undefined ? data.first_name_en : profile.first_name_en,
-        last_name_en: data.last_name_en !== undefined ? data.last_name_en : profile.last_name_en,
-        phone: data.phone !== undefined ? data.phone : profile.phone,
-        bio: data.bio !== undefined ? data.bio : profile.bio,
-        graduation_year: data.graduation_year !== undefined ? parseInt(data.graduation_year) : profile.graduation_year,
-        graduation_batch: data.graduation_batch !== undefined ? data.graduation_batch : profile.graduation_batch,
-        graduation_date: data.graduation_date !== undefined ? (data.graduation_date ? new Date(data.graduation_date) : null) : profile.graduation_date,
-        student_status: data.student_status !== undefined ? data.student_status : profile.student_status,
-        faculty_id: facultyId,
-        department_id: departmentId
+    await prisma.$transaction(async (tx) => {
+      await updateStudent(tx, {
+        studentId: profile.student_id,
+        fields: {
+          ...data,
+          department_id: organizationId,
+          status: data.status === 'Graduated' ? 'graduated' : undefined,
+          address: undefined
+        },
+        expectedUpdatedAt: data.expected_updated_at || req.body.expected_updated_at,
+        actorId: req.user.id
+      });
+      // บัญชี (อีเมล เปิด/ปิดใช้งาน) เปลี่ยนได้เฉพาะแอดมิน; บทบาทคำนวณจากสถานะนักศึกษาและสิทธิ์ใน lasc-erp
+      if (isAdmin) {
+        await updateStudentAccount(tx, {
+          studentId: profile.student_id,
+          email: data.email && !data.email.includes('@student.sskru.ac.th') ? data.email : undefined,
+          active: ['Active', 'Inactive'].includes(data.status) ? data.status === 'Active' : undefined,
+          actorId: req.user.id
+        });
       }
     });
 
-    if (data.status || data.role || data.email) {
-      const user = await prisma.user.findUnique({ where: { username: profile.profile_id } });
-      if (user) {
-        const updateUserData = {
-          isActive: data.status ? data.status === 'Active' : user.isActive,
-          role: data.role || (data.status === 'Graduated' ? 'alumni' : user.role)
-        };
-        if (data.email) {
-          updateUserData.email = data.email.includes('@student.sskru.ac.th')
-            ? `stu${profile.profile_id}@sskru.ac.th`
-            : data.email;
-        }
-        await prisma.user.update({
-          where: { id: user.id },
-          data: updateUserData
-        });
-      }
-    }
-
+    const updated = await prisma.profile.findUnique({ where: { profile_id: profile.profile_id } });
     res.json({ success: true, message: 'Student updated successfully', data: updated });
   } catch (error) {
-    if (error.code === 'P2002') {
-      return res.status(409).json({ success: false, message: 'อีเมลนี้ถูกใช้งานแล้ว' });
-    }
-    res.status(500).json({ success: false, message: 'Error updating student', error: error.message });
+    sendError(res, error, 'บันทึกข้อมูลนักศึกษาไม่สำเร็จ');
   }
 };
 
@@ -1677,13 +1523,12 @@ exports.updateStudent = async (req, res) => {
 exports.deleteStudent = async (req, res) => {
   try {
     const profile = await findProfileByIdOrCode(req.params.id);
-    if (profile) {
-      await prisma.profile.delete({ where: { id: profile.id } });
-      await prisma.user.delete({ where: { username: profile.profile_id } }).catch(() => {});
-    }
-    res.json({ success: true, message: 'Student deleted successfully' });
+    if (!profile) return res.status(404).json({ success: false, message: 'Student not found' });
+    // ทะเบียนกลางใช้ร่วมกับ มคอ.5 และสหกิจศึกษา จึงไม่ลบประวัติ ปิดเฉพาะบัญชี
+    await prisma.$transaction((tx) => updateStudentAccount(tx, { studentId: profile.student_id, active: false, actorId: req.user.id }));
+    res.json({ success: true, message: 'ปิดการใช้งานบัญชีนักศึกษาแล้ว ข้อมูลในทะเบียนกลางยังคงอยู่' });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error deleting student', error: error.message });
+    sendError(res, error, 'Error deleting student');
   }
 };
 
@@ -1702,64 +1547,15 @@ exports.promoteStudentToAlumni = async (req, res) => {
     const gradBatch = req.body.graduation_batch || null;
     const gradDate = req.body.graduation_date ? new Date(req.body.graduation_date) : null;
 
-    // Update profile with graduation info
-    await prisma.profile.update({
-      where: { id: profile.id },
-      data: { 
-        graduation_year: gradYear,
-        graduation_batch: gradBatch,
-        graduation_date: gradDate,
-        student_status: 'graduated'
-      }
+    const account = await prisma.$transaction(async (tx) => {
+      await updateStudent(tx, {
+        studentId: profile.student_id,
+        fields: { graduation_year: gradYear, graduation_batch: gradBatch, graduation_date: gradDate, student_status: 'graduated' },
+        expectedUpdatedAt: req.body.expected_updated_at,
+        actorId: req.user.id
+      });
+      return updateStudentAccount(tx, { studentId: profile.student_id, email: String(req.body.email || '').trim() || undefined, actorId: req.user.id });
     });
-
-    // Update user role to alumni and ensure email is valid
-    let finalEmail = null;
-    const user = await prisma.user.findFirst({
-      where: { username: profile.profile_id }
-    });
-
-    if (user) {
-      const updateData = { role: 'alumni' };
-      const reqEmail = req.body.email ? req.body.email.trim() : '';
-
-      if (reqEmail) {
-        // Validate conflict with other user
-        const conflict = await prisma.user.findFirst({
-          where: { email: reqEmail, NOT: { id: user.id } }
-        });
-        if (conflict) {
-          return res.status(400).json({ 
-            success: false, 
-            message: `อีเมล ${reqEmail} ถูกใช้งานแล้วโดยผู้ใช้อื่น กรุณาระบุอีเมลอื่น` 
-          });
-        }
-        updateData.email = reqEmail;
-        finalEmail = reqEmail;
-      } else if (!user.email || user.email.trim() === '') {
-        // Generate safe default fallback email
-        let fallbackEmail = `${profile.profile_id}@alumni.sskru.ac.th`;
-        const conflict = await prisma.user.findFirst({
-          where: { email: fallbackEmail, NOT: { id: user.id } }
-        });
-        if (conflict) {
-          fallbackEmail = `${profile.profile_id}_${Date.now()}@alumni.sskru.ac.th`;
-        }
-        updateData.email = fallbackEmail;
-        finalEmail = fallbackEmail;
-      } else {
-        finalEmail = user.email;
-      }
-
-      try {
-        await prisma.user.update({
-          where: { id: user.id },
-          data: updateData
-        });
-      } catch (userErr) {
-        console.warn('Could not update user credentials during promote:', userErr.message);
-      }
-    }
 
     res.json({ 
       success: true, 
@@ -1768,11 +1564,10 @@ exports.promoteStudentToAlumni = async (req, res) => {
         graduation_year: gradYear,
         graduation_batch: gradBatch,
         graduation_date: gradDate,
-        email: finalEmail
+        email: account?.email || null
       }
     });
   } catch (error) {
-    console.error('Error promoting student:', error);
-    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการปรับสถานะเป็นศิษย์เก่า', error: error.message });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการปรับสถานะเป็นศิษย์เก่า');
   }
 };

@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { sendError } = require('../utils/registry');
 
 // @desc    Get all master skills
 // @route   GET /api/skills
@@ -13,7 +14,7 @@ exports.getAllSkills = async (req, res) => {
     }
 
     if (search && search.trim() !== '') {
-      where.name = { contains: search.trim() };
+      where.name = { contains: search.trim(), mode: 'insensitive' };
     }
 
     const skills = await prisma.skill.findMany({
@@ -23,7 +24,7 @@ exports.getAllSkills = async (req, res) => {
 
     res.json({ success: true, count: skills.length, data: skills });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching skills', error: error.message });
+    sendError(res, error, 'Error fetching skills');
   }
 };
 
@@ -37,18 +38,15 @@ exports.createSkill = async (req, res) => {
       return res.status(400).json({ success: false, message: 'กรุณาระบุชื่อทักษะ' });
     }
 
-    const skill = await prisma.skill.upsert({
-      where: { name: name.trim() },
-      update: { category: category || undefined },
-      create: {
-        name: name.trim(),
-        category: category || 'other'
-      }
-    });
+    // ชื่อทักษะไม่แยกตัวพิมพ์เล็ก/ใหญ่
+    const existing = await prisma.skill.findFirst({ where: { name: { equals: name.trim(), mode: 'insensitive' } } });
+    const skill = existing
+      ? await prisma.skill.update({ where: { id: existing.id }, data: { category: category || undefined } })
+      : await prisma.skill.create({ data: { name: name.trim(), category: category || 'other' } });
 
     res.status(201).json({ success: true, message: 'บันทึกทักษะสำเร็จ', data: skill });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error creating skill', error: error.message });
+    sendError(res, error, 'Error creating skill');
   }
 };
 
@@ -60,6 +58,6 @@ exports.deleteSkill = async (req, res) => {
     await prisma.skill.delete({ where: { id: parseInt(req.params.id) } });
     res.json({ success: true, message: 'ลบทักษะสำเร็จ' });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error deleting skill', error: error.message });
+    sendError(res, error, 'Error deleting skill');
   }
 };

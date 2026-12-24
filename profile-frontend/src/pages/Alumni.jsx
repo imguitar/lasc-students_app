@@ -14,13 +14,7 @@ import {
 import { 
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter 
 } from '../components/ui/dialog';
-
-const getFileUrl = (filePath) => {
-  if (!filePath) return '';
-  if (filePath.startsWith('http://') || filePath.startsWith('https://')) return filePath;
-  const backendBase = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : '';
-  return `${backendBase}${filePath.startsWith('/') ? filePath : '/' + filePath}`;
-};
+import { fileUrl } from '../services/api';
 
 const FACULTIES_DEPARMENTS = {
   'คณะศิลปศาสตร์และวิทยาศาสตร์': [
@@ -393,7 +387,7 @@ const Alumni = () => {
     try {
       let response;
       if (currentAlumni) {
-        response = await alumniService.update(currentAlumni.id, formattedData);
+        response = await alumniService.update(currentAlumni.id, { ...formattedData, expected_updated_at: currentAlumni.updated_at });
       } else {
         response = await alumniService.create(formattedData);
       }
@@ -1101,7 +1095,7 @@ const Alumni = () => {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                   {displayedAlumni.map((item) => {
-                    const avatarUrl = getFileUrl(item.avatar_url || item.photo_url);
+                    const avatarUrl = fileUrl(item.avatar_url || item.photo_url);
                     const initials = ((item.first_name || 'A').charAt(0) + (item.last_name || '').charAt(0)).toUpperCase() || 'A';
                     const fullName = `${item.prefix ? item.prefix : ''}${item.first_name || ''} ${item.last_name || ''}`.trim();
                     const canEdit = canEditAlumni(item);
@@ -1364,7 +1358,7 @@ const Alumni = () => {
                 {/* 1. Mobile Cards Layout (< sm) */}
                 <div className="block sm:hidden divide-y divide-purple-100/60">
                   {displayedAlumni.map((item) => {
-                    const avatarUrl = getFileUrl(item.avatar_url || item.photo_url);
+                    const avatarUrl = fileUrl(item.avatar_url || item.photo_url);
                     const fullName = `${item.prefix ? item.prefix : ''}${item.first_name || ''} ${item.last_name || ''}`.trim();
                     const initials = ((item.first_name || 'A').charAt(0) + (item.last_name || '').charAt(0)).toUpperCase() || 'A';
                     const canEdit = canEditAlumni(item);
@@ -1563,6 +1557,7 @@ const Alumni = () => {
                                 }
                                 return (
                                   <>
+                                    {!contact && <span className="text-[11px] text-gray-500">ไม่เปิดเผย</span>}
                                     {contact?.email && (
                                       <div className="text-[11px] text-gray-500 font-medium truncate max-w-[150px]">
                                         ✉️ {contact.email}
@@ -2107,7 +2102,7 @@ const Alumni = () => {
         <DialogContent className="w-[calc(100%-2rem)] max-w-md mx-auto bg-white rounded-3xl p-0 shadow-2xl border border-purple-100 overflow-hidden max-h-[90vh] overflow-y-auto [&>button]:text-white [&>button]:bg-white/20 [&>button]:hover:bg-white/30 [&>button]:rounded-full [&>button]:p-1.5 [&>button]:top-3.5 [&>button]:right-3.5">
           {selectedAlumniProfile && (() => {
             const a = selectedAlumniProfile;
-            const avatarUrl = getFileUrl(a.avatar_url || a.photo_url);
+            const avatarUrl = fileUrl(a.avatar_url || a.photo_url);
             const fullName = `${a.prefix ? a.prefix : ''}${a.first_name || ''} ${a.last_name || ''}`.trim();
             const initials = ((a.first_name || 'A').charAt(0) + (a.last_name || '').charAt(0)).toUpperCase() || 'A';
             let contact = a.contact_info;
@@ -2263,7 +2258,7 @@ const Alumni = () => {
                         </a>
                       )}
                       {!email && !phone && !linkedin && !portfolio && (
-                        <p className="text-gray-400 text-xs">ยังไม่มีข้อมูลช่องทางติดต่อ</p>
+                        <p className="text-gray-500 text-xs">{contact ? 'ยังไม่มีข้อมูลช่องทางติดต่อ' : 'ไม่เปิดเผย เฉพาะเจ้าของข้อมูล อาจารย์ และผู้ดูแลระบบดูได้'}</p>
                       )}
                     </div>
                   </div>

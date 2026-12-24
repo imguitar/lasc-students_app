@@ -1,36 +1,14 @@
-const crypto = require('crypto');
-
+// LINE OA / Messaging channel เดียวกับ lasc-erp (ผู้รับอ่านจาก iam.provider_identities) — webhook อยู่ที่ lasc-erp ที่เดียว
 const LINE_PUSH_URL = 'https://api.line.me/v2/bot/message/push';
-const LINE_REPLY_URL = 'https://api.line.me/v2/bot/message/reply';
 
-const getLineAccessToken = () => String(process.env.LINE_CHANNEL_ACCESS_TOKEN || '').trim();
-const getLineChannelSecret = () => String(process.env.LINE_CHANNEL_SECRET || '').trim();
+const getLineAccessToken = () => String(process.env.LINE_MESSAGING_ACCESS_TOKEN || '').trim();
 const getLineAddFriendUrl = () => String(process.env.LINE_OA_ADD_FRIEND_URL || '').trim();
 
 const isLineConfigured = () => Boolean(getLineAccessToken());
 
 /**
- * ตรวจสอบลายเซ็น x-line-signature จาก LINE Webhook ด้วย HMAC-SHA256
- */
-const verifyLineSignature = (rawBody, signature) => {
-  const secret = getLineChannelSecret();
-  if (!secret || !signature || !rawBody) return false;
-  try {
-    const expected = crypto
-      .createHmac('sha256', secret)
-      .update(rawBody)
-      .digest('base64');
-    const a = Buffer.from(expected, 'utf8');
-    const b = Buffer.from(String(signature), 'utf8');
-    return a.length === b.length && crypto.timingSafeEqual(a, b);
-  } catch {
-    return false;
-  }
-};
-
-/**
- * ส่งข้อความไปยัง LINE Messaging API (push หรือ reply)
- * ห้าม log LINE_CHANNEL_ACCESS_TOKEN หรือข้อมูลลับใดๆ
+ * ส่งข้อความไปยัง LINE Messaging API
+ * ห้าม log LINE_MESSAGING_ACCESS_TOKEN หรือข้อมูลลับใดๆ
  */
 const postLineApi = async (url, body) => {
   const token = getLineAccessToken();
@@ -80,16 +58,6 @@ const pushLineMessages = async (to, messages) => {
   }
   return postLineApi(LINE_PUSH_URL, { to, messages });
 };
-
-const replyLineMessages = async (replyToken, messages) => {
-  if (!replyToken || !Array.isArray(messages) || messages.length === 0) {
-    return { success: false, reason: 'invalid_payload' };
-  }
-  return postLineApi(LINE_REPLY_URL, { replyToken, messages });
-};
-
-const sendLineText = async (to, text) =>
-  pushLineMessages(to, [{ type: 'text', text: String(text || '') }]);
 
 /**
  * สร้าง LINE Flex Message มาตรฐานโทน Clean Violet (#7C3AED)
@@ -206,13 +174,4 @@ const buildLineFlexNotification = ({
   };
 };
 
-module.exports = {
-  isLineConfigured,
-  getLineChannelSecret,
-  getLineAddFriendUrl,
-  verifyLineSignature,
-  pushLineMessages,
-  replyLineMessages,
-  sendLineText,
-  buildLineFlexNotification,
-};
+module.exports = { isLineConfigured, getLineAddFriendUrl, pushLineMessages, buildLineFlexNotification };

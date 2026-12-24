@@ -1,4 +1,23 @@
 const prisma = require('../prismaClient');
+const { sendError } = require('../utils/registry');
+const { PROJECT_INCLUDE, mapProject } = require('./project.controller');
+
+// สถิตินับจากทะเบียนกลาง (public.students) ทุกคน บัญชีมีหรือไม่มีก็ได้: user เป็น null เมื่อยังไม่มีบัญชี
+const findStudents = (where = {}) => prisma.profile.findMany({
+  where: { ...where, student_id: { not: null } },
+  select: { profile_id: true, faculty_id: true, graduation_year: true, student_status: true, user: { select: { isActive: true } } }
+});
+// ปิดบัญชีแล้วเท่านั้นที่นับว่าไม่ใช้งาน คนที่ยังไม่มีบัญชีดูจากสถานะในทะเบียน
+const isAccountOpen = (student) => student.user?.isActive !== false;
+const batchOf = (student) => {
+  const match = student.profile_id.match(/^(\d{2})/);
+  return match ? parseInt(match[1], 10) : null;
+};
+// ศิษย์เก่า = สำเร็จการศึกษา มีปีที่จบ หรือรุ่นก่อน 66
+const isAlumni = (student) => {
+  const batch = batchOf(student);
+  return student.student_status === 'graduated' || student.graduation_year !== null || (batch !== null && batch < 66);
+};
 
 // @desc    Get dashboard statistics
 // @route   GET /api/dashboard/stats
@@ -9,50 +28,11 @@ exports.getDashboardStats = async (req, res) => {
     const totalInternships = await prisma.internship.count();
     const totalStudentProjects = await prisma.studentProject.count();
 
-    // ดึงผู้ใช้ที่เป็น student หรือ alumni
-    const studentUsers = await prisma.user.findMany({
-      where: { role: { in: ['student', 'alumni'] } },
-      select: { username: true, role: true, isActive: true }
-    });
-    const userMap = {};
-    studentUsers.forEach(u => { userMap[u.username] = u; });
-
-    // ดึง Profile เพื่อแยก Current Student (รุ่น >= 66) และ Alumni (รุ่น < 66)
-    const profiles = await prisma.profile.findMany({
-      where: {
-        profile_id: { in: studentUsers.map(u => u.username) }
-      },
-      select: {
-        profile_id: true,
-        graduation_year: true,
-        student_status: true
-      }
-    });
-
-    let currentStudentCount = 0;
-    let activeStudentCount = 0;
-    let alumniCount = 0;
-
-    profiles.forEach(p => {
-      const u = userMap[p.profile_id];
-      const match = p.profile_id && p.profile_id.match(/^(\d{2})/);
-      const isGraduated = p.student_status === 'graduated' || p.graduation_year !== null || (u && u.role === 'alumni');
-
-      if (isGraduated) {
-        alumniCount++;
-      } else if (match) {
-        const batch = parseInt(match[1], 10);
-        if (batch >= 66) {
-          currentStudentCount++;
-          if (u ? u.isActive : true) activeStudentCount++;
-        } else {
-          alumniCount++;
-        }
-      } else if (u && u.role === 'student') {
-        currentStudentCount++;
-        if (u.isActive) activeStudentCount++;
-      }
-    });
+    const students = await findStudents();
+    const currentStudents = students.filter((student) => !isAlumni(student));
+    const currentStudentCount = currentStudents.length;
+    const activeStudentCount = currentStudents.filter(isAccountOpen).length;
+    const alumniCount = students.length - currentStudentCount;
 
     // Count awarded projects
     const awardedProjects = await prisma.project.count({
@@ -98,12 +78,7 @@ exports.getDashboardStats = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching dashboard stats:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching dashboard stats',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching dashboard stats');
   }
 };
 
@@ -112,29 +87,14 @@ exports.getDashboardStats = async (req, res) => {
 // @access  Private
 exports.getAlumniByFaculty = async (req, res) => {
   try {
-    const studentUsers = await prisma.user.findMany({
-      where: { role: { in: ['student', 'alumni'] } },
-      select: { username: true, role: true }
-    });
-    const userMap = {};
-    studentUsers.forEach(u => { userMap[u.username] = u; });
-
-    const profiles = await prisma.profile.findMany({
-      where: { profile_id: { in: studentUsers.map(u => u.username) } },
-      select: { faculty_id: true, profile_id: true, graduation_year: true }
-    });
+    const students = await findStudents();
 
     const faculties = await prisma.faculty.findMany();
-    const facultyMap = {};
-    faculties.forEach(f => { facultyMap[f.id] = f.faculty_name; });
-
     const counts = {};
     faculties.forEach(f => { counts[f.id] = 0; });
 
-    profiles.forEach(p => {
-      const match = p.profile_id && p.profile_id.match(/^(\d{2})/);
-      const isAlumni = (match && parseInt(match[1], 10) < 66) || p.graduation_year !== null || userMap[p.profile_id]?.role === 'alumni';
-      if (isAlumni && counts[p.faculty_id] !== undefined) {
+    students.forEach(p => {
+      if (isAlumni(p) && counts[p.faculty_id] !== undefined) {
         counts[p.faculty_id]++;
       }
     });
@@ -146,11 +106,7 @@ exports.getAlumniByFaculty = async (req, res) => {
 
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching alumni by faculty',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching alumni by faculty');
   }
 };
 
@@ -159,25 +115,13 @@ exports.getAlumniByFaculty = async (req, res) => {
 // @access  Private
 exports.getAlumniByYear = async (req, res) => {
   try {
-    const studentUsers = await prisma.user.findMany({
-      where: { role: { in: ['student', 'alumni'] } },
-      select: { username: true, role: true }
-    });
-    const userMap = {};
-    studentUsers.forEach(u => { userMap[u.username] = u; });
-
-    const profiles = await prisma.profile.findMany({
-      where: { profile_id: { in: studentUsers.map(u => u.username) } },
-      select: { profile_id: true, graduation_year: true }
-    });
+    const students = await findStudents();
 
     const yearCounts = {};
-    profiles.forEach(p => {
-      const match = p.profile_id && p.profile_id.match(/^(\d{2})/);
-      const batch = match ? parseInt(match[1], 10) : null;
-      const isAlumni = (batch !== null && batch < 66) || p.graduation_year !== null || userMap[p.profile_id]?.role === 'alumni';
+    students.forEach(p => {
+      const batch = batchOf(p);
 
-      if (isAlumni) {
+      if (isAlumni(p)) {
         let gradYear = p.graduation_year;
         if (!gradYear && batch) {
           gradYear = 2500 + batch + 4;
@@ -194,11 +138,7 @@ exports.getAlumniByYear = async (req, res) => {
 
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching alumni by year',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching alumni by year');
   }
 };
 
@@ -207,23 +147,14 @@ exports.getAlumniByYear = async (req, res) => {
 // @access  Private
 exports.getStudentsByFaculty = async (req, res) => {
   try {
-    const studentUsers = await prisma.user.findMany({
-      where: { role: { in: ['student', 'alumni'] } },
-      select: { username: true, role: true }
-    });
-
-    const profiles = await prisma.profile.findMany({
-      where: { profile_id: { in: studentUsers.map(u => u.username) } },
-      select: { faculty_id: true, profile_id: true }
-    });
+    const students = await findStudents();
 
     const faculties = await prisma.faculty.findMany();
     const counts = {};
     faculties.forEach(f => { counts[f.id] = 0; });
 
-    profiles.forEach(p => {
-      const match = p.profile_id && p.profile_id.match(/^(\d{2})/);
-      if (match && parseInt(match[1], 10) >= 66) {
+    students.forEach(p => {
+      if (batchOf(p) >= 66) {
         if (counts[p.faculty_id] !== undefined) {
           counts[p.faculty_id]++;
         }
@@ -237,11 +168,7 @@ exports.getStudentsByFaculty = async (req, res) => {
 
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching students by faculty',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching students by faculty');
   }
 };
 
@@ -275,11 +202,7 @@ exports.getRecentAlumni = async (req, res) => {
 
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching recent projects',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching recent projects');
   }
 };
 
@@ -305,11 +228,7 @@ exports.getAwardedProjects = async (req, res) => {
 
     res.json({ success: true, data: awardedProjects });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching awarded projects',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching awarded projects');
   }
 };
 
@@ -343,31 +262,8 @@ exports.getStudentReport = async (req, res) => {
       else profileWhere.department_id = -1;
     }
 
-    // Get all users (student and alumni)
-    const allUsers = await prisma.user.findMany({
-      where: { role: { in: ['student', 'alumni'] } },
-      select: { username: true, role: true, isActive: true }
-    });
-    const userMap = {};
-    allUsers.forEach(u => { userMap[u.username] = u; });
-
-    // Get profiles
-    const allProfiles = await prisma.profile.findMany({
-      where: {
-        ...profileWhere,
-        profile_id: { in: allUsers.map(u => u.username) }
-      },
-      select: { 
-        profile_id: true, 
-        faculty_id: true, 
-        department_id: true, 
-        graduation_year: true, 
-        student_status: true 
-      }
-    });
-
     // Filter by year (year level) if specified
-    let filteredProfiles = allProfiles;
+    let filteredProfiles = await findStudents(profileWhere);
     if (year && year.trim() !== '') {
       const parsedYear = parseInt(year, 10);
       if (!isNaN(parsedYear)) {
@@ -387,28 +283,21 @@ exports.getStudentReport = async (req, res) => {
     let suspendedCount = 0;
 
     filteredProfiles.forEach(p => {
-      const u = userMap[p.profile_id];
-      if (!u) return;
-
-      const match = p.profile_id && p.profile_id.match(/^(\d{2})/);
-      const batch = match ? parseInt(match[1], 10) : null;
-      const isAlumni = (batch !== null && batch < 66) || p.graduation_year !== null || u.role === 'alumni' || p.student_status === 'graduated';
-
       totalStudents++;
-      if (isAlumni) {
+      if (isAlumni(p)) {
         graduatedCount++;
-      } else if (u.isActive) {
-        if (p.student_status === 'suspended') {
+      } else if (isAccountOpen(p)) {
+        if (['suspended', 'on_leave'].includes(p.student_status)) {
           suspendedCount++;
-        } else if (p.student_status === 'resigned') {
+        } else if (['resigned', 'withdrawn'].includes(p.student_status)) {
           resignedCount++;
         } else {
           activeCount++;
         }
       } else {
-        if (p.student_status === 'resigned') {
+        if (['resigned', 'withdrawn'].includes(p.student_status)) {
           resignedCount++;
-        } else if (p.student_status === 'suspended') {
+        } else if (['suspended', 'on_leave'].includes(p.student_status)) {
           suspendedCount++;
         } else {
           inactiveCount++;
@@ -419,13 +308,9 @@ exports.getStudentReport = async (req, res) => {
     // Graduated by year
     const graduatedByYear = {};
     filteredProfiles.forEach(p => {
-      const u = userMap[p.profile_id];
-      if (!u) return;
-      const match = p.profile_id && p.profile_id.match(/^(\d{2})/);
-      const batch = match ? parseInt(match[1], 10) : null;
-      const isAlumni = (batch !== null && batch < 66) || p.graduation_year !== null || u.role === 'alumni' || p.student_status === 'graduated';
+      const batch = batchOf(p);
 
-      if (isAlumni) {
+      if (isAlumni(p)) {
         let gradYear = p.graduation_year;
         if (!gradYear && batch) {
           gradYear = 2500 + batch + 4;
@@ -444,10 +329,8 @@ exports.getStudentReport = async (req, res) => {
     const currentBE = new Date().getFullYear() + 543;
     const byYearLevel = {};
     filteredProfiles.forEach(p => {
-      const u = userMap[p.profile_id];
-      if (!u || !u.isActive) return;
-      const match = p.profile_id && p.profile_id.match(/^(\d{2})/);
-      const batch = match ? parseInt(match[1], 10) : null;
+      if (!isAccountOpen(p)) return;
+      const batch = batchOf(p);
       if (batch && batch >= 66) {
         const entryBE = 2500 + batch;
         const yl = Math.max(1, currentBE - entryBE + 1);
@@ -486,8 +369,7 @@ exports.getStudentReport = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching student report:', error);
-    res.status(500).json({ success: false, message: 'Error fetching student report', error: error.message });
+    sendError(res, error, 'Error fetching student report');
   }
 };
 
@@ -503,7 +385,7 @@ exports.getProjectReport = async (req, res) => {
     if (status && status.trim() !== '') where.status = status.trim();
     if (type && type.trim() !== '') where.type = type.trim();
     if (advisor && advisor.trim() !== '') {
-      where.advisor_profile_id = advisor.trim();
+      where.advisors = { some: { role: 'main', profile: { profile_id: advisor.trim() } } };
     }
 
     if (faculty && faculty.trim() !== '') {
@@ -574,14 +456,7 @@ exports.getProjectReport = async (req, res) => {
     // Fetch matching projects list for display in the status report
     const projectsList = await prisma.project.findMany({
       where,
-      include: {
-        advisor: { include: { department: true } },
-        advisors: {
-          include: { profile: { include: { department: true } } },
-          orderBy: { role: 'asc' }
-        },
-        members: { include: { profile: true } }
-      },
+      include: PROJECT_INCLUDE,
       orderBy: { created_at: 'desc' },
       take: 100
     });
@@ -602,7 +477,7 @@ exports.getProjectReport = async (req, res) => {
     // Get advisor list for filter
     const advisors = await prisma.profile.findMany({
       where: {
-        projectsAsAdvisor: { some: {} }
+        projectAdvisors: { some: { role: 'main' } }
       },
       select: { profile_id: true, firstname: true, lastname: true }
     });
@@ -628,11 +503,11 @@ exports.getProjectReport = async (req, res) => {
         total: totalProjects,
         byStatus: statusCounts,
         byYear: projectsByYearArray,
-        projects: projectsList.map(p => ({
+        projects: projectsList.map(mapProject).map(p => ({
           ...p,
-          advisor_name: p.advisor ? `${p.advisor.firstname} ${p.advisor.lastname}`.trim() : (p.advisors?.[0]?.profile ? `${p.advisors[0].profile.firstname} ${p.advisors[0].profile.lastname}`.trim() : '-'),
-          department_name: p.advisor?.department?.department_name || p.advisors?.[0]?.profile?.department?.department_name || '-',
-          members_names: (p.members || []).map(m => m.profile ? `${m.profile.firstname} ${m.profile.lastname}`.trim() : '').filter(Boolean).join(', ')
+          advisor_name: p.advisors[0]?.name || '-',
+          department_name: p.advisors[0]?.department || '-',
+          members_names: p.members.map(m => `${m.first_name} ${m.last_name}`.trim()).join(', ')
         })),
         filterOptions: {
           advisors: advisors.map(a => ({ 
@@ -647,8 +522,7 @@ exports.getProjectReport = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching project report:', error);
-    res.status(500).json({ success: false, message: 'Error fetching project report', error: error.message });
+    sendError(res, error, 'Error fetching project report');
   }
 };
 
@@ -669,9 +543,7 @@ exports.getContactInfo = async (req, res) => {
     };
 
     try {
-      const rows = await prisma.$queryRawUnsafe(
-        "SELECT setting_value FROM site_settings WHERE setting_key = 'contact_info' LIMIT 1"
-      );
+      const rows = await prisma.$queryRaw`SELECT setting_value FROM coop.site_settings WHERE setting_key = 'contact_info'`;
       if (rows && rows.length > 0 && rows[0].setting_value) {
         const parsed = typeof rows[0].setting_value === 'string'
           ? JSON.parse(rows[0].setting_value)
@@ -689,7 +561,7 @@ exports.getContactInfo = async (req, res) => {
         });
       }
     } catch (_) {
-      // site_settings table does not exist or query error; proceed with default
+      // อ่านค่าไม่ได้หรือไม่ใช่ JSON: ใช้ค่าเริ่มต้น
     }
 
     return res.json({
@@ -697,11 +569,7 @@ exports.getContactInfo = async (req, res) => {
       data: defaultInfo
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Error fetching contact info',
-      error: error.message
-    });
+    sendError(res, error, 'Error fetching contact info');
   }
 };
 

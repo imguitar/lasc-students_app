@@ -1,485 +1,337 @@
-import { ModalActions, ModalCancelButton, ModalConfirmButton } from '../ModalActions';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  Box, Button, Chip, Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, Typography, Snackbar, Alert as MuiAlert, Switch,
-  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, FormControlLabel,
-  Avatar, IconButton, InputBase, Zoom, Menu, MenuItem
-} from '@mui/material';
+  ExternalLink, Megaphone, Calendar, Pin, ArrowRight,
+  ArrowUp, ArrowDown, Eye, EyeOff, Save, LoaderCircle, CheckCircle2, AlertCircle
+} from 'lucide-react';
 import api from '../../api/axios';
-import ImageEditorModal from '../ImageEditorModal';
-import { MoreVertical } from 'lucide-react';
-import {
-  MapPinIcon, PencilIcon, PhotoIcon, XMarkIcon, GlobeAltIcon,
-  ChevronDownIcon, LinkIcon, NewspaperIcon, TrashIcon
-} from '@heroicons/react/24/outline';
+import CoopSplashScreen from '../CoopSplashScreen';
+import { getProfileUrl } from '../../utils/sso';
+import { withFromTheme } from '../../utils/themeTransition';
 
-const categories = ['รับสมัคร', 'ประกาศ', 'กิจกรรม', 'ทั่วไป'];
-
-const categoryColors = {
-  'รับสมัคร': { bg: '#dcfce7', color: '#166534' },
-  'ประกาศ': { bg: '#dbeafe', color: '#1e40af' },
-  'กิจกรรม': { bg: '#fef3c7', color: '#92400e' },
-  'ทั่วไป': { bg: '#f3f4f6', color: '#374151' },
+const categoryBadge = {
+  'ประชาสัมพันธ์': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border-[var(--coop-primary-soft-border)]',
+  'ฝึกประสบการณ์วิชาชีพ': 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border-[var(--coop-success-border)]',
+  'กิจกรรม': 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border-[var(--coop-info-border)]',
+  'วิชาการ': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border-[var(--coop-primary-soft-border)]',
+  'ศิษย์เก่า': 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]',
+  'ด่วน': 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border-[var(--coop-danger-border)]',
 };
 
-const emptyForm = { title: '', content: '', category: 'ทั่วไป', coverImage: '', link_url: '', is_pinned: false, is_active: true };
+const getManageNewsUrl = () => `${getProfileUrl().replace(/\/+$/, '')}/news-events?manage=1`;
 
-const AnnouncementManager = ({ title = 'ข่าวสารและประกาศ' }) => {
+/**
+ * จัดการการแสดงผลข่าวเฉพาะหน้าเว็บ coop (ปักหมุด, ลำดับ, ซ่อนจากหน้าแรก)
+ * ไม่กระทบเนื้อหาหรือการปักหมุดในระบบฐานข้อมูลนักศึกษา (profile-frontend)
+ */
+const AnnouncementManager = () => {
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState({ open: false, message: '', severity: 'success' });
-  const [formDialog, setFormDialog] = useState({ open: false, mode: 'create', data: null });
-  const [formData, setFormData] = useState(emptyForm);
-  const [deleteDialog, setDeleteDialog] = useState({ open: false, id: null, title: '' });
-  const [editorModalOpen, setEditorModalOpen] = useState(false);
-  const [actionMenu, setActionMenu] = useState({ anchor: null, item: null });
+  const [orderDirty, setOrderDirty] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const [feedback, setFeedback] = useState(null); // { type: 'success' | 'error', text: string }
+  const [redirectStatus, setRedirectStatus] = useState(null);
+  const timerRef = useRef(null);
+  const toastRef = useRef(null);
 
-  const fetchAnnouncements = async () => {
+  useEffect(() => () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    if (toastRef.current) window.clearTimeout(toastRef.current);
+  }, []);
+
+  const showFeedback = useCallback((type, text) => {
+    setFeedback({ type, text });
+    if (toastRef.current) window.clearTimeout(toastRef.current);
+    toastRef.current = window.setTimeout(() => setFeedback(null), 3500);
+  }, []);
+
+  const fetchAnnouncements = useCallback(async () => {
+    setLoading(true);
     try {
-      const res = await api.get('/announcements');
-      setAnnouncements(res.data.data || []);
-    } catch (err) {
-      console.error('Failed to fetch announcements:', err);
+      const res = await api.get('/public/announcements');
+      setAnnouncements(res.data?.data || []);
+      setOrderDirty(false);
+    } catch {
+      setAnnouncements([]);
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => { fetchAnnouncements(); }, [fetchAnnouncements]);
+
+  const handleOpenProfileNews = (e) => {
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) {
+      return;
+    }
+    if (e) e.preventDefault();
+    const target = withFromTheme(getManageNewsUrl());
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setRedirectStatus('กำลังเปิดหน้าจัดการข่าวสารในระบบฐานข้อมูลนักศึกษา...');
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      window.location.assign(target);
+    }, reduced ? 0 : 900);
   };
 
-  useEffect(() => { fetchAnnouncements(); }, []);
-
-  const openCreateDialog = () => {
-    setFormData(emptyForm);
-    setFormDialog({ open: true, mode: 'create', data: null });
+  const handleToggleDisplay = async (item, patch, successMsg) => {
+    setBusyId(item.id);
+    try {
+      await api.patch(`/announcements/${item.id}/coop-display`, patch);
+      showFeedback('success', successMsg);
+      await fetchAnnouncements();
+    } catch (err) {
+      showFeedback('error', err.response?.data?.message || 'อัปเดตไม่สำเร็จ');
+    } finally {
+      setBusyId(null);
+    }
   };
 
-  const openEditDialog = (item) => {
-    setFormData({
-      title: item.title,
-      content: item.content,
-      category: item.category,
-      coverImage: item.coverImage || '',
-      link_url: item.link_url || '',
-      is_pinned: !!item.is_pinned,
-      is_active: item.is_active !== undefined ? !!item.is_active : true,
+  const moveItem = (index, delta) => {
+    const nextIndex = index + delta;
+    if (nextIndex < 0 || nextIndex >= announcements.length) return;
+    setAnnouncements((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(nextIndex, 0, moved);
+      return copy;
     });
-    setFormDialog({ open: true, mode: 'edit', data: item });
+    setOrderDirty(true);
   };
 
-  const handleCloseDialog = () => setFormDialog({ open: false, mode: 'create', data: null });
-
-  const handleFormChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleImageUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setToast({ open: true, message: 'ไฟล์รูปภาพต้องไม่เกิน 2MB', severity: 'warning' });
-      return;
-    }
-    const reader = new FileReader();
-    reader.onloadend = () => setFormData(prev => ({ ...prev, coverImage: reader.result }));
-    reader.readAsDataURL(file);
-  };
-
-  const handleSaveEditedImage = ({ image }) => {
-    setFormData(prev => ({ ...prev, coverImage: image }));
-  };
-
-  const handleSubmit = async () => {
-    if (!formData.title.trim() || !formData.content.trim()) {
-      setToast({ open: true, message: 'กรุณากรอกหัวข้อและเนื้อหา', severity: 'warning' });
-      return;
-    }
+  const handleSaveOrder = async () => {
+    setSavingOrder(true);
     try {
-      if (formDialog.mode === 'create') {
-        await api.post('/announcements', formData);
-        setToast({ open: true, message: 'สร้างข่าวประชาสัมพันธ์สำเร็จ', severity: 'success' });
-      } else {
-        await api.put(`/announcements/${formDialog.data.id}`, formData);
-        setToast({ open: true, message: 'อัปเดตข่าวสำเร็จ', severity: 'success' });
-      }
-      handleCloseDialog();
-      fetchAnnouncements();
+      const ids = announcements.map((a) => a.id);
+      await api.patch('/announcements/coop-order', { ids });
+      setOrderDirty(false);
+      showFeedback('success', 'บันทึกลำดับข่าวหน้าเว็บฝึกประสบการณ์วิชาชีพเรียบร้อยแล้ว');
+      await fetchAnnouncements();
     } catch (err) {
-      setToast({ open: true, message: err.response?.data?.message || 'เกิดข้อผิดพลาด', severity: 'error' });
+      showFeedback('error', err.response?.data?.message || 'บันทึกลำดับข่าวไม่สำเร็จ');
+    } finally {
+      setSavingOrder(false);
     }
-  };
-
-  const handleToggle = async (id) => {
-    try {
-      const res = await api.patch(`/announcements/${id}/toggle`);
-      setToast({ open: true, message: res.data.message, severity: 'success' });
-      fetchAnnouncements();
-    } catch (err) {
-      setToast({ open: true, message: 'เกิดข้อผิดพลาด', severity: 'error' });
-    }
-  };
-
-  const handlePinToggle = async (id) => {
-    try {
-      const res = await api.patch(`/announcements/${id}/pin`);
-      setToast({ open: true, message: res.data.message, severity: 'success' });
-      fetchAnnouncements();
-    } catch (err) {
-      setToast({ open: true, message: 'เกิดข้อผิดพลาด', severity: 'error' });
-    }
-  };
-
-  const handleDeleteConfirm = async () => {
-    try {
-      await api.delete(`/announcements/${deleteDialog.id}`);
-      setToast({ open: true, message: 'ลบข่าวสำเร็จ', severity: 'success' });
-      setDeleteDialog({ open: false, id: null, title: '' });
-      fetchAnnouncements();
-    } catch (err) {
-      setToast({ open: true, message: 'ลบไม่สำเร็จ', severity: 'error' });
-    }
-  };
-
-  const formatDate = (dateStr) => {
-    if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-          <NewspaperIcon style={{ width: 22, height: 22, color: '#7c3aed', flexShrink: 0 }} />
-          <Typography sx={{ fontWeight: 700, fontSize: '1.05rem' }}>{title}</Typography>
-        </Box>
-        <Button variant="contained" onClick={openCreateDialog} sx={{ bgcolor: '#3B0764', '&:hover': { bgcolor: '#4c1d95' }, fontWeight: 700, borderRadius: 2, textTransform: 'none', whiteSpace: 'nowrap', width: { xs: '100%', sm: 'auto' }, minHeight: 44 }}>
-          + เพิ่มข่าวสาร/ประกาศ
-        </Button>
-      </Box>
+    <div className="space-y-5">
+      {redirectStatus && <CoopSplashScreen statusText={redirectStatus} />}
 
-      <Paper elevation={0} sx={{ border: '1px solid #e5e7eb', borderRadius: 2, overflow: 'hidden' }}>
-        {/* มุมมองตาราง — เฉพาะหน้าจอ desktop */}
-        <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 700 }}>รูปภาพ</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>หัวข้อข่าว</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>หมวดหมู่</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>ปักหมุด</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>แสดงบนหน้าแรก</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>จัดการ</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {loading ? (
-                <TableRow><TableCell colSpan={6} align="center">กำลังโหลด...</TableCell></TableRow>
-              ) : announcements.length === 0 ? (
-                <TableRow><TableCell colSpan={6} align="center" sx={{ py: 4, color: '#94a3b8' }}>ยังไม่มีข่าวประชาสัมพันธ์ กด "+ เพิ่มข่าวสาร/ประกาศ" เพื่อเริ่มต้น</TableCell></TableRow>
-              ) : announcements.map((item) => {
-                const catStyle = categoryColors[item.category] || categoryColors['ทั่วไป'];
-                return (
-                  <TableRow key={item.id} hover>
-                    <TableCell>
-                      {item.coverImage ? (
-                        <Box component="img" src={item.coverImage} referrerPolicy="no-referrer" alt="" sx={{ width: 56, height: 40, borderRadius: 1, objectFit: 'cover', flexShrink: 0, border: '1px solid #e5e7eb' }} />
-                      ) : (
-                        <Box sx={{ width: 56, height: 40, borderRadius: 1, bgcolor: '#f3f4f6', border: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <NewspaperIcon style={{ width: 20, height: 20, color: '#9ca3af' }} />
-                        </Box>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 600, maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {item.title}
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block' }}>
-                        {formatDate(item.created_at)} · โดย {item.author || 'Admin'}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Chip label={item.category} size="small" sx={{ bgcolor: catStyle.bg, color: catStyle.color, fontWeight: 600 }} />
-                    </TableCell>
-                    <TableCell>
-                      <Switch
-                        size="small"
-                        checked={!!item.is_pinned}
-                        onChange={() => handlePinToggle(item.id)}
-                        color="error"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <Switch
-                          size="small"
-                          checked={!!item.is_active}
-                          onChange={() => handleToggle(item.id)}
-                          color="success"
-                        />
-                        <Typography variant="caption" sx={{ color: item.is_active ? '#10b981' : '#94a3b8' }}>
-                          {item.is_active ? 'แสดง' : 'ซ่อน'}
-                        </Typography>
-                      </Box>
-                    </TableCell>
-                    <TableCell align="center">
-                      <IconButton
-                        size="small"
-                        aria-label={`จัดการข่าว ${item.title}`}
-                        aria-haspopup="menu"
-                        title="จัดการ"
-                        onClick={(e) => { e.stopPropagation(); setActionMenu({ anchor: e.currentTarget, item }); }}
-                        sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
-                      >
-                        <MoreVertical className="w-4 h-4" />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
-
-        <Menu
-          anchorEl={actionMenu.anchor}
-          open={Boolean(actionMenu.anchor)}
-          onClose={() => setActionMenu({ anchor: null, item: null })}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      {/* Callout linking to unified news manager in profile-frontend */}
+      <div className="rounded-2xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-surface)] p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center shrink-0">
+            <Megaphone className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="m-0 text-base font-bold text-[var(--coop-text)]">
+              จัดการข่าวสารและประกาศรวมศูนย์ที่ระบบฐานข้อมูลนักศึกษา
+            </h2>
+            <p className="m-0 mt-1 text-xs sm:text-sm text-[var(--coop-muted)] leading-relaxed">
+              สร้าง/แก้ไขเนื้อหาข่าวได้ที่ระบบฐานข้อมูลนักศึกษา และจัดลำดับ/ปักหมุดเฉพาะหน้าเว็บนี้ได้ด้านล่างโดยไม่กระทบระบบอื่น
+            </p>
+          </div>
+        </div>
+        <a
+          href={withFromTheme(getManageNewsUrl())}
+          onClick={handleOpenProfileNews}
+          className="inline-flex items-center justify-center gap-2 shrink-0 min-h-[44px] px-5 rounded-xl bg-[linear-gradient(135deg,#4c1d95,#6d28d9)] hover:opacity-90 text-white text-sm font-semibold no-underline transition cursor-pointer"
         >
-          <MenuItem onClick={() => { openEditDialog(actionMenu.item); setActionMenu({ anchor: null, item: null }); }}>
-            <PencilIcon style={{ width: 16, height: 16, marginRight: 10, color: '#6d28d9' }} /> แก้ไข
-          </MenuItem>
-          <MenuItem onClick={() => { setDeleteDialog({ open: true, id: actionMenu.item?.id, title: actionMenu.item?.title }); setActionMenu({ anchor: null, item: null }); }} sx={{ color: '#ef4444' }}>
-            <TrashIcon style={{ width: 16, height: 16, marginRight: 10 }} /> ลบ
-          </MenuItem>
-        </Menu>
+          <span>สร้าง/จัดการข่าว</span>
+          <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+        </a>
+      </div>
 
-        {/* มุมมองการ์ด — เฉพาะหน้าจอมือถือ (กันตารางล้นจอ) */}
-        <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-          {loading ? (
-            <Typography sx={{ py: 4, textAlign: 'center', color: '#94a3b8' }}>กำลังโหลด...</Typography>
-          ) : announcements.length === 0 ? (
-            <Typography sx={{ py: 4, textAlign: 'center', color: '#94a3b8' }}>ยังไม่มีข่าวประชาสัมพันธ์ กด "+ เพิ่มข่าวสาร/ประกาศ" เพื่อเริ่มต้น</Typography>
-          ) : announcements.map((item, index) => {
-            const catStyle = categoryColors[item.category] || categoryColors['ทั่วไป'];
-            return (
-              <Box key={item.id} sx={{ p: 2, borderTop: index === 0 ? 'none' : '1px solid #f3f4f6' }}>
-                <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-                  {item.coverImage ? (
-                    <Box component="img" src={item.coverImage} referrerPolicy="no-referrer" alt="" sx={{ width: 64, height: 48, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0, border: '1px solid #e5e7eb' }} />
-                  ) : (
-                    <Box sx={{ width: 64, height: 48, borderRadius: 1.5, bgcolor: '#f3f4f6', border: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <NewspaperIcon style={{ width: 20, height: 20, color: '#9ca3af' }} />
-                    </Box>
-                  )}
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-                      {item.title}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mt: 0.25 }}>
-                      {formatDate(item.created_at)} · โดย {item.author || 'Admin'}
-                    </Typography>
-                    <Chip label={item.category} size="small" sx={{ mt: 0.5, height: 20, fontSize: '0.7rem', bgcolor: catStyle.bg, color: catStyle.color, fontWeight: 600 }} />
-                  </Box>
-                </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1.5, pt: 1.5, borderTop: '1px solid #f3f4f6', flexWrap: 'wrap', gap: 1 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      <Switch size="small" checked={!!item.is_pinned} onChange={() => handlePinToggle(item.id)} color="error" />
-                      <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>ปักหมุด</Typography>
-                    </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      <Switch size="small" checked={!!item.is_active} onChange={() => handleToggle(item.id)} color="success" />
-                      <Typography variant="caption" sx={{ color: item.is_active ? '#10b981' : '#94a3b8', fontWeight: 600 }}>
-                        {item.is_active ? 'แสดง' : 'ซ่อน'}
-                      </Typography>
-                    </Box>
-                  </Box>
-                  <Box sx={{ display: 'flex', gap: 1 }}>
-                    <Button size="small" variant="outlined" onClick={() => openEditDialog(item)} sx={{ borderRadius: 999, fontWeight: 600 }}>แก้ไข</Button>
-                    <Button size="small" variant="outlined" color="error" onClick={() => setDeleteDialog({ open: true, id: item.id, title: item.title })} sx={{ borderRadius: 999, fontWeight: 600 }}>ลบ</Button>
-                  </Box>
-                </Box>
-              </Box>
-            );
-          })}
-        </Box>
-      </Paper>
-
-      {/* Create / Edit Dialog (Facebook Style) */}
-      <Dialog open={formDialog.open} onClose={handleCloseDialog} fullWidth maxWidth="sm" scroll="paper" TransitionComponent={Zoom} PaperProps={{ sx: { borderRadius: 4, boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.25)', maxHeight: '85vh', height: 'auto', display: 'flex', flexDirection: 'column' } }}>
-        <DialogTitle sx={{ fontWeight: 800, textAlign: 'center', borderBottom: '1px solid #f3f4f6', py: 1.75, color: '#111', flexShrink: 0 }}>
-          {formDialog.mode === 'create' ? 'สร้างข่าวสาร/ประกาศ' : 'แก้ไขข่าวสาร/ประกาศ'}
-          <IconButton onClick={handleCloseDialog} sx={{ position: 'absolute', right: 16, top: 12, bgcolor: '#f3f4f6', '&:hover': { bgcolor: '#e5e7eb' } }}>
-            <XMarkIcon style={{ width: 20, height: 20, color: '#4b5563' }} />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent sx={{ p: 0, overflowY: 'auto' }}>
-          <Box sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Avatar sx={{ width: 44, height: 44, bgcolor: '#111111', fontWeight: 700 }}>A</Avatar>
-            <Box>
-              <Typography sx={{ fontWeight: 700, fontSize: '0.95rem', color: '#111111' }}>ผู้ดูแลระบบ (Admin)</Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, bgcolor: '#f3f4f6', px: 1, py: 0.25, borderRadius: 1.5, cursor: 'pointer', border: '1px solid #e5e7eb' }}>
-                  <GlobeAltIcon style={{ width: 14, height: 14, color: '#4b5563' }} />
-                  <select
-                    name="category"
-                    value={formData.category}
-                    onChange={handleFormChange}
-                    style={{ border: 'none', background: 'transparent', fontSize: '0.75rem', fontWeight: 600, color: '#4b5563', outline: 'none', appearance: 'none', paddingRight: '16px', cursor: 'pointer' }}
-                  >
-                    {categories.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                  <ChevronDownIcon style={{ width: 12, height: 12, color: '#4b5563', marginLeft: '-14px', pointerEvents: 'none' }} />
-                </Box>
-                {formData.is_pinned && (
-                  <Chip size="small" icon={<MapPinIcon style={{ width: 12, height: 12 }} />} label="ปักหมุด" sx={{ height: 22, fontSize: '0.7rem', bgcolor: '#fef2f2', color: '#ef4444', fontWeight: 600, '& .MuiChip-icon': { color: '#ef4444' } }} />
-                )}
-              </Box>
-            </Box>
-          </Box>
-
-          <Box sx={{ px: 3, pb: 2 }}>
-            <InputBase
-              placeholder="หัวข้อข่าว/ประกาศ..."
-              name="title"
-              value={formData.title}
-              onChange={handleFormChange}
-              fullWidth
-              sx={{ fontWeight: 800, fontSize: '1.5rem', mb: 1, color: '#111' }}
-            />
-            <InputBase
-              placeholder="เขียนเนื้อหาข่าวสารที่นี่..."
-              name="content"
-              value={formData.content}
-              onChange={handleFormChange}
-              fullWidth
-              multiline
-              minRows={4}
-              sx={{
-                fontSize: '1.15rem', lineHeight: 1.6, color: '#374151',
-                '& textarea': { resize: 'vertical' }
-              }}
-            />
-            <TextField
-              name="link_url"
-              value={formData.link_url}
-              onChange={handleFormChange}
-              size="small"
-              fullWidth
-              placeholder="https://..."
-              label="ลิงก์แนบเพิ่มเติม (ไม่บังคับ — เช่น Google Drive, PDF ประกาศ, เพจภายนอก)"
-              sx={{ mt: 1.5 }}
-              InputProps={{
-                startAdornment: <LinkIcon style={{ width: 16, height: 16, color: '#9ca3af', marginRight: 8 }} />
-              }}
-            />
-          </Box>
-
-          {formData.coverImage && (
-            <Box sx={{ position: 'relative', px: 3, pb: 2 }}>
-              <Box sx={{ position: 'relative', borderRadius: 3, overflow: 'hidden', border: '1px solid #e5e7eb', bgcolor: '#f3f4f6', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '150px' }}>
-                <Box sx={{ position: 'absolute', right: 12, top: 12, display: 'flex', gap: 1, zIndex: 10 }}>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    onClick={() => setEditorModalOpen(true)}
-                    sx={{ bgcolor: 'rgba(255,255,255,0.9)', color: '#111', '&:hover': { bgcolor: '#fff' }, boxShadow: '0 2px 4px rgba(0,0,0,0.1)', borderRadius: 2, fontWeight: 600 }}
-                    startIcon={<PencilIcon style={{ width: 16, height: 16 }} />}
-                  >
-                    แก้ไข
-                  </Button>
-                  <IconButton
-                    onClick={() => setFormData(prev => ({ ...prev, coverImage: '' }))}
-                    sx={{ bgcolor: 'rgba(255,255,255,0.9)', color: '#ef4444', '&:hover': { bgcolor: '#fff', color: '#dc2626' }, boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}
-                  >
-                    <XMarkIcon style={{ width: 20, height: 20 }} />
-                  </IconButton>
-                </Box>
-                <img src={formData.coverImage} referrerPolicy="no-referrer" alt="preview" style={{ width: '100%', maxHeight: '350px', objectFit: 'contain', display: 'block' }} />
-              </Box>
-            </Box>
-          )}
-
-          <Box sx={{ px: 3, pb: 2 }}>
-            <Box sx={{ border: '1px solid #e5e7eb', borderRadius: 2, p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', bgcolor: '#f9fafb', flexWrap: 'wrap', gap: 1 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <Typography sx={{ fontWeight: 700, fontSize: '0.95rem', color: '#111' }}>เพิ่มรูปภาพ:</Typography>
-                <IconButton component="label" sx={{ color: '#10b981', bgcolor: '#ecfdf5', '&:hover': { bgcolor: '#d1fae5' } }} title="อัปโหลดรูปภาพ">
-                  <PhotoIcon style={{ width: 24, height: 24 }} />
-                  <input type="file" hidden accept="image/*" onChange={handleImageUpload} />
-                </IconButton>
-              </Box>
-              <Box sx={{ display: 'flex', gap: 2 }}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      size="small"
-                      color="error"
-                      checked={formData.is_pinned}
-                      onChange={(e) => setFormData(prev => ({ ...prev, is_pinned: e.target.checked }))}
-                    />
-                  }
-                  label={<Typography variant="body2" sx={{ fontWeight: 600, color: '#374151' }}>ปักหมุดข่าวนี้ไว้ด้านบนสุด</Typography>}
-                />
-                <FormControlLabel
-                  control={
-                    <Switch
-                      size="small"
-                      color="success"
-                      checked={formData.is_active}
-                      onChange={(e) => setFormData(prev => ({ ...prev, is_active: e.target.checked }))}
-                    />
-                  }
-                  label={<Typography variant="body2" sx={{ fontWeight: 600, color: '#374151' }}>เผยแพร่ทันที</Typography>}
-                />
-              </Box>
-            </Box>
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ p: 2, borderTop: '1px solid #f3f4f6', bgcolor: '#f9fafb', flexShrink: 0 }}>
-          <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
-            <ModalCancelButton onClick={handleCloseDialog}>ยกเลิก</ModalCancelButton>
-            <ModalConfirmButton
-              tone="confirm"
-              onClick={handleSubmit}
-              disabled={!formData.title.trim() || !formData.content.trim()}
-            >
-              {formDialog.mode === 'create' ? 'เผยแพร่' : 'บันทึกการแก้ไข'}
-            </ModalConfirmButton>
-          </ModalActions>
-        </DialogActions>
-      </Dialog>
-
-      {/* Image Editor Modal */}
-      {formData.coverImage && (
-        <ImageEditorModal
-          open={editorModalOpen}
-          onClose={() => setEditorModalOpen(false)}
-          imageSrc={formData.coverImage}
-          onSave={handleSaveEditedImage}
-        />
+      {/* Inline Toast Feedback */}
+      {feedback && (
+        <div
+          role="status"
+          className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-medium ${
+            feedback.type === 'success'
+              ? 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border-[var(--coop-success-border)]'
+              : 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border-[var(--coop-danger-border)]'
+          }`}
+        >
+          {feedback.type === 'success'
+            ? <CheckCircle2 className="w-4 h-4 shrink-0" />
+            : <AlertCircle className="w-4 h-4 shrink-0" />}
+          <span>{feedback.text}</span>
+        </div>
       )}
 
-      {/* Delete Confirmation */}
-      <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog({ open: false, id: null, title: '' })}>
-        <DialogTitle>ยืนยันการลบข่าว</DialogTitle>
-        <DialogContent>
-          <Typography>คุณต้องการลบข่าว <strong>"{deleteDialog.title}"</strong> ใช่หรือไม่?</Typography>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
-            <ModalCancelButton onClick={() => setDeleteDialog({ open: false, id: null, title: '' })}>ยกเลิก</ModalCancelButton>
-            <ModalConfirmButton tone="danger" onClick={handleDeleteConfirm}>ลบ</ModalConfirmButton>
-          </ModalActions>
-        </DialogActions>
-      </Dialog>
+      {/* Coop-specific Pin / Reorder / Hide-on-home Manager */}
+      <div className="rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface)] overflow-hidden shadow-sm">
+        <div className="px-5 py-4 border-b border-[var(--coop-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 className="m-0 text-sm font-bold text-[var(--coop-text)]">
+            ข่าวที่เผยแพร่ในระบบฝึกประสบการณ์วิชาชีพ ({announcements.length})
+          </h3>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {orderDirty && (
+              <button
+                type="button"
+                disabled={savingOrder}
+                onClick={handleSaveOrder}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 rounded-xl bg-[linear-gradient(135deg,#4c1d95,#6d28d9)] text-white text-xs font-semibold cursor-pointer hover:opacity-90 disabled:opacity-60"
+              >
+                {savingOrder ? <LoaderCircle className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                <span>บันทึกลำดับข่าว</span>
+              </button>
+            )}
+            <Link
+              to="/news"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--coop-primary)] no-underline hover:underline"
+            >
+              <span>ดูหน้ารวมข่าว</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
 
-      <Snackbar open={toast.open} autoHideDuration={2600} onClose={() => setToast(prev => ({ ...prev, open: false }))} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
-        <MuiAlert elevation={6} variant="filled" onClose={() => setToast(prev => ({ ...prev, open: false }))} severity={toast.severity} sx={{ width: '100%' }}>{toast.message}</MuiAlert>
-      </Snackbar>
-    </Box>
+        {loading ? (
+          <div className="p-10 text-center text-sm text-[var(--coop-muted)]">กำลังโหลดรายการข่าว...</div>
+        ) : announcements.length === 0 ? (
+          <div className="p-10 text-center space-y-2">
+            <Megaphone className="w-8 h-8 mx-auto text-[var(--coop-muted)] opacity-60" />
+            <p className="m-0 text-sm font-semibold text-[var(--coop-text)]">ยังไม่มีข่าวที่เผยแพร่ในระบบนี้</p>
+            <p className="m-0 text-xs text-[var(--coop-muted)]">กดปุ่ม “สร้าง/จัดการข่าว” เพื่อสร้างข่าวใหม่และเลือกแสดงในระบบฝึกประสบการณ์วิชาชีพ</p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-[var(--coop-border)] m-0 p-0 list-none">
+            {announcements.map((item, idx) => {
+              const cover = item.cover_image;
+              const dateVal = item.published_at || item.created_at;
+              const dateText = dateVal ? new Date(dateVal).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+              const badge = categoryBadge[item.category] || 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border-[var(--coop-border)]';
+              const isPinned = Boolean(item.coop_is_pinned);
+              const isHidden = Boolean(item.coop_hidden_on_home);
+              const isBusy = busyId === item.id;
+
+              return (
+                <li
+                  key={item.id}
+                  className={`p-4 sm:px-5 flex flex-col lg:flex-row lg:items-center gap-3 sm:gap-4 transition-colors ${
+                    isHidden ? 'opacity-65 bg-[var(--coop-surface-nested)]' : 'hover:bg-[var(--coop-surface-nested)]'
+                  }`}
+                >
+                  {/* Order index + thumbnail + content */}
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <span className="w-7 text-center text-xs font-bold text-[var(--coop-muted)] shrink-0">
+                      #{idx + 1}
+                    </span>
+                    {cover ? (
+                      <img
+                        src={cover}
+                        alt={item.title}
+                        className="w-16 h-12 rounded-xl object-cover border border-[var(--coop-border)] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-12 rounded-xl bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0">
+                        <Megaphone className="w-4 h-4" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {isPinned && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]">
+                            <Pin className="w-3 h-3" /> ปักหมุดหน้าแรก
+                          </span>
+                        )}
+                        {isHidden && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-[var(--coop-surface)] text-[var(--coop-muted)] border-[var(--coop-border)]">
+                            <EyeOff className="w-3 h-3" /> ซ่อนจากหน้าแรก
+                          </span>
+                        )}
+                        {item.category && (
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badge}`}>
+                            {item.category}
+                          </span>
+                        )}
+                        {dateText && (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--coop-muted)]">
+                            <Calendar className="w-3 h-3" /> {dateText}
+                          </span>
+                        )}
+                      </div>
+                      <p className="m-0 text-sm font-bold text-[var(--coop-text)] truncate">{item.title}</p>
+                    </div>
+                  </div>
+
+                  {/* Action Controls */}
+                  <div className="flex items-center gap-1.5 flex-wrap lg:flex-nowrap shrink-0 pl-10 lg:pl-0">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleToggleDisplay(
+                        item,
+                        { coop_is_pinned: !isPinned },
+                        !isPinned ? 'ปักหมุดข่าวเฉพาะหน้าเว็บนี้แล้ว' : 'เลิกปักหมุดข่าวเฉพาะหน้าเว็บนี้แล้ว'
+                      )}
+                      title={isPinned ? 'เลิกปักหมุดหน้าแรก' : 'ปักหมุดหน้าแรก'}
+                      className={`w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition disabled:opacity-50 ${
+                        isPinned
+                          ? 'bg-[var(--coop-warning-bg)] border-[var(--coop-warning-border)] text-[var(--coop-warning)]'
+                          : 'bg-[var(--coop-surface)] border-[var(--coop-border)] text-[var(--coop-muted)] hover:text-[var(--coop-primary)]'
+                      }`}
+                    >
+                      <Pin className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleToggleDisplay(
+                        item,
+                        { coop_hidden_on_home: !isHidden },
+                        !isHidden ? 'ซ่อนข่าวจากหน้าแรกแล้ว' : 'แสดงข่าวบนหน้าแรกแล้ว'
+                      )}
+                      title={isHidden ? 'แสดงบนหน้าแรก' : 'ซ่อนจากหน้าแรก'}
+                      className={`w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition disabled:opacity-50 ${
+                        isHidden
+                          ? 'bg-[var(--coop-surface-nested)] border-[var(--coop-border)] text-[var(--coop-text-secondary)]'
+                          : 'bg-[var(--coop-surface)] border-[var(--coop-border)] text-[var(--coop-muted)] hover:text-[var(--coop-primary)]'
+                      }`}
+                    >
+                      {isHidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveItem(idx, -1)}
+                      title="เลื่อนขึ้น"
+                      aria-label="เลื่อนขึ้น"
+                      className="w-9 h-9 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface)] text-[var(--coop-text-secondary)] hover:text-[var(--coop-primary)] flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <ArrowUp className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={idx === announcements.length - 1}
+                      onClick={() => moveItem(idx, 1)}
+                      title="เลื่อนลง"
+                      aria-label="เลื่อนลง"
+                      className="w-9 h-9 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface)] text-[var(--coop-text-secondary)] hover:text-[var(--coop-primary)] flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <ArrowDown className="w-4 h-4" />
+                    </button>
+
+                    <Link
+                      to={`/news/${item.id}`}
+                      className="inline-flex items-center justify-center gap-1 shrink-0 min-h-[36px] px-3 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface)] text-xs font-semibold text-[var(--coop-text-secondary)] hover:text-[var(--coop-primary)] hover:border-[var(--coop-primary-soft-border)] no-underline transition"
+                    >
+                      เปิดอ่าน
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 };
 

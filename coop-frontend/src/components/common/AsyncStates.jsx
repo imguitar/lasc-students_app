@@ -36,13 +36,13 @@ export const LoadingBlock = ({ rows = 4, variant = 'list', label = 'กำลั
 export const ErrorRetry = ({ message = 'โหลดข้อมูลไม่สำเร็จ', onRetry, className = '' }) => (
   <div
     role="alert"
-    className={`w-full flex flex-col items-center justify-center text-center gap-3 rounded-2xl border border-rose-100 bg-rose-50/60 px-4 py-8 ${className}`}
+    className={`w-full flex flex-col items-center justify-center text-center gap-3 rounded-2xl border border-[var(--coop-danger-border)] bg-[var(--coop-danger-bg)] px-4 py-8 ${className}`}
   >
-    <span className="w-11 h-11 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+    <span className="w-11 h-11 rounded-full bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] flex items-center justify-center">
       <AlertCircle className="w-6 h-6" aria-hidden="true" />
     </span>
-    <p className="m-0 text-sm font-semibold text-slate-700">{message}</p>
-    <p className="m-0 text-xs text-slate-500">ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง</p>
+    <p className="m-0 text-sm font-semibold text-[var(--coop-text-secondary)]">{message}</p>
+    <p className="m-0 text-xs text-[var(--coop-muted)]">ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง</p>
     {onRetry && (
       <Button
         onClick={onRetry}

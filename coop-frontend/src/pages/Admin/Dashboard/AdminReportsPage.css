@@ -13,8 +13,8 @@
 .stat-card {
     border-radius: 12px;
     padding: 18px 20px;
-    color: #1f2937;
-    background: linear-gradient(90deg, #fff, #fff);
+    color: var(--coop-text);
+    background: linear-gradient(90deg, var(--coop-surface), var(--coop-surface));
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -89,7 +89,7 @@
 .big-number {
     font-size: 2.5rem;
     font-weight: bold;
-    color: #2d3748;
+    color: var(--coop-text-secondary);
     margin: 10px 0;
 }
 
@@ -126,8 +126,8 @@
 
 .report-section h3 {
     margin-top: 0;
-    color: #4a5568;
-    border-bottom: 2px solid #edf2f7;
+    color: var(--coop-text-secondary);
+    border-bottom: 2px solid var(--coop-border);
     padding-bottom: 10px;
     margin-bottom: 15px;
 }
@@ -147,7 +147,7 @@
 
 .report-subtitle {
     margin: 4px 0 0;
-    color: #64748b;
+    color: var(--coop-muted);
     font-size: 0.9rem;
 }
 
@@ -160,23 +160,23 @@
 
 .report-filter label {
     font-weight: 600;
-    color: #4a5568;
+    color: var(--coop-text-secondary);
     font-size: 0.9rem;
 }
 
 .report-filter select {
     padding: 8px 10px;
     border-radius: 6px;
-    border: 1px solid #e2e8f0;
-    background: #fff;
+    border: 1px solid var(--coop-border);
+    background: var(--coop-surface);
 }
 
 .empty-state {
     padding: 16px;
-    background: #f8fafc;
-    border: 1px dashed #e2e8f0;
+    background: var(--coop-surface-nested);
+    border: 1px dashed var(--coop-border);
     border-radius: 8px;
-    color: #64748b;
+    color: var(--coop-muted);
     text-align: center;
 }
 
@@ -187,10 +187,10 @@
 }
 
 .progress-card {
-    border: 1px solid #edf2f7;
+    border: 1px solid var(--coop-border);
     border-radius: 12px;
     padding: 16px;
-    background: #fff;
+    background: var(--coop-surface);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
@@ -204,12 +204,12 @@
 
 .progress-title {
     font-weight: 700;
-    color: #1f2937;
+    color: var(--coop-text);
 }
 
 .progress-subtitle {
     font-size: 0.9rem;
-    color: #64748b;
+    color: var(--coop-muted);
     margin-top: 2px;
 }
 
@@ -222,30 +222,30 @@
 }
 
 .progress-status.status-active {
-    background: #dbeafe;
-    color: #1e40af;
+    background: var(--coop-info-bg);
+    color: var(--coop-info);
 }
 
 .progress-status.status-done {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--coop-success-bg);
+    color: var(--coop-success);
 }
 
 .progress-status.status-pending {
-    background: #fef9c3;
-    color: #854d0e;
+    background: var(--coop-warning-bg);
+    color: var(--coop-warning);
 }
 
 .progress-meta {
     display: flex;
     justify-content: space-between;
-    color: #64748b;
+    color: var(--coop-muted);
     font-size: 0.85rem;
     margin-bottom: 8px;
 }
 
 .progress-bar {
-    background: #e2e8f0;
+    background: var(--coop-surface-hover);
     border-radius: 999px;
     height: 10px;
     overflow: hidden;
@@ -261,7 +261,7 @@
     justify-content: space-between;
     margin-top: 10px;
     font-size: 0.85rem;
-    color: #475569;
+    color: var(--coop-text-secondary);
 }
 
 .table-container {
@@ -278,34 +278,34 @@
 .report-table th, .report-table td {
     padding: 12px;
     text-align: left;
-    border-bottom: 1px solid #edf2f7;
+    border-bottom: 1px solid var(--coop-border);
 }
 
 .report-table th {
     font-weight: 600;
-    color: #718096;
-    background-color: #f7fafc;
+    color: var(--coop-muted);
+    background-color: var(--coop-surface-nested);
 }
 
 .status-badge.status-approved {
-    background-color: #c6f6d5;
-    color: #22543d;
+    background-color: var(--coop-success-bg);
+    color: var(--coop-success);
     padding: 4px 8px;
     border-radius: 4px;
     font-size: 0.85rem;
 }
 
 .status-badge.status-pending {
-    background-color: #fefcbf;
-    color: #744210;
+    background-color: var(--coop-warning-bg);
+    color: var(--coop-warning);
     padding: 4px 8px;
     border-radius: 4px;
     font-size: 0.85rem;
 }
 
 .status-badge.status-other {
-    background-color: #edf2f7;
-    color: #4a5568;
+    background-color: var(--coop-surface-nested);
+    color: var(--coop-text-secondary);
     padding: 4px 8px;
     border-radius: 4px;
     font-size: 0.85rem;

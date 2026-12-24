@@ -1,7 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
+const { REQUESTS } = require('../config/sources');
 const { authenticate } = require('../middlewares/auth');
+const { sendError } = require('../utils/helpers');
+const { assertStudentVisible } = require('../utils/oversight');
 const {
   sendStatusNotifyEmail,
   findStudentEmail,
@@ -9,66 +12,51 @@ const {
 } = require('../utils/mailer');
 
 // POST /api/internship/status-notify — ส่งอีเมลแจ้งเตือนเมื่อสถานะคำร้องเปลี่ยน
-// Body: { studentId, studentName, requestId, status, comment?, company?, position?, to? }
-// ผู้รับ: ระบบค้นหาอีเมลจากตาราง user ด้วย studentId เป็นหลัก
-//         (เฉพาะ admin/advisor เท่านั้นที่ส่งถึง `to` ที่ระบุเองได้)
+// Body: { requestId หรือ studentId, status, comment? }
+// ผู้รับและข้อมูลในอีเมลมาจากคำร้อง/ทะเบียนนักศึกษาในฐานข้อมูลเท่านั้น — ไม่รับปลายทางจาก body ไม่ว่าบทบาทใด
 router.post('/status-notify', authenticate, async (req, res) => {
   try {
-    const {
-      studentId,
-      studentName,
-      requestId,
-      status,
-      comment,
-      company,
-      position,
-      to,
-    } = req.body || {};
+    const { requestId, status, comment, to } = req.body || {};
 
+    if (to !== undefined) {
+      return res.status(400).json({ success: false, message: 'ระบุอีเมลผู้รับเองไม่ได้ ระบบส่งถึงนักศึกษาเจ้าของคำร้องเท่านั้น' });
+    }
     if (!status) {
       return res.status(400).json({ success: false, message: 'กรุณาระบุสถานะ (status)' });
     }
-    if (!studentId && !to) {
-      return res.status(400).json({ success: false, message: 'กรุณาระบุ studentId หรืออีเมลผู้รับ' });
+    if (!req.body.studentId && !requestId) {
+      return res.status(400).json({ success: false, message: 'กรุณาระบุ requestId หรือ studentId' });
     }
 
-    // นักศึกษาส่งแจ้งเตือนได้เฉพาะคำร้องของตัวเอง
-    if (req.user?.role === 'student' && studentId && String(req.user.username) !== String(studentId)) {
-      return res.status(403).json({ success: false, message: 'ไม่มีสิทธิ์แจ้งเตือนคำร้องของผู้อื่น' });
+    let request = null;
+    if (requestId) {
+      if (!Number.isInteger(Number(requestId))) return res.status(400).json({ success: false, message: 'รหัสคำร้องไม่ถูกต้อง' });
+      const [rows] = await pool.query(`SELECT id, "studentId", "studentName", company, position FROM ${REQUESTS} requests WHERE id = $1`, [Number(requestId)]);
+      request = rows[0];
+      if (!request) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
+      if (req.body.studentId && String(req.body.studentId).trim() !== request.studentId) {
+        return res.status(400).json({ success: false, message: 'นักศึกษาไม่ตรงกับเจ้าของคำร้อง' });
+      }
     }
 
-    // หาอีเมลผู้รับ — ค่า `to` ใช้ได้เฉพาะ admin/advisor เพื่อกันระบบถูกใช้เป็น open relay
-    let recipient = null;
-    if (to && ['admin', 'advisor'].includes(req.user?.role)) {
-      recipient = String(to).trim();
-    } else {
-      recipient = await findStudentEmail(studentId);
-    }
-
+    // นักศึกษาส่งแจ้งเตือนได้เฉพาะคำร้องของตัวเอง อาจารย์เฉพาะนักศึกษาในความรับผิดชอบ
+    const studentId = request ? request.studentId : String(req.body.studentId).trim();
+    await assertStudentVisible(req.user, studentId);
+    const [[student]] = await pool.query("SELECT concat_ws(' ', first_name_th, last_name_th) AS name FROM public.students WHERE student_code = $1", [studentId]);
+    const recipient = student && await findStudentEmail(studentId);
     if (!recipient) {
       return res.status(404).json({ success: false, message: 'ไม่พบอีเมลผู้รับในระบบ' });
     }
 
-    // ถ้าระบุ requestId ให้เติมข้อมูลบริษัท/ตำแหน่งจากฐานข้อมูลอัตโนมัติ
-    let resolvedCompany = company;
-    let resolvedPosition = position;
-    if (requestId && (!resolvedCompany || !resolvedPosition)) {
-      try {
-        const [rows] = await pool.query('SELECT company, position FROM requests WHERE id = ?', [requestId]);
-        resolvedCompany = resolvedCompany || rows[0]?.company;
-        resolvedPosition = resolvedPosition || rows[0]?.position;
-      } catch (_) {}
-    }
-
     const result = await sendStatusNotifyEmail({
       to: recipient,
-      studentName,
+      studentName: request?.studentName || student.name,
       studentId,
-      requestId,
+      requestId: request?.id,
       status,
       comment,
-      company: resolvedCompany,
-      position: resolvedPosition,
+      company: request?.company,
+      position: request?.position,
     });
 
     if (!result.success) {
@@ -85,6 +73,7 @@ router.post('/status-notify', authenticate, async (req, res) => {
 
     return res.json({ success: true, message: `ส่งอีเมลแจ้งเตือนถึง ${recipient} แล้ว`, messageId: result.messageId });
   } catch (error) {
+    if (error.statusCode) return sendError(res, error);
     console.error('[Internship] status-notify error:', error.message);
     return res.status(500).json({ success: false, message: error.message });
   }

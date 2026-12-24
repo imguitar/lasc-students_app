@@ -3,8 +3,8 @@
 ## Setup Instructions
 
 ### Prerequisites
-- Node.js (v14 or higher)
-- MongoDB (local or Atlas)
+- Node.js 20 or higher
+- The lasc-erp PostgreSQL database with all migrations applied
 
 ### Installation
 
@@ -13,25 +13,9 @@
 npm install
 ```
 
-2. Create `.env` file:
-```bash
-cp .env.example .env
-```
+2. Set the environment variables listed in the [main README](../README.md#environment).
 
-3. Update `.env` with your configuration:
-```
-PORT=5000
-MONGODB_URI=mongodb://localhost:27017/student_database
-JWT_SECRET=your_secret_key_here
-NODE_ENV=development
-```
-
-4. Start MongoDB (if running locally):
-```bash
-mongod
-```
-
-5. Run the server:
+3. Run the server:
 ```bash
 # Development mode with auto-reload
 npm run dev
@@ -40,11 +24,13 @@ npm run dev
 npm start
 ```
 
+Prisma only reads the schema (`prisma generate`). Never run `prisma db push` or `prisma migrate`: tables belong to `lasc-erp/migrations`.
+
 ## API Endpoints
 
 ### Authentication
-- POST `/api/auth/register` - Register new user
-- POST `/api/auth/login` - Login
+- GET `/api/auth/login?to=/path` - Sign in at lasc-erp and return
+- POST `/api/auth/logout` - Sign out of every app
 - GET `/api/auth/me` - Get current user (requires auth)
 
 ### Students
@@ -53,14 +39,14 @@ npm start
 - GET `/api/students/code/:student_id` - Get student by student ID
 - POST `/api/students` - Create student (Admin only)
 - PUT `/api/students/:id` - Update student
-- DELETE `/api/students/:id` - Delete student (Admin only)
+- DELETE `/api/students/:id` - Deactivate the student's account; the registry record stays (Admin only)
 
 ### Alumni
 - GET `/api/alumni` - Get all alumni
 - GET `/api/alumni/:id` - Get single alumni
 - POST `/api/alumni` - Create alumni (Admin only)
 - PUT `/api/alumni/:id` - Update alumni
-- DELETE `/api/alumni/:id` - Delete alumni (Admin only)
+- DELETE `/api/alumni/:id` - Deactivate the account (Admin only)
 
 ### Projects
 - GET `/api/projects` - Get all projects
@@ -72,10 +58,7 @@ npm start
 
 ### Advisors
 - GET `/api/advisors` - Get all advisors
-- GET `/api/advisors/:id` - Get single advisor
-- POST `/api/advisors` - Create advisor (Admin only)
-- PUT `/api/advisors/:id` - Update advisor (Admin only)
-- DELETE `/api/advisors/:id` - Delete advisor (Admin only)
+- Creating, editing and deleting advisors, departments and chairs answers `403 MANAGED_IN_ERP`
 
 ### Dashboard
 - GET `/api/dashboard/stats` - Get dashboard statistics
@@ -95,11 +78,11 @@ npm start
 ## User Roles
 - `admin` - Full access to all features
 - `student` - Can view and manage own projects
-- `teacher` - Can view students and projects
+- `advisor` - Can view students and projects
 - `alumni` - Can update own profile
 
 ## Features
-- JWT authentication
+- lasc-erp session authentication
 - Role-based access control
 - Data validation
 - Search and filtering

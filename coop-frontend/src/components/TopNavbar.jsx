@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import lascLogo from '../assets/LASC-SSKRU-1.png';
 import NotificationBell from './NotificationBell';
 import UserProfileMenu from './UserProfileMenu';
-import DateTimeIndicator from './DateTimeIndicator';
+import ThemeToggle from './ThemeToggle';
 
 const TopNavbar = ({ onToggleMenu, homeLink = '/', user }) => {
   return (
-    <header className="mobile-top-navbar flex w-full items-center justify-between px-3 sm:px-6 bg-white/90 border-b border-slate-100 backdrop-blur-md sticky top-0 z-40">
+    <header className="mobile-top-navbar flex w-full items-center justify-between px-3 sm:px-6 sticky top-0 z-40">
       {/* ฝั่งซ้าย: รวมปุ่ม Hamburger และ โลโก้ ให้อยู่ใน div เดียวกัน */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-shrink">
         {onToggleMenu && (
@@ -35,9 +35,9 @@ const TopNavbar = ({ onToggleMenu, homeLink = '/', user }) => {
         </Link>
       </div>
 
-      {/* ฝั่งขวา: รวมปุ่มกระดิ่งและปุ่มโปรไฟล์ไว้ด้วยกัน */}
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        <DateTimeIndicator />
+      {/* ฝั่งขวา: รวมปุ่มสลับธีม กระดิ่ง และปุ่มโปรไฟล์ไว้ด้วยกัน */}
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <ThemeToggle variant="auto" />
         <NotificationBell />
         <UserProfileMenu user={user} />
       </div>

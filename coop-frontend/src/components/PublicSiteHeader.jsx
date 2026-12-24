@@ -6,7 +6,9 @@ import MobileNavDrawer from './MobileNavDrawer';
 import MobileTabBar from './MobileTabBar';
 import NotificationBell from './NotificationBell';
 import UserProfileMenu from './UserProfileMenu';
-import { redirectToProfileLogin } from '../utils/sso';
+import ThemeToggle from './ThemeToggle';
+import { redirectToLogin } from '../utils/sso';
+import { roleHome, roleLabel, roleOf } from '../utils/roles';
 
 const readUser = () => {
   try {
@@ -24,16 +26,9 @@ const PublicSiteHeader = () => {
   const { pathname } = useLocation();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const user = readUser();
-  const role = String(user?.role || '').toLowerCase();
 
-  const dashboardTo = role === 'admin'
-    ? '/admin-dashboard'
-    : (role === 'advisor' || role === 'teacher')
-      ? '/advisor-dashboard'
-      : '/dashboard';
-  const roleLabel = role === 'admin' ? 'ผู้ดูแลระบบ'
-    : (role === 'advisor' || role === 'teacher') ? 'อาจารย์ที่ปรึกษา'
-      : user ? 'นักศึกษา' : '';
+  const dashboardTo = roleHome(roleOf(user));
+  const userRoleLabel = user ? roleLabel(roleOf(user)) : '';
 
   const tabItems = [
     { key: 'home', label: 'หน้าหลัก', Icon: HomeLucide, to: '/', active: pathname === '/' },
@@ -66,19 +61,23 @@ const PublicSiteHeader = () => {
             </span>
           </Link>
 
-          {/* จอ < 1024px: เหลือปุ่มแฮมเบอร์เกอร์ */}
-          <button
-            type="button"
-            className="site-hamburger lg:hidden shrink-0"
-            onClick={() => setIsDrawerOpen(true)}
-            aria-label="เปิดเมนู"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
+          {/* จอ < 1024px: ปุ่มสลับธีม + ปุ่มแฮมเบอร์เกอร์ */}
+          <div className="flex items-center gap-1.5 lg:hidden shrink-0">
+            <ThemeToggle variant="auto" />
+            <button
+              type="button"
+              className="site-hamburger shrink-0"
+              onClick={() => setIsDrawerOpen(true)}
+              aria-label="เปิดเมนู"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          </div>
 
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            <ThemeToggle variant="auto" />
             {!user ? (
-              <button type="button" onClick={() => redirectToProfileLogin()} className="site-nav-cta rounded-xl text-xs font-bold px-5 py-2.5 text-white">
+              <button type="button" onClick={() => redirectToLogin()} className="site-nav-cta rounded-xl text-xs font-bold px-5 py-2.5 text-white">
                 เข้าสู่ระบบ
               </button>
             ) : (
@@ -98,11 +97,11 @@ const PublicSiteHeader = () => {
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
         user={user}
-        roleLabel={roleLabel}
-        subline={user && role === 'student' ? (user.studentId || user.student_id || user.username || '') : ''}
+        roleLabel={userRoleLabel}
+        subline={user && roleOf(user) === 'student' ? (user.studentId || user.student_id || user.username || '') : ''}
         items={drawerItems}
         onLogout={() => window.dispatchEvent(new CustomEvent('request-logout-confirm'))}
-        onLogin={() => redirectToProfileLogin()}
+        onLogin={() => redirectToLogin()}
       />
 
       <MobileTabBar items={tabItems} />

@@ -1,8 +1,13 @@
+import { API_BASE } from '../api/axios';
+
 // Utilities สำหรับเปิด/ดาวน์โหลดเอกสารที่เก็บเป็น dataUrl (base64) ในฐานข้อมูล
 // หมายเหตุสำคัญ:
 // - Chrome/Safari บล็อก window.open('data:...') และ download ผ่าน data: URL มักล้มเหลวเงียบๆ
 // - base64 จาก DB อาจมี whitespace/newline ทำให้ atob พัง → ต้อง strip ก่อนเสมอ
 // - เรียกภายใน user gesture (click handler) เท่านั้น
+
+// ไฟล์ของระบบเองต้องแนบคุกกี้เซสชันไปด้วย
+const isOwnFile = (href) => href.startsWith(`${API_BASE}/`);
 
 export const dataUrlToBlobUrl = (dataUrl) => {
   if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
@@ -92,7 +97,8 @@ export const downloadFileSmart = async (url, fileName = 'document.pdf') => {
   const href = url.startsWith('data:') ? dataUrlToBlobUrl(url) : url;
   if (!href) return;
   // LINE in-app browser: แนบพารามิเตอร์ให้ดีดไป external browser (ทำได้เฉพาะ http(s) เท่านั้น)
-  const openHref = isLineBrowser() && /^https?:/i.test(href)
+  // ยกเว้นเอกสารของระบบเอง: เบราว์เซอร์ภายนอกไม่มีเซสชันของ LINE จะเปิดไม่ได้
+  const openHref = isLineBrowser() && /^https?:/i.test(href) && !isOwnFile(href)
     ? href + (href.includes('?') ? '&' : '?') + 'openExternalBrowser=1'
     : href;
   if (isMobileDevice()) {
@@ -109,7 +115,7 @@ export const downloadFileSmart = async (url, fileName = 'document.pdf') => {
     return;
   }
   try {
-    const res = await fetch(href);
+    const res = await fetch(href, isOwnFile(href) ? { credentials: 'include' } : undefined);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const blob = await res.blob();
     const objUrl = URL.createObjectURL(blob);

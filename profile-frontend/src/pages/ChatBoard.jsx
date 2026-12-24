@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ui/use-toast';
 import { chatBoardService } from '../services';
 import { getSocket } from '../services/socket';
+import { fileUrl } from '../services/api';
 import {
   MessageSquare,
   Send,
@@ -881,7 +882,7 @@ const ChatBoard = () => {
                                 <div className="w-8 h-8 rounded-full bg-slate-200 border border-slate-300 overflow-hidden flex items-center justify-center font-bold text-xs text-slate-600 shadow-xs">
                                   {msg.author?.avatar_url ? (
                                     <img
-                                      src={msg.author.avatar_url}
+                                      src={fileUrl(msg.author.avatar_url)}
                                       alt={msg.author_name}
                                       className="w-full h-full object-cover"
                                     />
@@ -1028,9 +1029,9 @@ const ChatBoard = () => {
                                 {msg.image_url && (
                                   <div className="mb-2 rounded-xl overflow-hidden cursor-pointer">
                                     <img
-                                      src={msg.image_url}
+                                      src={fileUrl(msg.image_url)}
                                       alt="แนบรูปภาพ"
-                                      onClick={() => setLightboxImage(msg.image_url)}
+                                      onClick={() => setLightboxImage(fileUrl(msg.image_url))}
                                       className="max-h-64 rounded-xl object-cover hover:opacity-95 transition"
                                     />
                                   </div>
@@ -1057,7 +1058,7 @@ const ChatBoard = () => {
                                       </p>
                                     </div>
                                     <a
-                                      href={msg.file_url}
+                                      href={fileUrl(msg.file_url)}
                                       download={msg.file_name || 'download'}
                                       target="_blank"
                                       rel="noreferrer"

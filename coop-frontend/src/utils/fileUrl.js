@@ -1,4 +1,5 @@
 import { API_BASE } from '../api/axios';
+import { buildFileDownloadUrl } from './fileDownload';
 
 /**
  * แปลงค่าที่เก็บใน DB ให้เป็น URL ไฟล์ที่เปิดได้จริงบน Production
@@ -15,11 +16,42 @@ import { API_BASE } from '../api/axios';
  * เพราะ production proxy /coop/api → coop-backend และ express mount
  * static ไว้ทั้ง /uploads, /api/uploads และ /coop/api/uploads
  * — ห้ามตัด /api ทิ้ง มิฉะนั้น URL จะชน frontend dist แล้ว 404
+ *
+ * เอกสารส่วนตัวต้องล็อกอิน (คุกกี้เซสชัน) — หน้าลิงก์สาธารณะที่ไม่มีบัญชีส่ง token ของลิงก์นั้นมาด้วย
  */
-export const getUploadUrl = (storedPath) => {
+export const getUploadUrl = (storedPath, token) => {
+  const url = resolveUploadUrl(storedPath);
+  if (!token || !url.startsWith(`${API_BASE}/`)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`;
+};
+
+/**
+ * สร้าง URL สำหรับปุ่ม "ดูตัวอย่าง" (`disposition='inline'`) หรือ "ดาวน์โหลด" (`disposition='attachment'`)
+ * ใช้งานได้จริงบน iPhone / iPad (iOS Safari) และ Android (Chrome) พร้อมรองรับชื่อไฟล์ภาษาไทย
+ */
+export const getDownloadUrl = (storedPath, filename, disposition = 'attachment') => {
   if (!storedPath) return '';
   const s = String(storedPath).trim();
   if (s.startsWith('data:')) return s;
+  if (s.startsWith('/api/files/download')) {
+    const parsed = new URL(s, 'http://local.invalid');
+    parsed.searchParams.set('disposition', disposition === 'inline' ? 'inline' : 'attachment');
+    if (filename) parsed.searchParams.set('name', filename);
+    return `${API_BASE}/files/download${parsed.search}`;
+  }
+  return buildFileDownloadUrl({ key: s, filename, disposition });
+};
+
+const resolveUploadUrl = (storedPath) => {
+  if (!storedPath) return '';
+  const s = String(storedPath).trim();
+  if (s.startsWith('data:')) return s;
+  if (s.startsWith('/api/files/download')) {
+    return `${API_BASE}${s.slice('/api'.length)}`;
+  }
+  if (s.startsWith('private/') || s.startsWith('public/')) {
+    return buildFileDownloadUrl({ key: s, disposition: 'inline' });
+  }
 
   // URL เต็ม: ถ้าเป็นลิงก์ไฟล์ของระบบเอง (localhost / โดเมน prod) ให้ตัดเหลือ path —
   // ค่าเก่าที่เก็บเป็น http://localhost:5002/uploads/x.png จะได้แสดงผลบน production ด้วย

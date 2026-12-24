@@ -24,13 +24,13 @@ const FaqAccordion = () => {
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <div id="home-faq" className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-5 sm:p-7 scroll-mt-24">
-      <h3 className="text-lg font-bold text-gray-900 m-0 flex items-center gap-2">
-        <QuestionMarkCircleIcon className="w-5 h-5 text-purple-600" />
+    <div id="home-faq" className="rounded-2xl bg-[var(--coop-surface)] dark:bg-[#181031] border border-[var(--coop-border)] dark:border-[var(--coop-primary-soft-border)] shadow-sm p-5 sm:p-7 scroll-mt-24">
+      <h3 className="text-lg font-bold text-[var(--coop-text)] dark:text-slate-100 m-0 flex items-center gap-2">
+        <QuestionMarkCircleIcon className="w-5 h-5 text-[var(--coop-primary)] dark:text-purple-300" />
         คำถามที่พบบ่อย (ระบบดิจิทัล)
       </h3>
       <div className="h-1 w-12 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full mt-2.5 mb-4" />
-      <div className="flex flex-col divide-y divide-slate-100">
+      <div className="flex flex-col divide-y divide-[var(--coop-divider)] dark:divide-[var(--coop-primary-soft-border)]">
         {FAQ_ITEMS.map((item, i) => {
           const isOpen = openIndex === i;
           return (
@@ -41,13 +41,13 @@ const FaqAccordion = () => {
                 aria-expanded={isOpen}
                 className="w-full flex items-center justify-between gap-3 py-3.5 text-left bg-transparent border-0 cursor-pointer group"
               >
-                <span className={`text-sm font-semibold leading-snug transition-colors ${isOpen ? 'text-purple-700' : 'text-slate-700 group-hover:text-purple-700'}`}>
+                <span className={`text-sm font-semibold leading-snug transition-colors ${isOpen ? 'text-[var(--coop-primary)] dark:text-purple-300' : 'text-[var(--coop-text-secondary)] dark:text-slate-200 group-hover:text-[var(--coop-primary)] dark:group-hover:text-purple-300'}`}>
                   {item.q}
                 </span>
-                <ChevronDownIcon className={`w-4 h-4 shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-purple-600' : ''}`} />
+                <ChevronDownIcon className={`w-4 h-4 shrink-0 text-[var(--coop-muted)] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[var(--coop-primary)] dark:text-purple-300' : ''}`} />
               </button>
               {isOpen && (
-                <p className="m-0 pb-4 pr-8 text-xs sm:text-sm text-slate-500 leading-relaxed">
+                <p className="m-0 pb-4 pr-8 text-xs sm:text-sm text-[var(--coop-muted)] dark:text-slate-300 leading-relaxed">
                   {item.a}
                 </p>
               )}

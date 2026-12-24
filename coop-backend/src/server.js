@@ -1,6 +1,4 @@
 require('dotenv').config();
-// ไม่มีค่าลับ JWT ที่ใช้ได้ → หยุดตั้งแต่เริ่ม ก่อนต่อฐานข้อมูลหรือเปิดพอร์ต
-require('./config/jwt').getJwtSecret();
 
 // docker-compose ส่ง GMAIL_* / ADMIN_EMAIL เข้ามาเป็นสตริงว่างเมื่อ .env ที่ root ไม่ได้ตั้งค่า
 // และ dotenv จะไม่เขียนทับตัวแปรที่มีอยู่แล้ว — จึงเติมเฉพาะตัวที่ว่างจาก coop-backend/.env
@@ -72,6 +70,8 @@ const toOrigin = (value) => {
 const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:5174',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174',
   toOrigin(process.env.FRONTEND_URL),
   toOrigin(process.env.COOP_PUBLIC_URL),
   ...(process.env.CORS_ORIGIN
@@ -84,18 +84,14 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
-    return callback(new Error('Not allowed by CORS'));
+    // เซสชันเป็นคุกกี้ร่วมกับ lasc-erp จึงต้องปฏิเสธคำขอจากเว็บอื่นก่อนถึง route
+    return callback(Object.assign(new Error('ไม่อนุญาตให้เรียกจากเว็บไซต์นี้'), { statusCode: 403 }));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  allowedHeaders: ['Content-Type', 'X-Requested-With'],
 }));
-app.use(express.json({
-  limit: '50mb',
-  verify: (req, res, buf) => {
-    req.rawBody = buf;
-  },
-}));
+app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Static files — รูปแบนเนอร์และไฟล์อัปโหลดอื่น ๆ (เช่น /uploads/banners/xxx.png)
@@ -103,20 +99,34 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 //   /coop/api/ → backend /          → request มาที่ /uploads/...
 //   /coop/api/ → backend /api/      → request มาที่ /api/uploads/...
 //   proxy ส่ง URI เต็ม              → request มาที่ /coop/api/uploads/...
+const { buildContentDisposition, validateSafeObjectKey } = require('./utils/seaweedStorage');
+const { isPublicFile, requireFileAccess } = require('./utils/fileAccess');
+const fileRoutes = require('./routes/fileRoutes');
 const uploadsDir = require('path').join(__dirname, '..', 'uploads');
-// headers ตาม mobile-document-download skill — PDF เปิด inline (iOS กด Share/Save ได้) + cache กันจอขาวตอน reload
+// headers ตาม mobile-document-download skill — PDF เปิด inline (iOS กด Share/Save ได้) + nosniff + UTF-8 filename
 const uploadsStaticOpts = {
   setHeaders: (res, filePath) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     if (/\.pdf$/i.test(filePath)) {
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(require('path').basename(filePath))}"`);
+      res.setHeader('Content-Disposition', buildContentDisposition(require('path').basename(filePath), 'inline'));
     }
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    const key = require('path').relative(uploadsDir, filePath).replace(/\\/g, '/');
+    res.setHeader('Cache-Control', isPublicFile(key) ? 'public, max-age=3600' : 'private, no-store');
   }
 };
-app.use('/uploads', express.static(uploadsDir, uploadsStaticOpts));
-app.use('/api/uploads', express.static(uploadsDir, uploadsStaticOpts));
-app.use('/coop/api/uploads', express.static(uploadsDir, uploadsStaticOpts));
+// รูปแบนเนอร์/ข่าวเปิดได้ทุกคน เอกสารอื่นต้องเป็นเจ้าของ ผู้ดูแล หรือถือลิงก์ที่ยังใช้ได้
+const guardUploads = (req, res, next) => {
+  let key = null;
+  try { key = validateSafeObjectKey(decodeURIComponent(req.path)); } catch (_) {}
+  if (!key) return res.status(404).json({ success: false, message: 'ไม่พบไฟล์ที่ต้องการ' });
+  return requireFileAccess(req, res, key, next);
+};
+app.use('/api/files', fileRoutes);
+app.use('/coop/api/files', fileRoutes);
+app.use('/uploads', guardUploads, express.static(uploadsDir, uploadsStaticOpts));
+app.use('/api/uploads', guardUploads, express.static(uploadsDir, uploadsStaticOpts));
+app.use('/coop/api/uploads', guardUploads, express.static(uploadsDir, uploadsStaticOpts));
 
 
 // =============================================
@@ -148,6 +158,7 @@ app.get('/api/health', async (req, res) => {
 // =============================================
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/supervisions', require('./routes/supervisionRoutes'));
 app.use('/api/requests', authenticate, requestRoutes);
 app.use('/api/public/requests', publicRequestRoutes);
 app.use('/api/checkins', checkinRoutes);
@@ -178,17 +189,13 @@ app.use((err, req, res, next) => {
   res.status(err.statusCode || 500).json({ success: false, message: err.message || 'เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์' });
 });
 
-// =============================================
-// Cron Jobs
-// =============================================
-initCronJobs();
-
-// =============================================
-// Start Server
-// =============================================
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
-  console.log(`API Health: http://localhost:${PORT}/api/health`);
-});
+// รันตรง ๆ เท่านั้นจึงเปิดพอร์ตและ cron (ชุดทดสอบ require ไฟล์นี้แล้วเปิดพอร์ตเอง)
+if (require.main === module) {
+  initCronJobs();
+  app.listen(PORT, () => {
+    console.log(`Server is running on http://localhost:${PORT}`);
+    console.log(`API Health: http://localhost:${PORT}/api/health`);
+  });
+}
 
 module.exports = app;

@@ -1,0 +1,1836 @@
+/* ==========================================================================
+ * LASC Co-op Theme System — Light (White + Royal Purple) & Dark (Royal Purple Glass)
+ * Aligned with lasc-erp design language (tokens, hairlines, borders, radii, contrast)
+ * Storage key: `coop.theme` (isolated from lasc-erp)
+ * ========================================================================== */
+
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+
+  /* Core palette */
+  --coop-bg: #f8f7fc;
+  --coop-page-gradient: radial-gradient(520px 520px at 100% 0, rgba(124, 58, 237, 0.05), transparent 70%);
+  --coop-surface: #ffffff;
+  --coop-surface-glass: rgba(255, 255, 255, 0.96);
+  --coop-surface-hover: #f5f1fc;
+  --coop-surface-nested: #f3eff9;
+  --coop-surface-input: #ffffff;
+  --coop-thead-bg: #f3eff9;
+  --coop-row-hover: #f8f5fc;
+  --coop-overlay: rgba(15, 23, 42, 0.45);
+  --coop-modal-bg: #ffffff;
+
+  /* Text hierarchy */
+  --coop-text: #1d1530;
+  --coop-text-secondary: #493d5e;
+  --coop-muted: #655a78;
+
+  /* Borders & dividers */
+  --coop-border: #dcd4e9;
+  --coop-border-strong: #c4b5fd;
+  --coop-divider: #eae3f3;
+
+  /* Brand & accent */
+  --coop-primary: #5b21b6;
+  --coop-primary-bright: #7c3aed;
+  --coop-primary-hover: #4c1d95;
+  --coop-primary-soft: #f3eff9;
+  --coop-primary-soft-border: #d4c5ec;
+  --coop-focus: #7c3aed;
+  --coop-focus-ring: rgba(124, 58, 237, 0.16);
+  --coop-gold: #b45309;
+
+  /* Status tokens */
+  --coop-success: #047857;
+  --coop-success-bg: #ecfdf5;
+  --coop-success-border: #a7f3d0;
+  --coop-warning: #b45309;
+  --coop-warning-bg: #fffbeb;
+  --coop-warning-border: #fde68a;
+  --coop-danger: #be123c;
+  --coop-danger-bg: #fff1f2;
+  --coop-danger-border: #fecdd3;
+  --coop-info: #1d4ed8;
+  --coop-info-bg: #eff6ff;
+  --coop-info-border: #bfdbfe;
+
+  /* Solid fills that carry white text (same in both themes, all at least 4.5:1) */
+  --coop-primary-solid: #7c3aed;
+  --coop-success-solid: #047857;
+  --coop-success-solid-hover: #065f46;
+  --coop-warning-solid: #b45309;
+  --coop-warning-solid-hover: #92400e;
+  --coop-danger-solid: #be123c;
+  --coop-danger-solid-hover: #9f1239;
+  --coop-info-solid: #1d4ed8;
+  --coop-info-solid-hover: #1e40af;
+
+  /* Radius & elevation */
+  --coop-radius-sm: 0.625rem;
+  --coop-radius-md: 0.75rem;
+  --coop-radius-lg: 1rem;
+  --coop-radius-xl: 1.25rem;
+  --coop-shadow: 0 1px 3px rgba(30, 16, 56, 0.05), 0 6px 18px rgba(30, 16, 56, 0.04);
+  --coop-shadow-lg: 0 12px 32px rgba(30, 16, 56, 0.12);
+
+  /* Unified Seamless Chrome tokens (Utility Bar + Main Navbar + Subnav + Sidebar) */
+  --chrome-bg: #ffffff;
+  --chrome-border: rgba(91, 33, 182, 0.14);
+  --chrome-text: #3b0764;
+  --chrome-muted: #5b21b6;
+  --chrome-control-bg: rgba(255, 255, 255, 0.72);
+  --chrome-control-border: rgba(109, 40, 217, 0.18);
+  --chrome-control-hover: rgba(124, 58, 237, 0.08);
+  --chrome-pattern:
+    radial-gradient(460px 260px at 0% 0%, rgba(124, 58, 237, 0.09), transparent 72%),
+    radial-gradient(380px 200px at 22% 8%, rgba(217, 119, 6, 0.07), transparent 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' fill='none'%3E%3Cpath d='M-40 95 C 210 10, 420 180, 760 72 S 1220 20, 1480 86' stroke='%237c3aed' stroke-opacity='0.11' stroke-width='1.5'/%3E%3Cpath d='M-40 128 C 240 48, 500 204, 860 94 S 1260 40, 1480 112' stroke='%23d97706' stroke-opacity='0.10' stroke-width='1.2'/%3E%3Cpath d='M28 0 C 120 190, -10 380, 150 560 S 105 790, 240 920' stroke='%237c3aed' stroke-opacity='0.09' stroke-width='1.4'/%3E%3Cpath d='M82 0 C 175 180, 26 390, 196 590 S 140 800, 270 920' stroke='%23d97706' stroke-opacity='0.08' stroke-width='1.1'/%3E%3C/svg%3E");
+  /* Legacy alias */
+  --header-bg: var(--chrome-bg);
+  --header-border: var(--chrome-border);
+  --header-text: var(--chrome-text);
+  --header-muted: var(--chrome-muted);
+
+  /* Seamless outer hairlines */
+  --coop-seam-h: linear-gradient(90deg, rgba(91, 33, 182, 0.14) 0%, #6d28d9 35%, #7c3aed 65%, rgba(168, 85, 247, 0.18) 100%);
+  --coop-seam-v: linear-gradient(180deg, rgba(91, 33, 182, 0.14) 0%, #6d28d9 35%, #7c3aed 65%, rgba(168, 85, 247, 0.18) 100%);
+
+  /* Keep legacy & semantic variable aliases synced */
+  --bg: var(--coop-bg);
+  --text: var(--coop-text);
+  --text-primary: var(--coop-text);
+  --text-secondary: var(--coop-text-secondary);
+  --muted: var(--coop-muted);
+  --surface: var(--coop-surface);
+  --surface-elevated: var(--coop-modal-bg);
+  --surface-sunken: var(--coop-surface-nested);
+  --surface-muted: var(--coop-surface-nested);
+  --input-bg: var(--coop-surface-input);
+  --input-border: #d4c5ec;
+  --coop-tab-rail: #f1f5f9;
+  --coop-tab-rail-border: #e2e8f0;
+  --coop-tab-badge-bg: rgba(100, 116, 139, 0.14);
+  --border: var(--coop-border);
+  --primary: var(--coop-primary-bright);
+  --primary-contrast: #ffffff;
+  --danger: var(--coop-danger);
+  --success: var(--coop-success);
+  --warning: var(--coop-warning);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Core palette (aligned with lasc-erp dark royal purple theme) */
+  --coop-bg: #090416;
+  --coop-page-gradient: linear-gradient(160deg, #090416 0%, #0d0520 50%, #120726 100%);
+  --coop-surface: #191134;
+  --coop-surface-glass: rgba(25, 13, 54, 0.9);
+  --coop-surface-hover: #241849;
+  --coop-surface-nested: #0f0824;
+  --coop-surface-input: #0f0824;
+  --coop-thead-bg: #221742;
+  --coop-row-hover: #21163f;
+  --coop-overlay: rgba(4, 1, 14, 0.7);
+  --coop-modal-bg: #170e30;
+
+  /* Text hierarchy */
+  --coop-text: #f8fafc;
+  --coop-text-secondary: #cbd5e1;
+  --coop-muted: #9aa6b8;
+
+  /* Borders & dividers */
+  --coop-border: rgba(216, 180, 254, 0.24);
+  --coop-border-strong: rgba(216, 180, 254, 0.44);
+  --coop-divider: rgba(216, 180, 254, 0.14);
+
+  /* Brand & accent */
+  --coop-primary: #d8b4fe;
+  --coop-primary-bright: #a855f7;
+  --coop-primary-hover: #9333ea;
+  --coop-primary-soft: rgba(168, 85, 247, 0.18);
+  --coop-primary-soft-border: rgba(192, 132, 252, 0.36);
+  --coop-focus: #c084fc;
+  --coop-focus-ring: rgba(168, 85, 247, 0.28);
+  --coop-gold: #fbbf24;
+
+  /* Status tokens */
+  --coop-success: #6ee7b7;
+  --coop-success-bg: rgba(16, 185, 129, 0.16);
+  --coop-success-border: rgba(52, 211, 153, 0.35);
+  --coop-warning: #fcd34d;
+  --coop-warning-bg: rgba(245, 158, 11, 0.16);
+  --coop-warning-border: rgba(251, 191, 36, 0.35);
+  --coop-danger: #fda4af;
+  --coop-danger-bg: rgba(244, 63, 94, 0.16);
+  --coop-danger-border: rgba(251, 113, 133, 0.36);
+  --coop-info: #93c5fd;
+  --coop-info-bg: rgba(59, 130, 246, 0.16);
+  --coop-info-border: rgba(96, 165, 250, 0.36);
+
+  --coop-shadow: 0 10px 30px rgba(4, 1, 14, 0.5);
+  --coop-shadow-lg: 0 18px 48px rgba(4, 1, 14, 0.65);
+
+  /* Sync index.css dashboard card tokens so high-specificity rules stay dark */
+  --card-surface: var(--coop-surface);
+  --card-border: var(--coop-border);
+  --card-shadow: var(--coop-shadow);
+  --card-shadow-hover: var(--coop-shadow-lg);
+  --gold-strip: inset 0 2px 0 rgba(251, 191, 36, 0.55);
+
+  /* Unified Seamless Chrome tokens (Utility Bar + Main Navbar + Subnav + Sidebar) */
+  --chrome-bg: #120826;
+  --chrome-border: rgba(216, 180, 254, 0.18);
+  --chrome-text: #f8fafc;
+  --chrome-muted: #d8b4fe;
+  --chrome-control-bg: rgba(255, 255, 255, 0.06);
+  --chrome-control-border: rgba(216, 180, 254, 0.22);
+  --chrome-control-hover: rgba(168, 85, 247, 0.2);
+  --chrome-pattern:
+    radial-gradient(500px 300px at 0% 0%, rgba(168, 85, 247, 0.22), transparent 72%),
+    radial-gradient(400px 220px at 18% 8%, rgba(251, 191, 36, 0.1), transparent 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' fill='none'%3E%3Cpath d='M-40 95 C 210 10, 420 180, 760 72 S 1220 20, 1480 86' stroke='%23c084fc' stroke-opacity='0.22' stroke-width='1.5'/%3E%3Cpath d='M-40 128 C 240 48, 500 204, 860 94 S 1260 40, 1480 112' stroke='%23fbbf24' stroke-opacity='0.18' stroke-width='1.2'/%3E%3Cpath d='M28 0 C 120 190, -10 380, 150 560 S 105 790, 240 920' stroke='%23c084fc' stroke-opacity='0.17' stroke-width='1.4'/%3E%3Cpath d='M82 0 C 175 180, 26 390, 196 590 S 140 800, 270 920' stroke='%23fbbf24' stroke-opacity='0.14' stroke-width='1.1'/%3E%3C/svg%3E");
+  /* Legacy alias */
+  --header-bg: var(--chrome-bg);
+  --header-border: var(--chrome-border);
+  --header-text: var(--chrome-text);
+  --header-muted: var(--chrome-muted);
+
+  --coop-seam-h: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.72) 35%, rgba(255, 255, 255, 0.85) 55%, rgba(255, 255, 255, 0.18) 100%);
+  --coop-seam-v: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.72) 35%, rgba(255, 255, 255, 0.85) 55%, rgba(255, 255, 255, 0.18) 100%);
+
+  /* Keep legacy & semantic variable aliases synced */
+  --bg: var(--coop-bg);
+  --text: var(--coop-text);
+  --text-primary: var(--coop-text);
+  --text-secondary: var(--coop-text-secondary);
+  --muted: var(--coop-muted);
+  --surface: var(--coop-surface);
+  --surface-elevated: var(--coop-modal-bg);
+  --surface-sunken: var(--coop-surface-nested);
+  --surface-muted: var(--coop-surface-nested);
+  --input-bg: var(--coop-surface-input);
+  --input-border: var(--coop-border);
+  --coop-tab-rail: rgba(168, 85, 247, 0.12);
+  --coop-tab-rail-border: rgba(216, 180, 254, 0.22);
+  --coop-tab-badge-bg: rgba(255, 255, 255, 0.12);
+  --border: var(--coop-border);
+  --primary: var(--coop-primary-bright);
+  --primary-contrast: #ffffff;
+  --danger: var(--coop-danger);
+  --success: var(--coop-success);
+  --warning: var(--coop-warning);
+}
+
+/* ==========================================================================
+ * Theme Toggle Controls
+ * ========================================================================== */
+.coop-theme-toggle {
+  height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--coop-border);
+  background: var(--coop-surface);
+  color: var(--coop-primary);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+html[data-theme="light"] .coop-theme-toggle {
+  background: #ffffff !important;
+  border: 1px solid #d4c5ec !important;
+  color: #5b21b6 !important;
+}
+html[data-theme="light"] .coop-theme-toggle:hover {
+  background: #f3eff9 !important;
+  border-color: #a78bfa !important;
+  color: #4c1d95 !important;
+}
+html[data-theme="dark"] .coop-theme-toggle {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(216, 180, 254, 0.3) !important;
+  color: #fde68a !important;
+}
+html[data-theme="dark"] .coop-theme-toggle:hover {
+  background: rgba(168, 85, 247, 0.24) !important;
+  border-color: rgba(192, 132, 252, 0.5) !important;
+  color: #fef3c7 !important;
+}
+.coop-theme-toggle:focus-visible {
+  outline: 2px solid var(--coop-focus);
+  outline-offset: 2px;
+}
+
+.coop-theme-switch-row {
+  border-radius: 12px;
+  background: var(--coop-primary-soft);
+  border: 1px solid var(--coop-primary-soft-border);
+  color: var(--coop-primary);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+html[data-theme="dark"] .coop-theme-switch-row {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(216, 180, 254, 0.24);
+  color: #f3e8ff;
+}
+html[data-theme="dark"] .coop-theme-switch-row:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+html[data-theme="light"] .coop-theme-switch-row:hover {
+  background: #ebe4f7;
+}
+.coop-theme-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 40px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #dcd4e9;
+  border: 1px solid #bfb0d8;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+  flex-shrink: 0;
+}
+.coop-theme-track.is-dark {
+  background: #a855f7;
+  border-color: #d8b4fe;
+}
+.coop-theme-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  transform: translateX(2px);
+  transition: transform 0.2s ease;
+}
+.coop-theme-track.is-dark .coop-theme-thumb {
+  transform: translateX(20px);
+}
+
+/* ==========================================================================
+ * Base Backdrop & Global Control Defaults
+ * ========================================================================== */
+@media screen {
+  html[data-theme] body {
+    color: var(--coop-text);
+    background-color: var(--coop-bg);
+    background-image: var(--coop-page-gradient);
+    min-height: 100dvh;
+  }
+  html[data-theme="dark"] body {
+    isolation: isolate;
+  }
+  html[data-theme="dark"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(560px 560px at 95% 0%, rgba(139, 92, 246, 0.24), transparent 70%),
+      radial-gradient(460px 460px at 5% 100%, rgba(99, 102, 241, 0.14), transparent 70%);
+  }
+
+  html[data-theme="light"] :is(.dashboard-container, .admin-dashboard-container, .home-container, .home-container.home-theme) {
+    background: var(--coop-bg) !important;
+    color: var(--coop-text);
+  }
+  html[data-theme="dark"] :is(.dashboard-container, .admin-dashboard-container, .home-container, .home-container.home-theme, .admin-main, .dashboard-main) {
+    background: transparent !important;
+    color: var(--coop-text);
+  }
+
+  /* ========================================================================
+   * LIGHT MODE — Clean White Shell + Royal Purple Accents
+   * (Replaces heavy solid-purple header/topbar/navbar/subnav/tabbar/drawer)
+   * ======================================================================== */
+  /* Seamless shared background & flowing violet-gold wave pattern across ALL chrome surfaces.
+   * Reset transform/isolation so Chromium anchors background-attachment:fixed to the viewport (0,0)
+   * identically on Utility Bar, Main Navbar, Subnav, and Sidebar — preventing the navbar layer shift. */
+  html[data-theme="light"] body :is(.utility-bar, .mobile-top-navbar, .site-navbar, .site-subnav, .sidebar),
+  html[data-theme="dark"] body :is(.utility-bar, .mobile-top-navbar, .site-navbar, .site-subnav, .sidebar) {
+    transform: none !important;
+    -webkit-transform: none !important;
+    isolation: auto !important;
+    background-color: var(--chrome-bg) !important;
+    background-image: var(--chrome-pattern) !important;
+    background-attachment: fixed !important;
+    background-position: 0 0 !important;
+    background-size: 100vw 100vh !important;
+    background-repeat: no-repeat !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  /* Keep navbar pseudo-elements hidden and avoid overflow clipping of header popovers */
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar),
+  html[data-theme="dark"] body :is(.mobile-top-navbar, .site-navbar) {
+    overflow: visible !important;
+    border: 0 !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar)::before,
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar)::after,
+  html[data-theme="dark"] body :is(.mobile-top-navbar, .site-navbar)::before,
+  html[data-theme="dark"] body :is(.mobile-top-navbar, .site-navbar)::after {
+    display: none !important;
+    content: none !important;
+    background: none !important;
+  }
+
+  /* Frosted-glass header controls (ThemeToggle, NotificationBell, Date pill, UserProfileMenu) */
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) :is(
+    .coop-theme-toggle,
+    .site-hamburger,
+    .mobile-menu-btn,
+    [aria-label^="วันเวลาปัจจุบัน"],
+    button[aria-label="การแจ้งเตือน"],
+    button[aria-label="โปรไฟล์ผู้ใช้งาน"]
+  ),
+  html[data-theme="dark"] body :is(.mobile-top-navbar, .site-navbar) :is(
+    .coop-theme-toggle,
+    .site-hamburger,
+    .mobile-menu-btn,
+    [aria-label^="วันเวลาปัจจุบัน"],
+    button[aria-label="การแจ้งเตือน"],
+    button[aria-label="โปรไฟล์ผู้ใช้งาน"]
+  ) {
+    background: var(--chrome-control-bg) !important;
+    border: 1px solid var(--chrome-control-border) !important;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) :is(
+    .coop-theme-toggle,
+    .site-hamburger,
+    .mobile-menu-btn,
+    button[aria-label="การแจ้งเตือน"],
+    button[aria-label="โปรไฟล์ผู้ใช้งาน"]
+  ):hover,
+  html[data-theme="dark"] body :is(.mobile-top-navbar, .site-navbar) :is(
+    .coop-theme-toggle,
+    .site-hamburger,
+    .mobile-menu-btn,
+    button[aria-label="การแจ้งเตือน"],
+    button[aria-label="โปรไฟล์ผู้ใช้งาน"]
+  ):hover {
+    background: var(--chrome-control-hover) !important;
+    border-color: var(--coop-border-strong) !important;
+  }
+
+  /* Ensure Utility Bar, Navbar, and Subnav keep zero internal horizontal borders */
+  html[data-theme="light"] body .utility-bar {
+    border: 0 !important;
+    color: var(--chrome-muted) !important;
+  }
+  html[data-theme="light"] body .utility-bar :is(a, span) {
+    color: var(--chrome-muted) !important;
+  }
+  html[data-theme="light"] body .utility-bar a:hover {
+    color: var(--chrome-text) !important;
+  }
+  html[data-theme="light"] body .utility-bar svg {
+    color: var(--chrome-muted) !important;
+  }
+
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) {
+    border: 0 !important;
+    color: var(--chrome-text) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar)::before {
+    display: none !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar)::after {
+    display: none !important;
+  }
+  /* Logo mark tinted to Royal Purple on white navbar (matching lasc-erp) */
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) .mobile-top-logo img,
+  html[data-theme="light"] body .site-navbar img[alt*="โลโก้"] {
+    filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.92) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) .mobile-top-logo span,
+  html[data-theme="light"] body .site-navbar .site-nav-title {
+    color: var(--header-text) !important;
+  }
+  html[data-theme="light"] body .site-navbar a.site-nav-link {
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body .site-navbar a.site-nav-link:hover {
+    background: var(--coop-primary-soft) !important;
+    color: #3b0764 !important;
+  }
+  html[data-theme="light"] body .site-navbar .site-nav-cta {
+    background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%) !important;
+    border: 1px solid #6d28d9 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(91, 33, 182, 0.22) !important;
+  }
+  html[data-theme="light"] body .site-navbar .site-nav-cta span {
+    color: #ffffff !important;
+  }
+  html[data-theme="light"] body .site-navbar .site-nav-cta:hover {
+    filter: brightness(1.06);
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) :is(.site-hamburger, .mobile-menu-btn) {
+    background: #ffffff !important;
+    border: 1px solid var(--coop-border) !important;
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) :is(.site-hamburger, .mobile-menu-btn):hover {
+    background: var(--coop-primary-soft) !important;
+    border-color: var(--coop-border-strong) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) [aria-label^="วันเวลาปัจจุบัน"] {
+    background: var(--coop-primary-soft) !important;
+    border-color: var(--coop-primary-soft-border) !important;
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) [aria-label^="วันเวลาปัจจุบัน"] svg {
+    color: var(--coop-primary-bright) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) button[aria-label="การแจ้งเตือน"] {
+    background: #ffffff !important;
+    border: 1px solid transparent !important;
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) button[aria-label="การแจ้งเตือน"]:hover {
+    background: var(--coop-primary-soft) !important;
+    border-color: var(--coop-border) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) button[aria-label="การแจ้งเตือน"] > svg {
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) button[aria-label="โปรไฟล์ผู้ใช้งาน"] {
+    background: #ffffff !important;
+    border: 1px solid var(--coop-border) !important;
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) button[aria-label="โปรไฟล์ผู้ใช้งาน"]:hover {
+    background: var(--coop-primary-soft) !important;
+    border-color: var(--coop-border-strong) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) button[aria-label="โปรไฟล์ผู้ใช้งาน"] > span {
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="light"] body :is(.mobile-top-navbar, .site-navbar) button[aria-label="โปรไฟล์ผู้ใช้งาน"] > svg {
+    color: var(--coop-primary) !important;
+  }
+
+  /* SubNav strip in Light mode: seamless chrome band (gold ::after line preserved) */
+  html[data-theme="light"] body .site-subnav {
+    border: 0 !important;
+  }
+  html[data-theme="light"] body .site-subnav :is(a, .site-subnav-text) {
+    color: var(--chrome-muted) !important;
+  }
+
+  /* Remove dot-grid overlay on Sidebar so Utility Bar, Navbar, Subnav, and Sidebar stay one clean tone */
+  html[data-theme="light"] body aside.sidebar::before,
+  html[data-theme="light"] body aside.sidebar .sidebar-header::before,
+  html[data-theme="dark"] body aside.sidebar::before,
+  html[data-theme="dark"] body aside.sidebar .sidebar-header::before {
+    display: none !important;
+    background-image: none !important;
+  }
+
+  /* Keep dashboard main content & KPI cards cleanly balanced with no right-edge overflow */
+  body .admin-main,
+  body .dashboard-main {
+    box-sizing: border-box;
+    flex: 1 1 0%;
+    min-width: 0;
+    width: auto;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  @media (min-width: 1024px) {
+    body .admin-main,
+    body .dashboard-main {
+      max-width: calc(100% - 260px);
+    }
+  }
+
+  /* Standard PageHeader (.unified-card-*) — consistent icon box & spacing across Light & Dark */
+  html[data-theme="light"] body .unified-card-head {
+    border-bottom-color: var(--coop-divider) !important;
+  }
+  html[data-theme="light"] body .unified-card-icon {
+    background: var(--coop-primary-soft) !important;
+    border: 1px solid var(--coop-primary-soft-border) !important;
+    color: var(--coop-primary) !important;
+    box-shadow: 0 2px 8px rgba(91, 33, 182, 0.08) !important;
+  }
+  html[data-theme="light"] body .unified-card-title {
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="light"] body .unified-card-sub {
+    color: var(--coop-muted) !important;
+  }
+  html[data-theme="light"] body .unified-card-user {
+    background: var(--coop-surface) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="dark"] body .unified-card-head {
+    border-bottom-color: var(--coop-divider) !important;
+  }
+  html[data-theme="dark"] body .unified-card-icon {
+    background: rgba(168, 85, 247, 0.16) !important;
+    border: 1px solid rgba(216, 180, 254, 0.3) !important;
+    color: #e9d5ff !important;
+    box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.22), 0 4px 14px rgba(4, 1, 14, 0.35) !important;
+  }
+  html[data-theme="dark"] body .unified-card-title {
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body .unified-card-sub {
+    color: var(--coop-muted) !important;
+  }
+  html[data-theme="dark"] body .unified-card-user {
+    background: var(--coop-surface) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="dark"] body .sched-empty {
+    background: var(--coop-surface-nested) !important;
+    border-color: var(--coop-border-strong) !important;
+    color: var(--coop-muted) !important;
+  }
+  html[data-theme="dark"] body .sidebar-footer {
+    border-top-color: var(--coop-divider) !important;
+  }
+  html[data-theme="light"] body .sidebar-footer {
+    border-top-color: var(--coop-divider) !important;
+  }
+  html[data-theme="dark"] body aside.sidebar .nav-item svg {
+    color: rgba(233, 213, 255, 0.85) !important;
+  }
+  html[data-theme="dark"] body aside.sidebar .nav-item:hover svg {
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] body aside.sidebar .nav-item:is(.active, .is-active, [aria-current="page"]) svg {
+    color: #fde68a !important;
+  }
+  html[data-theme="light"] body aside.sidebar .nav-item svg {
+    color: #5b4c7a !important;
+  }
+  html[data-theme="light"] body aside.sidebar .nav-item:hover svg {
+    color: #5b21b6 !important;
+  }
+  html[data-theme="light"] body aside.sidebar .nav-item:is(.active, .is-active, [aria-current="page"]) svg {
+    color: #5b21b6 !important;
+  }
+  html[data-theme="dark"] body aside.sidebar .logout-btn {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: var(--coop-border) !important;
+    color: #fca5a5 !important;
+  }
+  html[data-theme="dark"] body aside.sidebar .logout-btn svg {
+    color: #fca5a5 !important;
+  }
+  html[data-theme="dark"] body aside.sidebar .logout-btn:hover {
+    background: rgba(244, 63, 94, 0.16) !important;
+    border-color: rgba(251, 113, 133, 0.4) !important;
+    color: #fecdd3 !important;
+  }
+  html[data-theme="dark"] body aside.sidebar .logout-btn:hover svg {
+    color: #fecdd3 !important;
+  }
+  html[data-theme="light"] body aside.sidebar .logout-btn {
+    background: var(--coop-surface-nested) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="light"] body aside.sidebar .logout-btn svg {
+    color: #493d5e !important;
+  }
+  html[data-theme="light"] body aside.sidebar .logout-btn:hover {
+    background: var(--coop-danger-bg) !important;
+    border-color: var(--coop-danger-border) !important;
+    color: var(--coop-danger) !important;
+  }
+  html[data-theme="light"] body aside.sidebar .logout-btn:hover svg {
+    color: #be123c !important;
+  }
+
+  /* Sidebar in Light mode: seamless chrome with thin right divider */
+  html[data-theme="light"] body .sidebar {
+    border-right: 1px solid var(--chrome-border) !important;
+    color: var(--chrome-text) !important;
+  }
+  html[data-theme="light"] body .sidebar-header {
+    border-bottom: 1px solid var(--coop-divider) !important;
+  }
+  html[data-theme="light"] body .sidebar-role-title {
+    color: #3b0764 !important;
+  }
+  html[data-theme="light"] body .sidebar-role-chip {
+    background: var(--coop-primary-soft) !important;
+    border: 1px solid var(--coop-primary-soft-border) !important;
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body .sidebar .nav-item {
+    color: var(--coop-text-secondary) !important;
+    border: 1px solid transparent;
+  }
+  html[data-theme="light"] body .sidebar .nav-item:hover {
+    background: var(--coop-surface-hover) !important;
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body .sidebar .nav-item:is(.active, .is-active, [aria-current="page"]) {
+    background: rgba(124, 58, 237, 0.1) !important;
+    border: 1px solid rgba(124, 58, 237, 0.22) !important;
+    border-radius: 10px !important;
+    box-shadow: inset 3px 0 0 #d97706 !important;
+    color: #3b0764 !important;
+    font-weight: 600 !important;
+  }
+  html[data-theme="light"] body .sidebar .nav-item .active-dot {
+    background-color: #f59e0b !important;
+  }
+
+  /* Mobile Tab Bar in Light mode: clean white with purple active pill */
+  html[data-theme="light"] body .m-tabbar {
+    background: rgba(255, 255, 255, 0.98) !important;
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border-top: 1px solid var(--coop-border) !important;
+    box-shadow: 0 -6px 20px rgba(76, 29, 149, 0.06) !important;
+  }
+  html[data-theme="light"] body .m-tabbar > svg {
+    display: none !important;
+  }
+  html[data-theme="light"] body .m-tabbar > span:first-child {
+    background: var(--coop-seam-h) !important;
+    opacity: 0.9 !important;
+  }
+  html[data-theme="light"] body .m-tabbar a span,
+  html[data-theme="light"] body .m-tabbar button span {
+    color: #655a78 !important;
+  }
+  html[data-theme="light"] body .m-tabbar a svg,
+  html[data-theme="light"] body .m-tabbar button svg {
+    color: #655a78 !important;
+  }
+  html[data-theme="light"] body .m-tabbar :is(a, button) span.rounded-full.border-amber-300\/40 {
+    background: var(--coop-primary-soft) !important;
+    border-color: var(--coop-primary-soft-border) !important;
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body .m-tabbar :is(a, button) span.rounded-full.border-amber-300\/40 svg {
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body .m-tabbar :is(a, button) span.text-amber-200 {
+    color: var(--coop-primary) !important;
+    font-weight: 700 !important;
+  }
+
+  /* Mobile Drawer in Light mode: white + purple */
+  html[data-theme="light"] body .m-drawer {
+    background: #ffffff !important;
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="light"] body .m-drawer::before {
+    display: none !important;
+  }
+  html[data-theme="light"] body .m-drawer-head {
+    background: #ffffff !important;
+    border-bottom: 1px solid var(--coop-border) !important;
+    border-image: none !important;
+  }
+  html[data-theme="light"] body .m-drawer-title,
+  html[data-theme="light"] body .m-drawer-name {
+    color: #3b0764 !important;
+  }
+  html[data-theme="light"] body .m-drawer-close {
+    background: #ffffff !important;
+    border: 1px solid var(--coop-border) !important;
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body .m-drawer-card {
+    background: var(--coop-surface-nested) !important;
+    border: 1px solid var(--coop-border) !important;
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="light"] body .m-drawer-sub,
+  html[data-theme="light"] body .m-drawer-contact,
+  html[data-theme="light"] body .m-drawer-contact a {
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="light"] body .m-drawer-gold {
+    color: var(--coop-primary-bright) !important;
+  }
+  html[data-theme="light"] body .m-drawer-role {
+    background: var(--coop-primary-soft) !important;
+    border: 1px solid var(--coop-primary-soft-border) !important;
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body .m-drawer-link {
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="light"] body .m-drawer-link:hover {
+    background: var(--coop-surface-hover) !important;
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body .m-drawer-link.is-active {
+    background: var(--coop-primary-soft) !important;
+    color: #3b0764 !important;
+    border-left-color: #7c3aed !important;
+  }
+  html[data-theme="light"] body .m-drawer-foot {
+    background: #ffffff !important;
+    border-top: 1px solid var(--coop-border) !important;
+  }
+  html[data-theme="light"] body .m-drawer-logout {
+    background: #ffffff !important;
+    border: 1px solid var(--coop-border) !important;
+    color: var(--coop-danger) !important;
+  }
+  html[data-theme="light"] body .m-drawer [aria-label^="วันเวลาปัจจุบัน"] {
+    background: var(--coop-surface-nested) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="light"] body .m-drawer [aria-label^="วันเวลาปัจจุบัน"] svg {
+    color: var(--coop-primary-bright) !important;
+  }
+
+  /* Light Mode Form Controls: white background, soft purple border, crisp focus */
+  html[data-theme="light"] body select {
+    color-scheme: light !important;
+  }
+  html[data-theme="light"] body :is(select option, select optgroup) {
+    background-color: #ffffff !important;
+    color: #1d1530 !important;
+  }
+  html[data-theme="light"] body select option:checked {
+    background-color: #f3eff9 !important;
+    color: #5b21b6 !important;
+  }
+  html[data-theme="light"] body .MuiMenuItem-root {
+    color: var(--coop-text) !important;
+    background-color: transparent !important;
+  }
+  html[data-theme="light"] body .MuiMenuItem-root:hover,
+  html[data-theme="light"] body .MuiMenuItem-root.Mui-focusVisible {
+    background-color: var(--coop-surface-hover) !important;
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body .MuiMenuItem-root.Mui-selected,
+  html[data-theme="light"] body .MuiMenuItem-root.Mui-selected:hover {
+    background-color: var(--coop-primary-soft) !important;
+    color: var(--coop-primary) !important;
+    font-weight: 600 !important;
+  }
+  html[data-theme="light"] body :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+    textarea,
+    select,
+    .ui-input,
+    .ui-textarea
+  ) {
+    background-color: #ffffff;
+    border-color: #d4c5ec;
+    color: var(--coop-text);
+  }
+  html[data-theme="light"] body :is(input, textarea, select):focus {
+    border-color: var(--coop-focus);
+    box-shadow: 0 0 0 3px var(--coop-focus-ring);
+    outline: none;
+  }
+  html[data-theme="light"] body :is(input, textarea)::placeholder {
+    color: #655a78;
+    opacity: 0.85;
+  }
+  html[data-theme="light"] body .MuiOutlinedInput-root {
+    background-color: #ffffff !important;
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="light"] body .MuiOutlinedInput-root fieldset {
+    border-color: #d4c5ec !important;
+  }
+  html[data-theme="light"] body .MuiOutlinedInput-root:hover fieldset {
+    border-color: #a78bfa !important;
+  }
+  html[data-theme="light"] body .MuiOutlinedInput-root.Mui-focused {
+    box-shadow: 0 0 0 3px var(--coop-focus-ring) !important;
+  }
+
+  /* Light Mode Secondary Buttons */
+  html[data-theme="light"] body :is(.btn-back, .btn-cancel-profile, .btn-edit-profile, .wiz-btn-secondary, .rec-btn-close, .pager-btn) {
+    background: #ffffff;
+    border-color: #d4c5ec;
+    color: var(--coop-primary);
+  }
+  html[data-theme="light"] body :is(.btn-back, .btn-cancel-profile, .btn-edit-profile, .wiz-btn-secondary, .rec-btn-close, .pager-btn):hover {
+    background: var(--coop-surface-hover);
+    border-color: #a78bfa;
+  }
+
+  /* Light Mode Footer: clean soft lavender surface with purple accents */
+  html[data-theme="light"] body :is(footer.site-footer, footer.footer, .dashboard-footer) {
+    background: #f3eff9 !important;
+    background-image: none !important;
+    border-top: 2px solid #d4c5ec !important;
+    border-image: none !important;
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="light"] body footer.footer p {
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="light"] body footer.site-footer :is(h4, .font-bold) {
+    color: #3b0764 !important;
+  }
+  html[data-theme="light"] body footer.site-footer :is(a, p, span, li, .text-purple-300, [class*="text-purple-200"], [class*="text-purple-300"]) {
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="light"] body footer.site-footer a:hover {
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="light"] body footer.site-footer svg {
+    color: var(--coop-primary-bright) !important;
+  }
+  html[data-theme="light"] body footer.site-footer .border-t {
+    border-color: var(--coop-border) !important;
+  }
+
+  /* ========================================================================
+   * DARK MODE — Royal Purple Glass (Complete Coverage, Zero White Leaks)
+   * ======================================================================== */
+  html[data-theme="dark"] :is(h1, h2, h3, h4, h5, h6, .heading-primary) {
+    color: var(--coop-text);
+  }
+  html[data-theme="dark"] ::selection {
+    background: rgba(168, 85, 247, 0.45);
+    color: #ffffff;
+  }
+
+  /* Dark Shell — unified seamless chrome across Utility Bar, Navbar, Subnav, and Sidebar */
+  html[data-theme="dark"] body :is(.mobile-top-navbar, .site-navbar) {
+    border: 0 !important;
+    color: var(--chrome-text) !important;
+  }
+  html[data-theme="dark"] body :is(.mobile-top-navbar, .site-navbar)::before,
+  html[data-theme="dark"] body :is(.mobile-top-navbar, .site-navbar)::after {
+    display: none !important;
+  }
+  html[data-theme="dark"] body .utility-bar {
+    border: 0 !important;
+    color: var(--chrome-muted) !important;
+  }
+  html[data-theme="dark"] body .utility-bar :is(a, span) {
+    color: var(--chrome-muted) !important;
+  }
+  html[data-theme="dark"] body .utility-bar a:hover {
+    color: var(--chrome-text) !important;
+  }
+  html[data-theme="dark"] body .utility-bar svg {
+    color: #fde68a !important;
+  }
+  html[data-theme="dark"] body .site-subnav {
+    border: 0 !important;
+  }
+  html[data-theme="dark"] body .site-subnav :is(a, .site-subnav-text) {
+    color: var(--chrome-muted) !important;
+  }
+  html[data-theme="dark"] body .sidebar {
+    border-right: 1px solid var(--chrome-border) !important;
+    color: var(--chrome-text) !important;
+  }
+  html[data-theme="dark"] body .sidebar-header {
+    border-bottom-color: var(--coop-divider) !important;
+  }
+  html[data-theme="dark"] body .sidebar-role-title {
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body .sidebar-role-chip {
+    background: var(--coop-primary-soft) !important;
+    border: 1px solid var(--coop-primary-soft-border) !important;
+    color: #e9d5ff !important;
+  }
+  html[data-theme="dark"] body .sidebar .nav-item {
+    color: rgba(226, 232, 240, 0.85) !important;
+    border: 1px solid transparent;
+  }
+  html[data-theme="dark"] body .sidebar .nav-item:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] body .sidebar .nav-item:is(.active, .is-active, [aria-current="page"]) {
+    background: rgba(168, 85, 247, 0.22) !important;
+    border: 1px solid rgba(216, 180, 254, 0.34) !important;
+    border-radius: 10px !important;
+    box-shadow: inset 3px 0 0 #fbbf24 !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] body .sidebar .nav-item .active-dot {
+    background-color: #fbbf24 !important;
+  }
+  html[data-theme="dark"] body .m-tabbar {
+    background: rgba(17, 8, 38, 0.96) !important;
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(216, 180, 254, 0.22) !important;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55) !important;
+  }
+  html[data-theme="dark"] body :is(footer.site-footer, footer.footer, .dashboard-footer) {
+    background: linear-gradient(180deg, #120826 0%, #0b051a 100%) !important;
+    border-top: 1px solid rgba(216, 180, 254, 0.2) !important;
+    border-image: none !important;
+    color: #cbd5e1 !important;
+  }
+
+  /* Home Page Quick Action Banner ("พร้อมออกฝึกงานแล้วหรือยัง?") & 3 Shortcut Tiles */
+  html[data-theme="dark"] body .qa-card {
+    background: linear-gradient(135deg, rgba(25, 17, 52, 0.96) 0%, rgba(36, 20, 74, 0.94) 100%) !important;
+    border: 1px solid rgba(216, 180, 254, 0.28) !important;
+    box-shadow: 0 14px 36px -16px rgba(4, 1, 14, 0.7) !important;
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body .qa-card-icon {
+    background: rgba(168, 85, 247, 0.2) !important;
+    border-color: rgba(192, 132, 252, 0.36) !important;
+    color: #e9d5ff !important;
+  }
+  html[data-theme="dark"] body .qa-card-title {
+    color: #f8fafc !important;
+  }
+  html[data-theme="dark"] body .qa-card-sub {
+    color: #cbd5e1 !important;
+  }
+  html[data-theme="dark"] body .qa-card-btn {
+    background: linear-gradient(135deg, #fde68a 0%, #eab308 100%) !important;
+    color: #1d1530 !important;
+    box-shadow: 0 6px 18px rgba(234, 179, 8, 0.25) !important;
+  }
+  html[data-theme="dark"] body .qa-tile {
+    background: var(--coop-surface) !important;
+    border: 1px solid var(--coop-border) !important;
+    box-shadow: var(--coop-shadow) !important;
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body .qa-tile:hover {
+    background: var(--coop-surface-hover) !important;
+    border-color: rgba(192, 132, 252, 0.5) !important;
+  }
+  html[data-theme="dark"] body .qa-tile-label {
+    color: #f8fafc !important;
+  }
+  html[data-theme="dark"] body .qa-tile-violet {
+    background: rgba(168, 85, 247, 0.2) !important;
+    border-color: rgba(192, 132, 252, 0.35) !important;
+    color: #e9d5ff !important;
+  }
+  html[data-theme="dark"] body .qa-tile-gold {
+    background: rgba(245, 158, 11, 0.18) !important;
+    border-color: rgba(251, 191, 36, 0.35) !important;
+    color: #fde68a !important;
+  }
+  html[data-theme="dark"] body .qa-tile-indigo {
+    background: rgba(99, 102, 241, 0.2) !important;
+    border-color: rgba(129, 140, 248, 0.38) !important;
+    color: #c7d2fe !important;
+  }
+
+  /* Every card, panel, section, modal, and container from the full CSS audit */
+  html[data-theme="dark"] body :is(
+    .ui-card,
+    .content-section,
+    .details-card,
+    .checkin-card,
+    .checkin-panel,
+    .checkin-stat,
+    .checkin-table-wrapper,
+    .payment-proof-card,
+    .progress-card,
+    .request-card,
+    .modern-card,
+    .rec-card,
+    .report-section,
+    .filter-section,
+    .table-container,
+    .stat-card,
+    .sched-card,
+    .sched-cal-cell,
+    .status-tracker-container,
+    .profile-avatar-section,
+    .profile-details-section,
+    .unified-card-user,
+    .features-section,
+    .home-cta-card,
+    .home-stat-card,
+    .home-news-card,
+    .home-theme .home-news-card,
+    .home-hero-frame,
+    .quick-action-bar,
+    .home-section-card,
+    .faq-item,
+    .company-card,
+    .news-card,
+    .type-radio,
+    .MuiPaper-root:not(.MuiAppBar-root)
+  ) {
+    background: var(--coop-surface) !important;
+    background-color: var(--coop-surface) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text) !important;
+    box-shadow: var(--coop-shadow) !important;
+  }
+
+  html[data-theme="dark"] body :is(.home-theme .home-news-card:hover, .request-card:hover, .stat-card:hover) {
+    background-color: var(--coop-surface-hover) !important;
+    border-color: var(--coop-border-strong) !important;
+  }
+
+  html[data-theme="dark"] body .linear-step-icon {
+    background-color: var(--coop-surface-nested) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body :is(.linear-step-item.active .linear-step-icon) {
+    background-color: var(--coop-primary-soft) !important;
+    border-color: var(--coop-primary-bright) !important;
+    color: #e9d5ff !important;
+  }
+  html[data-theme="dark"] body :is(.linear-step-item.completed .linear-step-icon) {
+    background-color: var(--coop-success-bg) !important;
+    border-color: var(--coop-success-border) !important;
+    color: var(--coop-success) !important;
+  }
+  html[data-theme="dark"] body :is(.linear-step-item.rejected .linear-step-icon) {
+    background-color: var(--coop-danger-bg) !important;
+    border-color: var(--coop-danger-border) !important;
+    color: var(--coop-danger) !important;
+  }
+
+  /* Secondary / neutral buttons in Dark mode */
+  html[data-theme="dark"] body :is(
+    .btn-back,
+    .btn-cancel-profile,
+    .btn-edit-profile,
+    .wiz-btn-secondary,
+    .rec-btn-close,
+    .rec-trigger,
+    .pager-btn,
+    .icon-btn,
+    .news-nav-btn,
+    .sched-tab-select,
+    .home-link
+  ) {
+    background: var(--coop-surface) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body :is(
+    .btn-back,
+    .btn-cancel-profile,
+    .btn-edit-profile,
+    .wiz-btn-secondary,
+    .rec-btn-close,
+    .pager-btn,
+    .icon-btn,
+    .news-nav-btn
+  ):hover {
+    background: var(--coop-surface-hover) !important;
+    border-color: var(--coop-border-strong) !important;
+  }
+  html[data-theme="dark"] body :is(.sched-tab.is-active, .sched-view-switch button.is-active) {
+    background: var(--coop-primary-soft) !important;
+    border-color: var(--coop-primary-soft-border) !important;
+    color: #f3e8ff !important;
+  }
+  html[data-theme="dark"] body .news-chip {
+    background-color: var(--coop-primary-soft) !important;
+    color: #e9d5ff !important;
+  }
+  html[data-theme="dark"] body :is(.news-read-more, .news-more-link:hover) {
+    color: #d8b4fe !important;
+  }
+  html[data-theme="dark"] body .news-more-link {
+    color: var(--coop-text) !important;
+  }
+
+  /* Tailwind light surfaces remapped cleanly in Dark mode */
+  html[data-theme="dark"] body :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85, .bg-white\/80, .bg-white\/70) {
+    background-color: var(--coop-surface) !important;
+  }
+  html[data-theme="dark"] body :is(
+    .bg-slate-50,
+    .bg-slate-50\/40,
+    .bg-slate-50\/50,
+    .bg-slate-50\/60,
+    .bg-slate-50\/70,
+    .bg-slate-50\/80,
+    .bg-slate-50\/90,
+    .bg-gray-50,
+    .bg-gray-50\/50,
+    .bg-gray-50\/80
+  ) {
+    background-color: var(--coop-surface-nested) !important;
+  }
+  html[data-theme="dark"] body :is(
+    .bg-slate-100,
+    .bg-slate-100\/70,
+    .bg-slate-100\/80,
+    .bg-slate-100\/90,
+    .bg-gray-100,
+    .bg-slate-200,
+    .bg-slate-200\/20,
+    .bg-slate-200\/50,
+    .bg-slate-200\/60
+  ) {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+  }
+  html[data-theme="dark"] body :is(.hover\:bg-slate-50:hover, .hover\:bg-gray-50:hover, .hover\:bg-slate-100:hover, .hover\:bg-gray-100:hover) {
+    background-color: var(--coop-surface-hover) !important;
+  }
+
+  /* Borders & dividers in Dark mode */
+  html[data-theme="dark"] body :is(
+    .border-slate-100,
+    .border-slate-200,
+    .border-slate-200\/70,
+    .border-slate-200\/80,
+    .border-slate-300,
+    .border-gray-100,
+    .border-gray-200,
+    .border-gray-200\/70,
+    .border-gray-200\/80,
+    .border-gray-300,
+    .border-purple-100,
+    .border-purple-100\/50,
+    .border-purple-200,
+    .border-violet-100,
+    .border-violet-100\/90,
+    .border-violet-200
+  ) {
+    border-color: var(--coop-border) !important;
+  }
+  html[data-theme="dark"] body :is(.divide-slate-100 > * + *, .divide-slate-200 > * + *, .divide-gray-100 > * + *, .divide-gray-200 > * + *) {
+    border-color: var(--coop-divider) !important;
+  }
+
+  /* Text hierarchy in Dark mode */
+  html[data-theme="dark"] body :is(.text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800, .text-black) {
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body :is(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600) {
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="dark"] body :is(.text-slate-500, .text-slate-400, .text-gray-500, .text-gray-400) {
+    color: var(--coop-muted) !important;
+  }
+
+  /* Badges & alerts in Dark mode */
+  html[data-theme="dark"] body :is(
+    .bg-purple-50,
+    .bg-purple-50\/30,
+    .bg-purple-50\/40,
+    .bg-purple-50\/50,
+    .bg-purple-50\/60,
+    .bg-purple-50\/70,
+    .bg-violet-50,
+    .bg-violet-50\/20,
+    .bg-violet-50\/30,
+    .bg-violet-50\/40,
+    .bg-violet-50\/50,
+    .bg-violet-50\/60,
+    .bg-violet-50\/70,
+    .bg-violet-50\/80,
+    .bg-indigo-50,
+    .bg-purple-100,
+    .bg-violet-100,
+    .bg-violet-100\/60,
+    .bg-violet-100\/70,
+    .bg-violet-100\/80,
+    .bg-indigo-100
+  ) {
+    background-color: var(--coop-primary-soft) !important;
+  }
+  html[data-theme="dark"] body :is(.text-purple-600, .text-purple-700, .text-purple-800, .text-purple-900, .text-violet-600, .text-violet-700, .text-violet-800, .text-indigo-700, .text-indigo-800) {
+    color: #e9d5ff !important;
+  }
+  html[data-theme="dark"] body :is(
+    .bg-emerald-50,
+    .bg-emerald-50\/30,
+    .bg-emerald-50\/50,
+    .bg-emerald-50\/60,
+    .bg-emerald-50\/70,
+    .bg-green-50,
+    .bg-emerald-100,
+    .bg-emerald-100\/70,
+    .bg-green-100
+  ) {
+    background-color: var(--coop-success-bg) !important;
+  }
+  html[data-theme="dark"] body :is(.text-emerald-700, .text-emerald-800, .text-green-700, .text-green-800) {
+    color: var(--coop-success) !important;
+  }
+  html[data-theme="dark"] body :is(.border-emerald-100, .border-emerald-200, .border-green-200) {
+    border-color: var(--coop-success-border) !important;
+  }
+  html[data-theme="dark"] body :is(
+    .bg-amber-50,
+    .bg-amber-50\/60,
+    .bg-amber-50\/70,
+    .bg-yellow-50,
+    .bg-orange-50,
+    .bg-amber-100,
+    .bg-yellow-100
+  ) {
+    background-color: var(--coop-warning-bg) !important;
+  }
+  html[data-theme="dark"] body :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-yellow-700, .text-orange-700) {
+    color: var(--coop-warning) !important;
+  }
+  html[data-theme="dark"] body :is(.border-amber-100, .border-amber-200, .border-yellow-200, .border-orange-200) {
+    border-color: var(--coop-warning-border) !important;
+  }
+  html[data-theme="dark"] body :is(
+    .bg-rose-50,
+    .bg-rose-50\/50,
+    .bg-rose-50\/60,
+    .bg-rose-50\/70,
+    .bg-red-50,
+    .bg-rose-100,
+    .bg-red-100
+  ) {
+    background-color: var(--coop-danger-bg) !important;
+  }
+  html[data-theme="dark"] body :is(.text-rose-700, .text-rose-800, .text-red-700, .text-red-800) {
+    color: var(--coop-danger) !important;
+  }
+  html[data-theme="dark"] body :is(.border-rose-100, .border-rose-200, .border-red-200) {
+    border-color: var(--coop-danger-border) !important;
+  }
+  html[data-theme="dark"] body :is(
+    .bg-blue-50,
+    .bg-sky-50,
+    .bg-sky-50\/60,
+    .bg-sky-50\/70,
+    .bg-blue-100,
+    .bg-sky-100
+  ) {
+    background-color: var(--coop-info-bg) !important;
+  }
+  html[data-theme="dark"] body :is(.text-blue-700, .text-blue-800, .text-sky-700, .text-sky-800) {
+    color: var(--coop-info) !important;
+  }
+  html[data-theme="dark"] body :is(.border-blue-100, .border-blue-200, .border-sky-100, .border-sky-200) {
+    border-color: var(--coop-info-border) !important;
+  }
+
+  /* Headings inside dashboard sections in Dark mode (beats index.css 0,3,1 specificity) */
+  html[data-theme="dark"] body :is(.section-header, .admin-header) :is(h1, h2, h3, h4),
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(h1, h2, h3, h4)[class*="text-slate-9"],
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(h1, h2, h3, h4)[class*="text-slate-8"],
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(h1, h2, h3, h4)[class*="text-gray-9"],
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(h1, h2, h3, h4)[class*="text-gray-8"],
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) .section-header :is(h1, h2, h3) {
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(p, span)[class*="text-slate-500"],
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(p, span)[class*="text-gray-500"] {
+    color: var(--coop-muted) !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) .section-header {
+    border-bottom-color: var(--coop-divider) !important;
+  }
+  html[data-theme="dark"] body .admin-header p {
+    color: var(--coop-text-secondary) !important;
+  }
+
+  /* High-specificity dashboard cards (beats index.css :is(.admin-main,.dashboard-main) :is(:is(.bg-white, .bg-\[var\(--coop-surface\)\]).rounded-2xl,...)) */
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]).rounded-2xl,
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]).rounded-3xl,
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\])[class*="rounded-[2"],
+    .stat-card,
+    .MuiCard-root,
+    .content-section,
+    .ui-card,
+    .details-card,
+    .checkin-card,
+    .payment-proof-card
+  ) {
+    background-color: var(--coop-surface) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text) !important;
+    box-shadow: var(--coop-shadow) !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(
+    .stat-card,
+    .MuiCard-root,
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]):has(> table),
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]):has(> .MuiTableContainer-root),
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]):has(> .overflow-x-auto > table),
+    :is(.bg-white, .bg-\[var\(--coop-surface\)\]):has(> div > table),
+    .content-section:has(table),
+    .content-section:has(.MuiTableContainer-root),
+    .ui-card:has(table),
+    .ui-card:has(.MuiTableContainer-root)
+  ) {
+    box-shadow: var(--gold-strip), var(--coop-shadow) !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(.stat-card, .MuiCard-root):hover,
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(button, a, [role="button"]):is(.bg-white, .bg-\[var\(--coop-surface\)\]).rounded-2xl:hover {
+    background-color: var(--coop-surface-hover) !important;
+    border-color: var(--coop-border-strong) !important;
+    box-shadow: var(--gold-strip), var(--coop-shadow-lg) !important;
+  }
+
+  /* IconButton & Back button inside dashboards (beats index.css 0,4,0 specificity) */
+  html[data-theme="dark"] body .icon-btn,
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) .MuiIconButton-root:not(.MuiCheckbox-root):not(.MuiRadio-root) {
+    background: var(--coop-surface-nested) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text-secondary) !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="dark"] body .icon-btn:hover,
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) .MuiIconButton-root:not(.MuiCheckbox-root):not(.MuiRadio-root):hover {
+    background: var(--coop-primary-soft) !important;
+    border-color: var(--coop-border-strong) !important;
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) .MuiInputAdornment-root .MuiIconButton-root {
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--coop-muted) !important;
+  }
+  html[data-theme="dark"] body .btn-back {
+    background: var(--coop-surface-nested) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body .btn-back:hover {
+    background: var(--coop-primary-soft) !important;
+    border-color: var(--coop-border-strong) !important;
+    color: var(--coop-primary) !important;
+  }
+
+  /* Arbitrary Tailwind hex utilities & page-specific CSS classes missed earlier */
+  html[data-theme="dark"] body :is(
+    .bg-white\/60,
+    .bg-white\/50,
+    .bg-\[\#FAFAFD\],
+    .bg-\[\#fafafd\],
+    .bg-\[\#f8f9fc\],
+    .bg-\[\#f8f7fc\],
+    .bg-\[\#F8FAFC\],
+    .bg-\[\#f8fafc\],
+    .bg-\[\#faf9fd\],
+    .empty-state,
+    .file-drop-area,
+    .avatar-wrapper,
+    .profile-role-badge,
+    .status-badge,
+    .no-request-tracker .step-circle.start,
+    .checkin-table th,
+    .status-filter select
+  ) {
+    background-color: var(--coop-surface-nested) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="dark"] body :is(.file-drop-area:hover, .checkin-message, .bg-\[\#faf5ff\], .bg-\[\#f5f3ff\], .bg-\[\#ede9fe\], .bg-\[\#f3f0fa\]) {
+    background-color: var(--coop-primary-soft) !important;
+    border-color: var(--coop-primary-soft-border) !important;
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="dark"] body :is(.progress-bar) {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+  }
+  html[data-theme="dark"] body :is(.border-\[\#E9E5F5\], .border-\[\#e9e5f5\], .border-\[\#E2E8F0\], .border-\[\#ede9fe\], .border-slate-50, .border-gray-50, .border-purple-50, .border-violet-50) {
+    border-color: var(--coop-border) !important;
+  }
+  html[data-theme="dark"] body :is(.text-\[\#1e1b4b\], .text-\[\#0f172a\], .text-\[\#1e293b\], .text-\[\#334155\], .text-\[\#111827\]) {
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body :is(.text-\[\#475569\]) {
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="dark"] body :is(.text-\[\#3B0764\], .text-\[\#4c1d95\], .text-\[\#5b21b6\], .text-\[\#6d28d9\], .text-\[\#7c3aed\]) {
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="dark"] body :is(.text-purple-500, .text-violet-500, .text-indigo-500) {
+    color: #c4b5fd !important;
+  }
+  html[data-theme="dark"] body :is(.MuiTablePagination-root, .MuiTablePagination-root *, .MuiDialogActions-root) {
+    color: var(--coop-text-secondary) !important;
+    border-color: var(--coop-divider) !important;
+  }
+  html[data-theme="dark"] body .MuiDialogActions-root {
+    background-color: var(--coop-surface-nested) !important;
+  }
+  html[data-theme="dark"] body :is(.MuiOutlinedInput-root.Mui-disabled, input:disabled, textarea:disabled, select:disabled) {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+    color: var(--coop-muted) !important;
+    border-color: var(--coop-divider) !important;
+  }
+  html[data-theme="dark"] body :is(.Mui-disabled.MuiOutlinedInput-root .MuiOutlinedInput-input, .MuiInputBase-input.Mui-disabled) {
+    -webkit-text-fill-color: var(--coop-muted) !important;
+    color: var(--coop-muted) !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) tbody td.sticky {
+    background-color: var(--coop-surface) !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) tbody tr:hover td.sticky {
+    background-color: var(--coop-surface-hover) !important;
+  }
+  html[data-theme="dark"] body :is(input, textarea):-webkit-autofill,
+  html[data-theme="dark"] body :is(input, textarea):-webkit-autofill:hover,
+  html[data-theme="dark"] body :is(input, textarea):-webkit-autofill:focus {
+    -webkit-text-fill-color: #f8fafc !important;
+    -webkit-box-shadow: 0 0 0 1000px #241347 inset !important;
+    box-shadow: 0 0 0 1000px #241347 inset !important;
+  }
+  html[data-theme="dark"] body :is(input[type="date"], input[type="time"], input[type="datetime-local"])::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.9;
+  }
+  html[data-theme="dark"] body .MuiTooltip-tooltip {
+    background-color: #26164a !important;
+    color: #f8fafc !important;
+    border: 1px solid var(--coop-border) !important;
+    box-shadow: var(--coop-shadow-lg) !important;
+  }
+  html[data-theme="dark"] body .MuiTooltip-arrow {
+    color: #26164a !important;
+  }
+  html[data-theme="dark"] body .MuiAutocomplete-paper {
+    background-color: var(--coop-modal-bg) !important;
+    color: var(--coop-text) !important;
+    border: 1px solid var(--coop-border) !important;
+    box-shadow: var(--coop-shadow-lg) !important;
+  }
+
+  /* Tables in Dark mode — higher specificity than index.css (#f3f0fa !important) on thead/tr/th/td */
+  html[data-theme="dark"] body :is(.compact-table, .MuiTableContainer-root, .MuiTable-root, .MuiTableBody-root, .MuiTableRow-root) {
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(
+    thead,
+    thead tr,
+    thead th,
+    .MuiTableHead-root,
+    .MuiTableHead-root .MuiTableRow-root,
+    .MuiTableHead-root .MuiTableCell-root,
+    .ui-table-head
+  ),
+  html[data-theme="dark"] body :is(thead, thead tr, th, .MuiTableHead-root, .MuiTableHead-root .MuiTableRow-root, .MuiTableCell-head, .ui-table-head) {
+    background: var(--coop-thead-bg) !important;
+    background-color: var(--coop-thead-bg) !important;
+    color: var(--coop-text-secondary) !important;
+    border-bottom-color: var(--coop-divider) !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(tbody tr, .MuiTableBody-root .MuiTableRow-root) {
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(tbody tr, .MuiTableBody-root .MuiTableRow-root):nth-child(even) {
+    background-color: rgba(255, 255, 255, 0.025) !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(tbody tr, .MuiTableBody-root .MuiTableRow-root):hover {
+    background-color: var(--coop-row-hover) !important;
+  }
+  html[data-theme="dark"] body :is(.admin-main, .dashboard-main) :is(tbody td, .MuiTableBody-root .MuiTableCell-root),
+  html[data-theme="dark"] body :is(td, .MuiTableCell-body) {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: var(--coop-text) !important;
+    border-bottom-color: var(--coop-divider) !important;
+  }
+  html[data-theme="dark"] body .MuiCheckbox-root {
+    color: rgba(216, 180, 254, 0.68) !important;
+  }
+  html[data-theme="dark"] body .MuiCheckbox-root.Mui-checked,
+  html[data-theme="dark"] body .MuiCheckbox-root.MuiCheckbox-indeterminate {
+    color: #c084fc !important;
+  }
+  html[data-theme="dark"] body .MuiCheckbox-root.Mui-disabled {
+    color: rgba(148, 163, 184, 0.38) !important;
+  }
+  html[data-theme="dark"] body .ui-table-row {
+    background: var(--coop-surface) !important;
+    border-bottom-color: var(--coop-divider) !important;
+  }
+  html[data-theme="dark"] body :is(tr:hover, .MuiTableRow-root:hover, .ui-table-row:hover) {
+    background-color: var(--coop-row-hover) !important;
+  }
+
+  /* Forms & Inputs in Dark mode */
+  html[data-theme="dark"] body :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+    textarea,
+    select,
+    .ui-input,
+    .ui-textarea,
+    .report-filter select,
+    .modal-content textarea,
+    .search-box input,
+    .rec-search
+  ) {
+    background-color: var(--coop-surface-input) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text) !important;
+    caret-color: #d8b4fe;
+  }
+  html[data-theme="dark"] body :is(input, textarea, select):focus {
+    border-color: var(--coop-focus) !important;
+    box-shadow: 0 0 0 3px var(--coop-focus-ring) !important;
+    outline: none;
+  }
+  html[data-theme="dark"] body :is(input, textarea)::placeholder {
+    color: rgba(203, 213, 225, 0.52) !important;
+    opacity: 1;
+  }
+  html[data-theme="dark"] body select {
+    color-scheme: dark !important;
+  }
+  html[data-theme="dark"] body :is(option, optgroup, select option, select optgroup) {
+    background-color: #170e30 !important;
+    color: #f8fafc !important;
+  }
+  html[data-theme="dark"] body select option:checked,
+  html[data-theme="dark"] body select option:hover {
+    background-color: #7c3aed !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] body .MuiOutlinedInput-root,
+  html[data-theme="dark"] body .checkin-field .MuiOutlinedInput-root {
+    background-color: var(--coop-surface-nested) !important;
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body .MuiOutlinedInput-root .MuiOutlinedInput-input {
+    background-color: transparent !important;
+  }
+  html[data-theme="dark"] body .MuiSelect-select {
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body .MuiSelect-icon {
+    color: var(--coop-primary) !important;
+  }
+  html[data-theme="dark"] body .MuiOutlinedInput-root fieldset {
+    border-color: var(--coop-border) !important;
+  }
+  html[data-theme="dark"] body .MuiOutlinedInput-root:hover fieldset {
+    border-color: var(--coop-border-strong) !important;
+  }
+  html[data-theme="dark"] body .MuiOutlinedInput-root.Mui-focused {
+    background-color: var(--coop-surface) !important;
+    box-shadow: 0 0 0 3px var(--coop-focus-ring) !important;
+  }
+  html[data-theme="dark"] body :is(.MuiInputLabel-root, .MuiFormLabel-root) {
+    color: var(--coop-text-secondary) !important;
+  }
+  html[data-theme="dark"] body :is(input, textarea):-webkit-autofill {
+    -webkit-text-fill-color: #ffffff;
+    box-shadow: 0 0 0 1000px #241347 inset;
+  }
+
+  /* Modals, Dialogs, Dropdowns & Popovers in Dark mode */
+  html[data-theme="dark"] body .ui-sheet-overlay {
+    background-color: var(--coop-overlay) !important;
+  }
+  html[data-theme="dark"] body :is(
+    [role="dialog"]:not(.m-drawer):not(.logout-modal-card),
+    .modal-content,
+    .checkin-modal-card,
+    .rec-modal,
+    .profile-dropdown-menu,
+    .notification-dropdown,
+    .user-dropdown-menu,
+    .MuiDialog-paper,
+    .MuiPopover-paper,
+    .MuiMenu-paper
+  ) {
+    background-color: var(--coop-modal-bg) !important;
+    border: 1px solid var(--coop-border) !important;
+    color: var(--coop-text) !important;
+    box-shadow: var(--coop-shadow-lg) !important;
+  }
+  html[data-theme="dark"] body .MuiMenuItem-root {
+    background-color: transparent !important;
+    color: var(--coop-text) !important;
+  }
+  html[data-theme="dark"] body .MuiMenuItem-root:hover,
+  html[data-theme="dark"] body .MuiMenuItem-root.Mui-focusVisible {
+    background-color: var(--coop-surface-hover) !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] body .MuiMenuItem-root.Mui-selected,
+  html[data-theme="dark"] body .MuiMenuItem-root.Mui-selected:hover {
+    background-color: var(--coop-primary-solid) !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
+  }
+  html[data-theme="dark"] body .MuiMenuItem-root.Mui-disabled {
+    color: var(--coop-muted) !important;
+    opacity: 0.6 !important;
+  }
+  html[data-theme="dark"] body .MuiDialog-paper :is(.bg-white, .bg-\[var\(--coop-surface\)\]) {
+    background-color: var(--coop-modal-bg) !important;
+  }
+  html[data-theme="dark"] body .modal-content .btn-cancel {
+    background: var(--coop-surface-nested) !important;
+    border-color: var(--coop-border) !important;
+    color: var(--coop-text) !important;
+  }
+}
+
+/* MUI contained buttons and switches: white text stays readable in both themes */
+html[data-theme] body .MuiButton-containedPrimary:not(.Mui-disabled) { background-color: #7c3aed; color: #ffffff; }
+html[data-theme] body .MuiButton-containedPrimary:not(.Mui-disabled):hover { background-color: #6d28d9; }
+html[data-theme] body .MuiButton-containedSuccess:not(.Mui-disabled) { background-color: var(--coop-success-solid); color: #ffffff; }
+html[data-theme] body .MuiButton-containedSuccess:not(.Mui-disabled):hover { background-color: var(--coop-success-solid-hover); }
+html[data-theme] body .MuiButton-containedError:not(.Mui-disabled) { background-color: var(--coop-danger-solid); color: #ffffff; }
+html[data-theme] body .MuiButton-containedError:not(.Mui-disabled):hover { background-color: var(--coop-danger-solid-hover); }
+html[data-theme] body .MuiButton-containedWarning:not(.Mui-disabled) { background-color: var(--coop-warning-solid); color: #ffffff; }
+html[data-theme] body .MuiButton-containedWarning:not(.Mui-disabled):hover { background-color: var(--coop-warning-solid-hover); }
+html[data-theme] body .MuiButton-outlinedWarning:not(.Mui-disabled) { color: var(--coop-warning); border-color: var(--coop-warning-border); }
+html[data-theme] body .MuiButton-outlinedPrimary:not(.Mui-disabled),
+html[data-theme] body .MuiButton-textPrimary:not(.Mui-disabled) { color: var(--coop-primary); }
+html[data-theme] body .MuiButton-outlinedPrimary:not(.Mui-disabled) { border-color: var(--coop-primary-soft-border); }
+html[data-theme] body .MuiButton-outlinedError:not(.Mui-disabled) { color: var(--coop-danger); border-color: var(--coop-danger-border); }
+html[data-theme] body button:focus-visible { outline: 2px solid var(--coop-focus) !important; outline-offset: 2px; }
+
+/* Stored signatures are dark ink on a transparent PNG: flip the ink on dark surfaces, on screen only */
+@media screen {
+  html[data-theme="dark"] .coop-signature-ink { filter: invert(1) hue-rotate(180deg); }
+}
+
+/* ==========================================================================
+ * Central Login Redirect Screen (matches lasc-erp /login aesthetic exactly)
+ * ========================================================================== */
+.central-login-redirect {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 32px 16px;
+  isolation: isolate;
+  background: linear-gradient(160deg, #0b051a 0%, #14092b 52%, #1e0f3d 100%);
+  color: #f8fafc;
+}
+html[data-theme="light"] .central-login-redirect {
+  background: linear-gradient(160deg, #ffffff 0%, #f8f7fc 100%);
+  color: #0f172a;
+}
+.central-login-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.central-login-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+}
+.central-login-glow-a {
+  width: min(620px, 110vw);
+  height: min(620px, 110vw);
+  top: max(-320px, -55vw);
+  left: max(-280px, -50vw);
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.5), rgba(124, 58, 237, 0) 70%);
+}
+.central-login-glow-b {
+  width: min(560px, 100vw);
+  height: min(560px, 100vw);
+  bottom: max(-300px, -50vw);
+  right: max(-260px, -45vw);
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.42), rgba(168, 85, 247, 0) 70%);
+}
+html[data-theme="light"] .central-login-glow-a {
+  background: radial-gradient(circle, rgba(221, 214, 254, 0.9), rgba(221, 214, 254, 0) 70%);
+}
+html[data-theme="light"] .central-login-glow-b {
+  background: radial-gradient(circle, rgba(243, 232, 255, 1), rgba(243, 232, 255, 0) 70%);
+}
+.central-login-content {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+  max-width: 360px;
+}
+.central-login-emblem {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 1px solid rgba(216, 180, 254, 0.25);
+  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03) 70%);
+  box-shadow: 0 0 28px rgba(168, 85, 247, 0.28), inset 0 0 18px rgba(168, 85, 247, 0.12);
+}
+html[data-theme="light"] .central-login-emblem {
+  border-color: rgba(124, 58, 237, 0.22);
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 8px 24px rgba(76, 40, 137, 0.12);
+}
+.central-login-halo {
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 1.5px solid rgba(216, 180, 254, 0.14);
+  border-top-color: rgba(233, 213, 255, 0.92);
+  border-right-color: rgba(192, 132, 252, 0.5);
+  animation: central-login-spin 1.4s linear infinite;
+}
+html[data-theme="light"] .central-login-halo {
+  border-color: rgba(124, 58, 237, 0.1);
+  border-top-color: rgba(124, 58, 237, 0.78);
+  border-right-color: rgba(167, 139, 250, 0.45);
+}
+.central-login-logo {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  filter: brightness(0) invert(1) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25));
+}
+html[data-theme="light"] .central-login-logo {
+  filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.92);
+}
+.central-login-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #ddd2f2;
+}
+html[data-theme="light"] .central-login-text {
+  color: #475569;
+}
+.central-login-btn {
+  min-height: 44px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4c2889, #6d28d9 55%, #8b5cf6);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(59, 7, 100, 0.3);
+}
+@keyframes central-login-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .central-login-halo { animation: none; }
+}

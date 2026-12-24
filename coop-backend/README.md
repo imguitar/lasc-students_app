@@ -1,14 +1,14 @@
 # Professional Internship Backend API
 
-ระบบ Backend สำหรับบริหารจัดการการฝึกงานนักศึกษา พัฒนาด้วย **Node.js + Express + MySQL** ออกแบบด้วยสถาปัตยกรรม **Modular Architecture** แยก Layer ชัดเจน (Config, Middlewares, Routes, Utilities, Cron Jobs)
+ระบบ Backend สำหรับบริหารจัดการการฝึกงานนักศึกษา พัฒนาด้วย **Node.js + Express + PostgreSQL** ออกแบบด้วยสถาปัตยกรรม **Modular Architecture** แยก Layer ชัดเจน (Config, Middlewares, Routes, Utilities, Cron Jobs)
 
 ---
 
 ## 🌟 จุดเด่นของระบบ (Highlights)
 
 - 🏗️ **Modular Architecture**: โค้ดเป็นระเบียบ สั้นกระชับ แยกไฟล์ตามหน้าที่และ Resource
-- 🗄️ **Database Schema `lascstudent`**: ใช้ฐานข้อมูลกลางร่วมกับระบบ Profile โดย schema อยู่ใน `../db/`
-- 🔐 **JWT Auth & Role-based Access**: รองรับ 4 บทบาท (`student`, `advisor`, `admin`, `public/company`)
+- 🗄️ **ฐานข้อมูลเดียวกับ lasc-erp**: schema `coop` และทะเบียนนักศึกษากลาง `public.students`
+- 🔐 **เซสชันของ lasc-erp**: ใช้ยืนยันตัวตนเท่านั้น; บทบาทอ่านจาก `iam.role_grants` (module `coop`: `coop_admin`, `coop_staff`, `coop_advisor`) ให้/ถอนใน lasc-erp โดยหน้าสิทธิ์การใช้งานมีเฉพาะ `coop_admin` บุคลากรที่ไม่มีสิทธิ์นี้เป็น `advisor` แม้เป็นแอดมิน ERP และเห็นเฉพาะนักศึกษาในความรับผิดชอบ (`src/utils/oversight.js`); สถานประกอบการใช้ลิงก์แบบ token
 - ⏰ **Automated Cron Jobs**: ระบบตรวจสอบวันเริ่มฝึกงานและอนุมัติเปลี่ยนสถานะคำร้องอัตโนมัติ
 - 📊 **Evaluation Analytics**: ระบบประมวลผลสถิติและคะแนนประเมินนักศึกษาแยกตามสาขาวิชาและสถานประกอบการ
 
@@ -20,10 +20,10 @@
 coop-backend/
 ├── src/
 │   ├── config/
-│   │   └── db.js                 # MySQL Pool Configuration
+│   │   └── db.js                 # PostgreSQL Pool Configuration
 │   │
 │   ├── middlewares/
-│   │   └── auth.js               # JWT Verification & Role Authorization
+│   │   └── auth.js               # Session Verification & Role Authorization
 │   │
 │   ├── utils/
 │   │   └── helpers.js            # toFrontendUser, Query SQL, Parsers, Formatters
@@ -53,7 +53,7 @@ coop-backend/
 ## ⚙️ ความต้องการของระบบ (Prerequisites)
 
 - **Node.js**: v18+ (แนะนำ Node.js v20 หรือ v22 LTS)
-- **MySQL**: 8.x (หรือ MariaDB 10.5+ รองรับ `utf8mb4_unicode_ci`)
+- **PostgreSQL** ของ lasc-erp ที่รัน migration ครบแล้ว
 
 ---
 
@@ -65,28 +65,9 @@ npm install
 ```
 
 ### 2. ตั้งค่า Environment Variables
-คัดลอกและสร้างไฟล์ `.env`:
-```env
-PORT=5000
-NODE_ENV=development
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=lascstudent
-DB_PASSWORD=lascstudent!
-DB_NAME=lascstudent
-# บังคับตั้ง — เซิร์ฟเวอร์ไม่เริ่มทำงานถ้าว่างหรือเป็นค่าตัวอย่าง; สร้างด้วย: openssl rand -hex 32
-COOP_JWT_SECRET=
-JWT_EXPIRES_IN=7d
-```
+ดูรายการตัวแปรใน [README หลัก](../README.md#environment)
 
-### 3. นำเข้าฐานข้อมูล (Import Database)
-นำเข้า schema และข้อมูลอ้างอิงจากโฟลเดอร์ `../db/`:
-```bash
-mysql -ulascstudent -p lascstudent < ../db/01-schema.sql
-mysql -ulascstudent -p lascstudent < ../db/02-reference-data.sql
-```
-
-### 4. รันเซิร์ฟเวอร์ (Start Server)
+### 3. รันเซิร์ฟเวอร์ (Start Server)
 ```bash
 # โหมดพัฒนา (Hot-reload ด้วย Nodemon)
 npm run dev
@@ -98,31 +79,29 @@ npm start
 
 ---
 
-## 🗄️ โครงสร้างฐานข้อมูล `lascstudent`
+## 🗄️ ฐานข้อมูล
 
-| # | ตาราง | หน้าที่หลัก |
-|---|---|---|
-| 1 | `user` | บัญชีผู้ใช้งาน (`username`, `email`, `password`, `role`, `isActive`) |
-| 2 | `profile` | ข้อมูลโปรไฟล์ (`profile_id`, `firstname`, `lastname`, `address`) |
-| 3 | `requests` | ข้อมูลคำร้องฝึกงาน, สถานะ, หนังสือนำส่ง, วันนัดนิเทศ |
-| 4 | `announcements` | ข่าวสารและประกาศประชาสัมพันธ์ |
-| 5 | `daily_checkins` | บันทึกการเข้างานรายวันและบันทึกประสบการณ์การทำงาน |
-| 6 | `evaluations` | ผลการประเมินนักศึกษาจากสถานประกอบการ (20 ข้อ + ความเห็น) |
-| 7 | `advisor_evaluations` | ผลการประเมินการนิเทศจากอาจารย์ที่ปรึกษา |
-| 8 | `payment_proofs` | หลักฐานสลิปการชำระเงินค่าธรรมเนียมฝึกงาน |
+โครงสร้างตารางอยู่ใน `lasc-erp/migrations` (`0076`–`0080`)
 
 ---
 
 ## 📡 รายการ RESTful API Endpoints
 
 ### 🔐 Authentication
-- `POST /api/auth/login` — เข้าสู่ระบบ (รับ JWT Token + User Data)
+- `GET /api/auth/login?next=/dashboard` — ไปหน้าเข้าสู่ระบบของ lasc-erp แล้วกลับมาหน้าเดิม
+- `POST /api/auth/logout` — ออกจากระบบทุกแอป
 - `GET /api/auth/me` — ดึงข้อมูลโปรไฟล์ผู้ใช้ปัจจุบัน
+
+### 🧭 การนิเทศ
+- `GET /api/supervisions` — รายการนิเทศที่มองเห็นได้ (กรอง `status`, `from`, `to`)
+- `GET /api/supervisions/hours` — ชั่วโมงที่ยืนยันแล้วของตนเอง
+- `POST /api/supervisions` — นัดนิเทศหนึ่งคนหรือเป็นกลุ่ม `{ requestIds, date, startTime, endTime, hours?, mode, note, advisorId }`
+- `PATCH /api/supervisions/:id` — แก้เวลา/ชั่วโมง (`hours` ว่าง = เวลาสิ้นสุด - เวลาเริ่ม, `applyToGroup`)
+- `PATCH /api/supervisions/:id/status` — `approved` / `scheduled` / `cancelled` เฉพาะ admin หรือประธานสาขาของนักศึกษา
 
 ### 👥 Users Management
 - `GET /api/users` — ดึงรายชื่อผู้ใช้ทั้งหมด (กรองตาม role / ค้นหา)
 - `GET /api/users/:id` — ดึงข้อมูลผู้ใช้รายบุคคล
-- `POST /api/users` — สร้างผู้ใช้ใหม่ (Admin)
 - `POST /api/users/import` — นำเข้าผู้ใช้แบบกลุ่ม (Admin)
 - `PUT /api/users/:id` — อัปเดตข้อมูลผู้ใช้และโปรไฟล์ (เจ้าของบัญชีหรือ Admin; `role`/`isActive`/`username` เฉพาะ Admin)
 - `DELETE /api/users/:id` — ลบผู้ใช้พร้อมข้อมูลที่เกี่ยวข้องทั้งหมด (Cascade)
@@ -148,8 +127,8 @@ npm start
 - `PATCH /api/payments/:id/reject` — ปฏิเสธสลิปชำระเงิน (Admin)
 
 ### 📊 Evaluations (การประเมินผล)
-- `GET /api/public/evaluate/request/:id` — ข้อมูลคำร้องสำหรับแบบประเมินบริษัท (Public)
-- `POST /api/public/evaluate/:id` — บันทึกแบบประเมินจากบริษัท (Public)
+- `GET /api/public/evaluate/request/:id?token=` — ข้อมูลคำร้องสำหรับแบบประเมินบริษัท (ไม่ต้องมีบัญชี แต่ต้องมี token ของลิงก์)
+- `POST /api/public/evaluate/:id?token=` — บันทึกแบบประเมินจากบริษัท (ไม่ต้องมีบัญชี แต่ต้องมี token ของลิงก์)
 - `GET /api/advisor-evaluations/request/:id` — ดึงแบบประเมินของอาจารย์
 - `POST /api/advisor-evaluations/request/:id` — บันทึกแบบประเมินของอาจารย์
 - `GET /api/evaluations/analytics` — รายงานสรุปคะแนนประเมินและสถิติการรับเข้าทำงาน (Admin)

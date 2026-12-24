@@ -4,6 +4,9 @@ const fs = require('fs');
 const path = require('path');
 const pool = require('../config/db');
 const { authenticate, authorize } = require('../middlewares/auth');
+const { requireNumericId } = require('../utils/helpers');
+
+router.param('id', requireNumericId);
 
 const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads', 'banners');
 const ALLOWED_MIME = {
@@ -75,33 +78,34 @@ const fetchRemoteImage = async (url) => {
   }
 };
 
-// เขียน buffer ลง uploads/banners/ คืน path สำหรับ image_url
-const writeImageFile = (buffer, ext) => {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const { storeObjectWithFallback } = require('../utils/seaweedStorage');
+
+// เขียนรูปลง SeaweedFS (public/banners/...) หรือ fallback ลง uploads/banners/ เมื่อยังไม่ได้ตั้งค่า
+const writeImageFile = async (buffer, ext, contentType) => {
   const filename = `banner-${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`;
-  fs.writeFileSync(path.join(UPLOAD_DIR, filename), buffer);
-  return `/uploads/banners/${filename}`;
+  const stored = await storeObjectWithFallback({
+    visibility: 'public',
+    folder: 'banners',
+    originalFilename: filename,
+    contentType,
+    buffer,
+    localDir: UPLOAD_DIR,
+    localFilename: filename,
+    legacyUrlPrefix: '/uploads/banners',
+  });
+  return stored.url;
 };
 
-// บันทึกรูป base64 (data URL) ลง uploads/banners/ แล้วคืน path สำหรับเก็บใน image_url
-const saveBase64Image = (dataUrl) => {
+// บันทึกรูป base64 (data URL) ลง SeaweedFS (public/banners/) หรือ fallback ลง uploads/banners/
+const saveBase64Image = async (dataUrl) => {
   const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl || '');
   if (!match) throw new Error('รูปแบบไฟล์รูปภาพไม่ถูกต้อง');
-  const ext = ALLOWED_MIME[match[1]];
+  const mime = match[1];
+  const ext = ALLOWED_MIME[mime];
   if (!ext) throw new Error('รองรับเฉพาะไฟล์ JPG, PNG, WEBP, GIF');
   const buffer = Buffer.from(match[2], 'base64');
   if (buffer.length > MAX_IMAGE_BYTES) throw new Error('ไฟล์รูปภาพต้องไม่เกิน 5MB');
-  return writeImageFile(buffer, ext);
-};
-
-// self-heal: เพิ่มคอลัมน์รูปแยกอุปกรณ์ถ้ายังไม่มี (กัน env ที่ยังไม่รัน migration)
-let bannerColsReady = false;
-const ensureBannerColumns = async () => {
-  if (bannerColsReady) return;
-  await pool.query(`ALTER TABLE banners
-    ADD COLUMN IF NOT EXISTS image_url_tablet VARCHAR(500) NULL COMMENT 'รูปสำหรับแท็บเล็ต 768–1023px (แนะนำ 4:3)',
-    ADD COLUMN IF NOT EXISTS image_url_mobile VARCHAR(500) NULL COMMENT 'รูปสำหรับมือถือ <768px (แนะนำแนวตั้ง 3:4)'`);
-  bannerColsReady = true;
+  return writeImageFile(buffer, ext, mime);
 };
 
 // ลบไฟล์รูปในเครื่อง (เฉพาะที่อยู่ใต้ /uploads/banners/ เท่านั้น)
@@ -128,13 +132,13 @@ const sanitizeOpacity = (value) => {
 const resolveImageInput = async ({ url, base64, fetchRemote }) => {
   let final = url || null;
   if (base64) {
-    final = saveBase64Image(base64);
+    final = await saveBase64Image(base64);
   } else if (fetchRemote && /^https?:\/\//.test(final || '')) {
     // ดึงรูปจากลิงก์ภายนอก (เช่น Facebook CDN ที่ URL หมดอายุ) มาเก็บในระบบถาวร
     const { buffer, contentType } = await fetchRemoteImage(final);
     const ext = ALLOWED_MIME[contentType] || '.jpg';
     if (buffer.length > MAX_IMAGE_BYTES) throw new Error('ไฟล์รูปภาพต้องไม่เกิน 5MB');
-    final = writeImageFile(buffer, ext);
+    final = await writeImageFile(buffer, ext, contentType);
   }
   return final;
 };
@@ -177,9 +181,8 @@ const parseBody = async (req, { requireImage }) => {
 // GET /api/public/banners (no auth — Hero Carousel หน้าแรก)
 router.get('/public/banners', async (req, res) => {
   try {
-    await ensureBannerColumns();
     const [rows] = await pool.query(
-      'SELECT id, title, subtitle, image_url, image_url_tablet, image_url_mobile, link_url, link_label, display_order, title_color, subtitle_color, show_text_overlay, overlay_style, overlay_color, overlay_opacity, content_mode FROM banners WHERE is_active = 1 ORDER BY display_order ASC, id ASC LIMIT 10'
+      `SELECT id, title, subtitle, image_url, image_url_tablet, image_url_mobile, link_url, link_label, display_order, title_color, subtitle_color, show_text_overlay, overlay_style, overlay_color, overlay_opacity, content_mode FROM coop.banners WHERE is_active ORDER BY display_order ASC, id ASC LIMIT 10`
     );
     res.json({ success: true, data: rows });
   } catch (error) {
@@ -209,8 +212,7 @@ router.get('/public/banners/proxy', async (req, res) => {
 // GET /api/banners (admin — all banners)
 router.get('/banners', authenticate, authorize('admin'), async (req, res) => {
   try {
-    await ensureBannerColumns();
-    const [rows] = await pool.query('SELECT * FROM banners ORDER BY display_order ASC, id ASC');
+    const [rows] = await pool.query(`SELECT * FROM coop.banners ORDER BY display_order ASC, id ASC`);
     res.json({ success: true, data: rows });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -220,13 +222,12 @@ router.get('/banners', authenticate, authorize('admin'), async (req, res) => {
 // POST /api/banners (admin — create)
 router.post('/banners', authenticate, authorize('admin'), async (req, res) => {
   try {
-    await ensureBannerColumns();
     const b = await parseBody(req, { requireImage: true });
-    const [result] = await pool.query(
-      'INSERT INTO banners (title, subtitle, image_url, image_url_tablet, image_url_mobile, link_url, link_label, display_order, is_active, title_color, subtitle_color, show_text_overlay, overlay_style, overlay_color, overlay_opacity, content_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    const [[result]] = await pool.query(
+      `INSERT INTO coop.banners (title, subtitle, image_url, image_url_tablet, image_url_mobile, link_url, link_label, display_order, is_active, title_color, subtitle_color, show_text_overlay, overlay_style, overlay_color, overlay_opacity, content_mode) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING id`,
       [b.title, b.subtitle, b.image_url, b.image_url_tablet ?? null, b.image_url_mobile ?? null, b.link_url, b.link_label, b.display_order, b.is_active, b.title_color, b.subtitle_color, b.show_text_overlay, b.overlay_style, b.overlay_color, b.overlay_opacity, b.content_mode]
     );
-    const [created] = await pool.query('SELECT * FROM banners WHERE id = ?', [result.insertId]);
+    const [created] = await pool.query(`SELECT * FROM coop.banners WHERE id = $1`, [result.id]);
     res.status(201).json({ success: true, message: 'สร้างแบนเนอร์สำเร็จ', data: created[0] });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -236,22 +237,21 @@ router.post('/banners', authenticate, authorize('admin'), async (req, res) => {
 // PUT /api/banners/:id (admin — update)
 router.put('/banners/:id', authenticate, authorize('admin'), async (req, res) => {
   try {
-    const [existing] = await pool.query('SELECT * FROM banners WHERE id = ?', [req.params.id]);
+    const [existing] = await pool.query(`SELECT * FROM coop.banners WHERE id = $1`, [req.params.id]);
     if (!existing[0]) return res.status(404).json({ success: false, message: 'ไม่พบแบนเนอร์' });
-    await ensureBannerColumns();
     const previousImages = [existing[0].image_url, existing[0].image_url_tablet, existing[0].image_url_mobile];
 
     const b = await parseBody(req, { requireImage: true });
     const finalTablet = b.image_url_tablet === undefined ? existing[0].image_url_tablet : b.image_url_tablet;
     const finalMobile = b.image_url_mobile === undefined ? existing[0].image_url_mobile : b.image_url_mobile;
     await pool.query(
-      'UPDATE banners SET title = ?, subtitle = ?, image_url = ?, image_url_tablet = ?, image_url_mobile = ?, link_url = ?, link_label = ?, display_order = ?, is_active = ?, title_color = ?, subtitle_color = ?, show_text_overlay = ?, overlay_style = ?, overlay_color = ?, overlay_opacity = ?, content_mode = ? WHERE id = ?',
+      `UPDATE coop.banners SET updated_at = now(), title = $1, subtitle = $2, image_url = $3, image_url_tablet = $4, image_url_mobile = $5, link_url = $6, link_label = $7, display_order = $8, is_active = $9, title_color = $10, subtitle_color = $11, show_text_overlay = $12, overlay_style = $13, overlay_color = $14, overlay_opacity = $15, content_mode = $16 WHERE id = $17`,
       [b.title, b.subtitle, b.image_url, finalTablet, finalMobile, b.link_url, b.link_label, b.display_order, b.is_active, b.title_color, b.subtitle_color, b.show_text_overlay, b.overlay_style, b.overlay_color, b.overlay_opacity, b.content_mode, req.params.id]
     );
     [b.image_url, finalTablet, finalMobile].forEach((url, i) => {
       if (previousImages[i] && previousImages[i] !== url) removeLocalImage(previousImages[i]);
     });
-    const [updated] = await pool.query('SELECT * FROM banners WHERE id = ?', [req.params.id]);
+    const [updated] = await pool.query(`SELECT * FROM coop.banners WHERE id = $1`, [req.params.id]);
     res.json({ success: true, message: 'อัปเดตแบนเนอร์สำเร็จ', data: updated[0] });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -267,7 +267,7 @@ router.patch('/banners/reorder', authenticate, authorize('admin'), async (req, r
     }
     await Promise.all(
       ids.map((id, index) =>
-        pool.query('UPDATE banners SET display_order = ? WHERE id = ?', [index + 1, id])
+        pool.query(`UPDATE coop.banners SET updated_at = now(), display_order = $1 WHERE id = $2`, [index + 1, id])
       )
     );
     res.json({ success: true, message: 'จัดลำดับแบนเนอร์สำเร็จ' });
@@ -279,10 +279,10 @@ router.patch('/banners/reorder', authenticate, authorize('admin'), async (req, r
 // PATCH /api/banners/:id/toggle (admin — toggle active)
 router.patch('/banners/:id/toggle', authenticate, authorize('admin'), async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT is_active FROM banners WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query(`SELECT is_active FROM coop.banners WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบแบนเนอร์' });
     const newStatus = rows[0].is_active ? 0 : 1;
-    await pool.query('UPDATE banners SET is_active = ? WHERE id = ?', [newStatus, req.params.id]);
+    await pool.query(`UPDATE coop.banners SET updated_at = now(), is_active = $1 WHERE id = $2`, [newStatus, req.params.id]);
     res.json({ success: true, message: newStatus ? 'เปิดแสดงแบนเนอร์แล้ว' : 'ซ่อนแบนเนอร์แล้ว', is_active: newStatus });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -292,9 +292,9 @@ router.patch('/banners/:id/toggle', authenticate, authorize('admin'), async (req
 // DELETE /api/banners/:id (admin — delete + remove local image file)
 router.delete('/banners/:id', authenticate, authorize('admin'), async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT image_url, image_url_tablet, image_url_mobile FROM banners WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query(`SELECT image_url, image_url_tablet, image_url_mobile FROM coop.banners WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบแบนเนอร์' });
-    await pool.query('DELETE FROM banners WHERE id = ?', [req.params.id]);
+    await pool.query(`DELETE FROM coop.banners WHERE id = $1`, [req.params.id]);
     removeLocalImage(rows[0].image_url);
     removeLocalImage(rows[0].image_url_tablet);
     removeLocalImage(rows[0].image_url_mobile);

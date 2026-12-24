@@ -138,15 +138,15 @@ const AdminHolidaysPanel = () => {
           sx={{
             minWidth: 150,
             '& .MuiOutlinedInput-root': {
-              height: 44, borderRadius: '14px', bgcolor: '#ffffff', color: '#3b0764', fontWeight: 700, fontSize: '0.9rem',
+              height: 44, borderRadius: '14px', bgcolor: 'var(--coop-surface)', color: 'var(--coop-primary)', fontWeight: 700, fontSize: '0.9rem',
               transition: 'box-shadow .2s ease',
-              '& fieldset': { borderColor: '#E9E5F5' },
-              '&:hover fieldset': { borderColor: '#d8d1f0' },
+              '& fieldset': { borderColor: 'var(--coop-border)' },
+              '&:hover fieldset': { borderColor: 'var(--coop-border-strong)' },
               '&.Mui-focused': { boxShadow: '0 0 0 3px rgba(234, 179, 8, 0.35)' },
-              '&.Mui-focused fieldset': { borderColor: '#eab308', borderWidth: 1 },
+              '&.Mui-focused fieldset': { borderColor: 'var(--coop-warning)', borderWidth: 1 },
             },
             '& .MuiSelect-select': { py: 0, display: 'flex', alignItems: 'center' },
-            '& .MuiSelect-icon': { color: '#6d28d9' },
+            '& .MuiSelect-icon': { color: 'var(--coop-primary)' },
           }}
         >
           {yearOptions.map((y) => <MenuItem key={y} value={y}>ปี {y + 543}</MenuItem>)}
@@ -227,7 +227,7 @@ const AdminHolidaysPanel = () => {
                     />
                   </td>
                   <td className="sched-col-center">
-                    <IconButton size="small" aria-label={`ลบ ${h.name}`} onClick={() => handleDelete(h)} disabled={busy} sx={{ color: '#e11d48' }}>
+                    <IconButton size="small" aria-label={`ลบ ${h.name}`} onClick={() => handleDelete(h)} disabled={busy} sx={{ color: 'var(--coop-danger)' }}>
                       <Trash2 className="w-4 h-4" />
                     </IconButton>
                   </td>
@@ -242,8 +242,8 @@ const AdminHolidaysPanel = () => {
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} fullWidth maxWidth="xs" PaperProps={{ sx: { borderRadius: '1.25rem' } }}>
         <Box component="form" onSubmit={handleAdd}>
           <DialogTitle sx={{ pb: 1, pr: 6 }}>
-            <Typography sx={{ fontWeight: 800, color: '#1e1b4b' }}>เพิ่มวันหยุดพิเศษ</Typography>
-            <Typography sx={{ fontSize: '0.8rem', color: '#64748b', mt: 0.25 }}>สำหรับวันหยุดประจำมหาวิทยาลัยหรือวันหยุดกรณีพิเศษ</Typography>
+            <Typography sx={{ fontWeight: 800, color: 'var(--coop-primary)' }}>เพิ่มวันหยุดพิเศษ</Typography>
+            <Typography sx={{ fontSize: '0.8rem', color: 'var(--coop-muted)', mt: 0.25 }}>สำหรับวันหยุดประจำมหาวิทยาลัยหรือวันหยุดกรณีพิเศษ</Typography>
             <IconButton onClick={() => setAddOpen(false)} aria-label="ปิด" sx={{ position: 'absolute', right: 12, top: 12 }}>
               <X className="w-5 h-5" />
             </IconButton>

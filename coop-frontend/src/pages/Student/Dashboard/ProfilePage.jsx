@@ -1,25 +1,12 @@
-import { ModalActions, ModalCancelButton, ModalConfirmButton } from '../../../components/ModalActions';
-import React, { useCallback, useEffect, useState, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  TextField,
   Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  InputAdornment,
-  IconButton,
-  Box,
-  Typography,
   Alert
 } from '@mui/material';
 import {
   KeyIcon,
-  EyeIcon,
-  EyeSlashIcon,
   LockClosedIcon,
-  CameraIcon,
   AcademicCapIcon,
   PencilSquareIcon,
   ClockIcon,
@@ -28,7 +15,12 @@ import {
 } from '@heroicons/react/24/outline';
 import asyncStorage from '../../../utils/asyncStorage';
 import { UserCircle } from 'lucide-react';
+import PageHeader from '../../../components/PageHeader';
 import { ProfileField, ProfileSectionTitle as SectionTitle } from '../../../components/profile/ProfileFields';
+import ChangePasswordModal from '../../../components/profile/ChangePasswordModal';
+import ProfilePhoto from '../../../components/profile/ProfilePhoto';
+import { errorMessage, getContact, saveContact } from '../../../utils/ownAccount';
+import { usePasswordAction } from '../../../utils/usePasswordAction';
 import api from '../../../api/axios';
 import './DashboardPage.css';
 
@@ -41,11 +33,28 @@ const readStoredStudent = () => {
   }
 };
 
-// นักศึกษาแก้ได้เฉพาะเบอร์โทรศัพท์และที่อยู่ปัจจุบัน (user.phone/profile.phone และ profile.address)
-// ชื่อ-นามสกุล คำนำหน้า และอีเมลผูกกับระบบทะเบียนกลาง/SSO จึงเป็น Read-Only
+const ADDRESS_KEYS = ['house_no', 'village_no', 'road', 'subdistrict', 'district', 'province', 'postal_code'];
+const hasStructuredAddress = (addr) => Boolean(addr && ADDRESS_KEYS.some((k) => String(addr[k] || '').trim() !== ''));
+// ตรงกับหน้า Profile (/student-profile/students): แสดง stu<code>@sskru.ac.th เมื่ออีเมลในทะเบียนกลางเป็นค่าเริ่มต้น @student.sskru.ac.th
+const displayStudentEmail = (email, studentCode) => {
+  const trimmed = String(email || '').trim();
+  if (trimmed && !trimmed.includes('@student.sskru.ac.th')) return trimmed;
+  const code = String(studentCode || '').trim();
+  return code ? `stu${code}@sskru.ac.th` : trimmed;
+};
+
+// นักศึกษาแก้ได้เฉพาะข้อมูลติดต่อ (อีเมล เบอร์โทรศัพท์ ที่อยู่ปัจจุบันแบบแยกช่อง) และรูป
+// ชื่อ-นามสกุล คำนำหน้า รหัส และสาขาวิชาเป็นของทะเบียนกลาง จึงเป็น Read-Only
 const buildForm = (d) => ({
+  email: d?.email || '',
   phone: d?.phone || '',
-  address: d?.address || '',
+  house_no: d?.currentAddress?.house_no || '',
+  village_no: d?.currentAddress?.village_no || '',
+  road: d?.currentAddress?.road || '',
+  subdistrict: d?.currentAddress?.subdistrict || '',
+  district: d?.currentAddress?.district || '',
+  province: d?.currentAddress?.province || '',
+  postal_code: d?.currentAddress?.postal_code || '',
 });
 
 const ProfilePage = () => {
@@ -57,27 +66,27 @@ const ProfilePage = () => {
   const [loadState, setLoadState] = useState('loading'); // loading | ready | error
   const [formError, setFormError] = useState('');
   const [form, setForm] = useState(() => buildForm(null));
-  const [avatarPreview, setAvatarPreview] = useState(() => initialUser?.avatar || null);
-  const fileInputRef = useRef(null);
+  const [contact, setContact] = useState(null);
+  const [notice, setNotice] = useState('');
+  const [passwordOpen, setPasswordOpen] = usePasswordAction();
   const navigate = useNavigate();
-
-  const [passModal, setPassModal] = useState({
-    open: false,
-    newPassword: '',
-    confirmPassword: '',
-    showPass: false,
-    submitting: false,
-    error: ''
-  });
 
   const loadProfile = useCallback(async (userId) => {
     setLoadState('loading');
     try {
-      const res = await api.get(`/users/${userId}/student-profile`);
+      const [res, own] = await Promise.all([api.get(`/users/${userId}/student-profile`), getContact()]);
       const d = res.data?.data;
       if (!d) throw new Error('empty');
       setData(d);
-      setForm(buildForm(d));
+      const mergedAddr = own.currentAddress || d.current_address || null;
+      const shown = {
+        ...own,
+        email: displayStudentEmail(own.email || d.email, d.student_code),
+        address: own.address || d.address,
+        currentAddress: mergedAddr,
+      };
+      setContact(shown);
+      setForm(buildForm(shown));
       setLoadState('ready');
     } catch (err) {
       console.error('Failed to load student profile:', err);
@@ -96,7 +105,6 @@ const ProfilePage = () => {
       try {
         const u = JSON.parse(raw);
         setUser(u);
-        setAvatarPreview(u.avatar || null);
         if (u.id) loadProfile(u.id);
         else setLoadState('error');
       } catch {
@@ -112,30 +120,23 @@ const ProfilePage = () => {
     setFormError('');
     setForm((prev) => ({
       ...prev,
-      [name]: name === 'phone' ? value.replace(/\D/g, '').slice(0, 10) : value,
+      [name]: name === 'phone'
+        ? value.replace(/\D/g, '').slice(0, 10)
+        : name === 'postal_code'
+          ? value.replace(/\D/g, '').slice(0, 5)
+          : value,
     }));
-  };
-
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setAvatarPreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
   };
 
   const handleCancel = () => {
     setEditing(false);
     setFormError('');
-    setForm(buildForm(data));
-    setAvatarPreview(user?.avatar || null);
+    setForm(buildForm(contact));
   };
 
   const validateForm = () => {
     if (form.phone && !/^[0-9]{9,10}$/.test(form.phone)) return 'เบอร์โทรศัพท์ต้องเป็นตัวเลข 9-10 หลัก';
+    if (form.postal_code && !/^[0-9]{5}$/.test(form.postal_code)) return 'รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก';
     return '';
   };
 
@@ -147,31 +148,32 @@ const ProfilePage = () => {
     }
     setSaving(true);
     setFormError('');
+    setNotice('');
     try {
-      // ส่งเฉพาะ phone/address ที่มีค่าจริง (ไม่ส่ง id/username/password/role/is_active/student_code/ชื่อ/อีเมล และไม่ส่งค่าว่างไปทับของเดิม)
-      const candidate = {
-        phone: form.phone,
-        address: form.address.trim(),
-      };
-      const payload = Object.fromEntries(
-        Object.entries(candidate).filter(([, v]) => typeof v === 'string' && v !== '')
-      );
+      // ส่งเฉพาะช่องที่เปลี่ยนและมีค่าจริง ค่าว่างไม่ทับของเดิม
+      const before = buildForm(contact);
+      const payload = {};
+      for (const key of ['email', 'phone']) {
+        const val = String(form[key] || '').trim();
+        if (val !== '' && val !== before[key]) payload[key] = val;
+      }
+      const addrPayload = {};
+      for (const key of ADDRESS_KEYS) {
+        const val = String(form[key] || '').trim();
+        if (val !== '' && val !== before[key]) addrPayload[key] = val;
+      }
+      if (Object.keys(addrPayload).length > 0) payload.currentAddress = addrPayload;
       if (Object.keys(payload).length === 0) {
-        setEditing(false);
+        handleCancel();
         return;
       }
-      const res = await api.put(`/users/${user.id}`, payload);
-      const saved = res.data?.data || {};
-      const updatedUser = {
-        ...user,
-        ...saved,
-        phone: payload.phone ?? user.phone,
-        avatar: avatarPreview,
-      };
-      await asyncStorage.setItem('user', JSON.stringify(updatedUser));
-      localStorage.setItem('user', JSON.stringify(updatedUser));
+      const saved = await saveContact(payload, contact.version);
+      const updatedUser = readStoredStudent() || user;
+      const shownSaved = { ...saved, email: displayStudentEmail(saved.email, data?.student_code || updatedUser?.student_code || updatedUser?.username) };
       setUser(updatedUser);
-      setData((prev) => ({ ...prev, ...payload }));
+      setContact(shownSaved);
+      setForm(buildForm(shownSaved));
+      setData((prev) => (prev ? { ...prev, email: shownSaved.email, address: shownSaved.address || prev.address, current_address: shownSaved.currentAddress || prev.current_address } : prev));
 
       // ซิงก์เบอร์โทรลงคำร้องที่ยื่นไว้ (ไม่ให้ความล้มเหลวตรงนี้ทำให้การบันทึกโปรไฟล์ล้มเหลว)
       const code = data?.student_code || updatedUser.student_code || updatedUser.username;
@@ -194,57 +196,12 @@ const ProfilePage = () => {
       }
 
       setEditing(false);
-      alert('บันทึกข้อมูลเสร็จสิ้น');
+      setNotice('บันทึกข้อมูลติดต่อแล้ว มีผลกับทุกระบบ');
     } catch (error) {
       console.error('Failed to save profile:', error);
-      setFormError(error.response?.data?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูลโปรไฟล์');
+      setFormError(errorMessage(error, 'เกิดข้อผิดพลาดในการบันทึกข้อมูลโปรไฟล์'));
     } finally {
       setSaving(false);
-    }
-  };
-
-  const getPasswordStrength = (pass) => {
-    if (!pass) return { score: 0, label: '', color: '#e2e8f0', percent: 0 };
-    let score = 0;
-    if (pass.length >= 6) score += 25;
-    if (pass.length >= 8) score += 15;
-    if (/[a-z]/.test(pass) && /[A-Z]/.test(pass)) score += 20;
-    if (/\d/.test(pass)) score += 20;
-    if (/[!@#$%^&*(),.?":{}|<>]/.test(pass)) score += 20;
-
-    if (score <= 30) {
-      return { score, label: 'อ่อนมาก (เสี่ยงโดนคาดเดา)', color: '#ef4444', percent: Math.max(score, 15) };
-    } else if (score <= 55) {
-      return { score, label: 'ปานกลาง (พอใช้)', color: '#f59e0b', percent: score };
-    } else if (score <= 75) {
-      return { score, label: 'ดี (ปลอดภัย)', color: '#0284c7', percent: score };
-    } else {
-      return { score, label: 'สตรองมาก (ปลอดภัยสูง)', color: '#10b981', percent: Math.min(score, 100) };
-    }
-  };
-
-  const handleSavePassword = async () => {
-    if (!passModal.newPassword) {
-      setPassModal(prev => ({ ...prev, error: 'กรุณากรอกรหัสผ่านใหม่' }));
-      return;
-    }
-    if (passModal.newPassword !== passModal.confirmPassword) {
-      setPassModal(prev => ({ ...prev, error: 'รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน' }));
-      return;
-    }
-
-    setPassModal(prev => ({ ...prev, submitting: true, error: '' }));
-    try {
-      if (user && user.id) {
-        await api.put(`/users/${user.id}`, {
-          password: passModal.newPassword
-        });
-      }
-      alert('เปลี่ยนรหัสผ่านสำเร็จเรียบร้อยแล้ว');
-      setPassModal({ open: false, newPassword: '', confirmPassword: '', showPass: false, submitting: false, error: '' });
-    } catch (err) {
-      console.error("Failed to update password:", err);
-      setPassModal(prev => ({ ...prev, submitting: false, error: 'เกิดข้อผิดพลาดในการเปลี่ยนรหัสผ่าน' }));
     }
   };
 
@@ -254,18 +211,18 @@ const ProfilePage = () => {
         <main className="dashboard-main">
           <div className="content-wrapper">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pulse">
-              <div className="rounded-3xl border border-purple-100 shadow-sm p-8 text-center bg-white">
-                <div className="w-28 h-28 rounded-full bg-slate-200 mx-auto mb-4" />
-                <div className="h-6 w-36 bg-slate-200 rounded-lg mx-auto mb-2" />
-                <div className="h-4 w-24 bg-slate-100 rounded-md mx-auto" />
+              <div className="rounded-3xl border border-[var(--coop-border)] shadow-sm p-8 text-center bg-[var(--coop-surface)]">
+                <div className="w-28 h-28 rounded-full bg-[var(--coop-surface-nested)] mx-auto mb-4" />
+                <div className="h-6 w-36 bg-[var(--coop-surface-nested)] rounded-lg mx-auto mb-2" />
+                <div className="h-4 w-24 bg-[var(--coop-surface-nested)] rounded-md mx-auto" />
               </div>
-              <div className="lg:col-span-2 rounded-2xl border border-[#E9E5F5] p-6 sm:p-8 bg-white">
-                <div className="h-6 w-44 bg-slate-200 rounded-lg mb-6" />
+              <div className="lg:col-span-2 rounded-2xl border border-[var(--coop-border)] p-6 sm:p-8 bg-[var(--coop-surface)]">
+                <div className="h-6 w-44 bg-[var(--coop-surface-nested)] rounded-lg mb-6" />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   {[...Array(6)].map((_, i) => (
                     <div key={i} className="space-y-2">
-                      <div className="h-3.5 w-24 bg-slate-200 rounded" />
-                      <div className="h-10 bg-slate-100 rounded-xl w-full" />
+                      <div className="h-3.5 w-24 bg-[var(--coop-surface-nested)] rounded" />
+                      <div className="h-10 bg-[var(--coop-surface-nested)] rounded-xl w-full" />
                     </div>
                   ))}
                 </div>
@@ -293,74 +250,48 @@ const ProfilePage = () => {
       <main className="dashboard-main">
         <div className="w-full max-w-7xl mx-auto">
         <div className="unified-card">
-          <header className="unified-card-head">
-            <div className="unified-card-title-wrap">
-              <span className="unified-card-icon"><UserCircle className="w-5 h-5" aria-hidden="true" /></span>
-              <div className="min-w-0">
-                <h1 className="unified-card-title">ข้อมูลส่วนตัวนักศึกษา</h1>
-                <p className="unified-card-sub">จัดการข้อมูลส่วนตัว บัญชีผู้ใช้งาน และการตั้งค่าความปลอดภัย</p>
-              </div>
-            </div>
-            <div className="unified-card-user">
-              <span className="unified-card-dot" aria-hidden="true" />
-              <span className="truncate">{user.full_name || user.name || user.username}{user.username ? " (" + user.username + ")" : ""}</span>
-            </div>
-          </header>
+          <PageHeader
+            icon={UserCircle}
+            title="ข้อมูลส่วนตัวนักศึกษา"
+            subtitle="จัดการข้อมูลส่วนตัว บัญชีผู้ใช้งาน และการตั้งค่าความปลอดภัย"
+            pill={`${user.full_name || user.name || user.username}${user.username ? ` (${user.username})` : ''}`}
+          />
           <div className="unified-card-body">
         <div className="content-wrapper">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
             {/* Left: Profile Card */}
-            <div className="rounded-2xl border border-[#E9E5F5] p-6 sm:p-8 text-center relative overflow-hidden bg-white min-w-0">
+            <div className="rounded-2xl border border-solid border-[var(--coop-border)] p-6 sm:p-8 text-center relative overflow-hidden bg-[var(--coop-surface)] min-w-0">
               <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-r from-purple-500/15 via-indigo-400/15 to-purple-500/15" />
 
               <div className="relative">
-                <div className="relative inline-block">
-                  <div className="w-28 h-28 rounded-full overflow-hidden mx-auto ring-4 ring-purple-50 shadow-lg shadow-purple-500/25 bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center">
-                    {avatarPreview ? (
-                      <img src={avatarPreview} alt="Profile" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-4xl font-extrabold">
-                        {(data?.firstname || user.full_name || user.name || user.username || 'U').charAt(0).toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    title="อัปโหลดรูปภาพใหม่"
-                    className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-white border border-purple-200 text-purple-600 shadow-md flex items-center justify-center hover:bg-purple-600 hover:text-white transition-all cursor-pointer"
-                  >
-                    <CameraIcon className="w-4 h-4" />
-                  </button>
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileChange}
-                    accept="image/*"
-                    className="hidden"
-                  />
-                </div>
+                <ProfilePhoto
+                  avatar={contact?.avatar}
+                  name={data?.firstname || user.full_name || user.name || user.username}
+                  disabled={!ready}
+                  onChange={(avatar) => { setContact((prev) => ({ ...prev, avatar })); setUser(readStoredStudent() || user); setNotice(avatar ? 'เปลี่ยนรูปโปรไฟล์แล้ว' : 'ลบรูปโปรไฟล์แล้ว'); }}
+                  onError={(message) => { setNotice(''); setFormError(message); }}
+                />
 
-                <h3 className="m-0 mt-4 text-xl font-bold text-gray-800 break-words">
+                <h3 className="m-0 mt-4 text-xl font-bold text-[var(--coop-text)] break-words">
                   {displayName}
                 </h3>
-                <span className="bg-purple-50 text-purple-700 border border-purple-200/60 font-semibold px-3 py-1 rounded-full text-xs inline-flex items-center gap-1.5 mt-2">
+                <span className="bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-solid border-[var(--coop-primary-soft-border)] font-semibold px-3 py-1 rounded-full text-xs inline-flex items-center gap-1.5 mt-2">
                   <AcademicCapIcon className="w-3.5 h-3.5" /> นักศึกษา
                 </span>
               </div>
 
-              <div className="mt-6 pt-5 border-t border-purple-50 flex flex-col gap-2.5 text-left">
-                <span className="inline-flex items-center gap-2 text-xs text-slate-600">
-                  <CheckCircleIcon className="w-4 h-4 text-emerald-500 shrink-0" />
-                  สถานะบัญชี: <span className="font-semibold text-emerald-600">{data && Number(data.is_active) === 0 ? 'ปิดใช้งาน' : 'กำลังใช้งาน'}</span>
+              <div className="mt-6 pt-5 border-t border-solid border-[var(--coop-divider)] flex flex-col gap-2.5 text-left">
+                <span className="inline-flex items-center gap-2 text-xs text-[var(--coop-text-secondary)]">
+                  <CheckCircleIcon className="w-4 h-4 text-[var(--coop-success)] shrink-0" />
+                  สถานะบัญชี: <span className="font-semibold text-[var(--coop-success)]">{data && Number(data.is_active) === 0 ? 'ปิดใช้งาน' : 'กำลังใช้งาน'}</span>
                 </span>
-                <span className="inline-flex items-start gap-2 text-xs text-slate-600">
-                  <ClipboardDocumentListIcon className="w-4 h-4 text-purple-500 shrink-0 mt-px" />
-                  <span>สถานะคำร้อง: <span className="font-semibold text-purple-700 break-words">{requestStatusText}</span></span>
+                <span className="inline-flex items-start gap-2 text-xs text-[var(--coop-text-secondary)]">
+                  <ClipboardDocumentListIcon className="w-4 h-4 text-[var(--coop-primary)] shrink-0 mt-px" />
+                  <span>สถานะคำร้อง: <span className="font-semibold text-[var(--coop-primary)] break-words">{requestStatusText}</span></span>
                 </span>
                 {ready && data.department && (
-                  <span className="inline-flex items-start gap-2 text-xs text-slate-600">
-                    <AcademicCapIcon className="w-4 h-4 text-purple-500 shrink-0 mt-px" />
+                  <span className="inline-flex items-start gap-2 text-xs text-[var(--coop-text-secondary)]">
+                    <AcademicCapIcon className="w-4 h-4 text-[var(--coop-primary)] shrink-0 mt-px" />
                     {data.department}
                   </span>
                 )}
@@ -368,24 +299,25 @@ const ProfilePage = () => {
             </div>
 
             {/* Right: Account Details Card */}
-            <div className="lg:col-span-2 rounded-2xl border border-[#E9E5F5] p-6 sm:p-8 bg-white min-w-0">
+            <div className="lg:col-span-2 rounded-2xl border border-solid border-[var(--coop-border)] p-6 sm:p-8 bg-[var(--coop-surface)] min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="m-0 text-lg font-bold text-gray-800">รายละเอียดบัญชี</h3>
+                  <h3 className="m-0 text-lg font-bold text-[var(--coop-text)]">รายละเอียดบัญชี</h3>
                   <div className="h-1 w-10 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full mt-1.5" />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => setPassModal({ open: true, newPassword: '', confirmPassword: '', showPass: false, submitting: false, error: '' })}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-solid border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 !shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                    onClick={() => setPasswordOpen(true)}
+                    disabled={!ready || editing}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-solid border-[var(--coop-border)] bg-[var(--coop-surface-nested)] px-4 py-2 text-sm font-medium text-[var(--coop-text-secondary)] !shadow-sm transition-colors hover:bg-[var(--coop-surface-hover)] hover:border-[var(--coop-border-strong)] hover:text-[var(--coop-text)] disabled:opacity-50 cursor-pointer"
                   >
-                    <KeyIcon className="w-4 h-4 text-slate-500" /> เปลี่ยนรหัสผ่าน
+                    <KeyIcon className="w-4 h-4 text-[var(--coop-muted)]" /> เปลี่ยนรหัสผ่าน
                   </button>
                   {!editing ? (
                     <button
                       type="button"
-                      onClick={() => setEditing(true)}
+                      onClick={() => { setNotice(''); setEditing(true); }}
                       disabled={!ready}
                       className="inline-flex items-center justify-center gap-2 rounded-xl border-0 bg-violet-600 px-4 py-2 text-sm font-medium text-white !shadow-sm transition-colors hover:bg-violet-700 active:bg-violet-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
@@ -397,7 +329,7 @@ const ProfilePage = () => {
                         type="button"
                         onClick={handleCancel}
                         disabled={saving}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-solid border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 !shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-solid border-[var(--coop-border)] bg-[var(--coop-surface-nested)] px-4 py-2 text-sm font-medium text-[var(--coop-text-secondary)] !shadow-sm transition-colors hover:bg-[var(--coop-surface-hover)] hover:border-[var(--coop-border-strong)] hover:text-[var(--coop-text)] disabled:opacity-50 cursor-pointer"
                       >
                         ยกเลิก
                       </button>
@@ -417,7 +349,7 @@ const ProfilePage = () => {
               {loadState === 'loading' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-6 animate-pulse" aria-busy="true">
                   {[...Array(8)].map((_, i) => (
-                    <div key={i} className="h-10 bg-slate-100 rounded-xl" />
+                    <div key={i} className="h-10 bg-[var(--coop-surface-nested)] rounded-xl" />
                   ))}
                 </div>
               )}
@@ -444,19 +376,34 @@ const ProfilePage = () => {
                     </Alert>
                   )}
 
+                  {notice && (
+                    <Alert severity="success" className="sm:col-span-2" sx={{ borderRadius: 2, fontSize: '0.85rem' }}>
+                      {notice}
+                    </Alert>
+                  )}
+
                   <SectionTitle hint="(ข้อมูลจากระบบทะเบียน แก้ไขไม่ได้) หากข้อมูลไม่ถูกต้องกรุณาติดต่อเจ้าหน้าที่หรือผู้ดูแลระบบ">
                     ข้อมูลจากระบบทะเบียน
                   </SectionTitle>
                   <ProfileField locked label="รหัสนักศึกษา" value={data.student_code} />
                   <ProfileField locked label="ชั้นปี" value={data.year_level ? `ปีที่ ${data.year_level}` : '-'} />
                   <ProfileField locked label="ชื่อ-นามสกุล" value={displayName || '-'} />
-                  <ProfileField locked label="อีเมลสถาบัน" value={data.email || '-'} />
-                  <ProfileField locked className="sm:col-span-2" label="สาขาวิชา" value={data.department || '-'} />
+                  <ProfileField locked label="สาขาวิชา" value={data.department || '-'} />
 
                   <div className="sm:col-span-2 mt-1" />
-                  <SectionTitle hint="แก้ไขได้เฉพาะ 2 ช่องนี้ กดปุ่ม แก้ไขข้อมูล เพื่อเริ่มพิมพ์">
+                  <SectionTitle hint="กดปุ่ม แก้ไขข้อมูล เพื่อเริ่มพิมพ์ ช่องที่เว้นว่างไว้ระบบจะคงค่าเดิม">
                     ข้อมูลติดต่อ
                   </SectionTitle>
+                  <ProfileField
+                    editing={editing}
+                    label="อีเมล"
+                    name="email"
+                    type="email"
+                    value={form.email}
+                    onChange={handleChange}
+                    placeholder="name@example.com"
+                    inputProps={{ maxLength: 254, autoComplete: 'email' }}
+                  />
                   <ProfileField
                     editing={editing}
                     label="เบอร์โทรศัพท์"
@@ -466,28 +413,104 @@ const ProfilePage = () => {
                     placeholder="09xxxxxxxx"
                     inputProps={{ maxLength: 10, inputMode: 'numeric', autoComplete: 'tel' }}
                   />
-                  <ProfileField
-                    editing={editing}
-                    className="sm:col-span-2"
-                    label="ที่อยู่ปัจจุบัน"
-                    name="address"
-                    value={form.address}
-                    onChange={handleChange}
-                    multiline
-                    minRows={2}
-                    maxRows={4}
-                    placeholder="บ้านเลขที่ หมู่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"
-                  />
+                  <div className="sm:col-span-2 mt-1" />
+                  <SectionTitle hint="ตรงกับข้อมูลที่อยู่ปัจจุบันในระบบฐานข้อมูลนักศึกษา">
+                    ที่อยู่ปัจจุบัน
+                  </SectionTitle>
+                  {!hasStructuredAddress(contact?.currentAddress) && contact?.address && (
+                    <div
+                      className="sm:col-span-2 rounded-xl border border-solid border-[var(--coop-border)] bg-[var(--coop-surface-nested)] px-4 py-3 text-xs text-[var(--coop-text-secondary)]"
+                      role="note"
+                    >
+                      <span className="font-semibold text-[var(--coop-text)]">ที่อยู่เดิมที่บันทึกไว้: </span>
+                      <span>{contact.address}</span>
+                      <p className="m-0 mt-1 text-[var(--coop-muted)]">
+                        กรุณาแยกกรอกรายละเอียดด้านล่างแล้วกดบันทึก เพื่อซิงก์ข้อมูลให้ตรงกันทุกระบบ
+                      </p>
+                    </div>
+                  )}
+                  <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-6 gap-x-4 gap-y-3.5 items-end">
+                    <ProfileField
+                      editing={editing}
+                      className="sm:col-span-2"
+                      label="บ้านเลขที่"
+                      name="house_no"
+                      value={form.house_no}
+                      onChange={handleChange}
+                      placeholder="เช่น 123/4"
+                      inputProps={{ maxLength: 80 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="sm:col-span-2"
+                      label="หมู่"
+                      name="village_no"
+                      value={form.village_no}
+                      onChange={handleChange}
+                      placeholder="เช่น 5"
+                      inputProps={{ maxLength: 40 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="sm:col-span-2"
+                      label="ถนน"
+                      name="road"
+                      value={form.road}
+                      onChange={handleChange}
+                      placeholder="เช่น ไทยพันทา"
+                      inputProps={{ maxLength: 120 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="sm:col-span-3"
+                      label="ตำบล / แขวง"
+                      name="subdistrict"
+                      value={form.subdistrict}
+                      onChange={handleChange}
+                      placeholder="เช่น โพธิ์"
+                      inputProps={{ maxLength: 120 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="sm:col-span-3"
+                      label="อำเภอ / เขต"
+                      name="district"
+                      value={form.district}
+                      onChange={handleChange}
+                      placeholder="เช่น เมืองศรีสะเกษ"
+                      inputProps={{ maxLength: 120 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="sm:col-span-4"
+                      label="จังหวัด"
+                      name="province"
+                      value={form.province}
+                      onChange={handleChange}
+                      placeholder="เช่น ศรีสะเกษ"
+                      inputProps={{ maxLength: 120 }}
+                    />
+                    <ProfileField
+                      editing={editing}
+                      className="sm:col-span-2"
+                      label="รหัสไปรษณีย์"
+                      name="postal_code"
+                      value={form.postal_code}
+                      onChange={handleChange}
+                      placeholder="33000"
+                      inputProps={{ maxLength: 5, inputMode: 'numeric', autoComplete: 'postal-code' }}
+                    />
+                  </div>
                 </div>
               )}
 
-              <div className="mt-7 pt-5 border-t border-purple-50 flex flex-wrap items-center gap-x-6 gap-y-2.5">
-                <span className="inline-flex items-center gap-2 text-xs text-slate-500">
-                  <ClockIcon className="w-4 h-4 text-purple-400" />
+              <div className="mt-7 pt-5 border-t border-solid border-[var(--coop-divider)] flex flex-wrap items-center gap-x-6 gap-y-2.5">
+                <span className="inline-flex items-center gap-2 text-xs text-[var(--coop-muted)]">
+                  <ClockIcon className="w-4 h-4 text-[var(--coop-primary)]" />
                   เข้าใช้งานล่าสุด: {new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })} เวลา {new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.
                 </span>
-                <span className="inline-flex items-center gap-2 text-xs text-slate-500">
-                  <LockClosedIcon className="w-4 h-4 text-purple-400" />
+                <span className="inline-flex items-center gap-2 text-xs text-[var(--coop-muted)]">
+                  <LockClosedIcon className="w-4 h-4 text-[var(--coop-primary)]" />
                   เชื่อมต่ออย่างปลอดภัยผ่านระบบ SSO มหาวิทยาลัย
                 </span>
               </div>
@@ -495,129 +518,16 @@ const ProfilePage = () => {
           </div>
         </div>
 
-        {/* Password Change Modal */}
-        <Dialog
-          open={passModal.open}
-          onClose={() => !passModal.submitting && setPassModal(prev => ({ ...prev, open: false }))}
-          maxWidth="xs"
-          fullWidth
-          disableScrollLock={true}
-          ModalProps={{ disableScrollLock: true }}
-          PaperProps={{
-            sx: {
-              borderRadius: 3.5,
-              p: 1,
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.2)'
-            }
-          }}
-        >
-          <DialogTitle sx={{ fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 1.25, pb: 1 }}>
-            <Box sx={{ width: 38, height: 38, borderRadius: 2, bgcolor: '#ede9fe', color: '#7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <LockClosedIcon style={{ width: 20, height: 20 }} />
-            </Box>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.1rem', lineHeight: 1.2 }}>
-                เปลี่ยนรหัสผ่าน
-              </Typography>
-              <Typography variant="caption" sx={{ color: '#64748b' }}>
-                ตั้งรหัสผ่านใหม่สำหรับเข้าสู่ระบบ
-              </Typography>
-            </Box>
-          </DialogTitle>
-
-          <DialogContent sx={{ pt: 2 }}>
-            {passModal.error && (
-              <Alert severity="error" sx={{ mb: 2, borderRadius: 2, fontSize: '0.85rem' }}>
-                {passModal.error}
-              </Alert>
-            )}
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-              <TextField
-                fullWidth
-                label="รหัสผ่านใหม่"
-                type={passModal.showPass ? 'text' : 'password'}
-                value={passModal.newPassword}
-                onChange={(e) => setPassModal(prev => ({ ...prev, newPassword: e.target.value }))}
-                placeholder="ระบุรหัสผ่านใหม่ที่ต้องการ"
-                autoComplete="new-password"
-                inputProps={{ autoComplete: 'new-password' }}
-                InputLabelProps={{ shrink: true, sx: { fontWeight: 700 } }}
-                sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px' } }}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setPassModal(prev => ({ ...prev, showPass: !prev.showPass }))}
-                        edge="end"
-                      >
-                        {passModal.showPass ? (
-                          <EyeSlashIcon style={{ width: 18, height: 18, color: '#64748b' }} />
-                        ) : (
-                          <EyeIcon style={{ width: 18, height: 18, color: '#64748b' }} />
-                        )}
-                      </IconButton>
-                    </InputAdornment>
-                  )
-                }}
-              />
-
-              {/* Real-time Password Strength Gauge Bar */}
-              {passModal.newPassword && (() => {
-                const strength = getPasswordStrength(passModal.newPassword);
-                return (
-                  <Box sx={{ mt: -0.5, px: 0.5 }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                      <Typography variant="caption" sx={{ fontWeight: 700, color: '#475569' }}>
-                        ความปลอดภัยรหัสผ่าน:
-                      </Typography>
-                      <Typography variant="caption" sx={{ fontWeight: 800, color: strength.color }}>
-                        {strength.label}
-                      </Typography>
-                    </Box>
-                    <Box sx={{ height: 6, width: '100%', bgcolor: '#e2e8f0', borderRadius: 3, overflow: 'hidden' }}>
-                      <Box
-                        sx={{
-                          height: '100%',
-                          width: `${strength.percent}%`,
-                          bgcolor: strength.color,
-                          borderRadius: 3,
-                          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-                        }}
-                      />
-                    </Box>
-                  </Box>
-                );
-              })()}
-
-              <TextField
-                fullWidth
-                label="ยืนยันรหัสผ่านใหม่"
-                type={passModal.showPass ? 'text' : 'password'}
-                value={passModal.confirmPassword}
-                onChange={(e) => setPassModal(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
-                autoComplete="new-password"
-                inputProps={{ autoComplete: 'new-password' }}
-                InputLabelProps={{ shrink: true, sx: { fontWeight: 700 } }}
-                sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px' } }}
-              />
-            </Box>
-          </DialogContent>
-
-          <DialogActions sx={{ p: 2, pt: 1 }}>
-            <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
-              <ModalCancelButton onClick={() => setPassModal(prev => ({ ...prev, open: false }))} disabled={passModal.submitting}>ยกเลิก</ModalCancelButton>
-              <ModalConfirmButton tone="confirm" onClick={handleSavePassword} loading={passModal.submitting}>
-                {passModal.submitting ? 'กำลังบันทึก...' : 'บันทึกรหัสผ่านใหม่'}
-              </ModalConfirmButton>
-            </ModalActions>
-          </DialogActions>
-        </Dialog>
           </div>
         </div>
         </div>
       </main>
+      <ChangePasswordModal
+        open={passwordOpen && !!contact}
+        hasPassword={contact?.hasPassword}
+        onClose={() => setPasswordOpen(false)}
+        onSaved={() => { setPasswordOpen(false); setContact((prev) => ({ ...prev, hasPassword: true })); setFormError(''); setNotice('เปลี่ยนรหัสผ่านแล้ว ใช้รหัสใหม่ได้กับทุกระบบ'); }}
+      />
     </>
   );
 };

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { redirectToProfileLogin } from '../utils/sso';
+import { redirectToLogin } from '../utils/sso';
 
 const getApiBaseUrl = () => {
   let url = import.meta.env.VITE_API_BASE_URL || 'https://students.sci-sskru.com/coop/api';
@@ -19,40 +19,16 @@ const getApiBaseUrl = () => {
 
 export const API_BASE = getApiBaseUrl();
 
+// เซสชันเป็นคุกกี้ httpOnly ของ LASC ERP เบราว์เซอร์แนบให้เอง จึงไม่เก็บ token ในหน้าเว็บ
 const api = axios.create({
   baseURL: API_BASE,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Auto-attach JWT token from localStorage
-api.interceptors.request.use((config) => {
-  if (!config.headers.Authorization) {
-    // Production serves Profile and Coop from the same origin, so both apps share
-    // localStorage. `token` belongs to Profile while `user.token` is the Coop JWT.
-    // Always prefer the Coop token or authenticated Coop requests will get 401.
-    let token = '';
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        if (user.token) {
-          token = user.token;
-        }
-      } catch {
-        // ignore malformed saved user data
-      }
-    }
-    if (!token) token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
-  return config;
-});
-
-// Handle 401 responses (token expired / invalid)
+// Handle 401 responses (เซสชันหมดอายุหรือออกจากระบบแล้ว)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -60,8 +36,8 @@ api.interceptors.response.use(
       const path = window.location.pathname;
       if (!path.startsWith('/coop/public/')) {
         localStorage.removeItem('user');
-        if (path !== '/coop/' && !path.includes('/sso')) {
-          redirectToProfileLogin();
+        if (path !== '/coop/') {
+          redirectToLogin();
         }
       }
     }

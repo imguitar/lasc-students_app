@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
@@ -16,11 +16,17 @@ import {
   Bell,
   CalendarRange,
   Settings,
+  ExternalLink,
+  ShieldCheck,
+  Database,
 } from 'lucide-react';
 import MobileNavDrawer from './MobileNavDrawer';
 import UtilityBar from './UtilityBar';
 import SubNav from './SubNav';
 import MobileTabBar from './MobileTabBar';
+import CoopSplashScreen from './CoopSplashScreen';
+import { getErpUrl, getProfileUrl } from '../utils/sso';
+import { withFromTheme } from '../utils/themeTransition';
 import {
   HomeIcon,
   DocumentPlusIcon,
@@ -37,6 +43,7 @@ import {
   CheckCircleIcon,
   BuildingOffice2Icon,
 } from '@heroicons/react/24/outline';
+import { readRole, roleLabel, staffMayOpen } from '../utils/roles';
 
 const MENU_CONFIG = {
   student: {
@@ -73,6 +80,7 @@ const MENU_CONFIG = {
       { path: '/admin-dashboard/companies', label: 'สถานประกอบการ', icon: BuildingOffice2Icon },
       { path: '/admin-dashboard/checkins', label: 'รายงานและการเข้าฝึกงาน', icon: CalendarDaysIcon },
       { path: '/admin-dashboard/reports', label: 'รายงาน', icon: DocumentTextIcon },
+      { path: '/admin-dashboard/supervision', label: 'ตารางนิเทศงาน', icon: CheckCircleIcon },
       { path: '/admin-dashboard/relocations', label: 'คำร้องย้ายที่ฝึกงาน', icon: ArrowPathIcon },
       { path: '/admin-dashboard/home-editor', label: 'จัดการหน้าแรก', icon: HomeModernIcon },
       { path: '/admin-dashboard/schedules', label: 'จัดการกำหนดการ', icon: CalendarRange },
@@ -82,8 +90,19 @@ const MENU_CONFIG = {
   },
 };
 
+// เจ้าหน้าที่จัดการคำร้องใช้หน้าชุดเดียวกับผู้ดูแลระบบ เฉพาะงานคำร้อง
+MENU_CONFIG.staff = {
+  title: roleLabel('staff'),
+  items: [
+    { path: '/admin-dashboard', label: 'หน้าหลัก', icon: HomeIcon },
+    { path: '/admin-dashboard/requests', label: 'คำร้องฝึกงาน', icon: ClipboardDocumentListIcon },
+    ...MENU_CONFIG.admin.items.filter((item) => item.path !== '/admin-dashboard' && staffMayOpen(item.path)),
+  ],
+};
+
 // ไอคอน Lucide สำหรับ Drawer เต็มจอบนมือถือ (เมนู Desktop ยังใช้ชุดเดิมด้านบน)
 const MOBILE_ICONS = {
+  '/admin-dashboard/supervision': CalendarDays,
   '/dashboard': Home,
   '/dashboard/new-request': FilePlus2,
   '/dashboard/my-requests': ClipboardList,
@@ -99,6 +118,7 @@ const MOBILE_ICONS = {
   '/advisor-dashboard/profile': User,
   '/advisor-dashboard/settings': Settings,
   '/admin-dashboard': Home,
+  '/admin-dashboard/requests': ClipboardList,
   '/admin-dashboard/students': GraduationCap,
   '/admin-dashboard/companies': Building2,
   '/admin-dashboard/checkins': CalendarDays,
@@ -123,11 +143,13 @@ const TAB_PATHS = {
   student: ['/dashboard', '/dashboard/new-request', '/dashboard/my-requests', '/dashboard/check-in', '/dashboard/profile'],
   advisor: ['/advisor-dashboard', '/advisor-dashboard/students', '/advisor-dashboard/supervision', '/advisor-dashboard/relocations', '/advisor-dashboard/profile'],
   admin: ['/admin-dashboard', '/admin-dashboard/students', '/admin-dashboard/checkins', '/admin-dashboard/schedules', '/admin-dashboard/profile'],
+  staff: ['/admin-dashboard', '/admin-dashboard/requests', '/admin-dashboard/relocations', '/admin-dashboard/profile'],
 };
 
 const NOTIFICATION_PATHS = {
   student: '/dashboard/notifications',
   admin: '/admin-dashboard/notifications',
+  staff: '/admin-dashboard/notifications',
 };
 
 const readStoredUser = () => {
@@ -156,9 +178,56 @@ const AppSidebar = ({
   const location = useLocation();
   const navigate = useNavigate();
 
-  const activeRole = role || getDetectedRole();
+  const pathRole = role || getDetectedRole();
+  const activeRole = pathRole === 'admin' && readRole() === 'staff' ? 'staff' : pathRole;
   const roleConfig = MENU_CONFIG[activeRole] || MENU_CONFIG.student;
   const activePath = currentPath || location.pathname;
+  const showCrossAppLinks = activeRole === 'advisor' || activeRole === 'admin';
+
+  const [redirectStatus, setRedirectStatus] = useState(null);
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (redirectTimerRef.current) window.clearTimeout(redirectTimerRef.current);
+  }, []);
+
+  const handleOpenExternal = (url, statusText, e) => {
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) {
+      return;
+    }
+    if (e) e.preventDefault();
+    setIsMenuOpen(false);
+    const target = withFromTheme(url);
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setRedirectStatus(statusText);
+    if (redirectTimerRef.current) window.clearTimeout(redirectTimerRef.current);
+    redirectTimerRef.current = window.setTimeout(() => {
+      window.location.assign(target);
+    }, reduced ? 0 : 900);
+  };
+
+  const crossAppItems = showCrossAppLinks
+    ? [
+        {
+          key: 'lasc-erp',
+          label: 'ระบบส่วนกลาง',
+          Icon: ShieldCheck,
+          href: withFromTheme(getErpUrl()),
+          onClick: (e) => handleOpenExternal(getErpUrl(), 'กำลังเข้าสู่ระบบส่วนกลาง...', e),
+        },
+        {
+          key: 'student-profile',
+          label: 'ระบบฐานข้อมูลนักศึกษา',
+          Icon: Database,
+          href: withFromTheme(getProfileUrl()),
+          onClick: (e) => handleOpenExternal(getProfileUrl(), 'กำลังเข้าสู่ระบบฐานข้อมูลนักศึกษา...', e),
+        },
+      ]
+    : [];
+
+  const crossAppSection = crossAppItems.length > 0
+    ? { title: 'ระบบอื่น ๆ', items: crossAppItems }
+    : undefined;
 
   const onLogout = (e) => {
     e.preventDefault();
@@ -219,15 +288,18 @@ const AppSidebar = ({
         roleLabel={roleConfig.title}
         subline={drawerSubline}
         items={drawerItems}
+        extraSection={crossAppSection}
         onLogout={onLogout}
       />
+
+      {redirectStatus && <CoopSplashScreen statusText={redirectStatus} />}
 
       <div
         className={`sidebar-overlay ${isMenuOpen ? 'open' : ''}`}
         onClick={() => setIsMenuOpen(false)}
       ></div>
       <aside
-        className={`sidebar ${isMenuOpen ? 'open' : ''} w-[260px] min-w-[260px] bg-white border-r border-slate-100 flex flex-col`}
+        className={`sidebar ${isMenuOpen ? 'open' : ''} w-[260px] min-w-[260px] flex flex-col`}
         style={{ width: '260px', minWidth: '260px' }}
       >
         <div className="sidebar-header">
@@ -246,13 +318,11 @@ const AppSidebar = ({
                 to={item.path}
                 className={`nav-item flex items-center justify-between px-3.5 py-2.5 my-0.5 rounded-xl transition-all duration-200 text-sm ${
                   isActive
-                    ? 'is-active bg-purple-50 text-purple-600 font-semibold shadow-xs'
-                    : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50 font-medium'
+                    ? 'is-active font-semibold'
+                    : 'font-medium'
                 }`}
                 style={{
                   textDecoration: 'none',
-                  backgroundColor: isActive ? '#faf5ff' : undefined,
-                  color: isActive ? '#7c3aed' : undefined,
                   padding: '10px 14px',
                 }}
                 onClick={() => setIsMenuOpen(false)}
@@ -263,7 +333,7 @@ const AppSidebar = ({
                 >
                   <Icon
                     style={{ width: 18, height: 18, flexShrink: 0, strokeWidth: 2 }}
-                    className={isActive ? 'text-purple-600 shrink-0' : 'text-slate-400 shrink-0'}
+                    className="shrink-0"
                   />
                   <span className="whitespace-nowrap text-sm" style={{ whiteSpace: 'nowrap' }}>
                     {item.label}
@@ -276,7 +346,6 @@ const AppSidebar = ({
                       width: '6px',
                       height: '6px',
                       borderRadius: '9999px',
-                      backgroundColor: '#7c3aed',
                       display: 'inline-block',
                       flexShrink: 0,
                     }}
@@ -286,11 +355,62 @@ const AppSidebar = ({
             );
           })}
         </nav>
-        <div className="sidebar-footer" style={{ padding: '1rem 0.75rem', borderTop: '1px solid #f1f5f9' }}>
+        {crossAppSection && (
+          <div
+            className="sidebar-cross-apps"
+            style={{
+              padding: '0.625rem 0.625rem 0.5rem',
+              borderTop: '1px solid rgba(255, 255, 255, 0.14)',
+            }}
+          >
+            <p
+              className="m-0 px-3.5 pb-1.5 text-[11px] font-bold tracking-wide"
+              style={{ color: 'var(--lav-2)', opacity: 0.9 }}
+            >
+              {crossAppSection.title}
+            </p>
+            <div className="flex flex-col gap-0.5">
+              {crossAppSection.items.map((item) => {
+                const Icon = item.Icon;
+                return (
+                  <a
+                    key={item.key}
+                    href={item.href}
+                    onClick={item.onClick}
+                    className="nav-item flex items-center justify-between px-3.5 py-2.5 my-0.5 rounded-xl transition-all duration-200 text-sm font-medium"
+                    style={{
+                      textDecoration: 'none',
+                      padding: '10px 14px',
+                    }}
+                  >
+                    <div
+                      className="flex items-center gap-3 min-w-0"
+                      style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
+                    >
+                      <Icon
+                        style={{ width: 18, height: 18, flexShrink: 0, strokeWidth: 2 }}
+                        className="shrink-0"
+                      />
+                      <span className="whitespace-nowrap text-sm">
+                        {item.label}
+                      </span>
+                    </div>
+                    <ExternalLink
+                      style={{ width: 14, height: 14, flexShrink: 0, opacity: 0.75 }}
+                      className="shrink-0 ml-2"
+                      aria-hidden="true"
+                    />
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        <div className="sidebar-footer" style={{ padding: '1rem 0.75rem', borderTop: '1px solid var(--coop-divider)' }}>
           <button
             onClick={onLogout}
             data-skip-logout-confirm="1"
-            className="logout-btn flex items-center gap-2 justify-center w-full py-2.5 px-4 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors text-sm font-medium border border-transparent hover:border-rose-100 cursor-pointer"
+            className="logout-btn flex items-center gap-2 justify-center w-full py-2.5 px-4 rounded-xl text-[var(--coop-muted)] hover:text-[var(--coop-danger)] hover:bg-[var(--coop-danger-bg)] transition-colors text-sm font-medium border border-transparent hover:border-[var(--coop-danger-border)] cursor-pointer"
             style={{
               width: '100%',
               display: 'flex',

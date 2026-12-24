@@ -1,40 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
+const { INTERNSHIP_ROUNDS } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
 const { getHolidaySet } = require('./holidayRoutes');
 const { computeEndDate, isValidYMD, DEFAULT_REQUIRED_HOURS } = require('../utils/workingDays');
 
-// ==================== Schema (idempotent — ตรงกับ db/migrations/20261004-add-internship-rounds.sql) ====================
-// รอบปฏิทินฝึกงานกลางต่อภาคการศึกษา — แอดมินประกาศครั้งเดียว ระบบเติมวันให้คำร้องทั้งเทอม
-const ensureTable = async () => {
-  await pool.query(`CREATE TABLE IF NOT EXISTS internship_rounds (
-    id INT NOT NULL AUTO_INCREMENT,
-    title VARCHAR(255) NOT NULL,
-    academicYear VARCHAR(50) DEFAULT NULL,
-    semester VARCHAR(50) DEFAULT NULL COMMENT '1 / 2 — map กับ requests.details.internshipTerm (term1/term2)',
-    startDate DATE NOT NULL,
-    endDate DATE NOT NULL,
-    note TEXT DEFAULT NULL,
-    isActive TINYINT(1) NOT NULL DEFAULT 1,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id),
-    KEY internship_rounds_is_active_idx (isActive),
-    KEY internship_rounds_semester_idx (semester)
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`).catch(() => {});
-  // ชั่วโมงฝึกที่หลักสูตรกำหนดต่อรอบ (ใช้คำนวณวันสิ้นสุดอัตโนมัติ วันละ 8 ชม.)
-  const [cols] = await pool.query(
-    "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'internship_rounds' AND COLUMN_NAME = 'requiredHours'"
-  ).catch(() => [[{ COLUMN_NAME: 'requiredHours' }]]);
-  if (!cols.length) {
-    await pool.query(
-      `ALTER TABLE internship_rounds ADD COLUMN requiredHours INT NOT NULL DEFAULT ${DEFAULT_REQUIRED_HOURS} COMMENT 'ชั่วโมงฝึกตามหลักสูตร — วันสิ้นสุดคำนวณจากวันเริ่ม + วันทำการ (จ.-ศ. ไม่รวมวันหยุด)' AFTER endDate`
-    ).catch(() => {});
-  }
-};
-ensureTable();
+const { requireNumericId } = require('../utils/helpers');
 
+// id ในฐานข้อมูลเป็นจำนวนเต็ม — ค่าอื่นถือว่าไม่พบ
+router.param('id', requireNumericId);
+
+// รอบปฏิทินฝึกงานกลางต่อภาคการศึกษา (coop.internship_rounds) — แอดมินประกาศครั้งเดียว ระบบเติมวันให้คำร้องทั้งเทอม
 // วันสิ้นสุดฝึกงานจากวันเริ่ม + ชั่วโมงตามหลักสูตร (นับเฉพาะ จ.-ศ. และข้ามวันหยุดในตาราง public_holidays)
 const calcRoundEndDate = async (startDate, requiredHours) => {
   const holidays = await getHolidaySet();
@@ -80,7 +57,7 @@ const toYMD = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok'
 // GET /api/internship-rounds — รายการรอบทั้งหมด (อ่านได้ทุกคนเหมือน evaluation-rounds)
 router.get('/internship-rounds', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM internship_rounds ORDER BY startDate DESC, id DESC');
+    const [rows] = await pool.query(`SELECT * FROM ${INTERNSHIP_ROUNDS} internship_rounds ORDER BY "startDate" DESC, id DESC`);
     res.json({ success: true, data: rows });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -90,7 +67,7 @@ router.get('/internship-rounds', async (req, res) => {
 // GET /api/internship-rounds/active — รอบที่เปิดใช้งานอยู่ พร้อม flag ว่าอยู่ในช่วงเวลาฝึกไหม
 router.get('/internship-rounds/active', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM internship_rounds WHERE isActive = 1 ORDER BY semester ASC, startDate ASC');
+    const [rows] = await pool.query(`SELECT * FROM ${INTERNSHIP_ROUNDS} internship_rounds WHERE "isActive" ORDER BY semester ASC, "startDate" ASC`);
     const today = toYMD(new Date());
     const data = rows.map((r) => ({
       ...r,
@@ -113,13 +90,13 @@ router.post('/admin/internship-rounds', authenticate, authorize('admin'), async 
     const calc = await calcRoundEndDate(startDate, requiredHours);
     if (!calc) return res.status(400).json({ success: false, message: 'คำนวณวันสิ้นสุดฝึกงานไม่ได้' });
 
-    const [result] = await pool.query(
-      `INSERT INTO internship_rounds (title, academicYear, semester, startDate, endDate, requiredHours, note, isActive)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    const [[result]] = await pool.query(
+      `INSERT INTO coop.internship_rounds (title, academic_year, semester, start_date, end_date, required_hours, note, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
       [title, academicYear || null, semester || null, startDate, calc.endDate, requiredHours, note || null, isActive === undefined ? 1 : (isActive ? 1 : 0)]
     );
 
-    const [newRow] = await pool.query('SELECT * FROM internship_rounds WHERE id = ?', [result.insertId]);
+    const [newRow] = await pool.query(`SELECT * FROM ${INTERNSHIP_ROUNDS} internship_rounds WHERE id = $1`, [result.id]);
     res.status(201).json({ success: true, message: 'สร้างรอบฝึกงานสำเร็จ', data: newRow[0] });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -130,7 +107,7 @@ router.post('/admin/internship-rounds', authenticate, authorize('admin'), async 
 router.put('/admin/internship-rounds/:id', authenticate, authorize('admin'), async (req, res) => {
   try {
     const { title, academicYear, semester, startDate, note, isActive } = req.body;
-    const [existing] = await pool.query('SELECT * FROM internship_rounds WHERE id = ?', [req.params.id]);
+    const [existing] = await pool.query(`SELECT * FROM ${INTERNSHIP_ROUNDS} internship_rounds WHERE id = $1`, [req.params.id]);
     if (!existing[0]) return res.status(404).json({ success: false, message: 'ไม่พบรอบฝึกงาน' });
     if (startDate !== undefined && !isValidYMD(startDate)) {
       return res.status(400).json({ success: false, message: 'รูปแบบวันเริ่มฝึกงานไม่ถูกต้อง' });
@@ -151,21 +128,22 @@ router.put('/admin/internship-rounds/:id', authenticate, authorize('admin'), asy
 
     const updates = [];
     const params = [];
-    if (title !== undefined) { updates.push('title = ?'); params.push(title); }
-    if (academicYear !== undefined) { updates.push('academicYear = ?'); params.push(academicYear || null); }
-    if (semester !== undefined) { updates.push('semester = ?'); params.push(semester || null); }
-    if (startDate !== undefined) { updates.push('startDate = ?'); params.push(startDate); }
-    if (endDate !== undefined) { updates.push('endDate = ?'); params.push(endDate); }
-    if (requiredHours !== undefined) { updates.push('requiredHours = ?'); params.push(requiredHours); }
-    if (note !== undefined) { updates.push('note = ?'); params.push(note || null); }
-    if (isActive !== undefined) { updates.push('isActive = ?'); params.push(isActive ? 1 : 0); }
+    const set = (column, value) => { params.push(value); updates.push(`${column} = $${params.length}`); };
+    if (title !== undefined) set('title', title);
+    if (academicYear !== undefined) set('academic_year', academicYear || null);
+    if (semester !== undefined) set('semester', semester || null);
+    if (startDate !== undefined) set('start_date', startDate);
+    if (endDate !== undefined) set('end_date', endDate);
+    if (requiredHours !== undefined) set('required_hours', requiredHours);
+    if (note !== undefined) set('note', note || null);
+    if (isActive !== undefined) set('is_active', isActive ? 1 : 0);
 
     if (updates.length > 0) {
       params.push(req.params.id);
-      await pool.query(`UPDATE internship_rounds SET ${updates.join(', ')} WHERE id = ?`, params);
+      await pool.query(`UPDATE coop.internship_rounds SET updated_at = now(), ${updates.join(', ')} WHERE id = $${params.length}`, params);
     }
 
-    const [updated] = await pool.query('SELECT * FROM internship_rounds WHERE id = ?', [req.params.id]);
+    const [updated] = await pool.query(`SELECT * FROM ${INTERNSHIP_ROUNDS} internship_rounds WHERE id = $1`, [req.params.id]);
     res.json({ success: true, message: 'อัปเดตรอบฝึกงานสำเร็จ', data: updated[0] });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -175,9 +153,9 @@ router.put('/admin/internship-rounds/:id', authenticate, authorize('admin'), asy
 // DELETE /api/admin/internship-rounds/:id — ลบรอบ
 router.delete('/admin/internship-rounds/:id', authenticate, authorize('admin'), async (req, res) => {
   try {
-    const [existing] = await pool.query('SELECT id FROM internship_rounds WHERE id = ?', [req.params.id]);
+    const [existing] = await pool.query(`SELECT id FROM ${INTERNSHIP_ROUNDS} internship_rounds WHERE id = $1`, [req.params.id]);
     if (!existing[0]) return res.status(404).json({ success: false, message: 'ไม่พบรอบฝึกงาน' });
-    await pool.query('DELETE FROM internship_rounds WHERE id = ?', [req.params.id]);
+    await pool.query(`DELETE FROM coop.internship_rounds WHERE id = $1`, [req.params.id]);
     res.json({ success: true, message: 'ลบรอบฝึกงานสำเร็จ' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -188,7 +166,7 @@ router.delete('/admin/internship-rounds/:id', authenticate, authorize('admin'), 
 // body: { overwrite } — false (default) เติมเฉพาะคำร้องที่ยังไม่มีวันทางการ, true เขียนทับทั้งหมด
 router.post('/admin/internship-rounds/:id/apply', authenticate, authorize('admin'), async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM internship_rounds WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query(`SELECT * FROM ${INTERNSHIP_ROUNDS} internship_rounds WHERE id = $1`, [req.params.id]);
     const round = rows[0];
     if (!round) return res.status(404).json({ success: false, message: 'ไม่พบรอบฝึกงาน' });
 
@@ -198,19 +176,19 @@ router.post('/admin/internship-rounds/:id/apply', authenticate, authorize('admin
     }
 
     const overwrite = Boolean(req.body?.overwrite);
-    const [result] = await pool.query(
-      `UPDATE requests
-       SET internship_start_date = ?, internship_end_date = ?
-       WHERE JSON_UNQUOTE(JSON_EXTRACT(details, '$.internshipTerm')) IN (?)
-         AND status IN (?)
+    const [, result] = await pool.query(
+      `UPDATE coop.internships
+       SET updated_at = now(), internship_start_date = $1, internship_end_date = $2
+       WHERE (details #>> '{internshipTerm}') = ANY($3)
+         AND status = ANY($4)
          ${overwrite ? '' : 'AND internship_start_date IS NULL'}`,
       [round.startDate, round.endDate, termVariants, APPLICABLE_STATUSES]
     );
 
     res.json({
       success: true,
-      message: `นำรอบ "${round.title}" ไปใช้กับคำร้อง ${result.affectedRows} รายการแล้ว`,
-      data: { updated: result.affectedRows, overwrite },
+      message: `นำรอบ "${round.title}" ไปใช้กับคำร้อง ${result.rowCount} รายการแล้ว`,
+      data: { updated: result.rowCount, overwrite },
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

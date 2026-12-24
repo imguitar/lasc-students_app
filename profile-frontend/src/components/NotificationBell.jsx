@@ -48,17 +48,14 @@ const NotificationBell = () => {
     <div className="relative inline-block" ref={containerRef}>
       {/* Bell Button */}
       <button
+        type="button"
         onClick={toggleDropdown}
-        className={`relative p-2 rounded-xl transition-all duration-200 cursor-pointer ${
-          isOpen
-            ? 'bg-purple-100 text-purple-700 shadow-sm'
-            : 'text-purple-950 hover:text-purple-700 hover:bg-purple-100/50'
-        }`}
+        className={`pf-bell-btn${isOpen ? ' is-open' : ''}`}
         title="การแจ้งเตือน"
         aria-label="การแจ้งเตือน"
         aria-expanded={isOpen}
       >
-        <Bell size={20} className={unreadCount > 0 ? 'animate-bounce-subtle' : ''} />
+        <Bell size={18} className={unreadCount > 0 ? 'animate-bounce-subtle' : ''} />
 
         {/* Unread Badge */}
         {unreadCount > 0 && (

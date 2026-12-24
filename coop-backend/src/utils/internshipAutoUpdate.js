@@ -34,19 +34,19 @@ const END_DATE_EXPR = "internship_end_date";
 
 // หนังสือส่งตัวทางการจากแอดมิน: ฟอร์ม "กำหนดวัน+แนบหนังสือส่งตัว" ประทับ uploadedAt เสมอ
 // (dispatchLetter เป็นคอลัมน์เดียวกับหนังสือขอความอนุเคราะห์ — ใช้ uploadedAt เป็นตัวแยกว่าเป็นหนังสือส่งตัวจริง)
-const DISPATCH_LETTER_EXPR = "JSON_EXTRACT(dispatchLetter, '$.uploadedAt')";
+const DISPATCH_LETTER_EXPR = "(dispatch_letter ->> 'uploadedAt')";
 
 // ค้นหาคำร้องที่ถึงกำหนดวันเริ่มฝึกงานแล้ว แต่ยังไม่ได้เปลี่ยนสถานะ
 // เงื่อนไข: อนุมัติขั้นสุดท้ายแล้ว + แอดมินกำหนดวันทางการ + แนบหนังสือส่งตัวแล้ว + ถึงวัน (เวลาไทย)
 const findDueInternshipRequests = async (today = getBangkokToday()) => {
   const [rows] = await pool.query(
-    `SELECT id, studentId, studentName, company, position, status, internship_start_date, internship_end_date, ${START_DATE_EXPR} AS start_date
-     FROM requests
-     WHERE status IN (?)
+    `SELECT i.id, s.student_code AS "studentId", i.student_name AS "studentName", i.company_name AS company, i.position, i.status, internship_start_date, internship_end_date, ${START_DATE_EXPR} AS start_date
+     FROM coop.internships i JOIN public.students s ON s.id = i.student_id
+     WHERE i.status = ANY($1)
        AND ${START_DATE_EXPR} IS NOT NULL
-       AND ${START_DATE_EXPR} <= ?
+       AND ${START_DATE_EXPR} <= $2
        AND ${DISPATCH_LETTER_EXPR} IS NOT NULL
-     ORDER BY id`,
+     ORDER BY i.id`,
     [PRE_INTERNSHIP_STATUSES, today]
   );
   return rows;
@@ -55,12 +55,12 @@ const findDueInternshipRequests = async (today = getBangkokToday()) => {
 // ค้นหาคำร้องที่เลยวันสิ้นสุดฝึกงานแล้ว แต่ยังค้างสถานะกำลังฝึกงาน
 const findEndedInternshipRequests = async (today = getBangkokToday()) => {
   const [rows] = await pool.query(
-    `SELECT id, studentId, studentName, company, position, status, internship_start_date, internship_end_date, ${END_DATE_EXPR} AS end_date
-     FROM requests
-     WHERE status IN (?)
+    `SELECT i.id, s.student_code AS "studentId", i.student_name AS "studentName", i.company_name AS company, i.position, i.status, internship_start_date, internship_end_date, ${END_DATE_EXPR} AS end_date
+     FROM coop.internships i JOIN public.students s ON s.id = i.student_id
+     WHERE i.status = ANY($1)
        AND ${END_DATE_EXPR} IS NOT NULL
-       AND ${END_DATE_EXPR} < ?
-     ORDER BY id`,
+       AND ${END_DATE_EXPR} < $2
+     ORDER BY i.id`,
     [ACTIVE_INTERNSHIP_STATUSES, today]
   );
   return rows;
@@ -74,11 +74,11 @@ const autoUpdateInternshipStatuses = async ({ notify = true } = {}) => {
 
   if (due.length > 0) {
     await pool.query(
-      `UPDATE requests
-       SET status = 'ออกฝึกงาน'
-       WHERE status IN (?)
+      `UPDATE coop.internships
+       SET updated_at = now(), status = 'ออกฝึกงาน'
+       WHERE status = ANY($1)
          AND ${START_DATE_EXPR} IS NOT NULL
-         AND ${START_DATE_EXPR} <= ?
+         AND ${START_DATE_EXPR} <= $2
          AND ${DISPATCH_LETTER_EXPR} IS NOT NULL`,
       [PRE_INTERNSHIP_STATUSES, today]
     );
@@ -106,11 +106,11 @@ const autoUpdateInternshipStatuses = async ({ notify = true } = {}) => {
 
   if (ended.length > 0) {
     await pool.query(
-      `UPDATE requests
-       SET status = 'สิ้นสุดการฝึกงาน (รอประเมิน)'
-       WHERE status IN (?)
+      `UPDATE coop.internships
+       SET updated_at = now(), status = 'สิ้นสุดการฝึกงาน (รอประเมิน)'
+       WHERE status = ANY($1)
          AND ${END_DATE_EXPR} IS NOT NULL
-         AND ${END_DATE_EXPR} < ?`,
+         AND ${END_DATE_EXPR} < $2`,
       [ACTIVE_INTERNSHIP_STATUSES, today]
     );
 

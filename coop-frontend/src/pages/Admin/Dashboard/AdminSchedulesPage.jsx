@@ -1,5 +1,6 @@
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { CalendarRange, CalendarClock, CalendarDays, CalendarCheck, ChevronDown } from 'lucide-react';
+import PageHeader from '../../../components/PageHeader';
 import AdminInternshipRoundsModal from './AdminInternshipRoundsModal';
 import AdminHolidaysPanel from './AdminHolidaysPanel';
 import AdminEvaluationRoundsModal from './AdminEvaluationRoundsModal';
@@ -33,16 +34,18 @@ const AdminSchedulesPage = () => {
     document.getElementById(`sched-tab-${TABS[next].key}`)?.focus();
   };
 
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(`/admin-dashboard/schedules?tab=${activeKey}`)}`} replace />;
+  if (user.role !== 'admin') return <Navigate to="/" replace />;
+
   return (
     <main className="admin-main sched-page">
       <section className="sched-card sched-unified">
-      <header className="sched-header">
-        <span className="sched-header-icon" aria-hidden="true"><CalendarClock className="w-5 h-5" /></span>
-        <div className="min-w-0">
-          <h1 className="sched-title">จัดการกำหนดการและปฏิทิน</h1>
-          <p className="sched-desc">กำหนดรอบการฝึกงาน วันหยุดนักขัตฤกษ์ และกรอบเวลาการประเมินผลของระบบ</p>
-        </div>
-      </header>
+      <PageHeader
+        icon={CalendarClock}
+        title="จัดการกำหนดการและปฏิทิน"
+        subtitle="กำหนดรอบการฝึกงาน วันหยุดนักขัตฤกษ์ และกรอบเวลาการประเมินผลของระบบ"
+      />
 
       <div className="sched-tab-select-wrap">
         <select

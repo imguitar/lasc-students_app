@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap');
+@import './styles/profile-tokens.css';
 
 @tailwind base;
 @tailwind components;
@@ -26,28 +27,6 @@
     --input: 265 20% 92%;
     --ring: 265 85% 58%;
     --radius: 0.75rem;
-  }
-
-  .dark {
-    --background: 260 20% 10%;
-    --foreground: 270 20% 98%;
-    --card: 260 20% 12%;
-    --card-foreground: 270 20% 98%;
-    --popover: 260 20% 12%;
-    --popover-foreground: 270 20% 98%;
-    --primary: 265 85% 62%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 260 20% 16%;
-    --secondary-foreground: 270 20% 98%;
-    --muted: 260 20% 16%;
-    --muted-foreground: 265 10% 65%;
-    --accent: 43 96% 52%;
-    --accent-foreground: 260 20% 10%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 260 20% 18%;
-    --input: 260 20% 18%;
-    --ring: 265 85% 62%;
   }
 }
 

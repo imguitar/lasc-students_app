@@ -121,6 +121,10 @@ const ROUTE_CONFIG = {
     parent: { label: 'นักศึกษา', path: '/advisor-dashboard/students' },
     current: 'นักศึกษาในความดูแล',
   },
+  '/admin-dashboard/supervision': {
+    root: { label: 'หน้าหลัก', path: '/admin-dashboard' },
+    current: 'ตารางนิเทศงาน',
+  },
   '/advisor-dashboard/supervision': {
     root: { label: 'หน้าหลัก', path: '/advisor-dashboard' },
     parent: { label: 'นิเทศการฝึกงาน', path: '/advisor-dashboard/supervision' },
@@ -268,7 +272,7 @@ const Breadcrumb = () => {
                 {index > 0 && (
                   <span
                     aria-hidden="true"
-                    className="text-purple-300/40 select-none text-xs font-light px-0.5"
+                    className="text-purple-200/70 select-none text-xs font-light px-0.5"
                   >
                     /
                   </span>

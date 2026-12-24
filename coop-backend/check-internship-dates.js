@@ -1,3 +1,4 @@
+// ใช้ DATABASE_URL เดียวกับเซิร์ฟเวอร์ (PostgreSQL ของ lasc-erp)
 // Diagnostic: ตรวจคำร้องที่ถึงกำหนดวันเริ่ม/สิ้นสุดฝึกงานแต่สถานะยังไม่เปลี่ยน
 //   node check-internship-dates.js          — ดูรายการ (dry-run)
 //   node check-internship-dates.js --apply  — อัปเดตสถานะจริง ('ออกฝึกงาน' / 'สิ้นสุดการฝึกงาน (รอประเมิน)')
@@ -25,13 +26,10 @@ const fmtDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '-');
 
   // คำร้องที่อยู่ในสถานะก่อนฝึกงานทั้งหมด — ยึดวันทางการ (คอลัมน์) เท่านั้น ไม่ใช้ details.startDate
   const [candidates] = await pool.query(
-    `SELECT id, studentId, studentName, status,
-            internship_start_date, internship_end_date,
-            JSON_EXTRACT(dispatchLetter, '$.uploadedAt') AS dispatch_letter_at,
-            JSON_UNQUOTE(JSON_EXTRACT(details, '$.startDate')) AS details_startDate
-     FROM requests
-     WHERE status IN (?)
-     ORDER BY id`,
+    `SELECT i.id, s.student_code AS "studentId", i.status, i.internship_start_date, i.internship_end_date,
+            i.dispatch_letter ->> 'uploadedAt' AS dispatch_letter_at, i.details ->> 'startDate' AS "details_startDate"
+     FROM coop.internships i JOIN public.students s ON s.id = i.student_id
+     WHERE i.status = ANY($1) ORDER BY i.id`,
     [PRE_INTERNSHIP_STATUSES]
   );
 
@@ -55,12 +53,9 @@ const fmtDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '-');
   // คำร้องที่เลยวันสิ้นสุดแต่ยังค้างสถานะกำลังฝึกงาน — ยึดคอลัมน์ทางการเช่นกัน
   console.log('');
   const [activeRows] = await pool.query(
-    `SELECT id, studentId, studentName, status,
-            internship_end_date,
-            JSON_UNQUOTE(JSON_EXTRACT(details, '$.endDate')) AS details_endDate
-     FROM requests
-     WHERE status IN (?)
-     ORDER BY id`,
+    `SELECT i.id, s.student_code AS "studentId", i.status, i.internship_end_date, i.details ->> 'endDate' AS "details_endDate"
+     FROM coop.internships i JOIN public.students s ON s.id = i.student_id
+     WHERE i.status = ANY($1) ORDER BY i.id`,
     [ACTIVE_INTERNSHIP_STATUSES]
   );
   console.log(`คำร้องในสถานะกำลังฝึกงาน: ${activeRows.length} รายการ`);

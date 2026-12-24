@@ -15,42 +15,28 @@ const app = express();
 const server = http.createServer(app);
 
 // CORS Configuration — ต้องอยู่ก่อนสุด เพื่อให้ preflight OPTIONS ตอบกลับเสมอ
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean)
-  : null;
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:3000,http://127.0.0.1:3000')
+  .split(',').map((origin) => origin.trim()).filter(Boolean);
 
 const corsOptions = {
-  origin: allowedOrigins
-    ? function (origin, callback) {
-      // Allow requests with no origin (like mobile apps or curl requests)
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.indexOf(origin) !== -1) {
-        callback(null, true);
-      } else {
-        callback(new Error('Not allowed by CORS'));
-      }
-    }
-    : true, // ถ้าไม่ได้ตั้ง CORS_ORIGIN ให้สะท้อน origin กลับทุก domain (เหมือนเดิม)
+  origin(origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    // เซสชันเป็นคุกกี้ร่วมกับ lasc-erp จึงต้องปฏิเสธคำขอจากเว็บอื่นก่อนถึง route
+    callback(Object.assign(new Error('ไม่อนุญาตให้เรียกจากเว็บไซต์นี้'), { statusCode: 403 }));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  allowedHeaders: ['Content-Type', 'X-Requested-With'],
 };
 
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 
-app.use(express.json());
+app.use(express.json({ limit: '256kb' }));
 app.use(express.urlencoded({ extended: true }));
 
 
-
-// Check DB Connection only — ไม่ seed ตอน boot เพื่อป้องกันข้อมูลหาย
-// หากต้องการ seed ข้อมูลเริ่มต้น ให้รัน: npm run seed
-prisma.$connect()
-  .then(() => {
-    console.log('✅ Connected to MySQL Database (Prisma)');
-  })
-  .catch((err) => console.error('❌ Database connection error:', err));
 
 // Import Routes
 const authRoutes = require('./routes/auth.routes');
@@ -70,6 +56,8 @@ const newsEventRoutes = require('./routes/newsEvent.routes');
 const chatBoardRoutes = require('./routes/chatBoard.routes');
 const promotionRoutes = require('./routes/promotion.routes');
 const notificationRoutes = require('./routes/notification.routes');
+const { downloadNewsFile } = require('./utils/newsFiles');
+const { notifyLiveNews } = require('./controllers/newsEvent.controller');
 
 // Use Routes
 app.use('/api/auth', authRoutes);
@@ -89,6 +77,7 @@ app.use('/api/news-events', newsEventRoutes);
 app.use('/api/chat-board', chatBoardRoutes);
 app.use('/api/admin/student-promotion', promotionRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.get('/api/files/download', downloadNewsFile);
 
 // Serve uploaded files as static assets
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -116,10 +105,11 @@ app.get('/', (req, res) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({
+  const status = err.statusCode || err.status || 500;
+  if (status >= 500) console.error(err.stack);
+  res.status(status).json({
     success: false,
-    message: 'Something went wrong!',
+    message: status >= 500 ? 'เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์' : err.message,
     error: process.env.NODE_ENV === 'development' ? err.message : undefined
   });
 });
@@ -129,6 +119,12 @@ initSocket(server, corsOptions);
 
 const PORT = process.env.PORT || 5000;
 
-server.listen(PORT, () => {
-  console.log(`🚀 Server is running on port ${PORT} (with Socket.IO)`);
-});
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`🚀 Server is running on port ${PORT} (with Socket.IO)`);
+  });
+  // ข่าวที่ตั้งเวลาเผยแพร่ไว้: แจ้งเตือนเมื่อถึงเวลา
+  setInterval(() => notifyLiveNews().catch((error) => console.error('[News] แจ้งเตือนไม่สำเร็จ:', error.message)), 60000);
+}
+
+module.exports = server;

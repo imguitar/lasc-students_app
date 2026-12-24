@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { sendError } = require('../utils/registry');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -12,6 +13,34 @@ const getUserProfile = async (username) => {
     include: { department: true, faculty: true }
   });
 };
+
+const AUTHOR = { select: { profile_id: true, firstname: true, lastname: true, prefix: true, avatar_url: true } };
+const MESSAGE_INCLUDE = {
+  author: AUTHOR,
+  replyTo: {
+    select: {
+      id: true,
+      author: AUTHOR,
+      author_name: true,
+      author_role: true,
+      author_year: true,
+      message: true,
+      file_name: true,
+      image_url: true
+    }
+  },
+  reactions: { include: { user: { select: { profile_id: true } } }, orderBy: { id: 'asc' } }
+};
+
+// ฐานข้อมูลอ้างผู้เขียนด้วยบัญชี ส่วนหน้าเว็บเทียบเจ้าของข้อความด้วย profile_id
+const presentReaction = ({ user_account_id, user, ...reaction }) => ({ ...reaction, user_profile_id: user?.profile_id ?? null });
+const present = ({ author_account_id, replyTo, reactions, comments, ...row }) => ({
+  ...row,
+  author_profile_id: row.author?.profile_id ?? null,
+  ...(replyTo !== undefined ? { replyTo: replyTo && present(replyTo) } : {}),
+  ...(reactions ? { reactions: reactions.map(presentReaction) } : {}),
+  ...(comments ? { comments: comments.map(present) } : {})
+});
 
 // Helper for author display name
 const getAuthorDisplayName = (user, profile) => {
@@ -140,7 +169,8 @@ exports.getRooms = async (req, res) => {
           },
           messages: {
             orderBy: { id: 'desc' },
-            take: 1
+            take: 1,
+            include: { author: AUTHOR }
           }
         },
         orderBy: { department_id: 'asc' }
@@ -160,7 +190,7 @@ exports.getRooms = async (req, res) => {
             name: cleanRoomName(room.name, room.department?.department_name),
             description: room.description,
             member_count: memberCount,
-            last_message: room.messages[0] || null,
+            last_message: room.messages[0] ? present(room.messages[0]) : null,
             created_at: room.created_at,
             updated_at: room.updated_at
           };
@@ -189,7 +219,8 @@ exports.getRooms = async (req, res) => {
 
       const lastMessage = await prisma.chatMessage.findFirst({
         where: { room_id: room.id },
-        orderBy: { id: 'desc' }
+        orderBy: { id: 'desc' },
+        include: { author: AUTHOR }
       });
 
       rooms = [
@@ -201,7 +232,7 @@ exports.getRooms = async (req, res) => {
           name: cleanRoomName(room.name, room.department?.department_name),
           description: room.description,
           member_count: memberCount,
-          last_message: lastMessage || null,
+          last_message: lastMessage ? present(lastMessage) : null,
           created_at: room.created_at,
           updated_at: room.updated_at
         }
@@ -223,12 +254,7 @@ exports.getRooms = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching chat rooms:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงข้อมูลห้องแชท',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงข้อมูลห้องแชท');
   }
 };
 
@@ -285,12 +311,7 @@ exports.getRoomDetails = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching room details:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงข้อมูลห้องแชท',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงข้อมูลห้องแชท');
   }
 };
 
@@ -337,9 +358,9 @@ exports.getMessages = async (req, res) => {
 
     if (search) {
       whereClause.OR = [
-        { message: { contains: search } },
-        { author_name: { contains: search } },
-        { file_name: { contains: search } }
+        { message: { contains: search, mode: 'insensitive' } },
+        { author_name: { contains: search, mode: 'insensitive' } },
+        { file_name: { contains: search, mode: 'insensitive' } }
       ];
     }
 
@@ -347,30 +368,7 @@ exports.getMessages = async (req, res) => {
       where: whereClause,
       take: limit,
       orderBy: { id: 'desc' },
-      include: {
-        author: {
-          select: {
-            profile_id: true,
-            firstname: true,
-            lastname: true,
-            prefix: true,
-            avatar_url: true
-          }
-        },
-        replyTo: {
-          select: {
-            id: true,
-            author_profile_id: true,
-            author_name: true,
-            author_role: true,
-            author_year: true,
-            message: true,
-            file_name: true,
-            image_url: true
-          }
-        },
-        reactions: true
-      }
+      include: MESSAGE_INCLUDE
     });
 
     // Check if there are older messages
@@ -387,7 +385,7 @@ exports.getMessages = async (req, res) => {
     }
 
     // Reverse to display chronologically (oldest at top, newest at bottom)
-    const sortedMessages = messages.reverse();
+    const sortedMessages = messages.reverse().map(present);
 
     res.json({
       success: true,
@@ -396,12 +394,7 @@ exports.getMessages = async (req, res) => {
       data: sortedMessages
     });
   } catch (error) {
-    console.error('Error fetching chat messages:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงข้อความแชท',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงข้อความแชท');
   }
 };
 
@@ -452,9 +445,8 @@ exports.sendMessage = async (req, res) => {
       }
     }
 
-    const authorProfileId = profile ? profile.profile_id : req.user.username;
     const authorName = getAuthorDisplayName(req.user, profile);
-    const authorYear = calculateStudentYear(authorProfileId);
+    const authorYear = calculateStudentYear(profile?.profile_id);
 
     // Validate replyTo if provided
     let validReplyId = null;
@@ -472,10 +464,10 @@ exports.sendMessage = async (req, res) => {
 
     const fallbackMsg = trimmedMsg || (file_name ? `แนบไฟล์: ${file_name}` : 'แนบรูปภาพ');
 
-    const newMessage = await prisma.chatMessage.create({
+    const created = await prisma.chatMessage.create({
       data: {
         room_id: roomId,
-        author_profile_id: authorProfileId,
+        author_account_id: req.user.id,
         author_name: authorName,
         author_role: req.user.role,
         author_year: authorYear,
@@ -487,31 +479,10 @@ exports.sendMessage = async (req, res) => {
         image_url: image_url || null,
         reply_to_message_id: validReplyId
       },
-      include: {
-        author: {
-          select: {
-            profile_id: true,
-            firstname: true,
-            lastname: true,
-            prefix: true,
-            avatar_url: true
-          }
-        },
-        replyTo: {
-          select: {
-            id: true,
-            author_profile_id: true,
-            author_name: true,
-            author_role: true,
-            author_year: true,
-            message: true,
-            file_name: true,
-            image_url: true
-          }
-        },
-        reactions: true
-      }
+      include: MESSAGE_INCLUDE
     });
+
+    const newMessage = present(created);
 
     // Update room's updated_at
     await prisma.chatRoom.update({
@@ -531,12 +502,7 @@ exports.sendMessage = async (req, res) => {
       data: newMessage
     });
   } catch (error) {
-    console.error('Error sending chat message:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการส่งข้อความ',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการส่งข้อความ');
   }
 };
 
@@ -568,44 +534,23 @@ exports.editMessage = async (req, res) => {
     }
 
     // Only owner can edit message
-    if (req.user.username !== existingMessage.author_profile_id) {
+    if (req.user.id !== existingMessage.author_account_id) {
       return res.status(403).json({
         success: false,
         message: 'คุณสามารถแก้ไขได้เฉพาะข้อความของตนเองเท่านั้น'
       });
     }
 
-    const updated = await prisma.chatMessage.update({
+    const saved = await prisma.chatMessage.update({
       where: { id: messageId },
       data: {
         message: String(message).trim(),
         is_edited: true
       },
-      include: {
-        author: {
-          select: {
-            profile_id: true,
-            firstname: true,
-            lastname: true,
-            prefix: true,
-            avatar_url: true
-          }
-        },
-        replyTo: {
-          select: {
-            id: true,
-            author_profile_id: true,
-            author_name: true,
-            author_role: true,
-            author_year: true,
-            message: true,
-            file_name: true,
-            image_url: true
-          }
-        },
-        reactions: true
-      }
+      include: MESSAGE_INCLUDE
     });
+
+    const updated = present(saved);
 
     // Real-time broadcast
     const io = getIo();
@@ -619,12 +564,7 @@ exports.editMessage = async (req, res) => {
       data: updated
     });
   } catch (error) {
-    console.error('Error editing message:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการแก้ไขข้อความ',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการแก้ไขข้อความ');
   }
 };
 
@@ -646,7 +586,7 @@ exports.deleteMessage = async (req, res) => {
     }
 
     // Owner or Admin can delete
-    if (req.user.role !== 'admin' && req.user.username !== existingMessage.author_profile_id) {
+    if (req.user.role !== 'admin' && req.user.id !== existingMessage.author_account_id) {
       return res.status(403).json({
         success: false,
         message: 'คุณสามารถลบได้เฉพาะข้อความของตนเองเท่านั้น'
@@ -673,12 +613,7 @@ exports.deleteMessage = async (req, res) => {
       message: 'ลบข้อความเรียบร้อยแล้ว'
     });
   } catch (error) {
-    console.error('Error deleting message:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการลบข้อความ',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการลบข้อความ');
   }
 };
 
@@ -721,14 +656,13 @@ exports.toggleReaction = async (req, res) => {
       }
     }
 
-    const userProfileId = profile ? profile.profile_id : req.user.username;
     const userName = getAuthorDisplayName(req.user, profile);
 
     // Check if reaction already exists for this user
     const existing = await prisma.chatMessageReaction.findFirst({
       where: {
         message_id: messageId,
-        user_profile_id: userProfileId,
+        user_account_id: req.user.id,
         reaction_type
       }
     });
@@ -743,7 +677,7 @@ exports.toggleReaction = async (req, res) => {
       await prisma.chatMessageReaction.create({
         data: {
           message_id: messageId,
-          user_profile_id: userProfileId,
+          user_account_id: req.user.id,
           user_name: userName,
           reaction_type
         }
@@ -751,9 +685,11 @@ exports.toggleReaction = async (req, res) => {
     }
 
     // Fetch updated reactions
-    const allReactions = await prisma.chatMessageReaction.findMany({
-      where: { message_id: messageId }
-    });
+    const allReactions = (await prisma.chatMessageReaction.findMany({
+      where: { message_id: messageId },
+      include: { user: { select: { profile_id: true } } },
+      orderBy: { id: 'asc' }
+    })).map(presentReaction);
 
     // Real-time broadcast
     const io = getIo();
@@ -770,12 +706,7 @@ exports.toggleReaction = async (req, res) => {
       data: allReactions
     });
   } catch (error) {
-    console.error('Error toggling reaction:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการบันทึก Reaction',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการบันทึก Reaction');
   }
 };
 
@@ -806,12 +737,7 @@ exports.uploadAttachment = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error uploading chat attachment:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการอัปโหลดไฟล์',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการอัปโหลดไฟล์');
   }
 };
 
@@ -845,9 +771,9 @@ exports.getPosts = async (req, res) => {
 
     if (search && search.trim()) {
       whereClause.OR = [
-        { title: { contains: search.trim() } },
-        { content: { contains: search.trim() } },
-        { author_name: { contains: search.trim() } }
+        { title: { contains: search.trim(), mode: 'insensitive' } },
+        { content: { contains: search.trim(), mode: 'insensitive' } },
+        { author_name: { contains: search.trim(), mode: 'insensitive' } }
       ];
     }
 
@@ -857,15 +783,7 @@ exports.getPosts = async (req, res) => {
         department: {
           select: { id: true, department_id: true, department_name: true }
         },
-        author: {
-          select: {
-            profile_id: true,
-            firstname: true,
-            lastname: true,
-            prefix: true,
-            avatar_url: true
-          }
-        },
+        author: AUTHOR,
         _count: {
           select: { comments: true }
         }
@@ -875,17 +793,12 @@ exports.getPosts = async (req, res) => {
 
     res.json({
       success: true,
-      data: posts,
+      data: posts.map(present),
       userDepartment: profile?.department || null,
       isAdmin: userRole === 'admin'
     });
   } catch (error) {
-    console.error('Error fetching chat board posts:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงข้อมูลกระทู้',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงข้อมูลกระทู้');
   }
 };
 
@@ -901,26 +814,10 @@ exports.getPostById = async (req, res) => {
         department: {
           select: { id: true, department_id: true, department_name: true }
         },
-        author: {
-          select: {
-            profile_id: true,
-            firstname: true,
-            lastname: true,
-            prefix: true,
-            avatar_url: true
-          }
-        },
+        author: AUTHOR,
         comments: {
           include: {
-            author: {
-              select: {
-                profile_id: true,
-                firstname: true,
-                lastname: true,
-                prefix: true,
-                avatar_url: true
-              }
-            }
+            author: AUTHOR
           },
           orderBy: { created_at: 'asc' }
         }
@@ -945,15 +842,10 @@ exports.getPostById = async (req, res) => {
 
     res.json({
       success: true,
-      data: post
+      data: present(post)
     });
   } catch (error) {
-    console.error('Error fetching post by ID:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการดึงข้อมูลกระทู้',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการดึงข้อมูลกระทู้');
   }
 };
 
@@ -971,7 +863,6 @@ exports.createPost = async (req, res) => {
     let profile = await getUserProfile(req.user.username);
 
     let targetDeptId;
-    let authorProfileId;
     let authorName;
 
     if (userRole === 'admin') {
@@ -983,7 +874,6 @@ exports.createPost = async (req, res) => {
         const firstDept = await prisma.department.findFirst();
         targetDeptId = firstDept ? firstDept.id : 1;
       }
-      authorProfileId = profile ? profile.profile_id : 'admin1';
       authorName = getAuthorDisplayName(req.user, profile);
     } else {
       if (!profile || !profile.department_id) {
@@ -993,14 +883,13 @@ exports.createPost = async (req, res) => {
         });
       }
       targetDeptId = profile.department_id;
-      authorProfileId = profile.profile_id;
       authorName = getAuthorDisplayName(req.user, profile);
     }
 
     const newPost = await prisma.departmentPost.create({
       data: {
         department_id: targetDeptId,
-        author_profile_id: authorProfileId,
+        author_account_id: req.user.id,
         author_name: authorName,
         author_role: userRole,
         title: title.trim(),
@@ -1010,15 +899,7 @@ exports.createPost = async (req, res) => {
         department: {
           select: { id: true, department_id: true, department_name: true }
         },
-        author: {
-          select: {
-            profile_id: true,
-            firstname: true,
-            lastname: true,
-            prefix: true,
-            avatar_url: true
-          }
-        },
+        author: AUTHOR,
         _count: {
           select: { comments: true }
         }
@@ -1028,15 +909,10 @@ exports.createPost = async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'สร้างกระทู้เรียบร้อยแล้ว',
-      data: newPost
+      data: present(newPost)
     });
   } catch (error) {
-    console.error('Error creating chat board post:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการสร้างกระทู้',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการสร้างกระทู้');
   }
 };
 
@@ -1075,42 +951,28 @@ exports.addComment = async (req, res) => {
       }
     }
 
-    const authorProfileId = profile ? profile.profile_id : 'admin1';
     const authorName = getAuthorDisplayName(req.user, profile);
 
     const comment = await prisma.departmentComment.create({
       data: {
         post_id: postId,
-        author_profile_id: authorProfileId,
+        author_account_id: req.user.id,
         author_name: authorName,
         author_role: userRole,
         content: content.trim()
       },
       include: {
-        author: {
-          select: {
-            profile_id: true,
-            firstname: true,
-            lastname: true,
-            prefix: true,
-            avatar_url: true
-          }
-        }
+        author: AUTHOR
       }
     });
 
     res.status(201).json({
       success: true,
       message: 'ตอบกระทู้เรียบร้อยแล้ว',
-      data: comment
+      data: present(comment)
     });
   } catch (error) {
-    console.error('Error adding comment to post:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการตอบกระทู้',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการตอบกระทู้');
   }
 };
 
@@ -1131,8 +993,7 @@ exports.deletePost = async (req, res) => {
     }
 
     if (userRole !== 'admin') {
-      const profile = await getUserProfile(req.user.username);
-      if (!profile || profile.profile_id !== post.author_profile_id) {
+      if (req.user.id !== post.author_account_id) {
         return res.status(403).json({
           success: false,
           message: 'คุณสามารถลบได้เฉพาะกระทู้ของตนเองเท่านั้น'
@@ -1149,12 +1010,7 @@ exports.deletePost = async (req, res) => {
       message: 'ลบกระทู้เรียบร้อยแล้ว'
     });
   } catch (error) {
-    console.error('Error deleting chat board post:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการลบกระทู้',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการลบกระทู้');
   }
 };
 
@@ -1175,8 +1031,7 @@ exports.deleteComment = async (req, res) => {
     }
 
     if (userRole !== 'admin') {
-      const profile = await getUserProfile(req.user.username);
-      if (!profile || profile.profile_id !== comment.author_profile_id) {
+      if (req.user.id !== comment.author_account_id) {
         return res.status(403).json({
           success: false,
           message: 'คุณสามารถลบได้เฉพาะความคิดเห็นของตนเองเท่านั้น'
@@ -1193,11 +1048,6 @@ exports.deleteComment = async (req, res) => {
       message: 'ลบความคิดเห็นเรียบร้อยแล้ว'
     });
   } catch (error) {
-    console.error('Error deleting comment:', error);
-    res.status(500).json({
-      success: false,
-      message: 'เกิดข้อผิดพลาดในการลบความคิดเห็น',
-      error: error.message
-    });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการลบความคิดเห็น');
   }
 };

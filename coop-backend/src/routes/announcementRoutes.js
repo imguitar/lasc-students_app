@@ -1,110 +1,135 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
-const { authenticate, authorize } = require('../middlewares/auth');
+const { authenticate, authorize, sessionAccountId } = require('../middlewares/auth');
+const { requireNumericId } = require('../utils/helpers');
 
-// GET /api/public/announcements (no auth — for HomePage)
+/**
+ * ข่าวและประกาศ (อ่านเนื้อหาจาก student_app.news_events ซึ่งสร้างและจัดการในระบบฐานข้อมูลนักศึกษาที่เดียว)
+ * ส่วนการปักหมุด ลำดับการแสดง และซ่อนจากหน้าแรกของ coop แยกเก็บใน coop.news_display เพื่อไม่กระทบฝั่ง profile
+ */
+const PROFILE_WEB_URL = (process.env.PROFILE_PUBLIC_URL || 'http://127.0.0.1:3000/student-profile').replace(/\/+$/, '');
+const NEWS = `SELECT n.id, n.title, n.summary, n.content, n.category, n.image_url, n.gallery, n.attachments, n.external_url, n.cta_label,
+    n.is_pinned AS profile_is_pinned,
+    coalesce(d.coop_is_pinned, false) AS is_pinned,
+    coalesce(d.coop_is_pinned, false) AS coop_is_pinned,
+    coalesce(d.coop_sort_order, 0) AS coop_sort_order,
+    coalesce(d.coop_hidden_on_home, false) AS coop_hidden_on_home,
+    n.event_date, n.end_date, n.start_time, n.end_time, n.location, coalesce(n.publish_at, n.created_at) AS published_at, n.updated_at,
+    coalesce(n.author_name, nullif(concat_ws(' ', u.first_name, u.last_name), '')) AS author
+  FROM student_app.visible_news($1, 'coop') n
+  LEFT JOIN coop.news_display d ON d.news_id = n.id
+  LEFT JOIN student_app.users u ON u.id = n.created_by`;
+
+const NEWS_ORDER = 'ORDER BY coalesce(d.coop_is_pinned, false) DESC, coalesce(d.coop_sort_order, 0) ASC, published_at DESC, n.id DESC';
+
+// ไฟล์ของข่าวเก็บที่ profile-backend ในฐานข้อมูลเป็น path จึงต้องต่อที่อยู่ของ profile ก่อนส่งออก
+const absolute = (url) => (url && /^\/(?!\/)/.test(url) ? PROFILE_WEB_URL + url : url);
+const downloadUrl = ({ url, name }) => {
+  const key = /^\/api\/files\/download\?key=([^&]+)$/.exec(url)?.[1] || (url.startsWith('/uploads/news/') ? encodeURIComponent(url) : null);
+  return key ? `${PROFILE_WEB_URL}/api/files/download?key=${key}&name=${encodeURIComponent(name)}` : absolute(url);
+};
+const present = ({ image_url, ...row }) => ({
+  ...row,
+  cover_image: absolute(image_url),
+  gallery: row.gallery.map((file) => ({ ...file, url: absolute(file.url) })),
+  attachments: row.attachments.map((file) => ({ ...file, url: absolute(file.url), download_url: downloadUrl(file) })),
+});
+
+router.param('id', requireNumericId);
+
+// GET /api/public/announcements — เรียง coop_is_pinned DESC, coop_sort_order ASC, publish_at DESC
+// รองรับ ?home=1 เพื่อซ่อนข่าวที่ตั้งค่า coop_hidden_on_home = true
 router.get('/public/announcements', async (req, res) => {
   try {
-    const [rows] = await pool.query(
-      'SELECT * FROM announcements WHERE is_active = 1 ORDER BY is_pinned DESC, created_at DESC LIMIT 20'
-    );
-    res.json({ success: true, data: rows });
+    const onlyHome = req.query.home === '1' || req.query.home === 'true';
+    const whereClause = onlyHome ? 'WHERE NOT coalesce(d.coop_hidden_on_home, false)' : '';
+    const [rows] = await pool.query(`${NEWS} ${whereClause} ${NEWS_ORDER} LIMIT 200`, [await sessionAccountId(req)]);
+    res.json({ success: true, data: rows.map(({ content, ...row }) => present(row)) });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('[News]', error.message);
+    res.status(500).json({ success: false, message: 'โหลดข่าวไม่สำเร็จ' });
   }
 });
 
-// GET /api/public/announcements/:id (no auth — single announcement detail)
+// GET /api/public/announcements/:id
 router.get('/public/announcements/:id', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM announcements WHERE id = ? AND is_active = 1', [req.params.id]);
+    const [rows] = await pool.query(`${NEWS} WHERE n.id = $2`, [await sessionAccountId(req), req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบข่าว' });
-    res.json({ success: true, data: rows[0] });
+    res.json({ success: true, data: present(rows[0]) });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('[News]', error.message);
+    res.status(500).json({ success: false, message: 'โหลดข่าวไม่สำเร็จ' });
   }
 });
 
-// GET /api/announcements (admin — all announcements)
-router.get('/announcements', authenticate, authorize('admin'), async (req, res) => {
+// PATCH /api/announcements/coop-order (Admin only) — บันทึกลำดับการแสดงผลในหน้า coop แบบ transaction
+router.patch('/announcements/coop-order', authenticate, authorize('admin'), async (req, res) => {
+  const rawIds = Array.isArray(req.body?.ids)
+    ? req.body.ids
+    : (Array.isArray(req.body?.items) ? req.body.items.map((x) => x?.id) : null);
+
+  if (!rawIds || rawIds.length === 0) {
+    return res.status(400).json({ success: false, message: 'กรุณาส่งรายการรหัสข่าวที่ต้องการจัดลำดับ' });
+  }
+
+  const ids = rawIds.map((v) => Number(v));
+  if (ids.some((id) => !Number.isInteger(id) || id <= 0)) {
+    return res.status(400).json({ success: false, message: 'รหัสข่าวไม่ถูกต้อง' });
+  }
+
   try {
-    const [rows] = await pool.query('SELECT * FROM announcements ORDER BY is_pinned DESC, created_at DESC');
-    res.json({ success: true, data: rows });
+    await pool.transaction(async (db) => {
+      await db.query(
+        `INSERT INTO coop.news_display (news_id, coop_sort_order, updated_at)
+         SELECT n.id, o.position, now() FROM unnest($1::int[]) WITH ORDINALITY o(id, position) JOIN student_app.news_events n ON n.id = o.id
+         ON CONFLICT (news_id) DO UPDATE SET coop_sort_order = EXCLUDED.coop_sort_order, updated_at = now()`,
+        [[...new Set(ids)]]
+      );
+    });
+    res.json({ success: true, message: 'บันทึกลำดับข่าวเรียบร้อยแล้ว' });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('[News Order]', error.message);
+    res.status(500).json({ success: false, message: 'บันทึกลำดับข่าวไม่สำเร็จ' });
   }
 });
 
-// POST /api/announcements (admin — create)
-router.post('/announcements', authenticate, authorize('admin'), async (req, res) => {
+// PATCH /api/announcements/:id/coop-display (Admin only) — สลับ coop_is_pinned / coop_hidden_on_home
+router.patch('/announcements/:id/coop-display', authenticate, authorize('admin'), async (req, res) => {
+  const newsId = Number(req.params.id);
+  const hasPinned = req.body?.coop_is_pinned !== undefined;
+  const hasHidden = req.body?.coop_hidden_on_home !== undefined;
+
+  if (!hasPinned && !hasHidden) {
+    return res.status(400).json({ success: false, message: 'กรุณาระบุ coop_is_pinned หรือ coop_hidden_on_home' });
+  }
+
   try {
-    const { title, content, category, coverImage, is_pinned, is_active, link_url } = req.body;
-    if (!title || !content) {
-      return res.status(400).json({ success: false, message: 'กรุณาระบุหัวข้อและเนื้อหา' });
+    const [exists] = await pool.query(`SELECT id FROM student_app.news_events WHERE id = $1`, [newsId]);
+    if (!exists[0]) {
+      return res.status(404).json({ success: false, message: 'ไม่พบข่าวนี้' });
     }
-    const author = req.user?.name || req.user?.username || 'Admin';
-    const [result] = await pool.query(
-      'INSERT INTO announcements (title, content, category, coverImage, link_url, is_pinned, is_active, author) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [title, content, category || 'ทั่วไป', coverImage || null, (link_url && String(link_url).trim()) || null, is_pinned ? 1 : 0, is_active !== undefined ? (is_active ? 1 : 0) : 1, author]
+
+    const [current] = await pool.query(`SELECT coop_is_pinned, coop_hidden_on_home, coop_sort_order FROM coop.news_display WHERE news_id = $1`, [newsId]);
+    const nextPinned = hasPinned ? Boolean(req.body.coop_is_pinned) : Boolean(current[0]?.coop_is_pinned);
+    const nextHidden = hasHidden ? Boolean(req.body.coop_hidden_on_home) : Boolean(current[0]?.coop_hidden_on_home);
+
+    const [saved] = await pool.query(
+      `INSERT INTO coop.news_display (news_id, coop_is_pinned, coop_hidden_on_home, updated_at)
+       VALUES ($1, $2, $3, now())
+       ON CONFLICT (news_id) DO UPDATE
+         SET coop_is_pinned = EXCLUDED.coop_is_pinned,
+             coop_hidden_on_home = EXCLUDED.coop_hidden_on_home,
+             updated_at = now()
+       RETURNING news_id, coop_is_pinned, coop_sort_order, coop_hidden_on_home`,
+      [newsId, nextPinned, nextHidden]
     );
-    const [created] = await pool.query('SELECT * FROM announcements WHERE id = ?', [result.insertId]);
-    res.status(201).json({ success: true, message: 'สร้างข่าวประชาสัมพันธ์สำเร็จ', data: created[0] });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
 
-// PUT /api/announcements/:id (admin — update)
-router.put('/announcements/:id', authenticate, authorize('admin'), async (req, res) => {
-  try {
-    const { title, content, category, coverImage, is_pinned, is_active, link_url } = req.body;
-    await pool.query(
-      'UPDATE announcements SET title = ?, content = ?, category = ?, coverImage = ?, link_url = ?, is_pinned = ?, is_active = ? WHERE id = ?',
-      [title, content, category || 'ทั่วไป', coverImage || null, link_url !== undefined ? ((link_url && String(link_url).trim()) || null) : null, is_pinned ? 1 : 0, is_active !== undefined ? (is_active ? 1 : 0) : 1, req.params.id]
-    );
-    const [updated] = await pool.query('SELECT * FROM announcements WHERE id = ?', [req.params.id]);
-    if (!updated[0]) return res.status(404).json({ success: false, message: 'ไม่พบข่าว' });
-    res.json({ success: true, message: 'อัปเดตข่าวสำเร็จ', data: updated[0] });
+    res.json({ success: true, data: saved[0] });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// PATCH /api/announcements/:id/pin (admin — toggle pin)
-router.patch('/announcements/:id/pin', authenticate, authorize('admin'), async (req, res) => {
-  try {
-    const [rows] = await pool.query('SELECT is_pinned FROM announcements WHERE id = ?', [req.params.id]);
-    if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบข่าว' });
-    const newStatus = rows[0].is_pinned ? 0 : 1;
-    await pool.query('UPDATE announcements SET is_pinned = ? WHERE id = ?', [newStatus, req.params.id]);
-    res.json({ success: true, message: newStatus ? 'ปักหมุดข่าวแล้ว' : 'เลิกปักหมุดแล้ว', is_pinned: newStatus });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// DELETE /api/announcements/:id (admin — delete)
-router.delete('/announcements/:id', authenticate, authorize('admin'), async (req, res) => {
-  try {
-    const [result] = await pool.query('DELETE FROM announcements WHERE id = ?', [req.params.id]);
-    if (result.affectedRows === 0) return res.status(404).json({ success: false, message: 'ไม่พบข่าว' });
-    res.json({ success: true, message: 'ลบข่าวสำเร็จ' });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// PATCH /api/announcements/:id/toggle (admin — toggle active)
-router.patch('/announcements/:id/toggle', authenticate, authorize('admin'), async (req, res) => {
-  try {
-    const [rows] = await pool.query('SELECT is_active FROM announcements WHERE id = ?', [req.params.id]);
-    if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบข่าว' });
-    const newStatus = rows[0].is_active ? 0 : 1;
-    await pool.query('UPDATE announcements SET is_active = ? WHERE id = ?', [newStatus, req.params.id]);
-    res.json({ success: true, message: newStatus ? 'เปิดแสดงข่าวแล้ว' : 'ซ่อนข่าวแล้ว', is_active: newStatus });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('[News Display]', error.message);
+    res.status(500).json({ success: false, message: 'อัปเดตการแสดงผลข่าวไม่สำเร็จ' });
   }
 });
 

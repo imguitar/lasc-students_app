@@ -1,13 +1,13 @@
 const { Server } = require('socket.io');
-const jwt = require('jsonwebtoken');
 const prisma = require('./prismaClient');
+const { readCookie, findSessionUser } = require('./utils/session');
 
 let ioInstance = null;
 
 const initSocket = (server, corsOptions) => {
   const io = new Server(server, {
     cors: {
-      origin: corsOptions.origin || '*',
+      origin: corsOptions.origin,
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
     }
@@ -16,24 +16,13 @@ const initSocket = (server, corsOptions) => {
   // Socket Authentication Middleware
   io.use(async (socket, next) => {
     try {
-      let token = socket.handshake.auth?.token;
-      if (!token && socket.handshake.headers?.authorization) {
-        token = socket.handshake.headers.authorization.replace('Bearer ', '');
+      // เซสชันเดียวกับ REST: คุกกี้ของ lasc-erp ที่เบราว์เซอร์แนบมาตอนเชื่อมต่อ
+      const cookie = readCookie(socket.handshake.headers.cookie);
+      const session = cookie && await findSessionUser(cookie.token);
+      if (!session) {
+        return next(new Error('Authentication error: กรุณาเข้าสู่ระบบ'));
       }
-
-      if (!token) {
-        return next(new Error('Authentication error: Token required'));
-      }
-
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const user = await prisma.user.findUnique({
-        where: { id: decoded.userId },
-        select: { id: true, username: true, role: true, isActive: true }
-      });
-
-      if (!user || !user.isActive) {
-        return next(new Error('Authentication error: User not active or found'));
-      }
+      const { user } = session;
 
       const profile = await prisma.profile.findUnique({
         where: { profile_id: user.username },
@@ -53,7 +42,7 @@ const initSocket = (server, corsOptions) => {
       next();
     } catch (err) {
       console.warn('Socket auth failed:', err.message);
-      next(new Error('Authentication error: Invalid token'));
+      next(new Error('Authentication error'));
     }
   });
 

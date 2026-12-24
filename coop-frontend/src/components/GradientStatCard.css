@@ -1,7 +1,7 @@
 .stat-card {
     border-radius: 12px;
     padding: 18px 20px;
-    color: var(--text, #111);
+    color: var(--text, var(--coop-text));
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -11,7 +11,7 @@
 
 .gradient-stat {
     /* Force monochrome white gradient regardless of --accent variables */
-    background: linear-gradient(90deg, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0.86) 90%);
+    background: var(--coop-surface);
 }
 
 .gradient-stat::before {
@@ -22,7 +22,7 @@
     top: 10px;
     height: 6px;
     border-radius: 6px;
-    background: linear-gradient(90deg, rgba(0,0,0,0.06), rgba(0,0,0,0.03));
+    background: var(--coop-divider);
 }
 
 .stat-left h3 {
@@ -34,7 +34,7 @@
 .stat-left .big-number {
     margin: 8px 0 4px;
     font-size: 2.25rem;
-    color: var(--text, #111);
+    color: var(--text, var(--coop-text));
 }
 
 .stat-icon-box {

@@ -17,10 +17,11 @@ import RelocationSection from '../../../components/student/RelocationSection';
 import { RELOCATION_STATUS_LABEL } from '../../../components/RelocationStepper';
 import { getEffectiveInternshipStatus } from '../../../utils/internshipStatus';
 import StatusBadge from '../../../components/StatusBadge';
+import { isOffice, roleOf } from '../../../utils/roles';
 
 // chip สถานะคำร้องเปลี่ยนแหล่งฝึก — แสดงข้าง StatusBadge ทันทีที่มี relocation ค้างอยู่
 const RelocationStatusChip = ({ status }) => !status ? null : (
-  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-violet-50 text-violet-600 border border-violet-200/60">
+  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]">
     <ArrowRightLeft className="w-3 h-3" />
     ขอเปลี่ยนแหล่งฝึก{RELOCATION_STATUS_LABEL[status] ? ` · ${RELOCATION_STATUS_LABEL[status]}` : ''}
   </span>
@@ -122,7 +123,7 @@ const MyRequestsPage = () => {
     }
     const user = JSON.parse(userStr);
     // admin ไม่มีคำร้องของตัวเอง — กันพิมพ์ URL เข้าหน้านี้ตรงๆ
-    if (String(user.role || '').toLowerCase() === 'admin') {
+    if (isOffice(roleOf(user))) {
       navigate('/admin-dashboard', { replace: true });
       return null;
     }
@@ -273,15 +274,15 @@ const MyRequestsPage = () => {
               <div className="order-last flex flex-col gap-4 sm:gap-5 mt-6">
 
                 {/* 1) Overview Card — สถานประกอบการ + ช่วงเวลาฝึก + สถานะ */}
-                <div className="rounded-2xl bg-gradient-to-br from-purple-50/60 via-white to-slate-50 border border-purple-100 shadow-sm p-5 sm:p-6">
+                <div className="rounded-2xl bg-gradient-to-br from-[var(--coop-primary-soft)] via-[var(--coop-surface)] to-[var(--coop-surface-nested)] border border-[var(--coop-primary-soft-border)] shadow-sm p-5 sm:p-6">
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-xl bg-purple-100 flex items-center justify-center shrink-0">
-                        <BuildingOffice2Icon className="w-6 h-6 text-purple-700" />
+                      <div className="w-11 h-11 rounded-xl bg-[var(--coop-primary-soft)] flex items-center justify-center shrink-0">
+                        <BuildingOffice2Icon className="w-6 h-6 text-[var(--coop-primary)]" />
                       </div>
                       <div className="min-w-0">
-                        <h2 className="m-0 text-base sm:text-lg font-bold leading-tight truncate text-slate-800">{currentCompanyName}</h2>
-                        <p className="m-0 text-xs text-purple-700 font-semibold mt-0.5 truncate">{primaryRequest.position}</p>
+                        <h2 className="m-0 text-base sm:text-lg font-bold leading-tight truncate text-[var(--coop-text)]">{currentCompanyName}</h2>
+                        <p className="m-0 text-xs text-[var(--coop-primary)] font-semibold mt-0.5 truncate">{primaryRequest.position}</p>
                       </div>
                     </div>
                     {/* มือถือ: badge เรียงแถวใต้ชื่อบริษัท / desktop: ชิดขวาแถวเดียวกับชื่อ */}
@@ -292,19 +293,19 @@ const MyRequestsPage = () => {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
-                    <div className="rounded-xl bg-slate-50 border border-slate-100 px-3.5 py-2.5">
-                      <div className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold flex items-center gap-1.5"><EnvelopeIcon className="w-3.5 h-3.5" /> พี่เลี้ยง / ผู้ประสานงาน</div>
-                      <div className="text-xs font-medium mt-1 truncate text-slate-800">{currentMentor}</div>
-                      <div className="text-[11px] text-slate-500 truncate">{currentMentorEmail}</div>
+                    <div className="rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] px-3.5 py-2.5">
+                      <div className="text-[10px] uppercase tracking-wide text-[var(--coop-muted)] font-semibold flex items-center gap-1.5"><EnvelopeIcon className="w-3.5 h-3.5" /> พี่เลี้ยง / ผู้ประสานงาน</div>
+                      <div className="text-xs font-medium mt-1 truncate text-[var(--coop-text)]">{currentMentor}</div>
+                      <div className="text-[11px] text-[var(--coop-muted)] truncate">{currentMentorEmail}</div>
                     </div>
-                    <div className="rounded-xl bg-slate-50 border border-slate-100 px-3.5 py-2.5">
-                      <div className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold flex items-center gap-1.5"><CalendarDaysIcon className="w-3.5 h-3.5" /> ช่วงเวลาฝึกงาน</div>
-                      <div className="text-xs font-medium mt-1 text-slate-800">
+                    <div className="rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] px-3.5 py-2.5">
+                      <div className="text-[10px] uppercase tracking-wide text-[var(--coop-muted)] font-semibold flex items-center gap-1.5"><CalendarDaysIcon className="w-3.5 h-3.5" /> ช่วงเวลาฝึกงาน</div>
+                      <div className="text-xs font-medium mt-1 text-[var(--coop-text)]">
                         {internshipStart ? formatThaiDateTime(internshipStart).date : (matchingRound ? formatThaiDateTime(matchingRound.startDate).date : 'รอกำหนด')}
                         {' – '}
                         {internshipEnd ? formatThaiDateTime(internshipEnd).date : (matchingRound ? formatThaiDateTime(matchingRound.endDate).date : 'รอกำหนด')}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
+                      <div className="text-[11px] text-[var(--coop-muted)] mt-0.5">
                         {totalDays > 0
                           ? `ปฏิบัติงานแล้ว ${daysDone} / ${totalDays} วัน`
                           : matchingRound
@@ -312,15 +313,15 @@ const MyRequestsPage = () => {
                             : 'ยังไม่ได้กำหนดวันฝึกอย่างเป็นทางการ'}
                       </div>
                     </div>
-                    <div className="rounded-xl bg-slate-50 border border-slate-100 px-3.5 py-2.5">
-                      <div className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold flex items-center gap-1.5"><ClockIcon className="w-3.5 h-3.5" /> ความคืบหน้า</div>
-                      <div className="h-2 rounded-full bg-slate-200 mt-2 overflow-hidden">
+                    <div className="rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] px-3.5 py-2.5">
+                      <div className="text-[10px] uppercase tracking-wide text-[var(--coop-muted)] font-semibold flex items-center gap-1.5"><ClockIcon className="w-3.5 h-3.5" /> ความคืบหน้า</div>
+                      <div className="h-2 rounded-full bg-[var(--coop-surface-hover)] mt-2 overflow-hidden">
                         <div
                           className="h-full rounded-full bg-purple-600 transition-all"
                           style={{ width: `${totalDays > 0 ? Math.min(100, Math.round((daysDone / totalDays) * 100)) : 0}%` }}
                         />
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-1.5">{totalDays > 0 ? `${Math.min(100, Math.round((daysDone / totalDays) * 100))}% ของระยะเวลาฝึกงาน` : 'รอเริ่มฝึกงาน'}</div>
+                      <div className="text-[11px] text-[var(--coop-muted)] mt-1.5">{totalDays > 0 ? `${Math.min(100, Math.round((daysDone / totalDays) * 100))}% ของระยะเวลาฝึกงาน` : 'รอเริ่มฝึกงาน'}</div>
                     </div>
                   </div>
                 </div>
@@ -329,28 +330,28 @@ const MyRequestsPage = () => {
                 <RelocationSection request={primaryRequest} daysTrained={attendanceCounts.present + attendanceCounts.late} items={relocations} />
 
                 {/* 2) Digital Documents & Letters */}
-                <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-5 sm:p-6">
-                  <h3 className="text-base font-bold text-slate-900 m-0">เอกสารดิจิทัลและหนังสือราชการ</h3>
+                <div className="rounded-2xl bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-sm p-5 sm:p-6">
+                  <h3 className="text-base font-bold text-[var(--coop-text)] m-0">เอกสารดิจิทัลและหนังสือราชการ</h3>
                   <div className="h-1 w-10 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full mt-2 mb-4" />
                   <div className="flex flex-col gap-2.5">
-                    <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
-                      <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><PaperAirplaneIcon style={{ width: 18, height: 18 }} /></div>
+                    <div className="flex items-center gap-3 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-3.5">
+                      <div className="w-9 h-9 rounded-lg bg-[var(--coop-info-bg)] text-[var(--coop-info)] flex items-center justify-center shrink-0"><PaperAirplaneIcon style={{ width: 18, height: 18 }} /></div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-slate-800">หนังสือขอความอนุเคราะห์ฝึกงาน</div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                        <div className="text-sm font-semibold text-[var(--coop-text)]">หนังสือขอความอนุเคราะห์ฝึกงาน</div>
+                        <div className="text-[11px] text-[var(--coop-muted)] mt-0.5">
                           {letterSent ? `ส่งถึงอีเมลสถานประกอบการแล้ว${companyEmail ? ` (${companyEmail})` : ''}` : 'รอคณะดำเนินการอนุมัติและจัดส่ง'}
                         </div>
                       </div>
                       {letterSent
-                        ? <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200/60 shrink-0">ส่งแล้ว</span>
-                        : <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-100 text-slate-400 shrink-0">รอดำเนินการ</span>}
+                        ? <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)] shrink-0">ส่งแล้ว</span>
+                        : <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-[var(--coop-surface-nested)] text-[var(--coop-muted)] shrink-0">รอดำเนินการ</span>}
                     </div>
 
-                    <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
-                      <div className="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0"><DocumentTextIcon style={{ width: 18, height: 18 }} /></div>
+                    <div className="flex items-center gap-3 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-3.5">
+                      <div className="w-9 h-9 rounded-lg bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] flex items-center justify-center shrink-0"><DocumentTextIcon style={{ width: 18, height: 18 }} /></div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-slate-800">หนังสือส่งตัวนักศึกษา (PDF)</div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                        <div className="text-sm font-semibold text-[var(--coop-text)]">หนังสือส่งตัวนักศึกษา (PDF)</div>
+                        <div className="text-[11px] text-[var(--coop-muted)] mt-0.5">
                           {primaryRequest.dispatchLetter?.dataUrl ? 'พร้อมดาวน์โหลด' : 'จะพร้อมดาวน์โหลดเมื่อคำร้องผ่านการอนุมัติครบถ้วน'}
                         </div>
                       </div>
@@ -363,19 +364,19 @@ const MyRequestsPage = () => {
                           ดาวน์โหลด
                         </button>
                       ) : (
-                        <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-100 text-slate-400 shrink-0">รอดำเนินการ</span>
+                        <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-[var(--coop-surface-nested)] text-[var(--coop-muted)] shrink-0">รอดำเนินการ</span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
-                      <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><AcademicCapIcon style={{ width: 18, height: 18 }} /></div>
+                    <div className="flex items-center gap-3 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-3.5">
+                      <div className="w-9 h-9 rounded-lg bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] flex items-center justify-center shrink-0"><AcademicCapIcon style={{ width: 18, height: 18 }} /></div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-slate-800">ใบรับรองการฝึกงาน</div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                        <div className="text-sm font-semibold text-[var(--coop-text)]">ใบรับรองการฝึกงาน</div>
+                        <div className="text-[11px] text-[var(--coop-muted)] mt-0.5">
                           {isFinished ? 'ฝึกงานเสร็จสิ้น — ติดต่อฝ่ายฝึกประสบการณ์เพื่อรับเอกสาร' : 'พร้อมใช้งานเมื่อฝึกงานและการประเมินเสร็จสิ้น'}
                         </div>
                       </div>
-                      <span className={`text-[10px] font-bold px-2 py-1 rounded-full shrink-0 ${isFinished ? 'bg-amber-50 text-amber-600 border border-amber-200/60' : 'bg-slate-100 text-slate-400'}`}>
+                      <span className={`text-[10px] font-bold px-2 py-1 rounded-full shrink-0 ${isFinished ? 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border border-[var(--coop-warning-border)]' : 'bg-[var(--coop-surface-nested)] text-[var(--coop-muted)]'}`}>
                         {isFinished ? 'พร้อมรับ' : 'รอดำเนินการ'}
                       </span>
                     </div>
@@ -384,39 +385,39 @@ const MyRequestsPage = () => {
 
                 {/* 3) การนิเทศ (Supervision) */}
                 {supervisionAppt?.date && (
-                  <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-5 sm:p-6">
+                  <div className="rounded-2xl bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-sm p-5 sm:p-6">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-base font-bold text-slate-900 m-0">การนิเทศฝึกงาน</h3>
-                      <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ${supervisionStatusLabel === 'นิเทศเสร็จสิ้น' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/60' : 'bg-violet-50 text-violet-600 border border-violet-200/60'}`}>
+                      <h3 className="text-base font-bold text-[var(--coop-text)] m-0">การนิเทศฝึกงาน</h3>
+                      <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ${supervisionStatusLabel === 'นิเทศเสร็จสิ้น' ? 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)]' : 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]'}`}>
                         {supervisionStatusLabel}
                       </span>
                     </div>
                     <div className="h-1 w-10 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full mt-2 mb-4" />
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                      <div className="rounded-xl bg-slate-50/70 px-3.5 py-2.5">
-                        <p className="text-[10px] text-slate-400 m-0">วันนิเทศ (ตามเอกสารราชการ)</p>
-                        <p className="text-sm font-bold text-slate-800 mt-0.5 m-0">{formatThaiDateTime(supervisionAppt.date).date}</p>
+                      <div className="rounded-xl bg-[var(--coop-surface-nested)] px-3.5 py-2.5">
+                        <p className="text-[10px] text-[var(--coop-muted)] m-0">วันนิเทศ (ตามเอกสารราชการ)</p>
+                        <p className="text-sm font-bold text-[var(--coop-text)] mt-0.5 m-0">{formatThaiDateTime(supervisionAppt.date).date}</p>
                       </div>
-                      <div className="rounded-xl bg-slate-50/70 px-3.5 py-2.5">
-                        <p className="text-[10px] text-slate-400 m-0">อาจารย์ผู้นิเทศ</p>
-                        <p className="text-sm font-bold text-slate-800 mt-0.5 m-0">{supervisionAppt.advisorName || '-'}</p>
+                      <div className="rounded-xl bg-[var(--coop-surface-nested)] px-3.5 py-2.5">
+                        <p className="text-[10px] text-[var(--coop-muted)] m-0">อาจารย์ผู้นิเทศ</p>
+                        <p className="text-sm font-bold text-[var(--coop-text)] mt-0.5 m-0">{supervisionAppt.advisorName || '-'}</p>
                       </div>
-                      <div className="rounded-xl bg-slate-50/70 px-3.5 py-2.5">
-                        <p className="text-[10px] text-slate-400 m-0">รูปแบบ</p>
-                        <p className="text-sm font-bold text-slate-800 mt-0.5 m-0">{supervisionAppt.mode || '-'}</p>
+                      <div className="rounded-xl bg-[var(--coop-surface-nested)] px-3.5 py-2.5">
+                        <p className="text-[10px] text-[var(--coop-muted)] m-0">รูปแบบ</p>
+                        <p className="text-sm font-bold text-[var(--coop-text)] mt-0.5 m-0">{supervisionAppt.mode || '-'}</p>
                       </div>
                     </div>
                     {supervisionAppt.note && (
-                      <p className="text-xs text-slate-500 mt-3 m-0">หมายเหตุ: {supervisionAppt.note}</p>
+                      <p className="text-xs text-[var(--coop-muted)] mt-3 m-0">หมายเหตุ: {supervisionAppt.note}</p>
                     )}
                     {supervisionDocs.length > 0 && (
                       <ul className="mt-3 space-y-1.5 list-none p-0">
                         {supervisionDocs.map((doc) => (
-                          <li key={doc.id} className="flex items-center gap-2.5 rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
-                            <DocumentTextIcon style={{ width: 16, height: 16 }} className="text-purple-600 shrink-0" />
+                          <li key={doc.id} className="flex items-center gap-2.5 rounded-lg border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] px-3 py-2">
+                            <DocumentTextIcon style={{ width: 16, height: 16 }} className="text-[var(--coop-primary)] shrink-0" />
                             <div className="min-w-0 flex-1">
-                              <p className="text-[11px] font-medium text-slate-700 truncate m-0">{doc.name}</p>
-                              <p className="text-[10px] text-slate-400 m-0">{doc.type}</p>
+                              <p className="text-[11px] font-medium text-[var(--coop-text-secondary)] truncate m-0">{doc.name}</p>
+                              <p className="text-[10px] text-[var(--coop-muted)] m-0">{doc.type}</p>
                             </div>
                             <a
                               href={supervisionDocUrl(doc.url)}
@@ -434,8 +435,8 @@ const MyRequestsPage = () => {
                 )}
 
                 {/* 4) Attendance Analytics (AmCharts) */}
-                <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-5 sm:p-6">
-                  <h3 className="text-base font-bold text-slate-900 m-0">สถิติการเช็คชื่อเข้าฝึกงาน</h3>
+                <div className="rounded-2xl bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-sm p-5 sm:p-6">
+                  <h3 className="text-base font-bold text-[var(--coop-text)] m-0">สถิติการเช็คชื่อเข้าฝึกงาน</h3>
                   <div className="h-1 w-10 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full mt-2 mb-4" />
                   {totalCheckins > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
@@ -447,24 +448,24 @@ const MyRequestsPage = () => {
                         centerLabel={`${attendanceRate}%`}
                       />
                       <div className="flex flex-col gap-2.5">
-                        <div className="flex items-center justify-between rounded-xl bg-slate-50/70 px-3.5 py-2.5">
-                          <span className="text-xs text-slate-500">ชั่วโมงสะสม (8 ชม./วัน)</span>
-                          <span className="text-sm font-bold text-slate-800">{hoursAccrued}{hoursTotal ? ` / ${hoursTotal}` : ''} ชม.</span>
+                        <div className="flex items-center justify-between rounded-xl bg-[var(--coop-surface-nested)] px-3.5 py-2.5">
+                          <span className="text-xs text-[var(--coop-muted)]">ชั่วโมงสะสม (8 ชม./วัน)</span>
+                          <span className="text-sm font-bold text-[var(--coop-text)]">{hoursAccrued}{hoursTotal ? ` / ${hoursTotal}` : ''} ชม.</span>
                         </div>
-                        <div className="flex items-center justify-between rounded-xl bg-slate-50/70 px-3.5 py-2.5">
-                          <span className="text-xs text-slate-500">อัตราการเข้างาน</span>
-                          <span className="text-sm font-bold text-emerald-600">{attendanceRate}%</span>
+                        <div className="flex items-center justify-between rounded-xl bg-[var(--coop-surface-nested)] px-3.5 py-2.5">
+                          <span className="text-xs text-[var(--coop-muted)]">อัตราการเข้างาน</span>
+                          <span className="text-sm font-bold text-[var(--coop-success)]">{attendanceRate}%</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
-                          <div className="rounded-xl bg-emerald-50/70 px-3 py-2 text-center"><div className="text-base font-extrabold text-emerald-600">{attendanceCounts.present}</div><div className="text-[10px] text-slate-500">มาตรงเวลา</div></div>
-                          <div className="rounded-xl bg-amber-50/70 px-3 py-2 text-center"><div className="text-base font-extrabold text-amber-600">{attendanceCounts.late}</div><div className="text-[10px] text-slate-500">สาย</div></div>
-                          <div className="rounded-xl bg-sky-50/70 px-3 py-2 text-center"><div className="text-base font-extrabold text-sky-600">{attendanceCounts.leave}</div><div className="text-[10px] text-slate-500">ลา / หยุด</div></div>
-                          <div className="rounded-xl bg-rose-50/70 px-3 py-2 text-center"><div className="text-base font-extrabold text-rose-500">{attendanceCounts.absent}</div><div className="text-[10px] text-slate-500">ขาด</div></div>
+                          <div className="rounded-xl bg-[var(--coop-success-bg)] px-3 py-2 text-center"><div className="text-base font-extrabold text-[var(--coop-success)]">{attendanceCounts.present}</div><div className="text-[10px] text-[var(--coop-muted)]">มาตรงเวลา</div></div>
+                          <div className="rounded-xl bg-[var(--coop-warning-bg)] px-3 py-2 text-center"><div className="text-base font-extrabold text-[var(--coop-warning)]">{attendanceCounts.late}</div><div className="text-[10px] text-[var(--coop-muted)]">สาย</div></div>
+                          <div className="rounded-xl bg-[var(--coop-info-bg)] px-3 py-2 text-center"><div className="text-base font-extrabold text-[var(--coop-info)]">{attendanceCounts.leave}</div><div className="text-[10px] text-[var(--coop-muted)]">ลา / หยุด</div></div>
+                          <div className="rounded-xl bg-[var(--coop-danger-bg)] px-3 py-2 text-center"><div className="text-base font-extrabold text-[var(--coop-danger)]">{attendanceCounts.absent}</div><div className="text-[10px] text-[var(--coop-muted)]">ขาด</div></div>
                         </div>
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-xl bg-slate-50/70 border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">
+                    <div className="rounded-xl bg-[var(--coop-surface-nested)] border border-dashed border-[var(--coop-border)] py-8 text-center text-xs text-[var(--coop-muted)]">
                       ยังไม่มีข้อมูลการเช็คชื่อ — ระบบจะแสดงสถิติเมื่อเริ่มฝึกงานและบันทึกรายงานประจำวัน
                     </div>
                   )}
@@ -473,8 +474,8 @@ const MyRequestsPage = () => {
             )}
 
             {/* 1) คำร้องของฉัน — การ์ดสีขาวมาตรฐานครอบหัวข้อและรายการทั้งหมด */}
-            <section className="w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
-            <h3 className="text-base font-bold text-slate-900 m-0 mb-1">คำร้องของฉัน</h3>
+            <section className="w-full bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] shadow-sm p-4 sm:p-6">
+            <h3 className="text-base font-bold text-[var(--coop-text)] m-0 mb-1">คำร้องของฉัน</h3>
             <div className="h-1 w-10 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full mb-4" />
 
             {loading ? (
@@ -490,13 +491,13 @@ const MyRequestsPage = () => {
                   const submitted = formatThaiDateTime(getSubmittedAt(req));
                   const doneReloc = completedRelocFor(req.id);
                   return (
-                    <div key={req.id} className="w-full rounded-xl bg-white border border-slate-100 shadow-sm p-3.5">
+                    <div key={req.id} className="w-full rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-border)] shadow-sm p-3.5">
                       <div className="flex flex-col gap-1.5">
-                        <span className="text-sm font-bold text-slate-800 leading-snug min-w-0 break-words">
+                        <span className="text-sm font-bold text-[var(--coop-text)] leading-snug min-w-0 break-words">
                           {doneReloc?.new_company_name || req.companyName}
                         </span>
                         {doneReloc && (
-                          <span className="text-[10px] text-slate-400 -mt-1">ย้ายจาก {doneReloc.old_company || req.companyName}</span>
+                          <span className="text-[10px] text-[var(--coop-muted)] -mt-1">ย้ายจาก {doneReloc.old_company || req.companyName}</span>
                         )}
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StatusBadge status={getEffectiveInternshipStatus(req)} />
@@ -505,15 +506,15 @@ const MyRequestsPage = () => {
                       </div>
                       <div className="flex items-center justify-between gap-2.5 mt-2">
                         <div className="min-w-0">
-                          <div className="text-xs text-slate-600 truncate">{req.position}</div>
-                          <div className="text-[11px] text-slate-400 mt-0.5">{submitted.date} • {submitted.time}</div>
+                          <div className="text-xs text-[var(--coop-text-secondary)] truncate">{req.position}</div>
+                          <div className="text-[11px] text-[var(--coop-muted)] mt-0.5">{submitted.date} • {submitted.time}</div>
                         </div>
                         <IconButton
                           size="small"
                           onClick={(e) => handleToggleActionMenu(e, req.id)}
                           className="action-menu-trigger"
                           aria-label="จัดการคำร้อง"
-                          sx={{ p: 0.75, flexShrink: 0, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                          sx={{ p: 0.75, flexShrink: 0, color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
                         >
                           <MoreVertical className="w-4 h-4 stroke-[2]" />
                         </IconButton>
@@ -522,7 +523,7 @@ const MyRequestsPage = () => {
                   );
                 })
               ) : (
-                <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">ไม่พบข้อมูลคำร้อง</div>
+                <div className="rounded-xl border border-dashed border-[var(--coop-border)] py-8 text-center text-xs text-[var(--coop-muted)]">ไม่พบข้อมูลคำร้อง</div>
               )}
             </div>
 
@@ -546,7 +547,7 @@ const MyRequestsPage = () => {
                           {(() => { const doneReloc = completedRelocFor(req.id); return (
                             <span className="compact-text">
                               {doneReloc?.new_company_name || req.companyName}
-                              {doneReloc && <span className="block text-[10px] text-slate-400 font-normal">ย้ายจาก {doneReloc.old_company || req.companyName}</span>}
+                              {doneReloc && <span className="block text-[10px] text-[var(--coop-muted)] font-normal">ย้ายจาก {doneReloc.old_company || req.companyName}</span>}
                             </span>
                           ); })()}
                         </TableCell>
@@ -557,7 +558,7 @@ const MyRequestsPage = () => {
                             return (
                               <div className="compact-text">
                                 <div>{submitted.date}</div>
-                                <div className="text-slate-400">{submitted.time}</div>
+                                <div className="text-[var(--coop-muted)]">{submitted.time}</div>
                               </div>
                             );
                           })()}
@@ -568,11 +569,11 @@ const MyRequestsPage = () => {
                           {(req.status === 'ออกฝึกงาน' || req.status === 'กำลังออกฝึกงาน' || req.status === 'สิ้นสุดการฝึกงาน (รอประเมิน)' || req.status === 'ประเมินเสร็จแล้ว' || req.status === 'ฝึกงานเสร็จแล้ว') && (
                             <div style={{ marginTop: '8px', fontSize: '0.75rem', display: 'flex', flexDirection: 'column', gap: '4px', fontWeight: 500 }}>
                               {req.hasCompanyEval ?
-                                <span style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px' }}><CheckCircleIcon style={{width: 16, height: 16}}/> บริษัทประเมินแล้ว</span> :
-                                <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px' }}><ClockIcon style={{width: 16, height: 16}}/> บริษัทกำลังประเมิน</span>}
+                                <span style={{ color: 'var(--coop-success)', display: 'flex', alignItems: 'center', gap: '4px' }}><CheckCircleIcon style={{width: 16, height: 16}}/> บริษัทประเมินแล้ว</span> :
+                                <span style={{ color: 'var(--coop-warning)', display: 'flex', alignItems: 'center', gap: '4px' }}><ClockIcon style={{width: 16, height: 16}}/> บริษัทกำลังประเมิน</span>}
                               {req.hasAdvisorEval ?
-                                <span style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px' }}><CheckCircleIcon style={{width: 16, height: 16}}/> อาจารย์ประเมินแล้ว</span> :
-                                <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px' }}><ClockIcon style={{width: 16, height: 16}}/> อาจารย์กำลังประเมิน</span>}
+                                <span style={{ color: 'var(--coop-success)', display: 'flex', alignItems: 'center', gap: '4px' }}><CheckCircleIcon style={{width: 16, height: 16}}/> อาจารย์ประเมินแล้ว</span> :
+                                <span style={{ color: 'var(--coop-warning)', display: 'flex', alignItems: 'center', gap: '4px' }}><ClockIcon style={{width: 16, height: 16}}/> อาจารย์กำลังประเมิน</span>}
                             </div>
                           )}
                         </TableCell>
@@ -580,7 +581,7 @@ const MyRequestsPage = () => {
                           <button
                             type="button"
                             onClick={(e) => handleToggleActionMenu(e, req.id)}
-                            className="action-menu-trigger p-2 rounded-xl text-slate-500 hover:text-violet-600 hover:bg-violet-50 transition cursor-pointer border-none bg-transparent outline-none inline-flex items-center justify-center"
+                            className="action-menu-trigger p-2 rounded-xl text-[var(--coop-muted)] hover:text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] transition cursor-pointer border-none bg-transparent outline-none inline-flex items-center justify-center"
                             aria-label="ตัวเลือกการจัดการ"
                             title="จัดการ"
                           >
@@ -609,23 +610,20 @@ const MyRequestsPage = () => {
       {actionMenu.id && activeMenuRequest && createPortal(
         <div
           ref={menuPanelRef}
-          className="w-44 bg-white rounded-2xl p-1.5 border border-violet-100 z-[99] flex flex-col gap-0.5"
+          className="w-44 bg-[var(--coop-modal-bg)] rounded-2xl p-1.5 border border-[var(--coop-border)] shadow-[var(--coop-shadow-lg)] z-[99] flex flex-col gap-0.5"
           style={{
             position: 'fixed',
             top: actionMenu.top,
             left: actionMenu.left,
-            backgroundColor: '#ffffff',
-            boxShadow: '0 12px 32px rgba(124, 58, 237, 0.08)',
-            borderColor: '#ede9fe',
           }}
         >
           {/* รายการที่ 1: ดูรายละเอียด */}
           <Link
             to={`/dashboard/request/${activeMenuRequest.id}`}
             onClick={closeActionMenu}
-            className="group w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition text-left no-underline cursor-pointer"
+            className="group w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)] rounded-xl transition text-left no-underline cursor-pointer"
           >
-            <Eye className="w-4 h-4 text-slate-400 group-hover:text-violet-600 transition" />
+            <Eye className="w-4 h-4 text-[var(--coop-muted)] group-hover:text-[var(--coop-primary)] transition" />
             <span>ดูรายละเอียด</span>
           </Link>
 
@@ -640,19 +638,19 @@ const MyRequestsPage = () => {
                   activeMenuRequest.dispatchLetter.fileName || `หนังสือส่งตัว_${activeMenuRequest.companyName || 'ฝึกงาน'}.pdf`
                 );
               }}
-              className="group w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition text-left cursor-pointer border-none bg-transparent outline-none"
+              className="group w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)] rounded-xl transition text-left cursor-pointer border-none bg-transparent outline-none"
             >
-              <Download className="w-4 h-4 text-slate-400 group-hover:text-violet-600 transition" />
+              <Download className="w-4 h-4 text-[var(--coop-muted)] group-hover:text-[var(--coop-primary)] transition" />
               <span>ดาวน์โหลดเอกสาร</span>
             </button>
           ) : (
             <button
               type="button"
               disabled
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-300 rounded-xl cursor-not-allowed border-none bg-transparent"
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-muted)] rounded-xl cursor-not-allowed border-none bg-transparent"
               title="ยังไม่มีเอกสารหนังสือส่งตัว"
             >
-              <Download className="w-4 h-4 text-slate-300" />
+              <Download className="w-4 h-4 text-[var(--coop-muted)]" />
               <span>ดาวน์โหลดเอกสาร</span>
             </button>
           )}
@@ -660,13 +658,13 @@ const MyRequestsPage = () => {
           {/* เส้นคั่นบางๆ + รายการที่ 3: แก้ไขคำร้อง (แสดงเฉพาะคำร้องที่ยังแก้ไขได้เท่านั้น) */}
           {isStudentEditableStatus(activeMenuRequest.status) && (
             <>
-              <div className="border-t border-slate-100 my-0.5" />
+              <div className="border-t border-[var(--coop-border)] my-0.5" />
               <Link
                 to={`/dashboard/edit-request/${activeMenuRequest.id}`}
                 onClick={closeActionMenu}
-                className="group w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition text-left no-underline cursor-pointer"
+                className="group w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--coop-text-secondary)] hover:bg-[var(--coop-primary-soft)] hover:text-[var(--coop-primary)] rounded-xl transition text-left no-underline cursor-pointer"
               >
-                <Pencil className="w-4 h-4 text-violet-500" />
+                <Pencil className="w-4 h-4 text-[var(--coop-primary)]" />
                 <span>แก้ไขคำร้อง</span>
               </Link>
             </>

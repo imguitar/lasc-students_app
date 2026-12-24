@@ -84,11 +84,11 @@ const SignaturePad = ({ onChange, height = 160, label = 'ลงลายมื�
   };
 
   return (
-    <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/50 overflow-hidden">
+    <div className="rounded-2xl border-2 border-dashed border-[var(--coop-border)] bg-[var(--coop-surface-nested)] overflow-hidden">
       <div className="relative">
         <canvas
           ref={canvasRef}
-          className="block w-full touch-none cursor-crosshair bg-white"
+          className="coop-signature-ink block w-full touch-none cursor-crosshair bg-transparent"
           style={{ height }}
           onPointerDown={startDraw}
           onPointerMove={draw}
@@ -97,17 +97,17 @@ const SignaturePad = ({ onChange, height = 160, label = 'ลงลายมื�
         />
         {!hasInk && (
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <PenLine className="w-6 h-6 text-slate-300 mb-1.5" />
-            <span className="text-xs text-slate-400">{label}</span>
+            <PenLine className="w-6 h-6 text-[var(--coop-muted)] mb-1.5" />
+            <span className="text-xs text-[var(--coop-muted)]">{label}</span>
           </div>
         )}
       </div>
-      <div className="flex items-center justify-between px-3 py-1.5 border-t border-slate-100 bg-slate-50/70">
-        <span className="text-[10px] text-slate-400">ใช้นิ้วหรือเมาส์ลากเพื่อเซ็นชื่อ</span>
+      <div className="flex items-center justify-between px-3 py-1.5 border-t border-[var(--coop-border)] bg-[var(--coop-surface-nested)]">
+        <span className="text-[10px] text-[var(--coop-muted)]">ใช้นิ้วหรือเมาส์ลากเพื่อเซ็นชื่อ</span>
         <button
           type="button"
           onClick={clear}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-red-500 bg-transparent border-0 cursor-pointer py-0.5"
+          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--coop-muted)] hover:text-[var(--coop-danger)] bg-transparent border-0 cursor-pointer py-0.5"
         >
           <Eraser className="w-3.5 h-3.5" /> ล้าง
         </button>

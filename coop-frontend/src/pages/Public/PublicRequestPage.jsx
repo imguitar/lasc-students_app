@@ -87,7 +87,7 @@ const PublicRequestPage = () => {
 
   if (loading) {
     return (
-      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#f5f7fa' }}>
+      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'var(--coop-surface-nested)' }}>
         <CircularProgress />
       </Box>
     );
@@ -95,8 +95,8 @@ const PublicRequestPage = () => {
 
   if (error || !request) {
     return (
-      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#f5f7fa' }}>
-        <Paper elevation={0} sx={{ p: 5, borderRadius: 3, border: '1px solid #e0e0e0', textAlign: 'center' }}>
+      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'var(--coop-surface-nested)' }}>
+        <Paper elevation={0} sx={{ p: 5, borderRadius: 3, border: '1px solid var(--coop-border)', textAlign: 'center' }}>
           <Typography variant="h6" color="error">{error || 'ไม่พบข้อมูล'}</Typography>
         </Paper>
       </Box>
@@ -278,13 +278,13 @@ const PublicRequestPage = () => {
         : (details.internshipTerm || '');
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] py-8 px-4 sm:px-6 flex justify-center">
+    <div className="min-h-screen bg-[var(--coop-surface-nested)] py-8 px-4 sm:px-6 flex justify-center">
       <div className="w-full max-w-4xl space-y-6">
         {/* Header */}
-        <header className="bg-white rounded-[24px] p-6 sm:p-8 border border-slate-100 shadow-xs flex items-start justify-between gap-4">
+        <header className="bg-[var(--coop-surface)] rounded-[24px] p-6 sm:p-8 border border-[var(--coop-border)] shadow-xs flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight m-0">รายละเอียดคำร้องฝึกงาน</h2>
-            <p className="text-xs text-slate-400 mt-1 m-0">
+            <h2 className="text-xl sm:text-2xl font-bold text-[var(--coop-text)] tracking-tight m-0">รายละเอียดคำร้องฝึกงาน</h2>
+            <p className="text-xs text-[var(--coop-muted)] mt-1 m-0">
               เลขที่คำร้อง: {request.id} • ยื่นเมื่อ: {new Date(request.submittedDate).toLocaleDateString('th-TH')}
             </p>
             <div className="mt-2">{getStatusChip(request.status)}</div>
@@ -294,7 +294,7 @@ const PublicRequestPage = () => {
               type="button"
               onClick={() => setImageModal({ open: true, src: details.studentPhoto.dataUrl, title: `รูปถ่ายนักศึกษา: ${request.studentName}` })}
               title="คลิกเพื่อดูรูปขนาดเต็ม"
-              className="w-20 h-24 sm:w-24 sm:h-28 rounded-2xl border border-slate-200 overflow-hidden shadow-xs shrink-0 cursor-pointer p-0 bg-transparent"
+              className="w-20 h-24 sm:w-24 sm:h-28 rounded-2xl border border-[var(--coop-border)] overflow-hidden shadow-xs shrink-0 cursor-pointer p-0 bg-transparent"
             >
               <img src={details.studentPhoto.dataUrl} alt="รูปนักศึกษา" className="w-full h-full object-cover" />
             </button>
@@ -302,8 +302,8 @@ const PublicRequestPage = () => {
         </header>
 
         {/* ข้อมูลนักศึกษา */}
-        <section className="bg-white rounded-[24px] p-6 sm:p-8 border border-slate-100 shadow-xs space-y-5">
-          <h3 className="border-l-4 border-violet-600 pl-3 text-base font-bold text-slate-800 m-0">ข้อมูลนักศึกษา</h3>
+        <section className="bg-[var(--coop-surface)] rounded-[24px] p-6 sm:p-8 border border-[var(--coop-border)] shadow-xs space-y-5">
+          <h3 className="border-l-4 border-violet-600 pl-3 text-base font-bold text-[var(--coop-text)] m-0">ข้อมูลนักศึกษา</h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <InfoItem label="ชื่อ-นามสกุล" value={request.studentName} />
             <InfoItem label="รหัสนักศึกษา" value={request.studentId} />
@@ -322,8 +322,8 @@ const PublicRequestPage = () => {
         </section>
 
         {/* รายละเอียดสถานประกอบการ */}
-        <section className="bg-white rounded-[24px] p-6 sm:p-8 border border-slate-100 shadow-xs space-y-5">
-          <h3 className="border-l-4 border-violet-600 pl-3 text-base font-bold text-slate-800 m-0">รายละเอียดสถานประกอบการ</h3>
+        <section className="bg-[var(--coop-surface)] rounded-[24px] p-6 sm:p-8 border border-[var(--coop-border)] shadow-xs space-y-5">
+          <h3 className="border-l-4 border-violet-600 pl-3 text-base font-bold text-[var(--coop-text)] m-0">รายละเอียดสถานประกอบการ</h3>
           <div className="space-y-4">
             <InfoItem
               label="1. ชื่อบุคคล / ชื่อตำแหน่งงานติดต่อ / ผู้ประสานงานที่ติดต่อ"
@@ -347,8 +347,8 @@ const PublicRequestPage = () => {
         </section>
 
         {/* ความประสงค์และกำหนดวันฝึกงาน */}
-        <section className="bg-white rounded-[24px] p-6 sm:p-8 border border-slate-100 shadow-xs space-y-5">
-          <h3 className="border-l-4 border-violet-600 pl-3 text-base font-bold text-slate-800 m-0">ความประสงค์และกำหนดวันฝึกงาน</h3>
+        <section className="bg-[var(--coop-surface)] rounded-[24px] p-6 sm:p-8 border border-[var(--coop-border)] shadow-xs space-y-5">
+          <h3 className="border-l-4 border-violet-600 pl-3 text-base font-bold text-[var(--coop-text)] m-0">ความประสงค์และกำหนดวันฝึกงาน</h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <InfoItem label="ภาคการศึกษา / ช่วงฝึกงาน" value={internshipTermLabel || '-'} />
             <InfoItem
@@ -372,18 +372,18 @@ const PublicRequestPage = () => {
 
         {/* หนังสือขอความอนุเคราะห์ */}
         {dispatchLetter?.dataUrl && (
-          <section className="bg-white rounded-[24px] p-6 sm:p-8 border border-slate-100 shadow-xs space-y-5">
-            <h3 className="border-l-4 border-violet-600 pl-3 text-base font-bold text-slate-800 m-0">หนังสือขอความอนุเคราะห์</h3>
-            <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-100 flex items-center justify-between flex-wrap gap-3">
+          <section className="bg-[var(--coop-surface)] rounded-[24px] p-6 sm:p-8 border border-[var(--coop-border)] shadow-xs space-y-5">
+            <h3 className="border-l-4 border-violet-600 pl-3 text-base font-bold text-[var(--coop-text)] m-0">หนังสือขอความอนุเคราะห์</h3>
+            <div className="p-4 rounded-2xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-violet-50 border border-violet-100/80 flex items-center justify-center shrink-0 p-2.5">
-                  <FileText className="w-6 h-6 text-violet-600" />
+                <div className="w-11 h-11 rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center shrink-0 p-2.5">
+                  <FileText className="w-6 h-6 text-[var(--coop-primary)]" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-slate-800 truncate">
+                  <div className="text-sm font-bold text-[var(--coop-text)] truncate">
                     {dispatchLetter.fileName || 'หนังสือขอความอนุเคราะห์ฝึกประสบการณ์'}
                   </div>
-                  <div className="text-xs text-slate-400 mt-0.5">
+                  <div className="text-xs text-[var(--coop-muted)] mt-0.5">
                     แนบโดยผู้ดูแลระบบ • คลิกเพื่อเปิดอ่านหรือดาวน์โหลด
                   </div>
                 </div>
@@ -396,10 +396,9 @@ const PublicRequestPage = () => {
                     dispatchLetter.dataUrl,
                     `หนังสือขอความอนุเคราะห์_${request.studentId || ''}${dispatchLetter.fileName && dispatchLetter.fileName.includes('.') ? '.' + dispatchLetter.fileName.split('.').pop() : '.pdf'}`
                   )}
-                  className="text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer border-none flex items-center gap-1.5"
-                  style={{ backgroundColor: '#f5f3ff', color: '#6d28d9' }}
+                  className="text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-surface-hover)] rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer border border-[var(--coop-primary-soft-border)] flex items-center gap-1.5"
                 >
-                  <FileText className="w-4 h-4 text-violet-600" />
+                  <FileText className="w-4 h-4 text-[var(--coop-primary)]" />
                   <span>เปิดเอกสาร</span>
                 </button>
                 <button
@@ -408,10 +407,9 @@ const PublicRequestPage = () => {
                     dispatchLetter.dataUrl,
                     `หนังสือขอความอนุเคราะห์_${request.studentId || ''}${dispatchLetter.fileName && dispatchLetter.fileName.includes('.') ? '.' + dispatchLetter.fileName.split('.').pop() : '.pdf'}`
                   )}
-                  className="text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer border-none flex items-center gap-1.5"
-                  style={{ backgroundColor: '#f5f3ff', color: '#6d28d9' }}
+                  className="text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-surface-hover)] rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer border border-[var(--coop-primary-soft-border)] flex items-center gap-1.5"
                 >
-                  <ArrowDownTrayIcon className="w-4 h-4 text-violet-600" />
+                  <ArrowDownTrayIcon className="w-4 h-4 text-[var(--coop-primary)]" />
                   <span>ดาวน์โหลด</span>
                 </button>
               </div>
@@ -428,37 +426,37 @@ const PublicRequestPage = () => {
 
         {/* Accept Form — In-page Card แสดงถาวรเมื่อรอการตอบรับ */}
         {canRespond && (
-          <section className="bg-white rounded-3xl p-6 md:p-8 border border-slate-100 shadow-sm space-y-6 mt-6">
+          <section className="bg-[var(--coop-surface)] rounded-3xl p-6 md:p-8 border border-[var(--coop-border)] shadow-sm space-y-6 mt-6">
             {/* Card Header */}
             <div className="flex items-center gap-3">
-              <div className="bg-emerald-50 text-emerald-600 rounded-full p-2 shrink-0">
+              <div className="bg-[var(--coop-success-bg)] text-[var(--coop-success)] rounded-full p-2 shrink-0">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-tight m-0">
+                <h3 className="text-base sm:text-lg font-bold text-[var(--coop-text)] leading-tight m-0">
                   ยืนยันการตอบรับนักศึกษาเข้าฝึกประสบการณ์
                 </h3>
-                <p className="text-slate-500 text-sm m-0 mt-0.5">
+                <p className="text-[var(--coop-muted)] text-sm m-0 mt-0.5">
                   {request.studentName} {request.studentId ? `(${request.studentId})` : ''}
                 </p>
               </div>
             </div>
 
             {acceptForm.error && (
-              <div className="text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-medium">
+              <div className="text-xs text-[var(--coop-danger)] bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] p-2.5 rounded-xl font-medium">
                 {acceptForm.error}
               </div>
             )}
 
             {/* ส่วนที่ 1: อีเมลติดต่อของสถานประกอบการ / ผู้ประสานงาน */}
-            <div className="bg-violet-50/40 border border-violet-100/80 rounded-2xl p-3">
-              <label className="block text-xs font-semibold text-slate-800 mb-1.5 flex items-center justify-between">
+            <div className="bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-2xl p-3">
+              <label className="block text-xs font-semibold text-[var(--coop-text)] mb-1.5 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-violet-600" />
+                  <Mail className="w-3.5 h-3.5 text-[var(--coop-primary)]" />
                   <span>อีเมลติดต่อของสถานประกอบการ / ผู้ประสานงาน</span>
-                  <span className="text-rose-500 font-bold">*</span>
+                  <span className="text-[var(--coop-danger)] font-bold">*</span>
                 </span>
-                <span className="text-[10px] font-medium text-violet-600 bg-violet-100/60 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-medium text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] px-2 py-0.5 rounded-full">
                   ตรวจสอบหรือแก้ไขได้
                 </span>
               </label>
@@ -467,17 +465,17 @@ const PublicRequestPage = () => {
                 value={acceptForm.companyEmail}
                 onChange={(e) => setAcceptForm(prev => ({ ...prev, companyEmail: e.target.value, error: '' }))}
                 placeholder="เช่น hr@company.com หรือ contact@company.com"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-violet-100 focus:border-violet-500 outline-none text-slate-800 placeholder:text-slate-400"
+                className="w-full rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface)] px-3 py-2 text-xs focus:ring-2 focus:ring-violet-100 focus:border-violet-500 outline-none text-[var(--coop-text)] placeholder:text-[var(--coop-muted)]"
                 required
               />
-              <p className="text-[11px] text-slate-400 mt-1.5 mb-0">
+              <p className="text-[11px] text-[var(--coop-muted)] mt-1.5 mb-0">
                 * ระบบจะใช้อีเมลนี้ในการส่งหนังสือส่งตัว เอกสารประสานงาน และแบบประเมินผลการฝึกงานอัตโนมัติ
               </p>
             </div>
 
             {/* ส่วนที่ 2: สิ่งที่ต้องการให้นักศึกษาเตรียมตัว */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--coop-text-secondary)] mb-1.5">
                 สิ่งที่อยากให้นักศึกษาเตรียมตัว / เอกสารหรืออุปกรณ์ที่ต้องนำมา (ถ้ามี)
               </label>
               <textarea
@@ -485,32 +483,32 @@ const PublicRequestPage = () => {
                 value={acceptForm.studentPreparation}
                 onChange={(e) => setAcceptForm(prev => ({ ...prev, studentPreparation: e.target.value }))}
                 placeholder="เช่น โน้ตบุ๊กส่วนตัว, สำเนาบัตรประชาชน, ชุดสุภาพ ฯลฯ"
-                className="w-full rounded-2xl border border-slate-200 p-3 text-xs focus:ring-2 focus:ring-violet-100 focus:border-violet-500 outline-none transition resize-none placeholder:text-slate-400 text-slate-800"
+                className="w-full rounded-2xl border border-[var(--coop-border)] p-3 text-xs focus:ring-2 focus:ring-violet-100 focus:border-violet-500 outline-none transition resize-none placeholder:text-[var(--coop-muted)] text-[var(--coop-text)]"
               />
             </div>
 
             {/* ส่วนที่ 3: ลงนามลายมือชื่อ */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
-                  ลงนามลายมือชื่อผู้มีอำนาจ / ผู้ดูแลการฝึกงาน <span className="text-slate-400 font-normal">(ไม่บังคับ)</span>
+                <label className="block text-xs font-semibold text-[var(--coop-text-secondary)]">
+                  ลงนามลายมือชื่อผู้มีอำนาจ / ผู้ดูแลการฝึกงาน <span className="text-[var(--coop-muted)] font-normal">(ไม่บังคับ)</span>
                 </label>
                 <button
                   type="button"
                   onClick={clearSignature}
-                  className="text-[11px] font-medium text-slate-400 hover:text-rose-600 flex items-center gap-1 transition cursor-pointer bg-transparent border-none p-0"
+                  className="text-[11px] font-medium text-[var(--coop-muted)] hover:text-[var(--coop-danger)] flex items-center gap-1 transition cursor-pointer bg-transparent border-none p-0"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>ล้างลายมือชื่อ (Clear)</span>
                 </button>
               </div>
 
-              <div className="w-full h-40 border border-dashed border-violet-200 rounded-2xl bg-violet-50/20 relative overflow-hidden flex items-center justify-center">
+              <div className="w-full h-40 border border-dashed border-[var(--coop-primary-soft-border)] rounded-2xl bg-[var(--coop-primary-soft)] relative overflow-hidden flex items-center justify-center">
                 <canvas
                   ref={signatureCanvasRef}
                   width={500}
                   height={160}
-                  className="w-full h-full cursor-crosshair"
+                  className="coop-signature-ink w-full h-full cursor-crosshair"
                   style={{ touchAction: 'none' }}
                   onMouseDown={startDrawing}
                   onMouseMove={draw}
@@ -521,8 +519,8 @@ const PublicRequestPage = () => {
                   onTouchEnd={stopDrawing}
                 />
                 {!hasSignature && (
-                  <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center text-slate-300 gap-1.5">
-                    <PenTool className="w-5 h-5 text-slate-300 stroke-[1.5]" />
+                  <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center text-[var(--coop-muted)] gap-1.5">
+                    <PenTool className="w-5 h-5 text-[var(--coop-muted)] stroke-[1.5]" />
                     <span className="text-xs">วาดลายเซ็นสดลงในช่องนี้ (เซ็นด้วยเมาส์หรือนิ้วมือ)</span>
                   </div>
                 )}
@@ -532,38 +530,38 @@ const PublicRequestPage = () => {
             {/* ส่วนที่ 4: ข้อมูลผู้ลงนาม */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                  ชื่อ-นามสกุล ผู้ลงนาม <span className="text-rose-500">*</span>
+                <label className="block text-[11px] font-medium text-[var(--coop-text-secondary)] mb-1">
+                  ชื่อ-นามสกุล ผู้ลงนาม <span className="text-[var(--coop-danger)]">*</span>
                 </label>
                 <input
                   type="text"
                   value={acceptForm.signerName}
                   onChange={(e) => setAcceptForm(prev => ({ ...prev, signerName: e.target.value }))}
                   placeholder="เช่น นายสมศักดิ์ มั่นคง"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-violet-100 focus:border-violet-500 outline-none text-slate-800"
+                  className="w-full rounded-xl border border-[var(--coop-border)] px-3 py-2 text-xs focus:ring-2 focus:ring-violet-100 focus:border-violet-500 outline-none text-[var(--coop-text)]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                  ตำแหน่งผู้ลงนาม <span className="text-rose-500">*</span>
+                <label className="block text-[11px] font-medium text-[var(--coop-text-secondary)] mb-1">
+                  ตำแหน่งผู้ลงนาม <span className="text-[var(--coop-danger)]">*</span>
                 </label>
                 <input
                   type="text"
                   value={acceptForm.signerPosition}
                   onChange={(e) => setAcceptForm(prev => ({ ...prev, signerPosition: e.target.value }))}
                   placeholder="เช่น ผู้จัดการฝ่ายบุคคล / พี่เลี้ยงฝึกงาน"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-violet-100 focus:border-violet-500 outline-none text-slate-800"
+                  className="w-full rounded-xl border border-[var(--coop-border)] px-3 py-2 text-xs focus:ring-2 focus:ring-violet-100 focus:border-violet-500 outline-none text-[var(--coop-text)]"
                 />
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--coop-border)]">
               <button
                 type="button"
                 onClick={handleRejectOpen}
                 disabled={updating}
-                className="mr-auto text-sm font-medium text-rose-500 hover:text-rose-600 hover:bg-rose-50 px-4 py-2.5 rounded-xl transition cursor-pointer border-none bg-transparent disabled:opacity-50"
+                className="mr-auto text-sm font-medium text-[var(--coop-danger)] hover:text-[var(--coop-danger)] hover:bg-[var(--coop-danger-bg)] px-4 py-2.5 rounded-xl transition cursor-pointer border-none bg-transparent disabled:opacity-50"
               >
                 ปฏิเสธคำร้อง
               </button>
@@ -571,7 +569,7 @@ const PublicRequestPage = () => {
                 type="button"
                 onClick={resetAcceptForm}
                 disabled={updating}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-medium transition cursor-pointer bg-white disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl border border-[var(--coop-border)] text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] text-sm font-medium transition cursor-pointer bg-[var(--coop-surface)] disabled:opacity-50"
               >
                 ยกเลิก
               </button>
@@ -599,19 +597,19 @@ const PublicRequestPage = () => {
 
         {/* Company Response Info Display */}
         {(details.studentPreparation || details.signature || details.acceptanceDocument) && (
-          <section className="bg-white rounded-[24px] p-6 sm:p-8 border border-slate-100 shadow-xs space-y-5">
-            <h3 className="border-l-4 border-violet-600 pl-3 text-base font-bold text-slate-800 m-0">ข้อมูลการตอบรับจากสถานประกอบการ</h3>
+          <section className="bg-[var(--coop-surface)] rounded-[24px] p-6 sm:p-8 border border-[var(--coop-border)] shadow-xs space-y-5">
+            <h3 className="border-l-4 border-violet-600 pl-3 text-base font-bold text-[var(--coop-text)] m-0">ข้อมูลการตอบรับจากสถานประกอบการ</h3>
             <div className="space-y-4">
               {details.studentPreparation && (
                 <InfoItem label="สิ่งที่ให้นักศึกษาเตรียมตัวก่อนเริ่มฝึกงาน" value={details.studentPreparation} />
               )}
               {details.signature && (
                 <div className="min-w-0">
-                  <div className="text-xs text-slate-500 font-medium mb-1">ลายมือชื่อผู้มีอำนาจ / ผู้ดูแลการฝึกงาน</div>
-                  <div className="mt-2 p-3 bg-violet-50/30 border border-violet-100 rounded-2xl inline-block">
-                    <img src={details.signature} alt="ลายมือชื่อ" className="h-16 object-contain" />
+                  <div className="text-xs text-[var(--coop-muted)] font-medium mb-1">ลายมือชื่อผู้มีอำนาจ / ผู้ดูแลการฝึกงาน</div>
+                  <div className="mt-2 p-3 bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-2xl inline-block">
+                    <img src={details.signature} alt="ลายมือชื่อ" className="coop-signature-ink h-16 object-contain" />
                     {(details.signerName || details.signerPosition) && (
-                      <div className="text-xs text-slate-700 mt-1.5 font-medium">
+                      <div className="text-xs text-[var(--coop-text-secondary)] mt-1.5 font-medium">
                         {details.signerName}{details.signerPosition ? ` (${details.signerPosition})` : ''}
                       </div>
                     )}
@@ -619,19 +617,19 @@ const PublicRequestPage = () => {
                 </div>
               )}
               {details.acceptanceDocument?.url && (
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50/70 border border-slate-100">
-                  <div className="w-10 h-10 rounded-xl bg-violet-50 border border-violet-100/80 flex items-center justify-center shrink-0">
-                    <FileText className="w-5 h-5 text-violet-600" />
+                <div className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)]">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center shrink-0">
+                    <FileText className="w-5 h-5 text-[var(--coop-primary)]" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-slate-800 truncate">{details.acceptanceDocument.fileName || 'เอกสารตอบรับ'}</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">เอกสารยืนยันการตอบรับจากสถานประกอบการ</div>
+                    <div className="text-xs font-semibold text-[var(--coop-text)] truncate">{details.acceptanceDocument.fileName || 'เอกสารตอบรับ'}</div>
+                    <div className="text-[11px] text-[var(--coop-muted)] mt-0.5">เอกสารยืนยันการตอบรับจากสถานประกอบการ</div>
                   </div>
                   <a
-                    href={getUploadUrl(details.acceptanceDocument.url)}
+                    href={getUploadUrl(details.acceptanceDocument.url, responseToken)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 text-[11px] font-semibold transition no-underline shrink-0"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] text-[11px] font-semibold transition no-underline shrink-0"
                   >
                     เปิดดูเอกสาร
                   </a>
@@ -651,33 +649,33 @@ const PublicRequestPage = () => {
         PaperProps={{
           sx: {
             borderRadius: '28px',
-            border: '1px solid rgba(237, 233, 254, 0.8)',
+            border: '1px solid var(--coop-primary-soft-border)',
             boxShadow: '0 20px 60px rgba(124,58,237,0.12)',
             m: 2,
           },
         }}
       >
-        <div className="bg-white rounded-[28px] p-6 sm:p-7 w-full">
+        <div className="bg-[var(--coop-surface)] rounded-[28px] p-6 sm:p-7 w-full">
           <div className="flex items-start gap-3 mb-4">
-            <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center shrink-0">
-              <XCircle className="w-5 h-5 text-rose-500" />
+            <div className="w-10 h-10 rounded-2xl bg-[var(--coop-danger-bg)] border border-[var(--coop-danger-border)] flex items-center justify-center shrink-0">
+              <XCircle className="w-5 h-5 text-[var(--coop-danger)]" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-slate-800 m-0">ปฏิเสธคำร้องฝึกงาน</h3>
-              <p className="text-[11px] text-slate-400 mt-1 leading-relaxed m-0">
+              <h3 className="text-base font-bold text-[var(--coop-text)] m-0">ปฏิเสธคำร้องฝึกงาน</h3>
+              <p className="text-[11px] text-[var(--coop-muted)] mt-1 leading-relaxed m-0">
                 กรุณาระบุเหตุผลในการปฏิเสธ เพื่อแจ้งให้นักศึกษาและผู้ดูแลระบบทราบ
               </p>
             </div>
           </div>
 
-          <label className="text-xs font-medium text-slate-600 mb-1.5 block">
+          <label className="text-xs font-medium text-[var(--coop-text-secondary)] mb-1.5 block">
             เหตุผลในการปฏิเสธ
           </label>
           <textarea
             value={rejectDialog.reason}
             onChange={(e) => setRejectDialog((prev) => ({ ...prev, reason: e.target.value }))}
             placeholder="เช่น ตำแหน่งงานเต็มแล้ว, ไม่ตรงตามคุณสมบัติที่ต้องการ..."
-            className="w-full box-border rounded-2xl border border-slate-200 p-3 text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/15 focus:border-rose-400 resize-none h-24 text-slate-800 bg-white"
+            className="w-full box-border rounded-2xl border border-[var(--coop-border)] p-3 text-xs placeholder:text-[var(--coop-muted)] focus:outline-none focus:ring-2 focus:ring-rose-500/15 focus:border-rose-400 resize-none h-24 text-[var(--coop-text)] bg-[var(--coop-surface)]"
           />
 
           <div className="mt-5 flex flex-col-reverse sm:flex-row items-center justify-end gap-2">
@@ -761,8 +759,8 @@ const InfoItem = ({ label, value }) => {
 
   return (
     <div className="min-w-0">
-      <div className="text-xs text-slate-500 font-medium mb-1">{label}</div>
-      <div className="text-sm font-semibold text-slate-800 whitespace-pre-wrap break-words leading-relaxed">{normalizeValue(value)}</div>
+      <div className="text-xs text-[var(--coop-muted)] font-medium mb-1">{label}</div>
+      <div className="text-sm font-semibold text-[var(--coop-text)] whitespace-pre-wrap break-words leading-relaxed">{normalizeValue(value)}</div>
     </div>
   );
 };

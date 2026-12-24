@@ -6,21 +6,21 @@ const getBadgeClasses = (title) => {
 
   // หมวดสำเร็จการศึกษา / ศิษย์เก่า / สถานประกอบการ
   if (t.includes('สำเร็จ') || t.includes('ศิษย์เก่า') || t.includes('บริษัท') || t.includes('สถานประกอบการ')) {
-    return 'bg-blue-50 text-blue-600 border border-blue-100/80 rounded-xl p-2.5';
+    return 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border border-[var(--coop-info-border)] rounded-xl p-2.5';
   }
 
   // หมวดโครงการ / ปริญญานิพนธ์ / ไม่อนุมัติ / แจ้งเตือน
   if (t.includes('โครง') || t.includes('นิพนธ์') || t.includes('ไม่อนุมัติ') || t.includes('ปฏิเสธ') || t.includes('ขาด') || t.includes('สาย')) {
-    return 'bg-rose-50 text-rose-600 border border-rose-100/80 rounded-xl p-2.5';
+    return 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)] rounded-xl p-2.5';
   }
 
   // หมวดฝึกงาน / สหกิจ / แหล่งฝึก / อนุมัติ / เริ่มฝึก
   if (t.includes('ฝึกงาน') || t.includes('สหกิจ') || t.includes('แหล่งฝึก') || t.includes('อนุมัติ') || t.includes('ผ่าน') || t.includes('เสร็จ')) {
-    return 'bg-emerald-50 text-emerald-600 border border-emerald-100/80 rounded-xl p-2.5';
+    return 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)] rounded-xl p-2.5';
   }
 
   // หมวดนักศึกษา / ข้อมูลหลัก / ทั่วไป
-  return 'bg-purple-50 text-purple-600 border border-purple-100/80 rounded-xl p-2.5';
+  return 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)] rounded-xl p-2.5';
 };
 
 const StatCard = ({
@@ -39,18 +39,18 @@ const StatCard = ({
     <Card
       elevation={0}
       onClick={onClick}
-      className="bg-white rounded-2xl border border-slate-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)]"
+      className="stat-card"
       sx={{
         borderRadius: '1rem',
-        bgcolor: '#ffffff',
-        border: '1px solid #f1f5f9',
-        boxShadow: '0 2px 15px -3px rgba(0,0,0,0.04)',
+        bgcolor: 'var(--coop-surface)',
+        border: '1px solid var(--coop-border)',
+        boxShadow: 'var(--coop-shadow)',
         transition: 'all 0.2s ease',
         cursor: onClick ? 'pointer' : 'default',
         '&:hover': {
           transform: 'translateY(-2px)',
-          borderColor: '#e2e8f0',
-          boxShadow: '0 8px 20px -4px rgba(0,0,0,0.06)',
+          borderColor: 'var(--coop-border-strong)',
+          boxShadow: 'var(--coop-shadow-lg)',
         },
       }}
     >
@@ -65,7 +65,7 @@ const StatCard = ({
             <Typography
               variant="body2"
               sx={{
-                color: '#94a3b8',
+                color: 'var(--coop-muted)',
                 fontWeight: 600,
                 fontSize: '0.8125rem',
                 mb: 0.25,
@@ -77,7 +77,7 @@ const StatCard = ({
               variant={isText ? 'subtitle1' : 'h4'}
               sx={{
                 fontWeight: 800,
-                color: '#0f172a',
+                color: 'var(--coop-text)',
                 fontSize: isText ? '1.1rem' : '1.75rem',
                 letterSpacing: '-0.025em',
                 lineHeight: 1.15,

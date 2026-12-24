@@ -1,5 +1,5 @@
 .status-tracker-container {
-  background: #ffffff;
+  background: var(--coop-surface);
   border-radius: 12px;
   padding: 2rem;
   margin-bottom: 2rem;
@@ -12,8 +12,8 @@
   text-align: left;
   margin-bottom: 2rem;
   font-size: 1.25rem;
-  color: #111111;
-  border-bottom: 1px solid #e5e7eb;
+  color: var(--coop-text);
+  border-bottom: 1px solid var(--coop-border);
   padding-bottom: 1rem;
 }
 
@@ -28,7 +28,7 @@
   width: calc(100% - 44px);
   margin: 26px auto -22px;
   height: 8px;
-  background: #e5e7eb;
+  background: var(--coop-surface-hover);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -63,14 +63,14 @@
 .linear-step-icon {
   width: 40px;
   height: 40px;
-  background: #ffffff;
-  border: 2px solid #d1d5db;
+  background: var(--coop-surface);
+  border: 2px solid var(--coop-border);
   border-radius: 50%;
   display: flex;
   justify-content: center;
   align-items: center;
   font-size: calc(1.2rem * var(--tracker-scale));
-  color: #6b7280;
+  color: var(--coop-muted);
   transition: all 0.3s;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
@@ -79,39 +79,39 @@
   margin-top: 8px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #6b7280;
+  color: var(--coop-muted);
 }
 
 .linear-step-item.active .linear-step-icon {
-  border-color: #111111;
-  color: #111111;
-  background: #ffffff;
+  border-color: var(--coop-primary-solid);
+  color: var(--coop-text);
+  background: var(--coop-surface);
   box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.15);
   transform: scale(1.05);
 }
 
 .linear-step-item.active .linear-step-label {
-  color: #111111;
+  color: var(--coop-text);
 }
 
 .linear-step-item.completed .linear-step-icon {
   border-color: #6b7280;
-  background: #ffffff;
-  color: #374151;
+  background: var(--coop-surface);
+  color: var(--coop-text-secondary);
 }
 
 .linear-step-item.completed .linear-step-label {
-  color: #374151;
+  color: var(--coop-text-secondary);
 }
 
 .linear-step-item.rejected .linear-step-icon {
   border-color: #6b7280;
-  background: #ffffff;
-  color: #374151;
+  background: var(--coop-surface);
+  color: var(--coop-text-secondary);
 }
 
 .linear-step-item.rejected .linear-step-label {
-  color: #374151;
+  color: var(--coop-text-secondary);
 }
 
 .linear-tracker-summary {
@@ -120,13 +120,13 @@
 
 .linear-tracker-summary h3 {
   font-size: 1.7rem;
-  color: #111111;
+  color: var(--coop-text);
   margin: 0 0 0.4rem;
 }
 
 .linear-tracker-summary p {
   font-size: 1.05rem;
-  color: #333333;
+  color: var(--coop-text);
   margin: 0;
 }
 
@@ -141,7 +141,7 @@
 
 .mono-emoji {
   font-family: "Segoe UI Symbol", "Noto Sans Symbols", "Apple Symbols", sans-serif;
-  color: #9ca3af;
+  color: var(--coop-muted);
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -150,22 +150,22 @@
 
 .progress-emoji {
   font-size: 1.1rem;
-  color: #6b7280;
+  color: var(--coop-muted);
 }
 
 .progress-emoji-inline {
   font-size: 0.95rem;
-  color: #9ca3af;
+  color: var(--coop-muted);
 }
 
 .no-request-emoji {
   font-size: 5rem;
-  color: #d1d5db;
+  color: var(--coop-muted);
 }
 
 .no-request-tracker .step-circle.start {
-  border-color: #111111;
-  background: #f3f4f6;
+  border-color: var(--coop-primary-solid);
+  background: var(--coop-surface-nested);
   width: 80px;
   height: 80px;
   font-size: 2.5rem;
@@ -179,7 +179,7 @@
   margin-top: 1rem;
   display: inline-block;
   padding: 0.5rem 1.5rem;
-  background: #111111;
+  background: var(--coop-primary-solid);
   color: #ffffff;
   text-decoration: none;
   border-radius: 6px;
@@ -188,7 +188,7 @@
 }
 
 .btn-primary-small:hover {
-  background: #000000;
+  background: #6d28d9;
   transform: translateY(-1px);
 }
 

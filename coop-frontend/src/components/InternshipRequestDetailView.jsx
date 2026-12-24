@@ -8,15 +8,15 @@ import '../pages/Admin/Shared/RequestDetailsPage.css';
 
 // โทนสี badge ตามขั้นตอนคำร้องเปลี่ยนสถานที่ฝึกงาน
 const RELOC_BADGE = {
-  submitted_waiting_company: 'bg-amber-50 text-amber-600 border-amber-200',
-  company_approved_waiting_advisor: 'bg-amber-50 text-amber-600 border-amber-200',
-  submitted_waiting_advisor: 'bg-amber-50 text-amber-600 border-amber-200',
-  advisor_approved_waiting_admin: 'bg-sky-50 text-sky-600 border-sky-200',
-  admin_approved_generating_request_letter: 'bg-violet-50 text-violet-600 border-violet-200',
-  waiting_company_acceptance: 'bg-blue-50 text-blue-600 border-blue-200',
-  company_accepted_generating_dispatch_letter: 'bg-indigo-50 text-indigo-600 border-indigo-200',
-  completed: 'bg-emerald-50 text-emerald-600 border-emerald-200',
-  rejected: 'bg-red-50 text-red-500 border-red-200',
+  submitted_waiting_company: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]',
+  company_approved_waiting_advisor: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]',
+  submitted_waiting_advisor: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]',
+  advisor_approved_waiting_admin: 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border-[var(--coop-info-border)]',
+  admin_approved_generating_request_letter: 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border-[var(--coop-primary-soft-border)]',
+  waiting_company_acceptance: 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border-[var(--coop-info-border)]',
+  company_accepted_generating_dispatch_letter: 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border-[var(--coop-primary-soft-border)]',
+  completed: 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border-[var(--coop-success-border)]',
+  rejected: 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border-[var(--coop-danger-border)]',
 };
 
 export const formatThaiDate = (value) =>
@@ -111,36 +111,36 @@ const InternshipRequestDetailView = ({
         <h3>รายละเอียดสถานประกอบการ</h3>
         {/* Relocation History Banner — แจ้งชัดเจนว่านักศึกษาย้ายสถานที่ฝึกงานแล้ว */}
         {placement.relocated && (
-          <div className="bg-violet-50/70 border border-violet-200/80 rounded-2xl p-4 mb-4 space-y-2">
-            <p className="text-xs font-bold text-violet-800 m-0 flex items-center gap-1.5">
-              <Building2 className="w-4 h-4 text-violet-600" />
+          <div className="bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-2xl p-4 mb-4 space-y-2">
+            <p className="text-xs font-bold text-[var(--coop-primary)] m-0 flex items-center gap-1.5">
+              <Building2 className="w-4 h-4 text-[var(--coop-primary)]" />
               สถานประกอบการปัจจุบัน (ได้รับการอนุมัติย้ายแล้ว)
             </p>
             {placement.previousCompany && (
-              <p className="text-[11px] font-semibold text-violet-700 m-0 flex items-center gap-1 flex-wrap">
-                <ArrowRight className="w-3.5 h-3.5 text-violet-500" />
+              <p className="text-[11px] font-semibold text-[var(--coop-primary)] m-0 flex items-center gap-1 flex-wrap">
+                <ArrowRight className="w-3.5 h-3.5 text-[var(--coop-primary)]" />
                 ย้ายสถานที่ฝึกงานจาก: {placement.previousCompany}
-                <ArrowRight className="w-3.5 h-3.5 text-violet-500" />
+                <ArrowRight className="w-3.5 h-3.5 text-[var(--coop-primary)]" />
                 {placement.companyName}
                 {placement.effectiveDate ? ` (มีผล ${formatThaiDate(placement.effectiveDate)})` : ''}
               </p>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-              <p className="m-0 text-slate-600"><span className="text-slate-400">ชื่อหน่วยงานปัจจุบัน:</span> <strong className="text-violet-900">{placement.companyName}</strong></p>
-              <p className="m-0 text-slate-600"><span className="text-slate-400">ตำแหน่ง:</span> <strong className="text-slate-700">{details.position || request.position || '-'}</strong></p>
-              <p className="m-0 text-slate-600 flex items-center gap-1">
-                <CalendarClock className="w-3.5 h-3.5 text-violet-400" />
-                <span className="text-slate-400">ช่วงฝึกใหม่:</span>
-                <strong className="text-slate-700">
+              <p className="m-0 text-[var(--coop-text-secondary)]"><span className="text-[var(--coop-muted)]">ชื่อหน่วยงานปัจจุบัน:</span> <strong className="text-[var(--coop-primary)]">{placement.companyName}</strong></p>
+              <p className="m-0 text-[var(--coop-text-secondary)]"><span className="text-[var(--coop-muted)]">ตำแหน่ง:</span> <strong className="text-[var(--coop-text-secondary)]">{details.position || request.position || '-'}</strong></p>
+              <p className="m-0 text-[var(--coop-text-secondary)] flex items-center gap-1">
+                <CalendarClock className="w-3.5 h-3.5 text-[var(--coop-primary)]" />
+                <span className="text-[var(--coop-muted)]">ช่วงฝึกใหม่:</span>
+                <strong className="text-[var(--coop-text-secondary)]">
                   {placement.startDate && placement.endDate
                     ? `${formatThaiDate(placement.startDate)} – ${formatThaiDate(placement.endDate)}`
                     : 'รอกำหนดวันฝึกงาน'}
                 </strong>
               </p>
-              <p className="m-0 text-slate-600 flex items-center gap-1">
-                <User className="w-3.5 h-3.5 text-violet-400" />
-                <span className="text-slate-400">ผู้ประสานงาน/พี่เลี้ยง:</span>
-                <strong className="text-slate-700">{placement.mentorLine || '-'}</strong>
+              <p className="m-0 text-[var(--coop-text-secondary)] flex items-center gap-1">
+                <User className="w-3.5 h-3.5 text-[var(--coop-primary)]" />
+                <span className="text-[var(--coop-muted)]">ผู้ประสานงาน/พี่เลี้ยง:</span>
+                <strong className="text-[var(--coop-text-secondary)]">{placement.mentorLine || '-'}</strong>
               </p>
             </div>
           </div>
@@ -167,7 +167,7 @@ const InternshipRequestDetailView = ({
           <div className="detail-item" style={{ gridColumn: '1 / -1' }}>
             <span className="detail-label">อีเมลผู้ประเมินจากสถานประกอบการ (สำหรับส่งแบบประเมิน)</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '4px', flexWrap: 'wrap' }}>
-              <span className="detail-value" style={{ fontWeight: 600, color: (request.evaluator_email || details.evaluatorEmail) ? '#1e293b' : '#94a3b8' }}>
+              <span className="detail-value" style={{ fontWeight: 600, color: (request.evaluator_email || details.evaluatorEmail) ? 'var(--coop-text)' : 'var(--coop-muted)' }}>
                 {request.evaluator_email || details.evaluatorEmail || '(ยังไม่ระบุโดยสถานประกอบการ)'}
               </span>
               {evaluatorEmailAction}
@@ -182,7 +182,7 @@ const InternshipRequestDetailView = ({
             <p className="detail-value" style={{ whiteSpace: 'pre-wrap', marginTop: '5px' }}>
               {details.description ? `ลักษณะงาน: ${details.description}\n` : ''}
               {details.skills ? `ทักษะ: ${details.skills}` : ''}
-              {!details.description && !details.skills && <span style={{ color: '#94a3b8' }}>ไม่ได้ระบุ</span>}
+              {!details.description && !details.skills && <span style={{ color: 'var(--coop-muted)' }}>ไม่ได้ระบุ</span>}
             </p>
           </div>
         </div>
@@ -193,45 +193,45 @@ const InternshipRequestDetailView = ({
         <section className="detail-section">
           <h3>
             ประวัติการเปลี่ยนสถานที่ฝึกงาน
-            <span className="ml-2 px-2 py-0.5 rounded-full bg-violet-50 border border-violet-200 text-violet-600 text-[11px] font-bold align-middle">
+            <span className="ml-2 px-2 py-0.5 rounded-full bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] text-[var(--coop-primary)] text-[11px] font-bold align-middle">
               {relocations.length} ครั้ง
             </span>
           </h3>
           <div className="space-y-3">
             {relocations.map((r, idx) => (
-              <div key={r.id} className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+              <div key={r.id} className="bg-[var(--coop-surface)] border border-[var(--coop-border)] rounded-2xl p-4 sm:p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-slate-800 m-0">
+                  <p className="text-sm font-bold text-[var(--coop-text)] m-0">
                     คำร้องครั้งที่ {idx + 1}
-                    <span className="text-[11px] font-normal text-slate-400 ml-1.5">
+                    <span className="text-[11px] font-normal text-[var(--coop-muted)] ml-1.5">
                       (ยื่นเมื่อ {formatThaiDate(r.created_at)})
                     </span>
                   </p>
-                  <span className={`px-2.5 py-1 text-xs font-semibold rounded-full border inline-flex items-center gap-1.5 ${RELOC_BADGE[r.status] || 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+                  <span className={`px-2.5 py-1 text-xs font-semibold rounded-full border inline-flex items-center gap-1.5 ${RELOC_BADGE[r.status] || 'bg-[var(--coop-surface-nested)] text-[var(--coop-muted)] border-[var(--coop-border)]'}`}>
                     {RELOCATION_STATUS_LABEL[r.status] || r.status}
                   </span>
                 </div>
 
                 {/* ที่เดิม → ที่ใหม่ (มือถือเรียงแนวตั้ง) */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-                  <div className="flex-1 min-w-0 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2">
-                    <p className="text-[10px] font-semibold text-slate-400 m-0">สถานประกอบการเดิม</p>
+                  <div className="flex-1 min-w-0 rounded-xl bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] px-3 py-2">
+                    <p className="text-[10px] font-semibold text-[var(--coop-muted)] m-0">สถานประกอบการเดิม</p>
                     {/* รอบถัดไป "ที่เดิม" คือบริษัทใหม่ของรอบก่อนหน้า */}
-                    <p className="text-xs font-bold text-slate-700 m-0 mt-0.5 truncate">
+                    <p className="text-xs font-bold text-[var(--coop-text-secondary)] m-0 mt-0.5 truncate">
                       {idx > 0 ? (relocations[idx - 1].new_company_name || r.old_company || request.company) : (r.old_company || request.company) || '—'}
                     </p>
                     {(relocations[idx - 1]?.new_start_date || request.internship_start_date || request.details?.startDate) && (
-                      <p className="text-[10px] text-slate-500 m-0 mt-0.5">
+                      <p className="text-[10px] text-[var(--coop-muted)] m-0 mt-0.5">
                         ฝึกช่วง {formatThaiDate(relocations[idx - 1]?.new_start_date || request.internship_start_date || request.details?.startDate)} – {formatThaiDate(r.created_at)}
                       </p>
                     )}
-                    <p className="text-[10px] text-slate-400 m-0 mt-0.5">ฝึกสะสมแล้ว {r.days_trained || 0} วัน</p>
+                    <p className="text-[10px] text-[var(--coop-muted)] m-0 mt-0.5">ฝึกสะสมแล้ว {r.days_trained || 0} วัน</p>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-violet-400 shrink-0 rotate-90 sm:rotate-0 self-center" />
-                  <div className="flex-1 min-w-0 rounded-xl bg-violet-50/60 border border-violet-100 px-3 py-2">
-                    <p className="text-[10px] font-semibold text-violet-400 m-0">สถานประกอบการใหม่</p>
-                    <p className="text-xs font-bold text-violet-800 m-0 mt-0.5 truncate">{r.new_company_name}</p>
-                    <p className="text-[10px] text-violet-500 m-0 mt-0.5">
+                  <ArrowRight className="w-4 h-4 text-[var(--coop-primary)] shrink-0 rotate-90 sm:rotate-0 self-center" />
+                  <div className="flex-1 min-w-0 rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] px-3 py-2">
+                    <p className="text-[10px] font-semibold text-[var(--coop-primary)] m-0">สถานประกอบการใหม่</p>
+                    <p className="text-xs font-bold text-[var(--coop-primary)] m-0 mt-0.5 truncate">{r.new_company_name}</p>
+                    <p className="text-[10px] text-[var(--coop-primary)] m-0 mt-0.5">
                       {r.new_start_date && r.new_end_date
                         ? `${formatThaiDate(r.new_start_date)} – ${formatThaiDate(r.new_end_date)}`
                         : 'รอสำนักงานคณบดีกำหนดวันฝึกงาน'}
@@ -245,15 +245,15 @@ const InternshipRequestDetailView = ({
                 </div>
 
                 {(r.company_signed_at || r.advisor_signed_at || r.dean_signed_at || r.acceptance_signed_at) && (
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 border-t border-slate-100">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 border-t border-[var(--coop-border)]">
                     {[
                       [r.company_signed_at, 'บริษัทเดิมลงนาม'],
                       [r.advisor_signed_at, 'อาจารย์เห็นชอบ'],
                       [r.dean_signed_at, 'คณะอนุมัติ'],
                       [r.acceptance_signed_at, 'บริษัทใหม่ตอบรับ'],
                     ].filter(([d]) => d).map(([d, label]) => (
-                      <span key={label} className="inline-flex items-center gap-1 text-[10px] text-slate-500">
-                        <Check className="w-3 h-3 text-emerald-500" />
+                      <span key={label} className="inline-flex items-center gap-1 text-[10px] text-[var(--coop-muted)]">
+                        <Check className="w-3 h-3 text-[var(--coop-success)]" />
                         {label} {formatThaiDate(d)}
                       </span>
                     ))}
@@ -279,7 +279,7 @@ const InternshipRequestDetailView = ({
                             target="_blank"
                             rel="noopener noreferrer"
                             startIcon={<FileText size={14} />}
-                            sx={{ minHeight: 40, textTransform: 'none', borderRadius: 2.5, borderColor: '#ddd6fe', color: '#6d28d9', bgcolor: '#f5f3ff', fontWeight: 600, '&:hover': { borderColor: '#c4b5fd', bgcolor: '#ede9fe' } }}
+                            sx={{ minHeight: 40, textTransform: 'none', borderRadius: 2.5, borderColor: 'var(--coop-primary-soft-border)', color: 'var(--coop-primary)', bgcolor: 'var(--coop-primary-soft)', fontWeight: 600, '&:hover': { borderColor: 'var(--coop-border-strong)', bgcolor: 'var(--coop-surface-hover)' } }}
                           >
                             {label}
                           </Button>
@@ -289,7 +289,7 @@ const InternshipRequestDetailView = ({
                             onClick={() => downloadFileSmart(getUploadUrl(u), fileName)}
                             title={`ดาวน์โหลด ${label}`}
                             startIcon={<Download size={14} />}
-                            sx={{ minHeight: 40, minWidth: 0, px: 1.5, textTransform: 'none', borderRadius: 2.5, borderColor: '#e2e8f0', color: '#64748b', '& .MuiButton-startIcon': { m: 0 }, '&:hover': { borderColor: '#7c3aed', color: '#6d28d9', bgcolor: '#f5f3ff' } }}
+                            sx={{ minHeight: 40, minWidth: 0, px: 1.5, textTransform: 'none', borderRadius: 2.5, borderColor: 'var(--coop-border)', color: 'var(--coop-text-secondary)', '& .MuiButton-startIcon': { m: 0 }, '&:hover': { borderColor: 'var(--coop-primary-bright)', color: 'var(--coop-primary)', bgcolor: 'var(--coop-primary-soft)' } }}
                           />
                         </span>
                       );
@@ -317,7 +317,7 @@ const InternshipRequestDetailView = ({
             <span className="detail-value">
               {placement.startDate
                 ? formatThaiDate(placement.startDate)
-                : <span style={{ color: '#94a3b8' }}>รอผู้ดูแลระบบกำหนด</span>}
+                : <span style={{ color: 'var(--coop-muted)' }}>รอผู้ดูแลระบบกำหนด</span>}
             </span>
           </div>
           <div className="detail-item">
@@ -325,7 +325,7 @@ const InternshipRequestDetailView = ({
             <span className="detail-value">
               {placement.endDate
                 ? formatThaiDate(placement.endDate)
-                : <span style={{ color: '#94a3b8' }}>รอผู้ดูแลระบบกำหนด</span>}
+                : <span style={{ color: 'var(--coop-muted)' }}>รอผู้ดูแลระบบกำหนด</span>}
             </span>
           </div>
           {details.internshipDateNote && (

@@ -1,17 +1,24 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
+const { numbered } = pool;
+const { EVALUATION_ROUNDS, REQUESTS, EVALUATIONS, ADVISOR_EVALUATIONS, HAS_EVALUATIONS, COOP_USERS } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
-const { parseRequestRow, USER_SELECT_SQL } = require('../utils/helpers');
-const { sendCompanyEvaluationEmail, buildEvaluationUrl } = require('../utils/emailService');
+const { parseRequestRow, requireNumericId, sendError } = require('../utils/helpers');
+const { requireVisibleInternship } = require('../utils/oversight');
+const { sendCompanyEvaluationEmail } = require('../utils/emailService');
+const { buildEvaluationUrl, requireEvaluationToken } = require('../utils/evaluationLinkService');
 const { sendAdminEvaluationAlertEmail, sendStudentEvaluationNoticeEmail, findStudentEmail, notifyStudentStatusChange } = require('../utils/mailer');
-const { createNotification, findUserIdsByRole } = require('../utils/notificationService');
+const { createNotification, findUserIdByUsername, findUserIdsByRole } = require('../utils/notificationService');
 const { LATEST_COMPLETED_RELOC_JOIN } = require('../utils/activeCompany');
+
+router.param('id', requireNumericId);
+router.param('requestId', requireNumericId);
 
 // รอบการประเมินที่เปิดใช้งานอยู่ — ถ้ายังไม่เคยตั้งรอบไว้เลยจะได้ null (ไม่ปิดกั้นการประเมิน)
 const getActiveEvaluationRound = async () => {
   try {
-    const [rounds] = await pool.query('SELECT * FROM evaluation_rounds WHERE isActive = 1 ORDER BY id DESC LIMIT 1');
+    const [rounds] = await pool.query(`SELECT * FROM ${EVALUATION_ROUNDS} evaluation_rounds WHERE "isActive" ORDER BY id DESC LIMIT 1`);
     return rounds[0] || null;
   } catch (_) {
     return null;
@@ -46,20 +53,17 @@ const INTERNSHIP_DONE_STATUS = 'ฝึกงานเสร็จแล้ว';
 // (แทนการรอ lazy transition 3 วันใน GET /requests)
 const maybeMarkInternshipCompleted = async (requestId) => {
   const [rows] = await pool.query(
-    `SELECT r.id, r.studentId, r.studentName, r.company, r.position, r.status,
+    `SELECT r.id, r."studentId", r."studentName", r.company, r.position, r.status,
             r.internship_start_date, r.internship_end_date,
-            IF(e.id IS NOT NULL, 1, 0) AS hasCompanyEval,
-            IF(ae.id IS NOT NULL, 1, 0) AS hasAdvisorEval
-     FROM requests r
-     LEFT JOIN evaluations e ON e.requestId = r.id
-     LEFT JOIN advisor_evaluations ae ON ae.requestId = r.id
-     WHERE r.id = ?`,
+            ${HAS_EVALUATIONS}
+     FROM ${REQUESTS} r
+     WHERE r.id = $1`,
     [requestId]
   );
   const row = rows[0];
   if (!row) return false;
   if (row.hasCompanyEval && row.hasAdvisorEval && row.status !== INTERNSHIP_DONE_STATUS) {
-    await pool.query('UPDATE requests SET status = ? WHERE id = ?', [INTERNSHIP_DONE_STATUS, requestId]);
+    await pool.query(`UPDATE coop.internships SET updated_at = now(), status = $1 WHERE id = $2`, [INTERNSHIP_DONE_STATUS, requestId]);
     console.log(`[Evaluation] คำร้อง #${requestId} ประเมินครบ 2 ฝ่าย → "${INTERNSHIP_DONE_STATUS}" อัตโนมัติ`);
     await notifyStudentStatusChange({ request: row, previousStatus: row.status, newStatus: INTERNSHIP_DONE_STATUS });
     return true;
@@ -71,29 +75,31 @@ const maybeMarkInternshipCompleted = async (requestId) => {
 // Company Evaluations (Public & Analytics)
 // =============================================
 
-// GET /api/public/evaluate/request/:id
-router.get('/public/evaluate/request/:id', async (req, res) => {
+// GET /api/public/evaluate/request/:id?token=
+router.get('/public/evaluate/request/:id', requireEvaluationToken('id'), async (req, res) => {
   try {
     const closed = await checkEvaluationRoundClosed();
     if (closed) {
       return res.json({ success: true, evaluated: false, roundClosed: true, roundMessage: closed.message });
     }
 
-    const [rows] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
 
-    const [evalRows] = await pool.query('SELECT id FROM evaluations WHERE requestId = ?', [req.params.id]);
+    const [evalRows] = await pool.query(`SELECT id FROM ${EVALUATIONS} evaluations WHERE "requestId" = $1`, [req.params.id]);
     if (evalRows.length > 0) {
       return res.json({ success: true, evaluated: true, message: 'นักศึกษาคนนี้ได้รับการประเมินแล้ว' });
     }
-    res.json({ success: true, evaluated: false, data: parseRequestRow(rows[0]) });
+    // ส่งเฉพาะที่แบบประเมินแสดง: แถวเต็มมีเบอร์โทร ที่อยู่ และ token ของลิงก์อื่น
+    const { id, studentId, studentName, company, position, internship_start_date, internship_end_date, details } = parseRequestRow(rows[0]);
+    res.json({ success: true, evaluated: false, data: { id, studentId, studentName, company, position, internship_start_date, internship_end_date, details: { endDate: details?.endDate || null } } });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
-// POST /api/public/evaluate/:requestId
-router.post('/public/evaluate/:requestId', async (req, res) => {
+// POST /api/public/evaluate/:requestId?token=
+router.post('/public/evaluate/:requestId', requireEvaluationToken('requestId'), async (req, res) => {
   try {
     // ปิดกั้นที่ฝั่งเซิร์ฟเวอร์ด้วย ไม่ใช่แค่ซ่อนหน้าจอ
     const closed = await checkEvaluationRoundClosed();
@@ -104,7 +110,7 @@ router.post('/public/evaluate/:requestId', async (req, res) => {
     const reqId = req.params.requestId;
 
     // ล็อกการประเมินจนกว่าจะถึงวันสิ้นสุดฝึกงานจริงตามปฏิทิน
-    const [reqRows] = await pool.query('SELECT internship_end_date, details FROM requests WHERE id = ?', [reqId]);
+    const [reqRows] = await pool.query(`SELECT internship_end_date, details FROM ${REQUESTS} requests WHERE id = $1`, [reqId]);
     const reqRow = reqRows[0];
     let endDateRaw = reqRow?.internship_end_date || null;
     if (!endDateRaw && reqRow?.details) {
@@ -133,33 +139,41 @@ router.post('/public/evaluate/:requestId', async (req, res) => {
       strengths, improvements, hireFuture, overallScore, projectUsage, otherComments, signature
     } = req.body;
 
-    await pool.query(
-      `INSERT INTO evaluations (
-        requestId, studentId, evaluatorName, evaluatorPosition, evaluatorDepartment,
-        q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20,
-        strengths, improvements, hireFuture, overallScore, projectUsage, otherComments, signature
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        reqId, studentId, evaluatorName, evaluatorPosition, evaluatorDepartment,
-        q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20,
-        strengths, improvements, hireFuture, overallScore, projectUsage, otherComments, signature || null
-      ]
-    );
+    const saved = await pool.transaction(async (db) => {
+      // ล็อกลิงก์ก่อน เพื่อให้กดส่งซ้ำพร้อมกันบันทึกได้ครั้งเดียว
+      await db.query('SELECT 1 FROM coop.evaluation_links WHERE internship_id = $1 FOR UPDATE', [reqId]);
+      const [done] = await db.query('SELECT 1 FROM coop.company_evaluations WHERE internship_id = $1 LIMIT 1', [reqId]);
+      if (done.length) return false;
+      await db.query(
+        `INSERT INTO coop.company_evaluations (
+          internship_id, evaluator_name, evaluator_position, evaluator_department,
+          q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20,
+          strengths, improvements, hire_future, overall_score, project_usage, other_comments, signature
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)`,
+        [
+          reqId, evaluatorName, evaluatorPosition, evaluatorDepartment,
+          q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20,
+          strengths, improvements, hireFuture, overallScore, projectUsage, otherComments, signature || null
+        ]
+      );
+      return true;
+    });
+    if (!saved) return res.status(409).json({ success: false, message: 'นักศึกษาคนนี้ได้รับการประเมินแล้ว' });
 
     // ถ้าอาจารย์นิเทศประเมินไว้แล้ว → ครบ 2 ฝ่าย ปิดงานเป็น "ฝึกงานเสร็จแล้ว" ทันที
     const bothEvaluated = await maybeMarkInternshipCompleted(reqId);
     if (!bothEvaluated) {
-      await pool.query('UPDATE requests SET status = ? WHERE id = ?', ['ประเมินเสร็จแล้ว', reqId]);
+      await pool.query(`UPDATE coop.internships SET updated_at = now(), status = $1 WHERE id = $2`, ['ประเมินเสร็จแล้ว', reqId]);
     }
 
     // แจ้งเตือน admin — inbox ในระบบ + อีเมล ทั้งคู่เป็น non-blocking (ล้มเหลวไม่กระทบการบันทึกคะแนน)
     try {
       const [infoRows] = await pool.query(
-        `SELECT studentName, studentId,
-                COALESCE((SELECT rr.new_company_name FROM internship_relocation_requests rr
-                          WHERE rr.internship_request_id = requests.id AND rr.status = 'completed'
+        `SELECT "studentName", "studentId",
+                COALESCE((SELECT rr.new_company_name FROM coop.relocation_requests rr
+                          WHERE rr.internship_id = requests.id AND rr.status = 'completed'
                           ORDER BY rr.created_at DESC, rr.id DESC LIMIT 1), company) AS company
-         FROM requests WHERE id = ?`, [reqId]);
+         FROM ${REQUESTS} requests WHERE id = $1`, [reqId]);
       const info = infoRows[0] || {};
       const companyName = info.company || 'สถานประกอบการ';
       const totalScore = [q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20]
@@ -179,7 +193,7 @@ router.post('/public/evaluate/:requestId', async (req, res) => {
       // 2) อีเมลถึง ADMIN_EMAIL + อีเมล admin ทุกคนในระบบ
       const adminEmails = new Set();
       if (process.env.ADMIN_EMAIL) adminEmails.add(process.env.ADMIN_EMAIL.trim());
-      const [adminRows] = await pool.query("SELECT email FROM `user` WHERE role = 'admin' AND email IS NOT NULL AND email != ''");
+      const [adminRows] = await pool.query(`SELECT email FROM ${COOP_USERS} u WHERE role = 'admin' AND is_active AND email IS NOT NULL AND email != ''`);
       adminRows.forEach((r) => r.email && adminEmails.add(String(r.email).trim()));
 
       for (const adminEmail of adminEmails) {
@@ -200,10 +214,10 @@ router.post('/public/evaluate/:requestId', async (req, res) => {
 
       // 3) แจ้งเตือนนักศึกษา — แจ้งเฉพาะ "สถานะว่าประเมินเสร็จ" ไม่เปิดเผยคะแนน/เปอร์เซ็นต์/เกรด
       const studentSid = info.studentId || studentId;
-      const [studentUserRows] = await pool.query('SELECT id FROM `user` WHERE username = ? LIMIT 1', [String(studentSid || '')]);
-      if (studentUserRows[0]) {
+      const studentUserId = await findUserIdByUsername(studentSid);
+      if (studentUserId) {
         await createNotification({
-          userId: studentUserRows[0].id,
+          userId: studentUserId,
           type: 'company_evaluation_submitted',
           title: 'สถานประกอบการส่งผลการประเมินแล้ว',
           message: `${companyName} บันทึกและส่งแบบประเมินผลการปฏิบัติงานของคุณเรียบร้อยแล้ว — อยู่ระหว่างการตรวจสอบและสรุปผลร่วมกับอาจารย์นิเทศ`,
@@ -226,7 +240,7 @@ router.post('/public/evaluate/:requestId', async (req, res) => {
 
     res.status(201).json({ success: true, message: 'บันทึกและส่งผลการประเมินเรียบร้อยแล้ว' });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
@@ -242,13 +256,13 @@ const restrictEvaluationScores = (req, res, next) => {
 };
 
 // GET /api/evaluations/request/:requestId
-router.get('/evaluations/request/:requestId', authenticate, restrictEvaluationScores, async (req, res) => {
+router.get('/evaluations/request/:requestId', authenticate, restrictEvaluationScores, requireVisibleInternship('requestId'), async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM evaluations WHERE requestId = ?', [req.params.requestId]);
+    const [rows] = await pool.query(`SELECT * FROM ${EVALUATIONS} evaluations WHERE "requestId" = $1`, [req.params.requestId]);
     if (!rows[0]) return res.json({ success: true, data: null });
     res.json({ success: true, data: rows[0] });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
@@ -265,9 +279,9 @@ router.get('/evaluations/analytics', authenticate, async (req, res) => {
         COALESCE(active_reloc.new_company_name, r.company) AS company,
         e.q1, e.q2, e.q3, e.q4, e.q5, e.q6, e.q7, e.q8, e.q9, e.q10,
         e.q11, e.q12, e.q13, e.q14, e.q15, e.q16, e.q17, e.q18, e.q19, e.q20,
-        e.hireFuture
-      FROM evaluations e
-      JOIN requests r ON e.requestId = r.id
+        e."hireFuture"
+      FROM ${EVALUATIONS} e
+      JOIN ${REQUESTS} r ON e."requestId" = r.id
       ${LATEST_COMPLETED_RELOC_JOIN('r')}
       WHERE r.status IN ('ประเมินเสร็จแล้ว', 'ฝึกงานเสร็จแล้ว')
     `);
@@ -333,7 +347,7 @@ router.get('/evaluations/analytics', authenticate, async (req, res) => {
       } 
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
@@ -342,13 +356,13 @@ router.get('/evaluations/analytics', authenticate, async (req, res) => {
 // =============================================
 
 // GET /api/advisor-evaluations/request/:requestId
-router.get('/advisor-evaluations/request/:requestId', authenticate, restrictEvaluationScores, async (req, res) => {
+router.get('/advisor-evaluations/request/:requestId', authenticate, restrictEvaluationScores, requireVisibleInternship('requestId'), async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM advisor_evaluations WHERE requestId = ?', [req.params.requestId]);
+    const [rows] = await pool.query(`SELECT * FROM ${ADVISOR_EVALUATIONS} advisor_evaluations WHERE "requestId" = $1`, [req.params.requestId]);
     if (!rows[0]) return res.json({ success: true, data: null });
     res.json({ success: true, data: rows[0] });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
@@ -363,30 +377,15 @@ router.post('/advisor-evaluations/request/:requestId', authenticate, async (req,
     } = req.body;
 
     // ตรวจสิทธิ์ผู้นิเทศ: ต้องเป็นอาจารย์ที่ได้รับมอบหมายในคำร้องนี้ (admin ยกเว้น)
-    const [rAuthRows] = await pool.query('SELECT id, supervisionAppointment FROM requests WHERE id = ?', [reqId]);
+    const [rAuthRows] = await pool.query(`SELECT id, "supervisionAppointment" FROM ${REQUESTS} requests WHERE id = $1`, [reqId]);
     if (!rAuthRows[0]) {
       return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
     }
 
-    let appt = null;
-    try {
-      appt = typeof rAuthRows[0].supervisionAppointment === 'object'
-        ? rAuthRows[0].supervisionAppointment
-        : JSON.parse(rAuthRows[0].supervisionAppointment || 'null');
-    } catch (_) {}
-
-    const [uRows] = await pool.query(`${USER_SELECT_SQL} WHERE u.id = ? GROUP BY u.id`, [req.user.id]);
-    const currentUser = uRows[0];
-    const isAdmin = currentUser?.role === 'admin';
-    const currentName = [currentUser?.firstname, currentUser?.lastname].filter(Boolean).join(' ').trim()
-      || currentUser?.username || '';
-
-    const assignedId = appt?.advisorId ? Number(appt.advisorId) : null;
-    const assignedName = String(appt?.advisorName || '').trim();
-    const isAssigned = Boolean(
-      (assignedId && assignedId === Number(req.user.id)) ||
-      (assignedName && (assignedName === currentName || assignedName === currentUser?.username))
-    );
+    const appt = rAuthRows[0].supervisionAppointment;
+    const isAdmin = req.user.role === 'admin';
+    // เทียบด้วยบัญชีเท่านั้น ชื่อซ้ำกันได้จึงใช้ยืนยันตัวผู้นิเทศไม่ได้
+    const isAssigned = Boolean(appt?.advisorId) && appt.advisorId === req.user.id;
 
     if (!isAdmin && !isAssigned) {
       return res.status(403).json({
@@ -395,7 +394,7 @@ router.post('/advisor-evaluations/request/:requestId', authenticate, async (req,
       });
     }
 
-    const [existing] = await pool.query('SELECT id FROM advisor_evaluations WHERE requestId = ?', [reqId]);
+    const [existing] = await pool.query(`SELECT id FROM ${ADVISOR_EVALUATIONS} advisor_evaluations WHERE "requestId" = $1`, [reqId]);
     if (existing.length > 0) {
       // บันทึกผลนิเทศแล้ว — ห้ามแก้ไขซ้ำ (ต้องให้ admin reset หากจำเป็น)
       return res.status(409).json({
@@ -404,20 +403,20 @@ router.post('/advisor-evaluations/request/:requestId', authenticate, async (req,
       });
     }
     await pool.query(
-      `INSERT INTO advisor_evaluations (
-        requestId, advisorName,
-        c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, companyComments,
-        s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, studentComments
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO coop.supervision_evaluations (
+        internship_id, supervision_id, advisor_account_id, advisor_name,
+        c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, company_comments,
+        s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, student_comments
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43)`,
       [
-        reqId, advisorName,
+        reqId, appt?.id || null, appt?.advisorId || req.user.id, advisorName,
         c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, companyComments,
         s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, studentComments
       ]
     );
 
     await pool.query(
-      `UPDATE requests SET advisor_comment = ? WHERE id = ?`,
+      `UPDATE coop.internships SET updated_at = now(), advisor_comment = $1 WHERE id = $2`,
       ['ประเมินแบบฟอร์มละเอียดแล้ว (ผลการนิเทศ: ผ่าน)', reqId]
     );
 
@@ -434,7 +433,7 @@ router.post('/advisor-evaluations/request/:requestId', authenticate, async (req,
     let emailSimulated = false;
     let recipientEmail = null;
     try {
-      const [rRows] = await pool.query('SELECT * FROM requests WHERE id = ?', [reqId]);
+      const [rRows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [reqId]);
       if (rRows[0]) {
         const reqItem = rRows[0];
         let detailsObj = {};
@@ -465,7 +464,7 @@ router.post('/advisor-evaluations/request/:requestId', authenticate, async (req,
             advisorName,
             startDate: fmtThai(startDateRaw),
             endDate: fmtThai(endDateRaw),
-            evaluationUrl: buildEvaluationUrl(reqId),
+            evaluationUrl: await buildEvaluationUrl(reqId),
           });
 
           emailSent = result.success && !result.simulated;
@@ -474,7 +473,7 @@ router.post('/advisor-evaluations/request/:requestId', authenticate, async (req,
 
           detailsObj.evaluatorEmailSent = emailSent;
           detailsObj.evaluatorEmailSentAt = emailSent ? new Date().toISOString() : null;
-          await pool.query('UPDATE requests SET details = ? WHERE id = ?', [JSON.stringify(detailsObj), reqId]);
+          await pool.query(`UPDATE coop.internships SET updated_at = now(), details = $1 WHERE id = $2`, [JSON.stringify(detailsObj), reqId]);
         }
       }
     } catch (mailErr) {
@@ -516,7 +515,7 @@ router.post('/advisor-evaluations/request/:requestId', authenticate, async (req,
 
     res.status(201).json({ success: true, message, emailSent, emailSimulated, recipientEmail });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
@@ -527,10 +526,10 @@ router.post('/advisor-evaluations/request/:requestId', authenticate, async (req,
 // GET /api/evaluation-rounds — รายการรอบทั้งหมด
 router.get('/evaluation-rounds', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM evaluation_rounds ORDER BY id DESC');
+    const [rows] = await pool.query(`SELECT * FROM ${EVALUATION_ROUNDS} evaluation_rounds ORDER BY id DESC`);
     res.json({ success: true, data: rows });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
@@ -546,7 +545,7 @@ router.get('/evaluation-rounds/active', async (req, res) => {
       roundMessage: closed ? closed.message : null
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
@@ -568,22 +567,22 @@ const parseDetails = (raw) => {
 const resolveEvaluatorRecipient = (reqItem, detailsObj) =>
   reqItem.evaluator_email || detailsObj.evaluatorEmail || reqItem.company_email || detailsObj.contactEmail || null;
 
-// GET /api/admin/requests/:id/evaluation-link — ลิงก์แบบประเมินเป็นแบบ public ผูกกับเลขคำร้อง ไม่มี token แยก
+// GET /api/admin/requests/:id/evaluation-link — ลิงก์แบบประเมินพร้อม token (เปิดได้โดยไม่ต้องมีบัญชี จึงให้เฉพาะผู้ดูแลระบบเห็น)
 router.get('/admin/requests/:id/evaluation-link', authenticate, authorize('admin'), async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
     const reqItem = rows[0];
     const detailsObj = parseDetails(reqItem.details);
 
-    const [evalRows] = await pool.query('SELECT id FROM evaluations WHERE requestId = ?', [reqItem.id]);
+    const [evalRows] = await pool.query(`SELECT id FROM ${EVALUATIONS} evaluations WHERE "requestId" = $1`, [reqItem.id]);
     const closed = await checkEvaluationRoundClosed();
 
     res.json({
       success: true,
       data: {
         requestId: reqItem.id,
-        url: buildEvaluationUrl(reqItem.id),
+        url: await buildEvaluationUrl(reqItem.id),
         recipientEmail: resolveEvaluatorRecipient(reqItem, detailsObj),
         evaluated: evalRows.length > 0,
         internshipEndDate: reqItem.internship_end_date || detailsObj.endDate || null,
@@ -593,14 +592,14 @@ router.get('/admin/requests/:id/evaluation-link', authenticate, authorize('admin
       },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
 // POST /api/admin/requests/:id/evaluation-link/resend — ส่งอีเมลลิงก์แบบประเมินซ้ำถึงสถานประกอบการ
 router.post('/admin/requests/:id/evaluation-link/resend', authenticate, authorize('admin'), async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
     const reqItem = rows[0];
     const detailsObj = parseDetails(reqItem.details);
@@ -622,14 +621,14 @@ router.post('/admin/requests/:id/evaluation-link/resend', authenticate, authoriz
       companyName: reqItem.company,
       startDate: fmtThai(reqItem.internship_start_date || detailsObj.startDate || null),
       endDate: fmtThai(reqItem.internship_end_date || detailsObj.endDate || null),
-      evaluationUrl: buildEvaluationUrl(reqItem.id),
+      evaluationUrl: await buildEvaluationUrl(reqItem.id),
     });
 
     const sent = Boolean(result.success && !result.simulated);
     if (sent) {
       detailsObj.evaluatorEmailSent = true;
       detailsObj.evaluatorEmailSentAt = new Date().toISOString();
-      await pool.query('UPDATE requests SET details = ? WHERE id = ?', [JSON.stringify(detailsObj), reqItem.id]);
+      await pool.query(`UPDATE coop.internships SET updated_at = now(), details = $1 WHERE id = $2`, [JSON.stringify(detailsObj), reqItem.id]);
     }
 
     if (!sent) {
@@ -644,7 +643,7 @@ router.post('/admin/requests/:id/evaluation-link/resend', authenticate, authoriz
     }
     res.json({ success: true, recipientEmail, message: `ส่งอีเมลแบบประเมินไปยัง ${recipientEmail} เรียบร้อยแล้ว` });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
@@ -661,19 +660,19 @@ router.post('/admin/evaluation-rounds', authenticate, authorize('admin'), async 
     // ค่าเริ่มต้นคือเปิดใช้งาน และเปิดได้ทีละรอบเท่านั้น
     const willBeActive = isActive === undefined ? true : Boolean(isActive);
     if (willBeActive) {
-      await pool.query('UPDATE evaluation_rounds SET isActive = 0');
+      await pool.query(`UPDATE coop.evaluation_rounds SET updated_at = now(), is_active = false`);
     }
 
-    const [result] = await pool.query(
-      `INSERT INTO evaluation_rounds (title, academicYear, semester, startDate, endDate, isActive)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+    const [[result]] = await pool.query(
+      `INSERT INTO coop.evaluation_rounds (title, academic_year, semester, start_date, end_date, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [title, academicYear || null, semester || null, startDate, endDate, willBeActive ? 1 : 0]
     );
 
-    const [newRow] = await pool.query('SELECT * FROM evaluation_rounds WHERE id = ?', [result.insertId]);
+    const [newRow] = await pool.query(`SELECT * FROM ${EVALUATION_ROUNDS} evaluation_rounds WHERE id = $1`, [result.id]);
     res.status(201).json({ success: true, message: 'สร้างรอบการประเมินสำเร็จ', data: newRow[0] });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
@@ -681,7 +680,7 @@ router.post('/admin/evaluation-rounds', authenticate, authorize('admin'), async 
 router.put('/admin/evaluation-rounds/:id', authenticate, authorize('admin'), async (req, res) => {
   try {
     const { title, academicYear, semester, startDate, endDate, isActive } = req.body;
-    const [existing] = await pool.query('SELECT * FROM evaluation_rounds WHERE id = ?', [req.params.id]);
+    const [existing] = await pool.query(`SELECT * FROM ${EVALUATION_ROUNDS} evaluation_rounds WHERE id = $1`, [req.params.id]);
     if (!existing[0]) return res.status(404).json({ success: false, message: 'ไม่พบรอบการประเมิน' });
 
     const nextStart = startDate !== undefined ? startDate : existing[0].startDate;
@@ -691,40 +690,40 @@ router.put('/admin/evaluation-rounds/:id', authenticate, authorize('admin'), asy
     }
 
     if (isActive) {
-      await pool.query('UPDATE evaluation_rounds SET isActive = 0 WHERE id != ?', [req.params.id]);
+      await pool.query(`UPDATE coop.evaluation_rounds SET updated_at = now(), is_active = false WHERE id != $1`, [req.params.id]);
     }
 
     const updates = [];
     const params = [];
     if (title !== undefined) { updates.push('title = ?'); params.push(title); }
-    if (academicYear !== undefined) { updates.push('academicYear = ?'); params.push(academicYear || null); }
+    if (academicYear !== undefined) { updates.push('academic_year = ?'); params.push(academicYear || null); }
     if (semester !== undefined) { updates.push('semester = ?'); params.push(semester || null); }
-    if (startDate !== undefined) { updates.push('startDate = ?'); params.push(startDate); }
-    if (endDate !== undefined) { updates.push('endDate = ?'); params.push(endDate); }
-    if (isActive !== undefined) { updates.push('isActive = ?'); params.push(isActive ? 1 : 0); }
+    if (startDate !== undefined) { updates.push('start_date = ?'); params.push(startDate); }
+    if (endDate !== undefined) { updates.push('end_date = ?'); params.push(endDate); }
+    if (isActive !== undefined) { updates.push('is_active = ?'); params.push(isActive ? 1 : 0); }
 
     if (updates.length > 0) {
       params.push(req.params.id);
-      await pool.query(`UPDATE evaluation_rounds SET ${updates.join(', ')} WHERE id = ?`, params);
+      await pool.query(numbered(`UPDATE coop.evaluation_rounds SET updated_at = now(), ${updates.join(', ')} WHERE id = ?`), params);
     }
 
-    const [updated] = await pool.query('SELECT * FROM evaluation_rounds WHERE id = ?', [req.params.id]);
+    const [updated] = await pool.query(`SELECT * FROM ${EVALUATION_ROUNDS} evaluation_rounds WHERE id = $1`, [req.params.id]);
     res.json({ success: true, message: 'อัปเดตรอบการประเมินสำเร็จ', data: updated[0] });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
 // DELETE /api/admin/evaluation-rounds/:id — ลบรอบ
 router.delete('/admin/evaluation-rounds/:id', authenticate, authorize('admin'), async (req, res) => {
   try {
-    const [existing] = await pool.query('SELECT id FROM evaluation_rounds WHERE id = ?', [req.params.id]);
+    const [existing] = await pool.query(`SELECT id FROM ${EVALUATION_ROUNDS} evaluation_rounds WHERE id = $1`, [req.params.id]);
     if (!existing[0]) return res.status(404).json({ success: false, message: 'ไม่พบรอบการประเมิน' });
 
-    await pool.query('DELETE FROM evaluation_rounds WHERE id = ?', [req.params.id]);
+    await pool.query(`DELETE FROM coop.evaluation_rounds WHERE id = $1`, [req.params.id]);
     res.json({ success: true, message: 'ลบรอบการประเมินสำเร็จ' });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 

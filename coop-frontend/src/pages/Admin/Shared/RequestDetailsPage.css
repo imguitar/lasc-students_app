@@ -3,24 +3,24 @@
   max-width: 960px;
   margin: 0 auto;
   font-family: 'Kanit', 'Sarabun', sans-serif;
-  background: linear-gradient(180deg, #fdfbff 0%, #ffffff 60%);
+  background: transparent;
   min-height: 100vh;
   min-height: 100dvh;
   min-height: 100dvh;
-  color: #1e293b;
+  color: var(--coop-text);
 }
 
 .details-card {
-  background: #ffffff;
+  background: var(--coop-surface);
   border-radius: 24px;
   box-shadow: 0 12px 32px rgba(124, 58, 237, 0.07);
   padding: 16px;
   margin-top: 16px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--coop-border);
 }
 
 .details-header {
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--coop-border);
   padding-bottom: 14px;
   margin-bottom: 18px;
   display: flex;
@@ -35,7 +35,7 @@
 }
 
 .details-header h2 {
-  color: #1e293b;
+  color: var(--coop-text);
   font-size: 1.125rem;
   margin: 0;
   font-weight: 700;
@@ -44,7 +44,7 @@
 }
 
 .details-header p {
-  color: #64748b;
+  color: var(--coop-muted);
   font-size: 0.75rem;
   margin: 4px 0 0;
   overflow-wrap: anywhere;
@@ -70,17 +70,17 @@
   height: 80px;
   object-fit: cover;
   border-radius: 12px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--coop-border);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
   display: block;
 }
 
 .detail-section {
   margin-bottom: 16px;
-  background: rgba(248, 250, 252, 0.7);
+  background: var(--coop-surface-nested);
   padding: 14px;
   border-radius: 16px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--coop-border);
 }
 
 .detail-section:last-of-type {
@@ -88,10 +88,10 @@
 }
 
 .detail-section h3 {
-  color: #1e293b;
+  color: var(--coop-text);
   font-size: 0.9375rem;
   margin: 0 0 14px;
-  border-left: 4px solid #8b5cf6;
+  border-left: 4px solid var(--coop-primary-bright);
   padding-left: 10px;
   font-weight: 700;
   line-height: 1.3;
@@ -113,14 +113,14 @@
   display: block;
   font-size: 0.6875rem;
   font-weight: 500;
-  color: #64748b;
+  color: var(--coop-muted);
   margin-bottom: 2px;
   letter-spacing: 0.01em;
 }
 
 .detail-value {
   font-size: 0.75rem;
-  color: #1e293b;
+  color: var(--coop-text);
   font-weight: 600;
   line-height: 1.625;
   word-break: break-word;
@@ -131,7 +131,7 @@
 .actions-footer {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--coop-border);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -149,7 +149,7 @@
 }
 
 .modal-content {
-  background: #fff;
+  background: var(--coop-surface);
   border-radius: 12px;
   width: min(520px, 92vw);
   padding: 20px;
@@ -174,7 +174,7 @@
 .modal-header h2 {
   margin: 0;
   font-size: 1.25rem;
-  color: #1f2937;
+  color: var(--coop-text);
 }
 
 .close-btn {
@@ -182,12 +182,12 @@
   border: none;
   font-size: 1.5rem;
   cursor: pointer;
-  color: #64748b;
+  color: var(--coop-muted);
 }
 
 .action-modal .modal-body {
   margin-top: 8px;
-  color: #475569;
+  color: var(--coop-text-secondary);
   line-height: 1.6;
   font-size: 0.95rem;
 }
@@ -195,13 +195,13 @@
 .modal-content .form-group label {
   display: block;
   margin-bottom: 6px;
-  color: #475569;
+  color: var(--coop-text-secondary);
   font-weight: 600;
 }
 
 .modal-content textarea {
   width: 100%;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--coop-border);
   border-radius: 8px;
   padding: 10px 12px;
   resize: vertical;
@@ -223,8 +223,8 @@
 }
 
 .modal-content .btn-cancel {
-  background: #e2e8f0;
-  color: #1f2937;
+  background: var(--coop-surface-hover);
+  color: var(--coop-text);
   border: none;
   padding: 8px 16px;
   border-radius: 8px;
@@ -232,7 +232,7 @@
 }
 
 .modal-content .btn-submit {
-  background: #2563eb;
+  background: var(--coop-primary-solid);
   color: #fff;
   border: none;
   padding: 8px 16px;
@@ -242,8 +242,8 @@
 
 .btn-back {
   background: transparent;
-  color: #1f2937;
-  border: 1px solid #e2e8f0;
+  color: var(--coop-text);
+  border: 1px solid var(--coop-border);
   padding: 9px 22px;
   border-radius: 999px;
   cursor: pointer;
@@ -252,7 +252,7 @@
 }
 
 .btn-approve-lg {
-  background: linear-gradient(135deg, #2fbf71, #28a062);
+  background: var(--coop-success-solid);
   color: white;
   border: none;
   padding: 9px 24px;
@@ -266,7 +266,7 @@
 }
 
 .btn-reject-lg {
-  background: linear-gradient(135deg, #f56565, #e53e3e);
+  background: var(--coop-danger-solid);
   color: white;
   border: none;
   padding: 9px 22px;
@@ -279,9 +279,16 @@
   gap: 5px;
 }
 
-.btn-back:hover { background: rgba(0,0,0,0.04); }
-.btn-approve-lg:hover { filter: brightness(0.95); }
-.btn-reject-lg:hover { filter: brightness(0.95); }
+.btn-back:hover { background: var(--coop-surface-hover); }
+.btn-approve-lg:hover { background: var(--coop-success-solid-hover); }
+.btn-reject-lg:hover { background: var(--coop-danger-solid-hover); }
+
+.btn-back:focus-visible,
+.btn-approve-lg:focus-visible,
+.btn-reject-lg:focus-visible {
+  outline: 2px solid var(--coop-focus);
+  outline-offset: 2px;
+}
 
 @media (min-width: 640px) {
   .request-details-container {

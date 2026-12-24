@@ -24,6 +24,7 @@ import './DashboardPage.css';
 import '../../Admin/Shared/CheckInPage.css';
 import AttendanceCalendar from '../../../components/AttendanceCalendar';
 import DailyReportLockedCard from '../../../components/DailyReportLockedCard';
+import { isOffice } from '../../../utils/roles';
 
 // รายงานที่กดส่งหลังวันที่ของรายงาน (backend คำนวณ isBackfill จากเวลาที่บันทึกจริง)
 const isBackfillEntry = (e) => Number(e?.isBackfill) === 1 || e?.isBackfill === true;
@@ -60,12 +61,12 @@ const STATUS_LABEL = {
 };
 
 const STATUS_CHIP_CLASS = {
-  present: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  late: 'bg-amber-50 text-amber-700 border-amber-200',
-  absent: 'bg-rose-50 text-rose-600 border-rose-200',
-  sick: 'bg-sky-50 text-sky-700 border-sky-200',
-  personal: 'bg-orange-50 text-orange-700 border-orange-200',
-  holiday: 'bg-slate-100 text-slate-500 border-slate-200',
+  present: 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border-[var(--coop-success-border)]',
+  late: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]',
+  absent: 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border-[var(--coop-danger-border)]',
+  sick: 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border-[var(--coop-info-border)]',
+  personal: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border-[var(--coop-warning-border)]',
+  holiday: 'bg-[var(--coop-surface-nested)] text-[var(--coop-muted)] border-[var(--coop-border)]',
 };
 
 // สถานะที่ไม่ต้องกรอก "กิจกรรมที่ทำ" (ลา/วันหยุด) — ใส่ข้อความเริ่มต้นให้เอง
@@ -141,7 +142,7 @@ const StudentCheckInPage = () => {
       return null;
     }
     const parsed = JSON.parse(userStr);
-    if (parsed.role === 'admin') { navigate('/admin-dashboard'); return null; }
+    if (isOffice(parsed.role)) { navigate('/admin-dashboard'); return null; }
     if (parsed.role === 'advisor') { navigate('/advisor-dashboard'); return null; }
     if (parsed.role !== 'student') {
       navigate('/login?next=' + encodeURIComponent(window.location.pathname.replace(/^\/coop/, '') || '/'));
@@ -399,11 +400,11 @@ const StudentCheckInPage = () => {
             {/* แถบแนะนำแนวนอนแบบกะทัดรัด */}
             <div
               role="note"
-              className="flex items-start gap-2.5 rounded-xl border border-violet-100 bg-violet-50/70 px-4 py-2.5"
+              className="flex items-start gap-2.5 rounded-xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] px-4 py-2.5"
             >
-              <InformationCircleIcon className="w-5 h-5 text-violet-600 shrink-0 mt-px" aria-hidden="true" />
-              <p className="m-0 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                <span className="font-bold text-violet-800">ข้อแนะนำการเช็คชื่อรายงานประจำวัน: </span>
+              <InformationCircleIcon className="w-5 h-5 text-[var(--coop-primary)] shrink-0 mt-px" aria-hidden="true" />
+              <p className="m-0 text-xs sm:text-sm text-[var(--coop-text-secondary)] leading-relaxed">
+                <span className="font-bold text-[var(--coop-primary)]">ข้อแนะนำการเช็คชื่อรายงานประจำวัน: </span>
                 คลิกที่ช่องวันที่ในปฏิทินเพื่อบันทึกรายงานของวันนั้น ระบบจะรีเซ็ตสิทธิ์วันใหม่ทุกวันเวลา <strong>07:00 น.</strong>
               </p>
             </div>
@@ -411,31 +412,31 @@ const StudentCheckInPage = () => {
             {/* แถว KPI เดียว: สถิติทั้งหมดรวมที่เดียว */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {[
-                { key: 'total', label: 'ส่งรายงานแล้ว', value: stats.total, Icon: FileText, box: 'bg-violet-50 text-violet-600', num: 'text-violet-700' },
-                { key: 'onTime', label: 'มาตรงเวลา', value: attendance.onTime, Icon: CheckCircle2, box: 'bg-emerald-50 text-emerald-600', num: 'text-emerald-700' },
-                { key: 'backfill', label: 'ลงย้อนหลัง / สาย', value: attendance.backfill, Icon: Clock, box: 'bg-amber-50 text-amber-600', num: 'text-amber-700' },
-                { key: 'leave', label: 'ลา / วันหยุด', value: stats.leave, Icon: CalendarDays, box: 'bg-sky-50 text-sky-600', num: 'text-sky-700' },
+                { key: 'total', label: 'ส่งรายงานแล้ว', value: stats.total, Icon: FileText, box: 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)]', num: 'text-[var(--coop-primary)]' },
+                { key: 'onTime', label: 'มาตรงเวลา', value: attendance.onTime, Icon: CheckCircle2, box: 'bg-[var(--coop-success-bg)] text-[var(--coop-success)]', num: 'text-[var(--coop-success)]' },
+                { key: 'backfill', label: 'ลงย้อนหลัง / สาย', value: attendance.backfill, Icon: Clock, box: 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)]', num: 'text-[var(--coop-warning)]' },
+                { key: 'leave', label: 'ลา / วันหยุด', value: stats.leave, Icon: CalendarDays, box: 'bg-[var(--coop-info-bg)] text-[var(--coop-info)]', num: 'text-[var(--coop-info)]' },
                 {
-                  key: 'missing', label: 'ขาดบันทึก', value: attendance.missing, Icon: XCircle, box: 'bg-rose-50 text-rose-500', num: 'text-rose-600',
+                  key: 'missing', label: 'ขาดบันทึก', value: attendance.missing, Icon: XCircle, box: 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)]', num: 'text-[var(--coop-danger)]',
                   hint: 'วันทำการ (จ.-ศ. ไม่รวมวันหยุด) ที่ผ่านมาแล้วแต่ยังไม่มีรายงาน',
                 },
-                { key: 'signed', label: 'เซ็นรับรองแล้ว', value: stats.signed, Icon: PenTool, box: 'bg-indigo-50 text-indigo-600', num: 'text-indigo-700' },
+                { key: 'signed', label: 'เซ็นรับรองแล้ว', value: stats.signed, Icon: PenTool, box: 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)]', num: 'text-[var(--coop-primary)]' },
               ].map((kpi) => {
                 const KpiIcon = kpi.Icon;
                 return (
                   <div
                     key={kpi.key}
                     title={kpi.hint}
-                    className="flex items-center gap-3 min-w-0 rounded-2xl border border-slate-200 bg-white px-3.5 py-3 shadow-sm"
+                    className="flex items-center gap-3 min-w-0 rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface)] px-3.5 py-3 shadow-sm"
                   >
                     <span className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${kpi.box}`} aria-hidden="true">
                       <KpiIcon className="w-5 h-5" />
                     </span>
                     <div className="min-w-0">
                       <div className={`text-xl font-extrabold leading-none ${kpi.num}`}>
-                        {kpi.value}<span className="text-[11px] font-semibold text-slate-400 ml-1">วัน</span>
+                        {kpi.value}<span className="text-[11px] font-semibold text-[var(--coop-muted)] ml-1">วัน</span>
                       </div>
-                      <p className="m-0 mt-1 text-[11px] font-semibold text-slate-500 leading-tight">{kpi.label}</p>
+                      <p className="m-0 mt-1 text-[11px] font-semibold text-[var(--coop-muted)] leading-tight">{kpi.label}</p>
                     </div>
                   </div>
                 );
@@ -460,9 +461,9 @@ const StudentCheckInPage = () => {
             />
 
             {/* ประวัติรายงานประจำวัน */}
-            <section className="w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 min-w-0">
-              <h2 className="m-0 mb-4 flex items-center gap-2 text-base sm:text-lg font-extrabold text-slate-900">
-                <FileText className="w-[18px] h-[18px] text-violet-600" aria-hidden="true" />
+            <section className="w-full bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] shadow-sm p-4 sm:p-6 min-w-0">
+              <h2 className="m-0 mb-4 flex items-center gap-2 text-base sm:text-lg font-extrabold text-[var(--coop-text)]">
+                <FileText className="w-[18px] h-[18px] text-[var(--coop-primary)]" aria-hidden="true" />
                 ประวัติรายงานประจำวัน
               </h2>
 
@@ -494,7 +495,7 @@ const StudentCheckInPage = () => {
                       ) : (
                         entries.map((entry) => (
                           <TableRow key={entry.id} hover>
-                            <TableCell sx={{ fontWeight: 600, color: '#1e293b', verticalAlign: 'top' }}>
+                            <TableCell sx={{ fontWeight: 600, color: 'var(--coop-text)', verticalAlign: 'top' }}>
                               {formatDateDisplay(entry.date)}
                               {entry.submittedAt && (
                                 <div className={`checkin-submitted ${isBackfillEntry(entry) ? 'is-late' : ''}`}>
@@ -504,7 +505,7 @@ const StudentCheckInPage = () => {
                             </TableCell>
                             <TableCell sx={{ verticalAlign: 'top' }}>
                               <div className="flex flex-col items-start gap-1">
-                                <span className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold ${STATUS_CHIP_CLASS[entry.status] || 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                                <span className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold ${STATUS_CHIP_CLASS[entry.status] || 'bg-[var(--coop-surface-nested)] text-[var(--coop-muted)] border-[var(--coop-border)]'}`}>
                                   {STATUS_LABEL[entry.status] || entry.status}
                                 </span>
                                 {isBackfillEntry(entry) && <span className="checkin-badge-backfill">ลงย้อนหลัง / ไม่ตรงวัน</span>}
@@ -515,16 +516,16 @@ const StudentCheckInPage = () => {
                             </TableCell>
                             <TableCell sx={{ verticalAlign: 'top' }}>
                               {entry.supervisor_signature || entry.supervisorSignature ? (
-                                <img
+                                <img className="coop-signature-ink"
                                   src={entry.supervisor_signature || entry.supervisorSignature}
                                   alt="ลายเซ็นพี่เลี้ยง"
-                                  style={{ maxHeight: 36, maxWidth: '100%', objectFit: 'contain', border: '1px solid #ddd6fe', borderRadius: 4, padding: 2, background: '#fff' }}
+                                  style={{ maxHeight: 36, maxWidth: '100%', objectFit: 'contain', border: '1px solid var(--coop-primary-soft-border)', borderRadius: 4, padding: 2 }}
                                 />
                               ) : (
-                                <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>ยังไม่มีลายเซ็น</span>
+                                <span style={{ color: 'var(--coop-muted)', fontSize: '0.8rem' }}>ยังไม่มีลายเซ็น</span>
                               )}
                             </TableCell>
-                            <TableCell sx={{ fontSize: '0.825rem', color: '#475569', verticalAlign: 'top', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
+                            <TableCell sx={{ fontSize: '0.825rem', color: 'var(--coop-text-secondary)', verticalAlign: 'top', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
                               {entry.supervisor_name && <div><strong>พี่เลี้ยง:</strong> {entry.supervisor_name}</div>}
                               {entry.supervisor_comment && <div><strong>ความเห็น:</strong> {entry.supervisor_comment}</div>}
                               {!entry.supervisor_name && !entry.supervisor_comment && (entry.note ? entry.note : '-')}
@@ -540,13 +541,13 @@ const StudentCheckInPage = () => {
               {/* Mobile (< 768px): Card Stack แนวตั้ง ข้อมูลครบ ไม่มี horizontal scroll */}
               <div className="md:hidden flex flex-col gap-3">
                 {entries.length === 0 ? (
-                  <div className="text-center py-6 text-sm text-slate-400">ยังไม่มีประวัติรายงานประจำวัน</div>
+                  <div className="text-center py-6 text-sm text-[var(--coop-muted)]">ยังไม่มีประวัติรายงานประจำวัน</div>
                 ) : (
                   entries.map((entry) => (
-                    <div key={entry.id} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 min-w-0">
+                    <div key={entry.id} className="rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-4 min-w-0">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="text-sm font-bold text-slate-800">{formatDateDisplay(entry.date)}</span>
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold ${STATUS_CHIP_CLASS[entry.status] || 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                        <span className="text-sm font-bold text-[var(--coop-text)]">{formatDateDisplay(entry.date)}</span>
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold ${STATUS_CHIP_CLASS[entry.status] || 'bg-[var(--coop-surface-nested)] text-[var(--coop-muted)] border-[var(--coop-border)]'}`}>
                           {STATUS_LABEL[entry.status] || entry.status}
                         </span>
                       </div>
@@ -561,26 +562,26 @@ const StudentCheckInPage = () => {
                         </div>
                       )}
                       <div className="mt-3">
-                        <div className="text-[11px] font-semibold text-slate-400 mb-0.5">ประสบการณ์ / กิจกรรมที่ทำ</div>
-                        <p className="m-0 text-sm text-slate-700 leading-relaxed break-words whitespace-pre-wrap">
+                        <div className="text-[11px] font-semibold text-[var(--coop-muted)] mb-0.5">ประสบการณ์ / กิจกรรมที่ทำ</div>
+                        <p className="m-0 text-sm text-[var(--coop-text-secondary)] leading-relaxed break-words whitespace-pre-wrap">
                           {entry.work_experience || entry.workExperience || entry.note || '-'}
                         </p>
                       </div>
-                      <div className="mt-3 pt-3 border-t border-slate-200/80 flex flex-col gap-2">
+                      <div className="mt-3 pt-3 border-t border-[var(--coop-border)] flex flex-col gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[11px] font-semibold text-slate-400 shrink-0">ลายเซ็นพี่เลี้ยง</span>
+                          <span className="text-[11px] font-semibold text-[var(--coop-muted)] shrink-0">ลายเซ็นพี่เลี้ยง</span>
                           {entry.supervisor_signature || entry.supervisorSignature ? (
                             <img
                               src={entry.supervisor_signature || entry.supervisorSignature}
                               alt="ลายเซ็นพี่เลี้ยง"
-                              className="h-9 max-w-[120px] object-contain bg-white border border-violet-100 rounded-md p-0.5"
+                              className="coop-signature-ink h-9 max-w-[120px] object-contain bg-transparent border border-[var(--coop-primary-soft-border)] rounded-md p-0.5"
                             />
                           ) : (
-                            <span className="text-xs text-slate-400">ยังไม่มีลายเซ็น</span>
+                            <span className="text-xs text-[var(--coop-muted)]">ยังไม่มีลายเซ็น</span>
                           )}
                         </div>
                         {(entry.supervisor_name || entry.supervisor_comment) && (
-                          <div className="text-xs text-slate-600 leading-relaxed break-words">
+                          <div className="text-xs text-[var(--coop-text-secondary)] leading-relaxed break-words">
                             {entry.supervisor_name && <div><strong>ผู้รับรอง:</strong> {entry.supervisor_name}</div>}
                             {entry.supervisor_comment && <div><strong>ความเห็น:</strong> {entry.supervisor_comment}</div>}
                           </div>
@@ -608,18 +609,18 @@ const StudentCheckInPage = () => {
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex items-start gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-2xl bg-violet-50 border border-violet-100/80 flex items-center justify-center shrink-0">
-                  <CalendarDays className="w-5 h-5 text-violet-600" />
+                <div className="w-10 h-10 rounded-2xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] flex items-center justify-center shrink-0">
+                  <CalendarDays className="w-5 h-5 text-[var(--coop-primary)]" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-base font-bold text-slate-800 m-0">
+                  <h3 className="text-base font-bold text-[var(--coop-text)] m-0">
                     {selectedEntry ? 'รายละเอียดรายงานประจำวัน' : 'บันทึกรายงานประจำวัน'}
                   </h3>
-                  <p className="text-[11px] text-slate-400 mt-1 m-0 leading-relaxed">
+                  <p className="text-[11px] text-[var(--coop-muted)] mt-1 m-0 leading-relaxed">
                     {formatDateLong(dayModal.date)}
                   </p>
                   {getThaiHoliday(dayModal.date) && (
-                    <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md bg-violet-50 border border-violet-100 text-[10px] font-bold text-violet-700">
+                    <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] text-[10px] font-bold text-[var(--coop-primary)]">
                       {getThaiHoliday(dayModal.date)}
                     </span>
                   )}
@@ -628,7 +629,7 @@ const StudentCheckInPage = () => {
               <button
                 type="button"
                 onClick={closeDayModal}
-                className="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 flex items-center justify-center transition cursor-pointer border-none bg-transparent shrink-0"
+                className="w-8 h-8 rounded-xl text-[var(--coop-muted)] hover:text-[var(--coop-text-secondary)] hover:bg-[var(--coop-surface-hover)] flex items-center justify-center transition cursor-pointer border-none bg-transparent shrink-0"
                 aria-label="ปิดหน้าต่าง"
               >
                 <X className="w-5 h-5" />
@@ -638,13 +639,13 @@ const StudentCheckInPage = () => {
             {selectedEntry ? (
               /* View Mode: existing entry */
               <div className="space-y-3">
-                <div className="rounded-xl bg-emerald-50 border border-emerald-100 px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-emerald-700">
+                <div className="rounded-xl bg-[var(--coop-success-bg)] border border-[var(--coop-success-border)] px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-[var(--coop-success)]">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   บันทึกรายงานวันนี้เรียบร้อยแล้ว
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-400">สถานะ:</span>
-                  <span className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-xs font-bold ${STATUS_CHIP_CLASS[selectedEntry.status] || 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                  <span className="text-xs text-[var(--coop-muted)]">สถานะ:</span>
+                  <span className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-xs font-bold ${STATUS_CHIP_CLASS[selectedEntry.status] || 'bg-[var(--coop-surface-nested)] text-[var(--coop-muted)] border-[var(--coop-border)]'}`}>
                     {STATUS_LABEL[selectedEntry.status] || selectedEntry.status}
                   </span>
                   {isBackfillEntry(selectedEntry) && <span className="checkin-badge-backfill">ลงย้อนหลัง / ไม่ตรงวัน</span>}
@@ -656,26 +657,26 @@ const StudentCheckInPage = () => {
                 )}
                 {(selectedEntry.work_experience || selectedEntry.workExperience) && (
                   <div>
-                    <div className="text-xs font-medium text-slate-500 mb-1">กิจกรรมที่ทำ</div>
-                    <p className="m-0 text-sm text-slate-700 leading-relaxed break-words whitespace-pre-wrap">
+                    <div className="text-xs font-medium text-[var(--coop-muted)] mb-1">กิจกรรมที่ทำ</div>
+                    <p className="m-0 text-sm text-[var(--coop-text-secondary)] leading-relaxed break-words whitespace-pre-wrap">
                       {selectedEntry.work_experience || selectedEntry.workExperience}
                     </p>
                   </div>
                 )}
                 {selectedEntry.note && (
                   <div>
-                    <div className="text-xs font-medium text-slate-500 mb-1">หมายเหตุ</div>
-                    <p className="m-0 text-xs text-slate-600 leading-relaxed break-words whitespace-pre-wrap">{selectedEntry.note}</p>
+                    <div className="text-xs font-medium text-[var(--coop-muted)] mb-1">หมายเหตุ</div>
+                    <p className="m-0 text-xs text-[var(--coop-text-secondary)] leading-relaxed break-words whitespace-pre-wrap">{selectedEntry.note}</p>
                   </div>
                 )}
                 {(selectedEntry.supervisor_signature || selectedEntry.supervisorSignature) && (
                   <div>
-                    <div className="text-xs font-medium text-slate-500 mb-1.5">ลายเซ็นพี่เลี้ยง / ผู้ดูแล</div>
-                    <div className="w-40 h-20 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden">
+                    <div className="text-xs font-medium text-[var(--coop-muted)] mb-1.5">ลายเซ็นพี่เลี้ยง / ผู้ดูแล</div>
+                    <div className="w-40 h-20 rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-border)] flex items-center justify-center overflow-hidden">
                       <img
                         src={selectedEntry.supervisor_signature || selectedEntry.supervisorSignature}
                         alt="ลายเซ็นพี่เลี้ยง"
-                        className="max-w-full max-h-full object-contain"
+                        className="coop-signature-ink max-w-full max-h-full object-contain"
                       />
                     </div>
                   </div>
@@ -683,7 +684,7 @@ const StudentCheckInPage = () => {
                 <button
                   type="button"
                   onClick={closeDayModal}
-                  className="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer bg-transparent mt-1"
+                  className="w-full py-2.5 rounded-xl border border-[var(--coop-border)] hover:bg-[var(--coop-surface-hover)] text-[var(--coop-text-secondary)] text-xs font-semibold transition cursor-pointer bg-transparent mt-1"
                 >
                   ปิด
                 </button>
@@ -692,31 +693,31 @@ const StudentCheckInPage = () => {
               /* Form Mode: new entry */
               <form onSubmit={handleSubmit} className="space-y-4">
                 {isBackfillDay && (
-                  <div className="rounded-xl bg-amber-50 border border-amber-200/80 px-3.5 py-3 flex items-start gap-2.5">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
-                    <p className="text-[11px] font-semibold text-amber-700 m-0 leading-relaxed">
+                  <div className="rounded-xl bg-[var(--coop-warning-bg)] border border-[var(--coop-warning-border)] px-3.5 py-3 flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[var(--coop-warning)]" />
+                    <p className="text-[11px] font-semibold text-[var(--coop-warning)] m-0 leading-relaxed">
                       การบันทึกย้อนหลังจำเป็นต้องได้รับการลงนามรับรองจากพี่เลี้ยงสถานประกอบการ
                     </p>
                   </div>
                 )}
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-1.5 block">วันที่รายงาน</label>
+                  <label className="text-xs font-medium text-[var(--coop-text-secondary)] mb-1.5 block">วันที่รายงาน</label>
                   <input
                     type="text"
                     value={formatDateLong(form.date)}
                     disabled
-                    className="w-full box-border h-11 px-3.5 text-xs text-slate-500 bg-slate-100/80 border border-slate-200 rounded-xl cursor-not-allowed"
+                    className="w-full box-border h-11 px-3.5 text-xs text-[var(--coop-muted)] bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl cursor-not-allowed"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-1.5 block">
-                    สถานะการมา <span className="text-rose-500">*</span>
+                  <label className="text-xs font-medium text-[var(--coop-text-secondary)] mb-1.5 block">
+                    สถานะการมา <span className="text-[var(--coop-danger)]">*</span>
                   </label>
                   <select
                     value={form.status}
                     onChange={(e) => setForm({ ...form, status: e.target.value })}
-                    className="w-full box-border h-11 px-3.5 text-xs text-slate-700 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition cursor-pointer"
+                    className="w-full box-border h-11 px-3.5 text-xs text-[var(--coop-text-secondary)] bg-[var(--coop-surface-nested)] border border-[var(--coop-border)] rounded-xl focus:bg-[var(--coop-surface)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 transition cursor-pointer"
                   >
                     {STATUS_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -725,41 +726,41 @@ const StudentCheckInPage = () => {
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-1.5 block">
-                    กิจกรรมที่ทำในวันนี้ {!LEAVE_DEFAULT_TEXT[form.status] && <span className="text-rose-500">*</span>}
-                    {LEAVE_DEFAULT_TEXT[form.status] && <span className="text-slate-400 font-normal">(ไม่บังคับ — เว้นว่างได้)</span>}
+                  <label className="text-xs font-medium text-[var(--coop-text-secondary)] mb-1.5 block">
+                    กิจกรรมที่ทำในวันนี้ {!LEAVE_DEFAULT_TEXT[form.status] && <span className="text-[var(--coop-danger)]">*</span>}
+                    {LEAVE_DEFAULT_TEXT[form.status] && <span className="text-[var(--coop-muted)] font-normal">(ไม่บังคับ — เว้นว่างได้)</span>}
                   </label>
                   <textarea
                     value={form.workExperience}
                     onChange={(e) => setForm({ ...form, workExperience: e.target.value })}
                     placeholder={form.status === 'holiday' ? 'เช่น วันหยุดนักขัตฤกษ์, วันหยุดสถานประกอบการ... (เว้นว่างได้)' : 'ระบุรายละเอียดงานหรือประสบการณ์ที่ได้รับการฝึกปฏิบัติในวันนี้...'}
                     required={!LEAVE_DEFAULT_TEXT[form.status]}
-                    className="w-full box-border rounded-2xl border border-slate-200 p-3 text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 resize-none h-24 text-slate-800 bg-slate-50/50 focus:bg-white transition"
+                    className="w-full box-border rounded-2xl border border-[var(--coop-border)] p-3 text-xs placeholder:text-[var(--coop-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 resize-none h-24 text-[var(--coop-text)] bg-[var(--coop-surface-nested)] focus:bg-[var(--coop-surface)] transition"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-1.5 block">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+                  <label className="text-xs font-medium text-[var(--coop-text-secondary)] mb-1.5 block">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
                   <textarea
                     value={form.note}
                     onChange={(e) => setForm({ ...form, note: e.target.value })}
                     placeholder="เช่น เหตุผลการลา หรือข้อมูลเพิ่มเติมอื่นๆ..."
-                    className="w-full box-border rounded-2xl border border-slate-200 p-3 text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 resize-none h-16 text-slate-800 bg-slate-50/50 focus:bg-white transition"
+                    className="w-full box-border rounded-2xl border border-[var(--coop-border)] p-3 text-xs placeholder:text-[var(--coop-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500 resize-none h-16 text-[var(--coop-text)] bg-[var(--coop-surface-nested)] focus:bg-[var(--coop-surface)] transition"
                   />
                 </div>
 
                 {/* Supervisor Signature — บังคับเมื่อบันทึกย้อนหลัง */}
                 <div>
                   {isBackfillDay ? (
-                    <label className="text-xs font-medium text-slate-600 mb-1.5 flex items-center gap-1.5">
-                      <PenTool className="w-3.5 h-3.5 text-violet-600" />
-                      ลายมือชื่อพี่เลี้ยงสถานประกอบการ <span className="text-rose-500">*</span>
+                    <label className="text-xs font-medium text-[var(--coop-text-secondary)] mb-1.5 flex items-center gap-1.5">
+                      <PenTool className="w-3.5 h-3.5 text-[var(--coop-primary)]" />
+                      ลายมือชื่อพี่เลี้ยงสถานประกอบการ <span className="text-[var(--coop-danger)]">*</span>
                     </label>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setShowSignature(!showSignature)}
-                      className="flex items-center gap-1.5 text-xs font-semibold text-violet-600 hover:text-violet-700 transition cursor-pointer border-none bg-transparent p-0"
+                      className="flex items-center gap-1.5 text-xs font-semibold text-[var(--coop-primary)] hover:text-[var(--coop-primary)] transition cursor-pointer border-none bg-transparent p-0"
                     >
                       <PenTool className="w-3.5 h-3.5" />
                       {showSignature ? 'ซ่อนช่องลายเซ็นพี่เลี้ยง' : 'แนบลายเซ็นยืนยันจากพี่เลี้ยง (ไม่บังคับ)'}
@@ -767,22 +768,22 @@ const StudentCheckInPage = () => {
                   )}
 
                   {(isBackfillDay || showSignature) && (
-                    <div className="mt-2.5 p-3 rounded-2xl border border-dashed border-violet-200 bg-violet-50/30">
-                      <p className="text-[11px] text-slate-500 m-0 mb-2">
+                    <div className="mt-2.5 p-3 rounded-2xl border border-dashed border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)]">
+                      <p className="text-[11px] text-[var(--coop-muted)] m-0 mb-2">
                         {isBackfillDay ? 'ให้พี่เลี้ยงเซ็นรับรองการมาปฏิบัติงานย้อนหลังในวันนี้' : 'ให้พี่เลี้ยงเซ็นกำกับรายงานวันนี้เพื่อความถูกต้อง'}
                       </p>
-                      <div className="rounded-xl border border-slate-200 bg-white h-32 overflow-hidden mb-2">
+                      <div className="rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface)] h-32 overflow-hidden mb-2">
                         <SignatureCanvas
                           ref={sigCanvas}
                           penColor="#312e81"
                           onEnd={() => setHasSignature(true)}
-                          canvasProps={{ className: 'sigCanvas', style: { width: '100%', height: '100%' } }}
+                          canvasProps={{ className: 'sigCanvas coop-signature-ink', style: { width: '100%', height: '100%' } }}
                         />
                       </div>
                       <button
                         type="button"
                         onClick={clearSignature}
-                        className="text-[11px] font-semibold text-rose-500 hover:text-rose-600 transition cursor-pointer border-none bg-transparent p-0"
+                        className="text-[11px] font-semibold text-[var(--coop-danger)] hover:text-[var(--coop-danger)] transition cursor-pointer border-none bg-transparent p-0"
                       >
                         ล้างลายเซ็น
                       </button>
@@ -791,17 +792,17 @@ const StudentCheckInPage = () => {
                 </div>
 
                 {/* Footer */}
-                <div className="pt-2 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-center justify-end gap-2">
+                <div className="pt-2 border-t border-[var(--coop-border)] flex flex-col-reverse sm:flex-row items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={closeDayModal}
                     disabled={submitting}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer bg-transparent disabled:opacity-50"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-[var(--coop-border)] hover:bg-[var(--coop-surface-hover)] text-[var(--coop-text-secondary)] text-xs font-semibold transition cursor-pointer bg-transparent disabled:opacity-50"
                   >
                     ยกเลิก
                   </button>
                   {isBackfillDay && !hasSignature && (
-                    <p className="w-full text-center sm:text-right text-[10px] text-amber-600 font-medium m-0">
+                    <p className="w-full text-center sm:text-right text-[10px] text-[var(--coop-warning)] font-medium m-0">
                       กรุณาให้พี่เลี้ยงลงนามรับรองก่อนบันทึก
                     </p>
                   )}

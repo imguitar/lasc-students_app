@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { X, LogOut, LogIn, Phone, Mail } from 'lucide-react';
+import { X, LogOut, LogIn, Phone, Mail, ExternalLink } from 'lucide-react';
 import DateTimeIndicator from './DateTimeIndicator';
+import { ThemeSwitchRow } from './ThemeToggle';
 import FacebookIcon from './icons/FacebookIcon';
 import { useContactInfo, normalizeFacebookHref } from '../utils/useContactInfo';
 
@@ -9,8 +10,9 @@ import { useContactInfo, normalizeFacebookHref } from '../utils/useContactInfo';
  * Drawer เมนูเต็มจอสำหรับจอ < 1024px (เลื่อนเข้าจากขวา) — ใช้ร่วมกันทั้งหน้า Home และ Dashboard
  * ธีม Deep Violet + Gold Accent (สไตล์อยู่ใน index.css ส่วน .m-drawer)
  * items: [{ key, label, Icon, to?, active?, onClick? }]
+ * extraSection?: { title: string, items: [{ key, label, Icon, href, onClick? }] }
  */
-const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, onLogout, onLogin }) => {
+const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, extraSection, onLogout, onLogin }) => {
   const contact = useContactInfo();
 
   useEffect(() => {
@@ -69,6 +71,10 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, onL
           <DateTimeIndicator className="w-full justify-center py-2" />
         </div>
 
+        <div className="mt-3">
+          <ThemeSwitchRow />
+        </div>
+
         <nav className="mt-4 flex flex-col gap-2">
           {items.map((item) => {
             const { key, label, to, active, onClick } = item;
@@ -95,6 +101,39 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, onL
             );
           })}
         </nav>
+
+        {extraSection?.items?.length > 0 && (
+          <div
+            className="mt-4 pt-3"
+            style={{ borderTop: '1px solid rgba(255, 255, 255, 0.14)' }}
+          >
+            <p className="m-0 mb-2 px-2 text-xs font-bold m-drawer-sub">{extraSection.title}</p>
+            <div className="flex flex-col gap-2">
+              {extraSection.items.map((item) => {
+                const { key, label, href, onClick } = item;
+                const Icon = item.Icon;
+                return (
+                  <a
+                    key={key}
+                    href={href}
+                    onClick={(e) => {
+                      const isModified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
+                      if (!isModified) onClose();
+                      if (onClick) onClick(e);
+                    }}
+                    className="m-drawer-link w-full flex items-center justify-between gap-3 min-h-[48px] px-4 no-underline text-sm min-w-0 text-left cursor-pointer"
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <Icon className="w-5 h-5 shrink-0" />
+                      <span className="whitespace-nowrap">{label}</span>
+                    </span>
+                    <ExternalLink className="w-4 h-4 shrink-0 opacity-75" aria-hidden="true" />
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="m-drawer-card mt-5 p-4">
           <p className="m-0 mb-2 text-xs font-bold m-drawer-sub">ติดต่อคณะ</p>

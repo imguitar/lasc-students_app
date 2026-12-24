@@ -1,85 +1,54 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback, useRef } from 'react';
 import { authService } from '../services';
+import { BASE_PATH } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    const bootstrapAsync = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        if (token) {
-          const res = await authService.getMe();
-          if (res.success && res.data) {
-            setUser(res.data);
-            localStorage.setItem('user', JSON.stringify(res.data));
-          } else {
-            const currentUser = authService.getCurrentUser();
-            if (currentUser) setUser(currentUser);
-          }
-        }
-      } catch (error) {
-        const currentUser = authService.getCurrentUser();
-        if (currentUser) setUser(currentUser);
-      } finally {
-        setLoading(false);
-      }
-    };
-    bootstrapAsync();
+  const version = useRef(0);
+
+  const loadUser = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setUser(await authService.getSessionUser());
+    } catch (failure) {
+      setError(failure.response?.data?.message || 'เชื่อมต่อระบบไม่สำเร็จ');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const login = async (username, password) => {
-    try {
-      // authService.login คืน response.data (ของ axios)
-      // ซึ่งมีโครงสร้าง: { success: true, data: { token, user } }
-      // ดังนั้น user อยู่ที่ response.data.data.user
-      const response = await authService.login(username, password);
-      const userData = response?.data?.user;
-      if (userData) {
-        setUser(userData);
-      }
-      return response;
-    } catch (error) {
-      throw error;
-    }
-  };
+  useEffect(() => {
+    loadUser();
+  }, [loadUser]);
 
-  const register = async (userData) => {
+  // ตรวจเซสชันซ้ำเงียบ ๆ (ไม่ขึ้นหน้าโหลด) เช่น เข้าหรือออกจากระบบในแท็บอื่น; เครือข่ายขัดข้องให้คงสถานะเดิม
+  const refreshUser = useCallback(async () => {
+    const mine = ++version.current;
     try {
-      const response = await authService.register(userData);
-      setUser(response.data.user);
-      return response;
-    } catch (error) {
-      throw error;
-    }
-  };
+      const next = await authService.getSessionUser();
+      if (mine !== version.current) return; // มีการตรวจใหม่กว่าหรือออกจากระบบไปแล้ว
+      setUser((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+      setError('');
+    } catch { /* คงสถานะเดิม */ }
+  }, []);
 
-  const logout = () => {
-    authService.logout();
+  /** stay: อยู่หน้าเดิมแล้วล้างผู้ใช้ออกจาก state แทนการกลับหน้า Home (ใช้ replace กันกด Back กลับเข้าแดชบอร์ด) */
+  const logout = async ({ stay = false } = {}) => {
+    await authService.logout();
+    version.current += 1;
     setUser(null);
+    if (!stay) window.location.replace(`${BASE_PATH}/`);
   };
 
-  const updateUser = (updatedUserData) => {
-    setUser(prev => {
-      const newUser = { ...prev, ...updatedUserData };
-      localStorage.setItem('user', JSON.stringify(newUser));
-      return newUser;
-    });
-  };
+  const updateUser = (updatedUserData) => setUser((prev) => ({ ...prev, ...updatedUserData }));
 
-  const value = {
-    user,
-    setUser,
-    updateUser,
-    login,
-    register,
-    logout,
-    loading,
-    isAuthenticated: !!user || !!localStorage.getItem('token'),
-  };
+  const value = { user, setUser, updateUser, logout, loading, error, reload: loadUser, refreshUser, isAuthenticated: !!user };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

@@ -4,11 +4,12 @@ const multer = require('multer');
 const path = require('path');
 const importExportController = require('../controllers/importExport.controller');
 const { auth, authorize } = require('../middleware/auth');
+const { managedInErp } = require('../utils/erp');
 
 // Configure multer for file uploads
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, 'uploads/');
+    cb(null, path.join(__dirname, '..', 'uploads'));
   },
   filename: function (req, file, cb) {
     cb(null, Date.now() + path.extname(file.originalname));
@@ -44,8 +45,7 @@ router.post('/import/alumni',
 router.post('/import/advisors', 
   auth, 
   authorize('admin'), 
-  upload.single('file'), 
-  importExportController.importAdvisors
+  managedInErp('ข้อมูลอาจารย์')
 );
 
 // Export routes

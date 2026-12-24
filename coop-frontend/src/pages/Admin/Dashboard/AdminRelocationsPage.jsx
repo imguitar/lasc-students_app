@@ -6,12 +6,14 @@ import {
     Alert, Box, Dialog, DialogContent, IconButton, Menu, MenuItem, Paper, Snackbar, Tab, Table, TableBody,
     TableCell, TableContainer, TableHead, TableRow, Tabs, TextField,
 } from '@mui/material';
-import { Calendar, Check, CheckCircle2, Copy, Download, Eye, FileText, FileSignature, FileCheck, History, Inbox, Loader2, MoreVertical, QrCode, Upload, XCircle } from 'lucide-react';
+import { Calendar, Check, CheckCircle2, Copy, Download, Eye, FileText, FileSignature, FileCheck, History, Inbox, Loader2, MoreVertical, QrCode, RefreshCw, Upload, XCircle } from 'lucide-react';
+import PageHeader from '../../../components/PageHeader';
 import { QRCodeCanvas } from 'qrcode.react';
 import './AdminDashboardPage.css';
 import RelocationStepper, { RELOCATION_STATUS_LABEL, RelocationDots } from '../../../components/RelocationStepper';
 import SignaturePad from '../../../components/SignaturePad';
 import { getUploadUrl } from '../../../utils/fileUrl';
+import { isOffice } from '../../../utils/roles';
 
 const fileUrl = getUploadUrl;
 
@@ -36,9 +38,9 @@ const AdminRelocationsPage = () => {
 
     useEffect(() => {
         const userStr = localStorage.getItem('user');
-        if (!userStr) { navigate('/login'); return; }
+        if (!userStr) { navigate('/login?next=' + encodeURIComponent((window.location.pathname + window.location.search).replace(/^\/coop/, '') || '/')); return; }
         const user = JSON.parse(userStr);
-        if (user.role !== 'admin') { navigate('/dashboard'); return; }
+        if (!isOffice(user.role)) { navigate('/dashboard'); return; }
         load();
     }, [navigate]);
 
@@ -212,9 +214,9 @@ const AdminRelocationsPage = () => {
     };
 
     const statusColor = (status) =>
-        status === 'rejected' ? 'bg-red-50 text-red-600 border-red-200/60'
-        : status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-200/60'
-        : 'bg-violet-50 text-violet-600 border-violet-200/60';
+        status === 'rejected' ? 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border-[var(--coop-danger-border)]'
+        : status === 'completed' ? 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border-[var(--coop-success-border)]'
+        : 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border-[var(--coop-primary-soft-border)]';
 
     // แท็บทำงาน: คำร้องที่จบแล้ว (completed/rejected) ย้ายไปประวัติ — active เหลือคำร้องล่าสุด 1 รายการต่อคำร้องฝึกงาน กันแถวซ้ำ
     const RELOC_TERMINAL = ['completed', 'rejected'];
@@ -237,10 +239,10 @@ const AdminRelocationsPage = () => {
             case 'advisor_approved_waiting_admin':
                 return (
                     <div className={mobile ? 'flex gap-2 flex-1' : 'flex gap-1.5 flex-wrap'}>
-                        <button type="button" onClick={() => setDeanDialog({ open: true, item: r, decision: 'allow', signature: '', comment: '' })} disabled={submitting} className={`${btn} bg-emerald-600 hover:bg-emerald-700 text-white`}>
+                        <button type="button" onClick={() => setDeanDialog({ open: true, item: r, decision: 'allow', signature: '', comment: '' })} disabled={submitting} className={`${btn} bg-[var(--coop-success-solid)] hover:bg-[var(--coop-success-solid-hover)] text-white`}>
                             <CheckCircle2 style={{ width: 12, height: 12 }} /> เสนอคณบดีพิจารณา
                         </button>
-                        <button type="button" onClick={() => setRejectDialog({ open: true, item: r, comment: '' })} className={`${btn} bg-red-50 hover:bg-red-100 text-red-600 border !border-red-200`}>
+                        <button type="button" onClick={() => setRejectDialog({ open: true, item: r, comment: '' })} className={`${btn} bg-[var(--coop-danger-bg)] hover:bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border !border-[var(--coop-danger-border)]`}>
                             <XCircle style={{ width: 12, height: 12 }} /> ตีกลับ
                         </button>
                     </div>
@@ -253,7 +255,7 @@ const AdminRelocationsPage = () => {
                 );
             case 'waiting_company_acceptance':
                 return (
-                    <button type="button" onClick={() => openUpload(r, 'acceptance', 'บันทึกการตอบรับจากสถานประกอบการใหม่')} className={`${btn} bg-blue-600 hover:bg-blue-700 text-white`}>
+                    <button type="button" onClick={() => openUpload(r, 'acceptance', 'บันทึกการตอบรับจากสถานประกอบการใหม่')} className={`${btn} bg-[var(--coop-info-solid)] hover:bg-[var(--coop-info-solid-hover)] text-white`}>
                         <FileCheck style={{ width: 12, height: 12 }} /> บันทึกการตอบรับ
                     </button>
                 );
@@ -264,7 +266,7 @@ const AdminRelocationsPage = () => {
                     </button>
                 );
             default:
-                return <span className="text-[11px] text-slate-400">—</span>;
+                return <span className="text-[11px] text-[var(--coop-muted)]">—</span>;
         }
     };
 
@@ -272,15 +274,15 @@ const AdminRelocationsPage = () => {
     const renderDetail = (r) => (
         <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2 text-xs">
-                <div><span className="font-semibold text-slate-500">เหตุผล:</span> <span className="text-slate-700">{r.reason}</span></div>
-                <div><span className="font-semibold text-slate-500">ที่อยู่ใหม่:</span> <span className="text-slate-700">{r.new_company_address}</span></div>
-                <div><span className="font-semibold text-slate-500">หัวหน้าหน่วยงาน/ผู้ดูแล:</span> <span className="text-slate-700">{r.mentor_name || r.new_company_contact}{r.mentor_position ? ` (${r.mentor_position})` : ''}</span></div>
-                {r.mentor_email && <div><span className="font-semibold text-slate-500">อีเมลหัวหน้าหน่วยงาน:</span> <span className="text-slate-700">{r.mentor_email}</span></div>}
-                {r.mentor_phone && <div><span className="font-semibold text-slate-500">โทร.หัวหน้าหน่วยงาน:</span> <span className="text-slate-700">{r.mentor_phone}</span></div>}
-                <div><span className="font-semibold text-slate-500">ยื่นเมื่อ:</span> <span className="text-slate-700">{new Date(r.created_at).toLocaleString('th-TH')}</span></div>
-                {r.advisor_comment && <div><span className="font-semibold text-slate-500">อาจารย์:</span> <span className="text-slate-700">{r.advisor_comment}</span></div>}
-                {r.admin_comment && <div><span className="font-semibold text-slate-500">คณบดี:</span> <span className="text-slate-700">{r.admin_comment}</span></div>}
-                {r.company_signer_name && <div><span className="font-semibold text-slate-500">ผู้ลงนามบริษัท:</span> <span className="text-slate-700">{r.company_signer_name}{r.company_signer_position ? ` (${r.company_signer_position})` : ''}</span></div>}
+                <div><span className="font-semibold text-[var(--coop-muted)]">เหตุผล:</span> <span className="text-[var(--coop-text-secondary)]">{r.reason}</span></div>
+                <div><span className="font-semibold text-[var(--coop-muted)]">ที่อยู่ใหม่:</span> <span className="text-[var(--coop-text-secondary)]">{r.new_company_address}</span></div>
+                <div><span className="font-semibold text-[var(--coop-muted)]">หัวหน้าหน่วยงาน/ผู้ดูแล:</span> <span className="text-[var(--coop-text-secondary)]">{r.mentor_name || r.new_company_contact}{r.mentor_position ? ` (${r.mentor_position})` : ''}</span></div>
+                {r.mentor_email && <div><span className="font-semibold text-[var(--coop-muted)]">อีเมลหัวหน้าหน่วยงาน:</span> <span className="text-[var(--coop-text-secondary)]">{r.mentor_email}</span></div>}
+                {r.mentor_phone && <div><span className="font-semibold text-[var(--coop-muted)]">โทร.หัวหน้าหน่วยงาน:</span> <span className="text-[var(--coop-text-secondary)]">{r.mentor_phone}</span></div>}
+                <div><span className="font-semibold text-[var(--coop-muted)]">ยื่นเมื่อ:</span> <span className="text-[var(--coop-text-secondary)]">{new Date(r.created_at).toLocaleString('th-TH')}</span></div>
+                {r.advisor_comment && <div><span className="font-semibold text-[var(--coop-muted)]">อาจารย์:</span> <span className="text-[var(--coop-text-secondary)]">{r.advisor_comment}</span></div>}
+                {r.admin_comment && <div><span className="font-semibold text-[var(--coop-muted)]">คณบดี:</span> <span className="text-[var(--coop-text-secondary)]">{r.admin_comment}</span></div>}
+                {r.company_signer_name && <div><span className="font-semibold text-[var(--coop-muted)]">ผู้ลงนามบริษัท:</span> <span className="text-[var(--coop-text-secondary)]">{r.company_signer_name}{r.company_signer_position ? ` (${r.company_signer_position})` : ''}</span></div>}
             </div>
             {/* ลายเซ็นดิจิทัลทุกฝ่าย */}
             {(r.student_signature || r.company_signature || r.advisor_signature || r.dean_signature) && (
@@ -292,8 +294,8 @@ const AdminRelocationsPage = () => {
                         [`คณบดี${r.dean_decision ? ` (${r.dean_decision === 'allow' ? 'อนุญาต' : 'ไม่อนุญาต'})` : ''}`, r.dean_signature]
                     ].filter(([, sig]) => sig).map(([label, sig]) => (
                         <div key={label}>
-                            <p className="text-[10px] font-semibold text-slate-500 mb-0.5 truncate">ลายเซ็น{label}</p>
-                            <img src={sig} alt={label} className="w-full h-12 object-contain bg-white rounded-lg border border-slate-200" />
+                            <p className="text-[10px] font-semibold text-[var(--coop-muted)] mb-0.5 truncate">ลายเซ็น{label}</p>
+                            <img src={sig} alt={label} className="w-full h-12 object-contain bg-[var(--coop-surface)] rounded-lg border border-[var(--coop-border)]" />
                         </div>
                     ))}
                 </div>
@@ -302,7 +304,7 @@ const AdminRelocationsPage = () => {
     );
 
     const docLink = (url, label) => url ? (
-        <a key={label} href={fileUrl(url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-600 no-underline hover:text-violet-800">
+        <a key={label} href={fileUrl(url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--coop-primary)] no-underline hover:text-[var(--coop-primary)]">
             <FileText style={{ width: 12, height: 12 }} /> {label}
         </a>
     ) : null;
@@ -311,12 +313,11 @@ const AdminRelocationsPage = () => {
         <>
 
             <main className="admin-main">
-                <header className="admin-header">
-                    <div>
-                        <h1 className="!text-xl sm:!text-2xl">คำร้องขอเปลี่ยนสถานที่ฝึกงาน</h1>
-                        <p className="!text-xs sm:!text-sm text-slate-500 leading-relaxed break-words">ดำเนินการทีละขั้น: อนุมัติ → ออกหนังสือขอความอนุเคราะห์ → บันทึกตอบรับ → ออกหนังสือส่งตัวใหม่</p>
-                    </div>
-                </header>
+                <PageHeader
+                    icon={RefreshCw}
+                    title="คำร้องขอเปลี่ยนสถานที่ฝึกงาน"
+                    subtitle="ดำเนินการทีละขั้น: อนุมัติ → ออกหนังสือขอความอนุเคราะห์ → บันทึกตอบรับ → ออกหนังสือส่งตัวใหม่"
+                />
 
                 <Paper className="content-section" elevation={0} sx={{ width: '100%' }}>
                     <div className="section-header"><h2 className="!text-base sm:!text-xl">รายการคำร้อง ({rows.length})</h2></div>
@@ -327,7 +328,9 @@ const AdminRelocationsPage = () => {
                         onChange={(_, v) => { if (v) setViewTab(v); }}
                         sx={{
                             minHeight: 0, mb: 2, display: 'inline-flex',
-                            bgcolor: 'rgba(241,245,249,0.7)', p: 0.5, borderRadius: 2.5,
+                            bgcolor: 'var(--coop-tab-rail)',
+                            border: '1px solid var(--coop-tab-rail-border)',
+                            p: 0.5, borderRadius: 2.5,
                             '& .MuiTabs-indicator': { display: 'none' },
                             '& .MuiTabs-flexContainer': { gap: 0.5 },
                         }}
@@ -346,8 +349,8 @@ const AdminRelocationsPage = () => {
                                         <span>{tab.label}</span>
                                         <Box component="span" sx={{
                                             px: 0.75, py: 0.125, borderRadius: '999px', fontSize: '10px', fontWeight: 700,
-                                            bgcolor: viewTab === tab.key ? '#ede9fe' : 'rgba(226,232,240,0.8)',
-                                            color: viewTab === tab.key ? '#6d28d9' : '#64748b',
+                                            bgcolor: viewTab === tab.key ? 'rgba(0,0,0,0.25)' : 'var(--coop-tab-badge-bg)',
+                                            color: viewTab === tab.key ? '#ffffff' : 'var(--coop-text-secondary)',
                                         }}>
                                             {tab.count}
                                         </Box>
@@ -355,8 +358,9 @@ const AdminRelocationsPage = () => {
                                 }
                                 sx={{
                                     minHeight: 0, py: 0.75, px: 1.5, borderRadius: 2,
-                                    textTransform: 'none', fontSize: '0.75rem', fontWeight: 600, color: '#64748b',
-                                    '&.Mui-selected': { bgcolor: '#fff', color: '#6d28d9', boxShadow: '0 1px 2px rgba(15,23,42,0.08)' },
+                                    textTransform: 'none', fontSize: '0.75rem', fontWeight: 600, color: 'var(--coop-text-secondary)',
+                                    '&:hover': { bgcolor: 'rgba(168,85,247,0.12)' },
+                                    '&.Mui-selected': { bgcolor: 'var(--coop-primary-solid)', color: '#ffffff', boxShadow: '0 2px 8px rgba(124,58,237,0.28)' },
                                 }}
                             />
                         ))}
@@ -388,13 +392,13 @@ const AdminRelocationsPage = () => {
                                     <Fragment key={r.id}>
                                         <TableRow hover onClick={() => setExpandedId(expandedId === r.id ? null : r.id)} sx={{ cursor: 'pointer' }}>
                                             <TableCell>
-                                                <div className="font-semibold text-slate-800 text-sm">{r.studentName || r.student_id}</div>
-                                                <div className="text-[11px] text-slate-400 truncate max-w-[180px]">{r.student_id} • {r.department}</div>
+                                                <div className="font-semibold text-[var(--coop-text)] text-sm">{r.studentName || r.student_id}</div>
+                                                <div className="text-[11px] text-[var(--coop-muted)] truncate max-w-[180px]">{r.student_id} • {r.department}</div>
                                             </TableCell>
                                             <TableCell>
-                                                <div className="text-xs text-slate-600">{r.old_company || '-'}</div>
-                                                <div className="text-xs font-semibold text-violet-700">→ {r.new_company_name}</div>
-                                                <div className="text-[11px] text-slate-400">ฝึกแล้ว {r.days_trained} / เหลือ {r.days_remaining} วัน</div>
+                                                <div className="text-xs text-[var(--coop-text-secondary)]">{r.old_company || '-'}</div>
+                                                <div className="text-xs font-semibold text-[var(--coop-primary)]">→ {r.new_company_name}</div>
+                                                <div className="text-[11px] text-[var(--coop-muted)]">ฝึกแล้ว {r.days_trained} / เหลือ {r.days_remaining} วัน</div>
                                             </TableCell>
                                             <TableCell>
                                                 <div className="flex flex-col gap-1">
@@ -418,7 +422,7 @@ const AdminRelocationsPage = () => {
                                                     size="small"
                                                     aria-label="เมนูจัดการคำร้อง"
                                                     onClick={(e) => { e.stopPropagation(); setMenuAnchor({ el: e.currentTarget, row: r }); }}
-                                                    sx={{ p: 0.75, color: '#94a3b8', '&:hover': { bgcolor: 'rgba(241,245,249,0.8)', color: '#475569' }, '&:active': { bgcolor: 'rgba(226,232,240,0.6)' } }}
+                                                    sx={{ p: 0.75, color: 'var(--coop-muted)', '&:hover': { bgcolor: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' }, '&:active': { bgcolor: 'var(--coop-surface-hover)' } }}
                                                 >
                                                     <MoreVertical style={{ width: 16, height: 16 }} />
                                                 </IconButton>
@@ -426,7 +430,7 @@ const AdminRelocationsPage = () => {
                                         </TableRow>
                                         {expandedId === r.id && (
                                             <TableRow key={`${r.id}-detail`}>
-                                                <TableCell colSpan={6} sx={{ bgcolor: '#f8fafc' }}>
+                                                <TableCell colSpan={6} sx={{ bgcolor: 'var(--coop-surface-nested)' }}>
                                                     {renderDetail(r)}
                                                 </TableCell>
                                             </TableRow>
@@ -434,8 +438,8 @@ const AdminRelocationsPage = () => {
                                     </Fragment>
                                 )) : (
                                     <TableRow><TableCell colSpan={6} align="center" sx={{ py: 4 }}>
-                                        <Inbox className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                                        <div className="text-sm text-slate-400">
+                                        <Inbox className="w-10 h-10 text-[var(--coop-muted)] mx-auto mb-2" />
+                                        <div className="text-sm text-[var(--coop-muted)]">
                                             {viewTab === 'active' ? 'ไม่มีคำร้องขอย้ายที่รอดำเนินการในขณะนี้' : 'ยังไม่มีประวัติคำร้องที่เสร็จสิ้น'}
                                         </div>
                                     </TableCell></TableRow>
@@ -447,12 +451,12 @@ const AdminRelocationsPage = () => {
                     {/* Mobile: stacked cards — ไม่มี scroll แนวนอน */}
                     <div className="block md:hidden">
                         {displayRows.length > 0 ? displayRows.map((r) => (
-                            <div key={r.id} className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3 mb-3">
+                            <div key={r.id} className="bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)] p-4 shadow-sm space-y-3 mb-3">
                                 {/* header: ชื่อ + status badge */}
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
-                                        <p className="font-semibold text-slate-800 text-base leading-snug m-0 break-words">{r.studentName || r.student_id}</p>
-                                        <p className="text-xs text-slate-500 m-0 mt-0.5">{r.student_id} • {r.department}</p>
+                                        <p className="font-semibold text-[var(--coop-text)] text-base leading-snug m-0 break-words">{r.studentName || r.student_id}</p>
+                                        <p className="text-xs text-[var(--coop-muted)] m-0 mt-0.5">{r.student_id} • {r.department}</p>
                                     </div>
                                     <span className={`shrink-0 text-[10px] font-bold px-2 py-1 rounded-full border ${statusColor(r.status)}`}>
                                         {RELOCATION_STATUS_LABEL[r.status] || r.status}
@@ -460,10 +464,10 @@ const AdminRelocationsPage = () => {
                                 </div>
 
                                 {/* เส้นทางย้าย: เดิม → ใหม่ + วันฝึก */}
-                                <div className="rounded-xl bg-violet-50/60 border border-violet-100 px-3 py-2.5">
-                                    <p className="text-[11px] text-slate-500 m-0">สถานที่เดิม: <span className="font-semibold text-slate-700">{r.old_company || '-'}</span></p>
-                                    <p className="text-[11px] text-slate-500 m-0 mt-1">สถานที่ใหม่: <span className="font-bold text-violet-700">{r.new_company_name}</span></p>
-                                    <p className="text-[10px] text-slate-400 m-0 mt-1.5">ฝึกแล้ว {r.days_trained} วัน • คงเหลือ {r.days_remaining} วัน</p>
+                                <div className="rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] px-3 py-2.5">
+                                    <p className="text-[11px] text-[var(--coop-muted)] m-0">สถานที่เดิม: <span className="font-semibold text-[var(--coop-text-secondary)]">{r.old_company || '-'}</span></p>
+                                    <p className="text-[11px] text-[var(--coop-muted)] m-0 mt-1">สถานที่ใหม่: <span className="font-bold text-[var(--coop-primary)]">{r.new_company_name}</span></p>
+                                    <p className="text-[10px] text-[var(--coop-muted)] m-0 mt-1.5">ฝึกแล้ว {r.days_trained} วัน • คงเหลือ {r.days_remaining} วัน</p>
                                 </div>
 
                                 {/* ความคืบหน้า (stepper แนวตั้งบนมือถือ) */}
@@ -484,14 +488,14 @@ const AdminRelocationsPage = () => {
                                 <div className="flex gap-2 pt-1">
                                     {renderActions(r, true)}
                                     <button type="button" onClick={() => navigate(`/admin-dashboard/relocations/${r.id}`)}
-                                        className="inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 bg-white cursor-pointer transition hover:bg-slate-50 shrink-0">
+                                        className="inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-lg text-xs font-semibold border border-[var(--coop-border)] text-[var(--coop-text-secondary)] bg-[var(--coop-surface)] cursor-pointer transition hover:bg-[var(--coop-surface-hover)] shrink-0">
                                         ดูรายละเอียด
                                     </button>
                                 </div>
                             </div>
                         )) : (
-                            <div className="text-center py-8 text-sm text-slate-400 bg-white rounded-2xl border border-slate-200/80">
-                                <Inbox className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                            <div className="text-center py-8 text-sm text-[var(--coop-muted)] bg-[var(--coop-surface)] rounded-2xl border border-[var(--coop-border)]">
+                                <Inbox className="w-10 h-10 text-[var(--coop-muted)] mx-auto mb-2" />
                                 {viewTab === 'active' ? 'ไม่มีคำร้องขอย้ายที่รอดำเนินการในขณะนี้' : 'ยังไม่มีประวัติคำร้องที่เสร็จสิ้น'}
                             </div>
                         )}
@@ -502,12 +506,12 @@ const AdminRelocationsPage = () => {
             {/* Dialog เสนอคณบดีพิจารณา + ลงนาม */}
             <Dialog open={deanDialog.open} onClose={() => !submitting && setDeanDialog((p) => ({ ...p, open: false }))} fullWidth maxWidth="sm" PaperProps={{ className: '!rounded-3xl' }}>
                 <DialogContent sx={{ px: 3, py: 3 }}>
-                    <h3 className="text-base font-bold text-slate-800 mt-0 mb-1">เสนอคณบดีพิจารณา / ลงนาม</h3>
-                    <p className="text-xs text-slate-500 mb-3 m-0">{deanDialog.item?.studentName} → {deanDialog.item?.new_company_name}</p>
+                    <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-1">เสนอคณบดีพิจารณา / ลงนาม</h3>
+                    <p className="text-xs text-[var(--coop-muted)] mb-3 m-0">{deanDialog.item?.studentName} → {deanDialog.item?.new_company_name}</p>
 
                     {/* ลายเซ็นที่ผ่านมาทั้งหมด (บันทึกข้อความจำลอง) */}
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 mb-3">
-                        <p className="text-[10px] font-bold text-slate-500 mb-2">ลายเซ็นที่ผ่านการพิจารณาแล้ว</p>
+                    <div className="rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] p-3 mb-3">
+                        <p className="text-[10px] font-bold text-[var(--coop-muted)] mb-2">ลายเซ็นที่ผ่านการพิจารณาแล้ว</p>
                         <div className="grid grid-cols-3 gap-2">
                             {[
                                 ['นักศึกษา', deanDialog.item?.student_signature],
@@ -515,8 +519,8 @@ const AdminRelocationsPage = () => {
                                 ['อาจารย์ที่ปรึกษา', deanDialog.item?.advisor_signature]
                             ].filter(([, sig]) => sig).map(([label, sig]) => (
                                 <div key={label}>
-                                    <img src={sig} alt={label} className="w-full h-14 object-contain bg-white rounded-lg border border-slate-200" />
-                                    <p className="text-[9px] text-slate-500 text-center mt-0.5 truncate">{label}</p>
+                                    <img src={sig} alt={label} className="w-full h-14 object-contain bg-[var(--coop-surface)] rounded-lg border border-[var(--coop-border)]" />
+                                    <p className="text-[9px] text-[var(--coop-muted)] text-center mt-0.5 truncate">{label}</p>
                                 </div>
                             ))}
                         </div>
@@ -527,15 +531,15 @@ const AdminRelocationsPage = () => {
                         {[['allow', 'อนุญาตให้เปลี่ยน'], ['deny', 'ไม่อนุญาตให้เปลี่ยน']].map(([val, label]) => (
                             <button key={val} type="button" onClick={() => setDeanDialog((p) => ({ ...p, decision: val }))}
                                 className={`flex-1 py-2 rounded-xl text-xs font-bold border cursor-pointer transition ${deanDialog.decision === val
-                                    ? val === 'allow' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-red-600 text-white border-red-600'
-                                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}>
+                                    ? val === 'allow' ? 'bg-[var(--coop-success-solid)] text-white border-emerald-600' : 'bg-[var(--coop-danger-solid)] text-white border-red-600'
+                                    : 'bg-[var(--coop-surface)] text-[var(--coop-muted)] border-[var(--coop-border)] hover:border-[var(--coop-border)]'}`}>
                                 {label}
                             </button>
                         ))}
                     </div>
 
                     <div className="mb-3">
-                        <p className="text-[11px] font-semibold text-slate-600 mb-1">ลายมือชื่อคณบดี / ผู้บันทึกแทน *</p>
+                        <p className="text-[11px] font-semibold text-[var(--coop-text-secondary)] mb-1">ลายมือชื่อคณบดี / ผู้บันทึกแทน *</p>
                         <SignaturePad height={120} onChange={(d) => setDeanDialog((p) => ({ ...p, signature: d || '' }))} />
                     </div>
                     <TextField fullWidth size="small" label="หมายเหตุ (ไม่บังคับ)" value={deanDialog.comment}
@@ -558,12 +562,12 @@ const AdminRelocationsPage = () => {
             {/* Dialog แนบไฟล์แต่ละขั้น */}
             <Dialog open={uploadDialog.open} onClose={() => setUploadDialog((p) => ({ ...p, open: false }))} fullWidth maxWidth="xs" PaperProps={{ className: '!rounded-3xl' }}>
                 <DialogContent sx={{ px: 3, py: 3 }}>
-                    <h3 className="text-base font-bold text-slate-800 mt-0 mb-1">{uploadDialog.title}</h3>
-                    <p className="text-xs text-slate-500 mb-3 m-0">{uploadDialog.item?.studentName} → {uploadDialog.item?.new_company_name}</p>
+                    <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-1">{uploadDialog.title}</h3>
+                    <p className="text-xs text-[var(--coop-muted)] mb-3 m-0">{uploadDialog.item?.studentName} → {uploadDialog.item?.new_company_name}</p>
                     {/* ช่วงวันฝึกงาน ณ ที่ใหม่ — บังคับก่อนออกหนังสือขอความอนุเคราะห์/ส่งตัว */}
                     {NEEDS_DATES.includes(uploadDialog.endpoint) && (
-                        <div className="mb-3 rounded-xl bg-violet-50/60 border border-violet-100 p-3 space-y-2.5">
-                            <p className="text-[11px] font-bold text-violet-700 m-0">กำหนดช่วงวันฝึกงาน ณ สถานประกอบการใหม่ <span className="text-rose-500">*</span></p>
+                        <div className="mb-3 rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] p-3 space-y-2.5">
+                            <p className="text-[11px] font-bold text-[var(--coop-primary)] m-0">กำหนดช่วงวันฝึกงาน ณ สถานประกอบการใหม่ <span className="text-[var(--coop-danger)]">*</span></p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <TextField fullWidth size="small" type="date" label="วันที่เริ่มฝึกงาน" required
                                     InputLabelProps={{ shrink: true }}
@@ -576,22 +580,22 @@ const AdminRelocationsPage = () => {
                                     onChange={(e) => setUploadDialog((p) => ({ ...p, endDate: e.target.value }))} />
                             </div>
                             {uploadDialog.startDate && uploadDialog.endDate && uploadDialog.endDate >= uploadDialog.startDate && (
-                                <p className="text-[11px] text-violet-700 m-0 leading-relaxed">
+                                <p className="text-[11px] text-[var(--coop-primary)] m-0 leading-relaxed">
                                     รวม <strong>{countWorkDays(uploadDialog.startDate, uploadDialog.endDate)} วันทำการ</strong>
                                     {' '}(จันทร์–เสาร์) ≈ <strong>{countWorkDays(uploadDialog.startDate, uploadDialog.endDate) * 8} ชั่วโมง</strong>
                                 </p>
                             )}
                             {uploadDialog.startDate && uploadDialog.endDate && uploadDialog.endDate < uploadDialog.startDate && (
-                                <p className="text-[11px] text-rose-600 font-semibold m-0">วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น</p>
+                                <p className="text-[11px] text-[var(--coop-danger)] font-semibold m-0">วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น</p>
                             )}
                         </div>
                     )}
-                    <label className={`flex items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-5 cursor-pointer transition ${uploadDialog.dataUrl ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/50 hover:border-violet-300'}`}>
+                    <label className={`flex items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-5 cursor-pointer transition ${uploadDialog.dataUrl ? 'border-[var(--coop-success-border)] bg-[var(--coop-success-bg)]' : 'border-[var(--coop-border)] bg-[var(--coop-surface-nested)] hover:border-[var(--coop-primary-soft-border)]'}`}>
                         <input type="file" accept=".pdf,.png,.jpg,.jpeg" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0])} />
                         {uploadDialog.dataUrl ? (
-                            <><FileText style={{ width: 15, height: 15 }} className="text-emerald-600" /><span className="text-[11px] font-semibold text-emerald-700 truncate max-w-[240px]">{uploadDialog.fileName}</span></>
+                            <><FileText style={{ width: 15, height: 15 }} className="text-[var(--coop-success)]" /><span className="text-[11px] font-semibold text-[var(--coop-success)] truncate max-w-[240px]">{uploadDialog.fileName}</span></>
                         ) : (
-                            <><Upload style={{ width: 15, height: 15 }} className="text-slate-400" /><span className="text-[11px] text-slate-500">แนบไฟล์ PDF/PNG/JPG ≤ 10MB</span></>
+                            <><Upload style={{ width: 15, height: 15 }} className="text-[var(--coop-muted)]" /><span className="text-[11px] text-[var(--coop-muted)]">แนบไฟล์ PDF/PNG/JPG ≤ 10MB</span></>
                         )}
                     </label>
                     <div className="mt-3">
@@ -610,8 +614,8 @@ const AdminRelocationsPage = () => {
             {/* Dialog กำหนดช่วงวันฝึกงาน ณ สถานประกอบการใหม่ */}
             <Dialog open={datesDialog.open} onClose={() => setDatesDialog((p) => ({ ...p, open: false }))} fullWidth maxWidth="xs" PaperProps={{ className: '!rounded-3xl' }}>
                 <DialogContent sx={{ px: 3, py: 3 }}>
-                    <h3 className="text-base font-bold text-slate-800 mt-0 mb-1">กำหนดช่วงวันฝึกงาน (ที่ใหม่)</h3>
-                    <p className="text-xs text-slate-500 mb-3 m-0">{datesDialog.item?.studentName} → {datesDialog.item?.new_company_name}</p>
+                    <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-1">กำหนดช่วงวันฝึกงาน (ที่ใหม่)</h3>
+                    <p className="text-xs text-[var(--coop-muted)] mb-3 m-0">{datesDialog.item?.studentName} → {datesDialog.item?.new_company_name}</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <TextField fullWidth size="small" type="date" label="วันที่เริ่มฝึกงาน ณ ที่ใหม่" required autoFocus
                             InputLabelProps={{ shrink: true }}
@@ -624,15 +628,15 @@ const AdminRelocationsPage = () => {
                             onChange={(e) => setDatesDialog((p) => ({ ...p, endDate: e.target.value }))} />
                     </div>
                     {datesDialog.startDate && datesDialog.endDate && datesDialog.endDate >= datesDialog.startDate && (
-                        <div className="mt-3 rounded-xl bg-violet-50/60 border border-violet-100 px-3 py-2.5">
-                            <p className="text-[11px] text-violet-700 m-0 leading-relaxed">
+                        <div className="mt-3 rounded-xl bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] px-3 py-2.5">
+                            <p className="text-[11px] text-[var(--coop-primary)] m-0 leading-relaxed">
                                 รวม <strong>{countWorkDays(datesDialog.startDate, datesDialog.endDate)} วันทำการ</strong>
                                 {' '}(จันทร์–เสาร์) ≈ <strong>{countWorkDays(datesDialog.startDate, datesDialog.endDate) * 8} ชั่วโมง</strong>
                             </p>
                         </div>
                     )}
                     {datesDialog.startDate && datesDialog.endDate && datesDialog.endDate < datesDialog.startDate && (
-                        <p className="text-[11px] text-rose-600 font-semibold m-0 mt-2">วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น</p>
+                        <p className="text-[11px] text-[var(--coop-danger)] font-semibold m-0 mt-2">วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น</p>
                     )}
                     <ModalActions className="!pt-0 !mt-4 !border-0">
                         <ModalCancelButton onClick={() => setDatesDialog((p) => ({ ...p, open: false }))}>ยกเลิก</ModalCancelButton>
@@ -651,7 +655,7 @@ const AdminRelocationsPage = () => {
             {/* Dialog ตีกลับ */}
             <Dialog open={rejectDialog.open} onClose={() => setRejectDialog((p) => ({ ...p, open: false }))} fullWidth maxWidth="xs" PaperProps={{ className: '!rounded-3xl' }}>
                 <DialogContent sx={{ px: 3, py: 3 }}>
-                    <h3 className="text-base font-bold text-slate-800 mt-0 mb-3">ตีกลับคำร้อง — ระบุเหตุผล</h3>
+                    <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-3">ตีกลับคำร้อง — ระบุเหตุผล</h3>
                     <TextField fullWidth multiline minRows={3} size="small" label="เหตุผล *" value={rejectDialog.comment}
                         onChange={(e) => setRejectDialog((p) => ({ ...p, comment: e.target.value }))} />
                     <ModalActions className="!pt-0 !mt-4 !border-0">
@@ -666,40 +670,40 @@ const AdminRelocationsPage = () => {
                 anchorEl={menuAnchor.el}
                 open={Boolean(menuAnchor.el)}
                 onClose={() => setMenuAnchor({ el: null, row: null })}
-                PaperProps={{ className: '!rounded-xl !shadow-lg !border !border-slate-100', sx: { minWidth: 230, mt: 0.5 } }}
+                PaperProps={{ className: '!rounded-xl !shadow-lg !border !border-[var(--coop-border)]', sx: { minWidth: 230, mt: 0.5 } }}
             >
                 <MenuItem
                     sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1 }}
                     onClick={() => { const r = menuAnchor.row; setMenuAnchor({ el: null, row: null }); r && navigate(`/admin-dashboard/relocations/${r.id}`); }}
                 >
-                    <Eye style={{ width: 14, height: 14 }} className="text-slate-500" /> ดูรายละเอียด
+                    <Eye style={{ width: 14, height: 14 }} className="text-[var(--coop-muted)]" /> ดูรายละเอียด
                 </MenuItem>
                 {menuAnchor.row?.company_token && (
                     <MenuItem
                         sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1 }}
                         onClick={() => { const r = menuAnchor.row; setMenuAnchor({ el: null, row: null }); r && openQr(r); }}
                     >
-                        <QrCode style={{ width: 14, height: 14 }} className="text-violet-500" /> สร้างลิงก์ / QR Code ยินยอม
+                        <QrCode style={{ width: 14, height: 14 }} className="text-[var(--coop-primary)]" /> สร้างลิงก์ / QR Code ยินยอม
                     </MenuItem>
                 )}
                 {menuAnchor.row?.status === 'advisor_approved_waiting_admin' && [
                     <MenuItem
                         key="dean"
-                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: '#059669' }}
+                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: 'var(--coop-success)' }}
                         onClick={() => { const r = menuAnchor.row; setMenuAnchor({ el: null, row: null }); r && setDeanDialog({ open: true, item: r, decision: 'allow', signature: '', comment: '' }); }}
                     >
                         <CheckCircle2 style={{ width: 14, height: 14 }} /> เสนอคณบดีพิจารณา
                     </MenuItem>,
                     <MenuItem
                         key="dean-qr"
-                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: '#7c3aed' }}
+                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: 'var(--coop-primary)' }}
                         onClick={() => { const r = menuAnchor.row; setMenuAnchor({ el: null, row: null }); r && openDeanQr(r); }}
                     >
                         <QrCode style={{ width: 14, height: 14 }} /> ลิงก์/QR ให้คณบดีลงนาม
                     </MenuItem>,
                     <MenuItem
                         key="reject"
-                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: '#dc2626' }}
+                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: 'var(--coop-danger)' }}
                         onClick={() => { const r = menuAnchor.row; setMenuAnchor({ el: null, row: null }); r && setRejectDialog({ open: true, item: r, comment: '' }); }}
                     >
                         <XCircle style={{ width: 14, height: 14 }} /> ตีกลับคำร้อง
@@ -707,7 +711,7 @@ const AdminRelocationsPage = () => {
                 ]}
                 {menuAnchor.row?.status === 'admin_approved_generating_request_letter' && (
                     <MenuItem
-                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: '#7c3aed' }}
+                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: 'var(--coop-primary)' }}
                         onClick={() => { const r = menuAnchor.row; setMenuAnchor({ el: null, row: null }); r && openUpload(r, 'request-letter', 'ออกหนังสือขอความอนุเคราะห์ (ที่ใหม่)'); }}
                     >
                         <FileSignature style={{ width: 14, height: 14 }} /> ออกหนังสือขอความอนุเคราะห์
@@ -716,14 +720,14 @@ const AdminRelocationsPage = () => {
                 {menuAnchor.row?.status === 'waiting_company_acceptance' && [
                     <MenuItem
                         key="acceptance-qr"
-                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: '#7c3aed' }}
+                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: 'var(--coop-primary)' }}
                         onClick={() => { const r = menuAnchor.row; setMenuAnchor({ el: null, row: null }); r && openAcceptanceQr(r); }}
                     >
                         <QrCode style={{ width: 14, height: 14 }} /> ลิงก์/QR ให้ที่ใหม่ตอบรับ
                     </MenuItem>,
                     <MenuItem
                         key="acceptance-upload"
-                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: '#2563eb' }}
+                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: 'var(--coop-info)' }}
                         onClick={() => { const r = menuAnchor.row; setMenuAnchor({ el: null, row: null }); r && openUpload(r, 'acceptance', 'บันทึกการตอบรับจากสถานประกอบการใหม่'); }}
                     >
                         <FileCheck style={{ width: 14, height: 14 }} /> บันทึกการตอบรับ
@@ -731,7 +735,7 @@ const AdminRelocationsPage = () => {
                 ]}
                 {['admin_approved_generating_request_letter', 'waiting_company_acceptance', 'company_accepted_generating_dispatch_letter'].includes(menuAnchor.row?.status) && (
                     <MenuItem
-                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: '#0284c7' }}
+                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: 'var(--coop-info)' }}
                         onClick={() => { const r = menuAnchor.row; setMenuAnchor({ el: null, row: null }); r && openDatesDialog(r); }}
                     >
                         <Calendar style={{ width: 14, height: 14 }} /> กำหนดวันฝึกงาน (ที่ใหม่)
@@ -739,7 +743,7 @@ const AdminRelocationsPage = () => {
                 )}
                 {menuAnchor.row?.status === 'company_accepted_generating_dispatch_letter' && (
                     <MenuItem
-                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: '#7e22ce' }}
+                        sx={{ fontSize: '0.8rem', fontWeight: 600, gap: 1, color: 'var(--coop-primary)' }}
                         onClick={() => { const r = menuAnchor.row; setMenuAnchor({ el: null, row: null }); r && openUpload(r, 'dispatch-letter', 'ออกหนังสือส่งตัวฉบับใหม่'); }}
                     >
                         <FileSignature style={{ width: 14, height: 14 }} /> ออกหนังสือส่งตัวใหม่
@@ -750,10 +754,10 @@ const AdminRelocationsPage = () => {
             {/* Dialog ลิงก์ + QR Code ยินยอมบริษัทเดิม */}
             <Dialog open={qrModal.open} onClose={() => setQrModal({ open: false, row: null, link: '', copied: false })} fullWidth maxWidth="xs" PaperProps={{ className: '!rounded-3xl' }}>
                 <DialogContent sx={{ px: 3, py: 3 }}>
-                    <h3 className="text-base font-bold text-slate-800 mt-0 mb-1 text-center">ลิงก์และ QR Code สำหรับการยินยอม/ลงนาม</h3>
-                    <p className="text-xs text-slate-500 mb-3 m-0 text-center">
+                    <h3 className="text-base font-bold text-[var(--coop-text)] mt-0 mb-1 text-center">ลิงก์และ QR Code สำหรับการยินยอม/ลงนาม</h3>
+                    <p className="text-xs text-[var(--coop-muted)] mb-3 m-0 text-center">
                         {qrModal.row?.studentName}
-                        <span className="block text-[10px] text-slate-400 mt-0.5">
+                        <span className="block text-[10px] text-[var(--coop-muted)] mt-0.5">
                             {qrModal.kind === 'dean'
                                 ? 'ให้คณบดี/ผู้มีอำนาจลงนามเปิดลิงก์เพื่อพิจารณาอนุญาตการเปลี่ยนแหล่งฝึก'
                                 : qrModal.kind === 'acceptance'
@@ -764,18 +768,18 @@ const AdminRelocationsPage = () => {
                     {qrModal.link ? (
                         <>
                             <div className="flex justify-center">
-                                <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+                                <div className="bg-[var(--coop-surface)] p-3 rounded-2xl border border-[var(--coop-border)] shadow-sm">
                                     <QRCodeCanvas id="relocation-qr-canvas" value={qrModal.link} size={170} level="H" marginSize={1} />
                                 </div>
                             </div>
-                            <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                                <p className="flex-1 text-[11px] text-slate-500 truncate m-0">{qrModal.link}</p>
+                            <div className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--coop-border)] bg-[var(--coop-surface-nested)] px-3 py-2">
+                                <p className="flex-1 text-[11px] text-[var(--coop-muted)] truncate m-0">{qrModal.link}</p>
                                 <button type="button" onClick={copyQrLink} aria-label="คัดลอกลิงก์"
-                                    className={`shrink-0 p-1.5 rounded-lg transition cursor-pointer border-none ${qrModal.copied ? 'text-emerald-500 bg-emerald-50' : 'text-violet-600 hover:bg-violet-50 bg-transparent'}`}>
+                                    className={`shrink-0 p-1.5 rounded-lg transition cursor-pointer border-none ${qrModal.copied ? 'text-[var(--coop-success)] bg-[var(--coop-success-bg)]' : 'text-[var(--coop-primary)] hover:bg-[var(--coop-primary-soft)] bg-transparent'}`}>
                                     {qrModal.copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                                 </button>
                             </div>
-                            <p className="text-[11px] text-slate-400 text-center mt-2 mb-0">
+                            <p className="text-[11px] text-[var(--coop-muted)] text-center mt-2 mb-0">
                                 {qrModal.kind === 'dean'
                                     ? 'ลิงก์ใช้งานได้ครั้งเดียว — เมื่อคณบดีลงนามพิจารณาแล้วจะใช้ซ้ำไม่ได้'
                                     : 'ลิงก์ใช้งานได้ครั้งเดียว — เมื่อบริษัทลงนาม/ตอบรับแล้วจะใช้ซ้ำไม่ได้'}
@@ -788,7 +792,7 @@ const AdminRelocationsPage = () => {
                             </ModalActions>
                         </>
                     ) : (
-                        <p className="text-xs text-slate-400 text-center m-0 py-6">คำร้องนี้ไม่มีลิงก์ที่ใช้งานได้ (โทเค็นถูกใช้ไปแล้วหรือผ่านขั้นนี้แล้ว)</p>
+                        <p className="text-xs text-[var(--coop-muted)] text-center m-0 py-6">คำร้องนี้ไม่มีลิงก์ที่ใช้งานได้ (โทเค็นถูกใช้ไปแล้วหรือผ่านขั้นนี้แล้ว)</p>
                     )}
                 </DialogContent>
             </Dialog>

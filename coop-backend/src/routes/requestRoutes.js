@@ -5,8 +5,13 @@ const path = require('path');
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
+const { numbered } = pool;
+const { REQUESTS, HAS_EVALUATIONS } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
-const { parseRequestRow, USER_SELECT_SQL, DEPARTMENT_NAME_TO_ID } = require('../utils/helpers');
+const { parseRequestRow, DEPARTMENT_NAME_TO_ID, numericIds, requireNumericId, sendError, studentUuid, toJson } = require('../utils/helpers');
+const supervisions = require('../utils/supervisionService');
+const { storeObjectWithFallback } = require('../utils/seaweedStorage');
+const { visibleStudents, assertStudentVisible, requireVisibleInternship } = require('../utils/oversight');
 const { createNotification, findUserIdByUsername, findUserIdsByRole } = require('../utils/notificationService');
 const {
   sendStatusNotifyEmail,
@@ -17,7 +22,10 @@ const {
   notifyAdminsCompanyResponse,
 } = require('../utils/mailer');
 const { autoUpdateInternshipStatuses } = require('../utils/internshipAutoUpdate');
+const { deleteInternships } = require('../utils/deleteInternships');
 const { LATEST_COMPLETED_RELOC_JOIN, ACTIVE_COMPANY_COLS } = require('../utils/activeCompany');
+
+router.param('id', requireNumericId);
 
 const getCompanyResponseToken = (details) => {
   if (!details) return '';
@@ -60,9 +68,6 @@ const isCompanyResponseTokenUsable = (details, token) => {
   if (meta.expiresAt && new Date(meta.expiresAt).getTime() <= Date.now()) return false;
   return matchesCompanyResponseToken(details, token);
 };
-
-// Ensure company_email column exists in requests table (Idempotent)
-pool.query('ALTER TABLE requests ADD COLUMN IF NOT EXISTS company_email VARCHAR(191) DEFAULT NULL AFTER evaluator_email').catch(() => {});
 
 const serializeRequestRow = (row) => {
   const parsed = parseRequestRow(row);
@@ -112,28 +117,34 @@ const restoreDetailKeys = (incoming, existing, keys) => {
   return result;
 };
 
-// อ่าน role และรหัสนักศึกษาจากฐานข้อมูลทุกครั้ง ไม่เชื่อ body หรือ role ใน JWT
-const loadActor = async (req) => {
-  const [rows] = await pool.query(`${USER_SELECT_SQL} WHERE u.id = ? GROUP BY u.id`, [req.user.id]);
-  const user = rows[0];
-  if (!user || !user.isActive) return null;
-  const studentIds = [user.username, user.profile_id, user.studentId].filter(Boolean).map((v) => String(v).trim());
-  return { role: user.role, studentIds, owns: (studentId) => studentIds.includes(String(studentId ?? '').trim()) };
+// authenticate อ่านบทบาทและรหัสนักศึกษาจากฐานข้อมูลทุกคำขอแล้ว — ไม่เชื่อค่าใน body
+const requireActor = (req, res, next) => {
+  if (!['student', 'alumni', 'advisor', 'staff', 'admin'].includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์เข้าถึง' });
+  }
+  const { role, studentId: ownCode } = req.user;
+  req.actor = { role, studentId: ownCode, owns: (studentId) => Boolean(ownCode) && String(studentId ?? '').trim() === ownCode };
+  next();
 };
 
-const requireActor = async (req, res, next) => {
-  try {
-    req.actor = await loadActor(req);
-    if (!req.actor) return res.status(401).json({ success: false, message: 'บัญชีนี้ไม่พร้อมใช้งาน' });
-    if (!['student', 'alumni', 'advisor', 'admin'].includes(req.actor.role)) {
-      return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์เข้าถึง' });
-    }
-    req.user = { ...req.user, role: req.actor.role }; // handler ถัดไปเห็น role ปัจจุบัน ไม่ใช่ role เก่าใน JWT
-    next();
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
+// เจ้าหน้าที่สำนักงาน: ผู้ดูแลระบบ หรือเจ้าหน้าที่จัดการคำร้อง
+const OFFICE_ROLES = ['admin', 'staff'];
+const isOffice = (user) => OFFICE_ROLES.includes(user?.role);
+
+// ขั้นที่เป็นของอาจารย์ที่ปรึกษาเท่านั้น: สถานะปัจจุบัน → สถานะที่เปลี่ยนไปได้ (ขั้นอื่นเป็นของเจ้าหน้าที่ สถานประกอบการ หรือระบบ)
+const ADVISOR_DECISIONS = ['รอผู้ดูแลระบบอนุมัติ', 'รอผู้ดูแลระบบตรวจสอบ', 'ไม่อนุมัติ (อาจารย์)'];
+const ADVISOR_TRANSITIONS = {
+  [INITIAL_STATUS]: ADVISOR_DECISIONS,
+  'รออนุมัติ': ADVISOR_DECISIONS,
+  'ประเมินเสร็จแล้ว': ['ฝึกงานเสร็จแล้ว'],
 };
+const ADVISOR_STATUS_KEYS = ['status', 'comment', 'advisor_comment'];
+// วันฝึกงานและหนังสือส่งตัวเป็นขั้นของเจ้าหน้าที่สำนักงาน
+const ADVISOR_FORBIDDEN_KEYS = ['dispatchLetter', 'internship_start_date', 'internship_end_date'];
+
+const advisorStatusError = (current, next) => (ADVISOR_TRANSITIONS[String(current || '').trim()]?.includes(next)
+  ? null
+  : `อาจารย์ที่ปรึกษาเปลี่ยนสถานะจาก "${current}" เป็น "${next}" ไม่ได้`);
 
 const requireActorRole = (...roles) => [requireActor, (req, res, next) => (roles.includes(req.actor.role)
   ? next()
@@ -189,13 +200,10 @@ const handleGetSingleRequest = async (req, res) => {
   try {
     const [rows] = await pool.query(`
       SELECT r.*, ${ACTIVE_COMPANY_COLS},
-             IF(e.id IS NOT NULL, true, false) AS hasCompanyEval,
-             IF(ae.id IS NOT NULL, true, false) AS hasAdvisorEval
-      FROM requests r
+             ${HAS_EVALUATIONS}
+      FROM ${REQUESTS} r
       ${LATEST_COMPLETED_RELOC_JOIN('r')}
-      LEFT JOIN evaluations e ON r.id = e.requestId
-      LEFT JOIN advisor_evaluations ae ON r.id = ae.requestId
-      WHERE r.id = ?
+      WHERE r.id = $1
     `, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลคำร้อง' });
     const isPublic = req.baseUrl.includes('public') || req.originalUrl.includes('public');
@@ -207,7 +215,7 @@ const handleGetSingleRequest = async (req, res) => {
     }
     res.json({ success: true, data: serializeRequestRow(rows[0]) });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 };
 
@@ -217,21 +225,18 @@ router.get('/', authenticate, requireActor, async (req, res) => {
     // Auto-update request statuses
     try {
       await pool.query(`
-        UPDATE requests r
-        JOIN evaluations e ON r.id = e.requestId
-        SET r.status = 'ฝึกงานเสร็จแล้ว'
-        WHERE r.status = 'ประเมินเสร็จแล้ว'
-          AND e.createdAt <= NOW() - INTERVAL 3 DAY
+        UPDATE coop.internships i SET status = 'ฝึกงานเสร็จแล้ว', updated_at = now()
+        WHERE i.status = 'ประเมินเสร็จแล้ว'
+          AND EXISTS (SELECT 1 FROM coop.company_evaluations e WHERE e.internship_id = i.id AND e.created_at <= now() - interval '3 days')
       `);
       // เปลี่ยนสถานะเป็น 'ออกฝึกงาน' ตามวันเริ่มฝึกงานที่กำหนด (เวลาไทย)
       await autoUpdateInternshipStatuses();
       // กู้คำร้องที่ประเมินครบทั้งบริษัท+อาจารย์แล้ว แต่สถานะยังค้าง (bug เดิมที่ advisor eval ไม่อัปเดต status)
       await pool.query(`
-        UPDATE requests r
-        JOIN evaluations e ON r.id = e.requestId
-        JOIN advisor_evaluations ae ON r.id = ae.requestId
-        SET r.status = 'ฝึกงานเสร็จแล้ว'
-        WHERE r.status IN ('ออกฝึกงาน', 'กำลังออกฝึกงาน', 'ประเมินเสร็จแล้ว', 'สิ้นสุดการฝึกงาน (รอประเมิน)')
+        UPDATE coop.internships i SET status = 'ฝึกงานเสร็จแล้ว', updated_at = now()
+        WHERE i.status IN ('ออกฝึกงาน', 'กำลังออกฝึกงาน', 'ประเมินเสร็จแล้ว', 'สิ้นสุดการฝึกงาน (รอประเมิน)')
+          AND EXISTS (SELECT 1 FROM coop.company_evaluations e WHERE e.internship_id = i.id)
+          AND EXISTS (SELECT 1 FROM coop.supervision_evaluations ae WHERE ae.internship_id = i.id)
       `);
     } catch (autoErr) {
       console.error('Auto-update query error:', autoErr);
@@ -240,23 +245,27 @@ router.get('/', authenticate, requireActor, async (req, res) => {
     const { studentId, status, department, search } = req.query;
     let sql = `
       SELECT r.*, ${ACTIVE_COMPANY_COLS},
-             IF(e.id IS NOT NULL, true, false) AS hasCompanyEval,
-             IF(ae.id IS NOT NULL, true, false) AS hasAdvisorEval
-      FROM requests r
+             ${HAS_EVALUATIONS}
+      FROM ${REQUESTS} r
       ${LATEST_COMPLETED_RELOC_JOIN('r')}
-      LEFT JOIN evaluations e ON r.id = e.requestId
-      LEFT JOIN advisor_evaluations ae ON r.id = ae.requestId
-      WHERE 1=1
+      WHERE true
     `;
     const params = [];
 
     // นักศึกษาเห็นเฉพาะคำร้องของตัวเอง ไม่ว่าจะส่ง filter ใดมา
     if (isStudentRole(req.actor.role)) {
-      sql += ' AND r.studentId IN (?)';
-      params.push(req.actor.studentIds);
+      sql += ' AND r."studentId" = ?';
+      params.push(req.actor.studentId);
+    } else {
+      // อาจารย์เห็นเฉพาะนักศึกษาในความรับผิดชอบ
+      const visible = await visibleStudents(req.user);
+      if (visible) {
+        sql += ' AND r.student_id = ANY(?)';
+        params.push(visible);
+      }
     }
     if (studentId) {
-      sql += ' AND r.studentId = ?';
+      sql += ' AND r."studentId" = ?';
       params.push(studentId);
     }
     if (status && status !== 'all') {
@@ -267,40 +276,39 @@ router.get('/', authenticate, requireActor, async (req, res) => {
       // ชื่อสาขาอาจเก็บต่างกัน (มี/ไม่มี "สาขาวิชา" นำหน้า หรือเว้นวรรคต่างกัน)
       // เทียบแบบ normalize: ตัด "สาขาวิชา" + ช่องว่าง แล้ว LIKE ทั้งสองทิศ
       const deptCore = String(department).replace(/สาขาวิชา/g, '').replace(/\s+/g, '');
-      // fallback: คำร้องที่ไม่ได้เก็บ department — เช็ค profile.department_id ของนักศึกษาแทน
+      // fallback: คำร้องที่ไม่ได้เก็บ department — ใช้สาขาของนักศึกษาในทะเบียนกลางแทน
       const deptId = DEPARTMENT_NAME_TO_ID[department] || DEPARTMENT_NAME_TO_ID[`สาขาวิชา${deptCore}`];
       const deptFallback = deptId
-        ? ` OR ((r.department IS NULL OR TRIM(r.department) = '') AND EXISTS (
-             SELECT 1 FROM profile p2 WHERE p2.profile_id = r.studentId AND p2.department_id = ?
-           ))`
+        ? ` OR ((r.department IS NULL OR TRIM(r.department) = '')
+             AND r.student_organization_id = (SELECT organization_id FROM student_app.departments WHERE id = ?))`
         : '';
 
       sql += ` AND (
         REPLACE(REPLACE(TRIM(r.department), 'สาขาวิชา', ''), ' ', '') = ?
-        OR REPLACE(REPLACE(TRIM(r.department), 'สาขาวิชา', ''), ' ', '') LIKE CONCAT('%', ?, '%')
-        OR ? LIKE CONCAT('%', NULLIF(REPLACE(REPLACE(TRIM(r.department), 'สาขาวิชา', ''), ' ', ''), ''), '%')
+        OR REPLACE(REPLACE(TRIM(r.department), 'สาขาวิชา', ''), ' ', '') LIKE CONCAT('%', ?::text, '%')
+        OR ?::text LIKE '%' || NULLIF(REPLACE(REPLACE(TRIM(r.department), 'สาขาวิชา', ''), ' ', ''), '') || '%'
         ${deptFallback}
       )`;
       params.push(deptCore, deptCore, deptCore);
       if (deptId) params.push(deptId);
     }
     if (search) {
-      sql += ' AND (r.studentName LIKE ? OR r.studentId LIKE ? OR r.company LIKE ?)';
+      sql += ' AND (r."studentName" ILIKE ? OR r."studentId" ILIKE ? OR r.company ILIKE ?)';
       const s = `%${search}%`;
       params.push(s, s, s);
     }
 
     sql += ' ORDER BY r.updated_at DESC, r.id DESC';
-    const [rows] = await pool.query(sql, params);
+    const [rows] = await pool.query(numbered(sql), params);
     res.json({ success: true, data: rows.map(serializeRequestRow) });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
-router.post('/:id/response-qr', authenticate, authorize('admin'), async (req, res) => {
+router.post('/:id/response-qr', authenticate, authorize(...OFFICE_ROLES), async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT details FROM requests WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query(`SELECT details FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลคำร้อง' });
 
     let details = {};
@@ -319,7 +327,7 @@ router.post('/:id/response-qr', authenticate, authorize('admin'), async (req, re
       details.companyResponseToken = token;
       details.companyResponseTokenExpiresAt = expiresAt;
       delete details.companyResponseTokenUsedAt;
-      await pool.query('UPDATE requests SET details = ? WHERE id = ?', [JSON.stringify(details), req.params.id]);
+      await pool.query(`UPDATE coop.internships SET updated_at = now(), details = $1 WHERE id = $2`, [JSON.stringify(details), req.params.id]);
     }
 
     const responsePath = `/coop/public/request/${req.params.id}?responseToken=${encodeURIComponent(token)}`;
@@ -328,12 +336,12 @@ router.post('/:id/response-qr', authenticate, authorize('admin'), async (req, re
       data: { token, responseUrl: responsePath, expiresAt }
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
 // GET /api/requests/:id — Private เท่านั้น (public แยกไปที่ publicRequestRoutes)
-router.get('/:id', authenticate, requireActor, (req, res) => handleGetSingleRequest(req, res));
+router.get('/:id', authenticate, requireActor, requireVisibleInternship(), (req, res) => handleGetSingleRequest(req, res));
 
 // POST /api/requests — ยื่นคำร้องใหม่
 router.post('/', authenticate, requireActor, async (req, res) => {
@@ -350,6 +358,7 @@ router.post('/', authenticate, requireActor, async (req, res) => {
     if (isStudent && !req.actor.owns(studentId)) {
       return res.status(403).json({ success: false, message: 'ยื่นคำร้องแทนผู้อื่นไม่ได้' });
     }
+    await assertStudentVisible(req.user, studentId);
 
     let initialCompanyEmail = (company_email !== undefined ? company_email : companyEmail) || null;
     let detailsObj = null;
@@ -359,7 +368,7 @@ router.post('/', authenticate, requireActor, async (req, res) => {
       try { detailsObj = JSON.parse(details); } catch (_) {}
     }
     if (detailsObj && typeof detailsObj === 'object') {
-      detailsObj = restoreDetailKeys(detailsObj, {}, [...TOKEN_DETAIL_KEYS, ...(isStudent ? STAFF_DETAIL_KEYS : [])]);
+      detailsObj = restoreDetailKeys(detailsObj, {}, [...TOKEN_DETAIL_KEYS, ...(isOffice(req.actor) ? [] : STAFF_DETAIL_KEYS)]);
     }
     if (!initialCompanyEmail && detailsObj?.contactEmail) {
       initialCompanyEmail = detailsObj.contactEmail;
@@ -367,30 +376,31 @@ router.post('/', authenticate, requireActor, async (req, res) => {
     if (initialCompanyEmail && detailsObj && !detailsObj.companyEmail) {
       detailsObj.companyEmail = initialCompanyEmail;
     }
-    const detailsStr = detailsObj ? JSON.stringify(detailsObj) : (typeof details === 'string' ? details : null);
+    const detailsStr = JSON.stringify(detailsObj || {});
+    const submitted = new Date(submittedDate || Date.now());
     // สถานะเริ่มต้น Hardcode — นักศึกษาไม่สามารถกำหนดสถานะเองได้ (กันคำร้องเด้งข้าม flow)
     // internship_start_date / dispatchLetter เริ่มต้น NULL ตาม schema — เขียนได้เฉพาะแอดมินรอบที่ 2
-    const initialStatus = req.actor.role === 'admin'
+    const initialStatus = isOffice(req.actor)
       ? (status || 'รอผู้ดูแลระบบตรวจสอบ')
       : INITIAL_STATUS;
 
-    const [result] = await pool.query(
-      `INSERT INTO requests (studentId, studentName, department, company, position, submittedDate, details, status, company_email)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    const [[result]] = await pool.query(
+      `INSERT INTO coop.internships (student_id, student_name, department_name, company_name, position, submitted_at, details, status, company_email)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
       [
-        studentId,
+        await studentUuid(pool, studentId),
         studentName || null,
         department || null,
         company,
         position || null,
-        submittedDate || new Date().toISOString().split('T')[0],
+        Number.isNaN(submitted.getTime()) ? new Date() : submitted,
         detailsStr,
         initialStatus,
         initialCompanyEmail ? String(initialCompanyEmail).trim() : null
       ]
     );
 
-    const [newRow] = await pool.query('SELECT * FROM requests WHERE id = ?', [result.insertId]);
+    const [newRow] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [result.id]);
 
     // ส่งอีเมลยืนยันการยื่นคำร้องให้นักศึกษา — ล้มเหลวได้โดยไม่กระทบการบันทึก
     try {
@@ -400,7 +410,7 @@ router.post('/', authenticate, requireActor, async (req, res) => {
           to: recipient,
           studentName,
           studentId,
-          requestId: result.insertId,
+          requestId: result.id,
           status: `ยื่นคำร้องสำเร็จ (${initialStatus})`,
           company,
           position,
@@ -419,12 +429,12 @@ router.post('/', authenticate, requireActor, async (req, res) => {
 
     res.status(201).json({ success: true, message: 'ยื่นคำร้องสำเร็จ', data: serializeRequestRow(newRow[0]) });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
 // PATCH /api/requests/batch/internship-period — กำหนดวันฝึกงานให้หลายคำร้องพร้อมกัน (Admin)
-router.patch('/batch/internship-period', authenticate, authorize('admin'), async (req, res) => {
+router.patch('/batch/internship-period', authenticate, authorize(...OFFICE_ROLES), async (req, res) => {
   try {
     const { ids, startDate, endDate } = req.body;
     if (!Array.isArray(ids) || ids.length === 0) {
@@ -434,7 +444,7 @@ router.patch('/batch/internship-period', authenticate, authorize('admin'), async
       return res.status(400).json({ success: false, message: 'กรุณาระบุวันเริ่มต้นและวันสิ้นสุดฝึกงาน' });
     }
 
-    const [rows] = await pool.query('SELECT * FROM requests WHERE id IN (?)', [ids]);
+    const [rows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = ANY($1)`, [numericIds(ids)]);
 
     for (const row of rows) {
       let details = {};
@@ -447,24 +457,24 @@ router.patch('/batch/internship-period', authenticate, authorize('admin'), async
       details.endDate = endDate;
 
       await pool.query(
-        'UPDATE requests SET internship_start_date = ?, internship_end_date = ?, details = ? WHERE id = ?',
+        `UPDATE coop.internships SET updated_at = now(), internship_start_date = $1, internship_end_date = $2, details = $3 WHERE id = $4`,
         [startDate, endDate, JSON.stringify(details), row.id]
       );
     }
 
-    const [updated] = await pool.query('SELECT * FROM requests WHERE id IN (?)', [ids]);
+    const [updated] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = ANY($1)`, [numericIds(ids)]);
     res.json({
       success: true,
       message: `กำหนดวันฝึกงานให้ ${updated.length} คำร้องเรียบร้อยแล้ว`,
       data: updated.map(serializeRequestRow),
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
 // PATCH /api/requests/batch/status — เปลี่ยนสถานะหลายคำร้องพร้อมกัน (Admin)
-router.patch('/batch/status', authenticate, authorize('admin'), async (req, res) => {
+router.patch('/batch/status', authenticate, authorize(...OFFICE_ROLES), async (req, res) => {
   try {
     const { ids, status } = req.body;
     if (!Array.isArray(ids) || ids.length === 0) {
@@ -474,10 +484,10 @@ router.patch('/batch/status', authenticate, authorize('admin'), async (req, res)
       return res.status(400).json({ success: false, message: 'กรุณาระบุสถานะที่ต้องการอัปเดต' });
     }
 
-    const [before] = await pool.query('SELECT id, status FROM requests WHERE id IN (?)', [ids]);
+    const [before] = await pool.query(`SELECT id, status FROM ${REQUESTS} requests WHERE id = ANY($1)`, [numericIds(ids)]);
     const previousById = new Map(before.map((r) => [r.id, r.status]));
-    await pool.query('UPDATE requests SET status = ? WHERE id IN (?)', [status, ids]);
-    const [updated] = await pool.query('SELECT * FROM requests WHERE id IN (?)', [ids]);
+    await pool.query(`UPDATE coop.internships SET updated_at = now(), status = $1 WHERE id = ANY($2)`, [status, numericIds(ids)]);
+    const [updated] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = ANY($1)`, [numericIds(ids)]);
 
     for (const row of updated) {
       await notifyStudentStatusChange({
@@ -492,7 +502,7 @@ router.patch('/batch/status', authenticate, authorize('admin'), async (req, res)
       data: updated.map(serializeRequestRow),
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
@@ -504,12 +514,19 @@ const updateStatusHandler = async (req, res) => {
   {
     try {
       const { status, comment, admin_comment, advisor_comment, company_comment, dispatchLetter, startDate, endDate, internshipTerm, evaluatorEmail, evaluator_email, evaluatorName, evaluatorPosition, company_email, companyEmail } = req.body;
-      const [rows] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
+      const [rows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
       if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
       // public mount: บังคับโทเค็นที่ใช้ได้เสมอ — ปิดช่อง anonymous status change
       const publicTokenIssued = isPublic;
       if (isPublic && !isCompanyResponseTokenUsable(rows[0].details, req.query.responseToken)) {
         return res.status(403).json({ success: false, message: 'ลิงก์ตอบรับไม่ถูกต้อง หมดอายุ หรือถูกใช้งานไปแล้ว' });
+      }
+
+      const byAdvisor = !isPublic && req.user.role === 'advisor';
+      if (byAdvisor) {
+        const denied = Object.keys(req.body).filter((key) => !ADVISOR_STATUS_KEYS.includes(key));
+        const message = denied.length > 0 ? `อาจารย์ที่ปรึกษาไม่มีสิทธิ์แก้ไข ${denied.join(', ')}` : advisorStatusError(rows[0].status, status);
+        if (message) return res.status(403).json({ success: false, message });
       }
 
       const updates = ['status = ?'];
@@ -543,7 +560,7 @@ const updateStatusHandler = async (req, res) => {
         if (cleanCompEmail && rows[0].company) {
           try {
             await pool.query(
-              'UPDATE companies SET email = ? WHERE TRIM(name) = TRIM(?)',
+              `UPDATE coop.companies SET updated_at = now(), email = $1 WHERE TRIM(name) = TRIM($2)`,
               [cleanCompEmail, rows[0].company]
             );
           } catch (compErr) {
@@ -558,7 +575,7 @@ const updateStatusHandler = async (req, res) => {
       const hasEvalEmail = evaluatorEmail !== undefined || evaluator_email !== undefined;
       const targetEvalEmail = evaluatorEmail !== undefined ? evaluatorEmail : evaluator_email;
       if (hasEvalEmail) {
-        if (req.user?.role !== 'admin' && !isPublic) {
+        if (!isOffice(req.user) && !isPublic) {
           return res.status(403).json({ success: false, message: 'เฉพาะเจ้าหน้าที่สำนักงานคณบดี (Admin) เท่านั้นที่แก้ไขอีเมลผู้ประเมินได้' });
         }
         updates.push('evaluator_email = ?');
@@ -574,7 +591,7 @@ const updateStatusHandler = async (req, res) => {
         params.push(startDate || null);
         details.startDate = startDate;
       } else if (status === 'ออกฝึกงาน') {
-        updates.push('internship_start_date = IFNULL(internship_start_date, CURDATE())');
+        updates.push("internship_start_date = COALESCE(internship_start_date, (now() AT TIME ZONE 'Asia/Bangkok')::date)");
       }
 
       if (endDate !== undefined) {
@@ -596,14 +613,25 @@ const updateStatusHandler = async (req, res) => {
         if (!parsed || !ACCEPTANCE_DOC_MIME[parsed.mime] || parsed.buffer.length > MAX_ACCEPTANCE_DOC_BYTES) {
           return res.status(400).json({ success: false, message: 'ไฟล์หลักฐานการตอบรับไม่ถูกต้อง รองรับเฉพาะ PDF, JPG, PNG ขนาดไม่เกิน 10MB' });
         }
-        fs.mkdirSync(ACCEPTANCE_DOC_DIR, { recursive: true });
         const filename = `acceptance-${req.params.id}-${Date.now()}${ACCEPTANCE_DOC_MIME[parsed.mime]}`;
-        fs.writeFileSync(path.join(ACCEPTANCE_DOC_DIR, filename), parsed.buffer);
+        const origName = String(doc.fileName || `เอกสารตอบรับ${ACCEPTANCE_DOC_MIME[parsed.mime]}`).slice(0, 255);
+        const stored = await storeObjectWithFallback({
+          visibility: 'private',
+          folder: 'acceptance',
+          originalFilename: origName,
+          contentType: parsed.mime,
+          buffer: parsed.buffer,
+          localDir: ACCEPTANCE_DOC_DIR,
+          localFilename: filename,
+          legacyUrlPrefix: '/uploads/acceptance',
+        });
         details.acceptanceDocument = {
-          fileName: String(doc.fileName || `เอกสารตอบรับ${ACCEPTANCE_DOC_MIME[parsed.mime]}`).slice(0, 255),
-          url: `/uploads/acceptance/${filename}`,
-          size: parsed.buffer.length,
-          mime: parsed.mime,
+          fileName: origName,
+          url: stored.url,
+          object_key: stored.object_key,
+          storage_provider: stored.storage_provider,
+          size: stored.file_size,
+          mime: stored.mime_type,
           uploadedAt: new Date().toISOString()
         };
         if (details.companyResponse) details.companyResponse.acceptanceDocument = details.acceptanceDocument;
@@ -628,13 +656,13 @@ const updateStatusHandler = async (req, res) => {
       }
 
       if (dispatchLetter !== undefined) {
-        updates.push('dispatchLetter = ?');
-        params.push(typeof dispatchLetter === 'object' ? JSON.stringify(dispatchLetter) : dispatchLetter);
+        updates.push('dispatch_letter = ?');
+        params.push(toJson(dispatchLetter));
       }
 
       const c = comment || admin_comment || advisor_comment || company_comment;
       if (c) {
-        if (req.user?.role === 'admin' || admin_comment) {
+        if (isOffice(req.user) || admin_comment) {
           updates.push('admin_comment = ?');
         } else if (req.user?.role === 'advisor' || advisor_comment) {
           updates.push('advisor_comment = ?');
@@ -645,9 +673,12 @@ const updateStatusHandler = async (req, res) => {
       }
 
       params.push(req.params.id);
-      await pool.query(`UPDATE requests SET ${updates.join(', ')} WHERE id = ?`, params);
+      // อาจารย์: เขียนเฉพาะเมื่อคำร้องยังอยู่ขั้นเดิมที่ตรวจไว้ กันทับขั้นที่เจ้าหน้าที่เพิ่งเปลี่ยน
+      if (byAdvisor) params.push(rows[0].status);
+      const [, written] = await pool.query(numbered(`UPDATE coop.internships SET updated_at = now(), ${updates.join(', ')} WHERE id = ?${byAdvisor ? ' AND status = ?' : ''}`), params);
+      if (!written.rowCount) return res.status(409).json({ success: false, message: 'สถานะคำร้องเพิ่งถูกเปลี่ยน กรุณาโหลดข้อมูลใหม่' });
 
-      const [updated] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
+      const [updated] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
 
       // แจ้งเตือนเมื่อสถานประกอบการตอบกลับคำร้องผ่านลิงก์สาธารณะ — ล้มเหลวได้โดยไม่กระทบการอัปเดตสถานะ
       if (publicTokenIssued && updated[0]) {
@@ -667,7 +698,7 @@ const updateStatusHandler = async (req, res) => {
             : `${companyName} ปฏิเสธคำร้องของ ${studentLabel}${c ? ` — เหตุผล: ${c}` : ''}`;
           const requestLink = `/dashboard/request/${requestRow.id}`;
 
-          const adminIds = await findUserIdsByRole('admin');
+          const adminIds = await findUserIdsByRole(...OFFICE_ROLES);
           for (const adminId of adminIds) {
             await createNotification({
               userId: adminId,
@@ -749,19 +780,19 @@ const updateStatusHandler = async (req, res) => {
 
       res.json({ success: true, message: 'อัปเดตสถานะสำเร็จ', data: serializeRequestRow(updated[0]) });
     } catch (error) {
-      res.status(500).json({ success: false, message: error.message });
+      sendError(res, error);
     }
   }
 };
 
 // อาจารย์และแอดมินเท่านั้น — นักศึกษายื่นใหม่ผ่าน PUT /:id
-router.patch('/:id/status', authenticate, requireActorRole('admin', 'advisor'), updateStatusHandler);
+router.patch('/:id/status', authenticate, requireActorRole(...OFFICE_ROLES, 'advisor'), requireVisibleInternship(), updateStatusHandler);
 
 // PATCH /api/requests/:id/internship-period — กำหนดวันฝึกงาน (Admin)
-router.patch('/:id/internship-period', authenticate, authorize('admin'), async (req, res) => {
+router.patch('/:id/internship-period', authenticate, authorize(...OFFICE_ROLES), async (req, res) => {
   try {
     const { startDate, endDate, internshipTerm, note } = req.body;
-    const [rows] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
 
     let details = {};
@@ -780,162 +811,27 @@ router.patch('/:id/internship-period', authenticate, authorize('admin'), async (
     const eDate = endDate || details.endDate || rows[0].internship_end_date || null;
 
     await pool.query(
-      'UPDATE requests SET internship_start_date = ?, internship_end_date = ?, details = ? WHERE id = ?',
+      `UPDATE coop.internships SET updated_at = now(), internship_start_date = $1, internship_end_date = $2, details = $3 WHERE id = $4`,
       [sDate, eDate, JSON.stringify(details), req.params.id]
     );
 
-    const [updated] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
+    const [updated] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
     res.json({ success: true, message: 'บันทึกกำหนดวันฝึกงานสำเร็จ', data: serializeRequestRow(updated[0]) });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
 // PATCH /api/requests/:id/appointment หรือ /api/requests/:id/supervision/schedule — กำหนดอาจารย์นิเทศและวันนิเทศ
-// เฉพาะ admin หรืออาจารย์ที่เป็นประธานสาขาวิชาเท่านั้น
+// เฉพาะ admin หรือประธานสาขาของนักศึกษา (ตรวจใน supervisionService)
 const handleSupervisionAppointment = async (req, res) => {
   try {
-    // อ่านสิทธิ์จากฐานข้อมูลทุกครั้ง ไม่เชื่อค่าใน JWT เพราะประธานสาขาเปลี่ยนได้จากระบบ Profile
-    const [uRows] = await pool.query(`${USER_SELECT_SQL} WHERE u.id = ? GROUP BY u.id`, [req.user.id]);
-    const currentUser = uRows[0];
-    if (!currentUser) {
-      return res.status(401).json({ success: false, message: 'ไม่พบข้อมูลผู้ใช้' });
-    }
-
-    const isHead = currentUser.role === 'admin'
-      || (currentUser.role === 'advisor' && Boolean(currentUser.isDepartmentHead));
-
-    if (!isHead) {
-      return res.status(403).json({
-        success: false,
-        message: 'เฉพาะประธานสาขาวิชาเท่านั้นที่มีสิทธิ์กำหนดรายชื่ออาจารย์นิเทศและวันนิเทศก์'
-      });
-    }
-
-    // ถ้าอาจารย์บันทึกผลนิเทศแล้ว ห้ามเปลี่ยนนัดหมาย/อาจารย์นิเทศอีก
-    const [evalRows] = await pool.query('SELECT id FROM advisor_evaluations WHERE requestId = ?', [req.params.id]);
-    if (evalRows.length > 0) {
-      return res.status(409).json({
-        success: false,
-        message: 'คำร้องนี้บันทึกผลการนิเทศแล้ว ไม่สามารถเปลี่ยนนัดหมายหรืออาจารย์นิเทศได้',
-      });
-    }
-
-    const body = req.body || {};
-    const appointmentObj = body.supervisionAppointment || body;
-    const appointmentData = (appointmentObj && typeof appointmentObj === 'object') ? { ...appointmentObj } : {};
-
-    // รองรับ snake_case keys จาก frontend payload ({ advisor_id, supervision_date, supervision_type, note })
-    if (appointmentData.supervision_date && !appointmentData.date) {
-      appointmentData.date = appointmentData.supervision_date;
-    }
-    if (appointmentData.supervision_type && !appointmentData.mode) {
-      appointmentData.mode = appointmentData.supervision_type;
-    }
-    if (appointmentData.advisor_id && !appointmentData.advisorId) {
-      appointmentData.advisorId = appointmentData.advisor_id;
-    }
-    if (appointmentData.advisorId && !appointmentData.advisorName) {
-      const [advRows] = await pool.query('SELECT name, username FROM users WHERE id = ?', [appointmentData.advisorId]);
-      if (advRows[0]) {
-        appointmentData.advisorName = advRows[0].name || advRows[0].username;
-      }
-    }
-
-    // วันนิเทศบังคับกรอก และต้องตรงช่วงเวลาฝึกงาน (วันทางการก่อน → fallback วันที่นักศึกษากรอก)
-    if (!appointmentData.date) {
-      return res.status(400).json({ success: false, message: 'โปรดระบุวันที่นิเทศให้ตรงกับวันที่ในเอกสารราชการ/หนังสือนิเทศ' });
-    }
-    const apptDate = new Date(appointmentData.date);
-    if (Number.isNaN(apptDate.getTime())) {
-      return res.status(400).json({ success: false, message: 'รูปแบบวันที่นิเทศไม่ถูกต้อง' });
-    }
-    const [targetRows] = await pool.query('SELECT internship_start_date, internship_end_date, details, supervisionAppointment FROM requests WHERE id = ?', [req.params.id]);
-    const targetRow = targetRows[0];
-    if (targetRow) {
-      let det = {};
-      try { det = typeof targetRow.details === 'string' ? JSON.parse(targetRow.details) : (targetRow.details || {}); } catch (_) {}
-      const toYMD = (v) => { const t = new Date(v); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
-      const rangeStart = targetRow.internship_start_date || det.startDate;
-      const rangeEnd = targetRow.internship_end_date || det.endDate;
-      const apptYmd = toYMD(apptDate);
-      if (rangeStart && apptYmd < toYMD(rangeStart)) {
-        return res.status(400).json({ success: false, message: `วันนิเทศต้องไม่ก่อนวันเริ่มฝึกงาน (${toYMD(rangeStart)}) ตามเอกสารราชการ` });
-      }
-      if (rangeEnd && apptYmd > toYMD(rangeEnd)) {
-        return res.status(400).json({ success: false, message: `วันนิเทศต้องไม่เกินวันสิ้นสุดการฝึกงาน (${toYMD(rangeEnd)}) ตามเอกสารราชการ` });
-      }
-    }
-
-    // คงข้อมูลนัดหมายเดิม (เช่น documents ที่แนบไว้แล้ว) ป้องกันการถูกบันทึกทับหาย
-    let previousAppt = {};
-    if (targetRow && targetRow.supervisionAppointment) {
-      try {
-        previousAppt = typeof targetRow.supervisionAppointment === 'string'
-          ? JSON.parse(targetRow.supervisionAppointment)
-          : (targetRow.supervisionAppointment || {});
-      } catch (_) { previousAppt = {}; }
-    }
-
-    const mergedData = {
-      ...previousAppt,
-      ...appointmentData,
-      assignedBy: currentUser.username,
-      assignedAt: new Date().toISOString()
-    };
-    const apptStr = JSON.stringify(mergedData);
-
-    await pool.query('UPDATE requests SET supervisionAppointment = ? WHERE id = ?', [apptStr, req.params.id]);
-    const [updated] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
-    if (!updated[0]) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
-
-    // แจ้งเตือนอาจารย์ผู้ได้รับมอบหมายและนักศึกษาเจ้าของคำร้อง — ล้มเหลวได้โดยไม่กระทบการบันทึกวันนิเทศ
-    try {
-      const requestRow = updated[0];
-      const supervisionDateLabel = appointmentData.date
-        ? new Date(appointmentData.date).toLocaleDateString('th-TH')
-        : 'ยังไม่ระบุ';
-      let advisorUserId = appointmentData.advisorId ? Number(appointmentData.advisorId) : null;
-      if (!advisorUserId && appointmentData.advisorName) {
-        advisorUserId = await findUserIdByUsername(appointmentData.advisorName);
-        if (!advisorUserId) {
-          const [advRows] = await pool.query(
-            'SELECT u.id FROM `user` u LEFT JOIN profile p ON u.id = p.user_id WHERE CONCAT(p.firstname, " ", p.lastname) = ? OR u.username = ? LIMIT 1',
-            [appointmentData.advisorName, appointmentData.advisorName]
-          );
-          advisorUserId = advRows[0]?.id || null;
-        }
-      }
-
-      if (advisorUserId) {
-        await createNotification({
-          userId: advisorUserId,
-          type: 'supervision_assigned',
-          title: 'ได้รับมอบหมายนิเทศนักศึกษา',
-          message: `คุณได้รับมอบหมายให้นิเทศ ${requestRow.studentName || requestRow.studentId} วันที่ ${supervisionDateLabel} (${appointmentData.mode || '-'})`,
-          link: '/advisor-dashboard/supervision',
-          requestId: requestRow.id,
-        });
-      }
-
-      const studentUserId = await findUserIdByUsername(requestRow.studentId);
-      if (studentUserId) {
-        await createNotification({
-          userId: studentUserId,
-          type: 'supervision_assigned',
-          title: 'กำหนดวันนิเทศเรียบร้อยแล้ว',
-          message: `อาจารย์${appointmentData.advisorName ? ` ${appointmentData.advisorName} ` : ' '}จะนิเทศคุณวันที่ ${supervisionDateLabel} (${appointmentData.mode || '-'})`,
-          link: '/dashboard',
-          requestId: requestRow.id,
-        });
-      }
-    } catch (notifyErr) {
-      console.error('[Notification] แจ้งเตือนกำหนดวันนิเทศล้มเหลว:', notifyErr.message);
-    }
-
-    res.json({ success: true, message: 'บันทึกวันนัดหมายและอาจารย์นิเทศสำเร็จ', data: serializeRequestRow(updated[0]) });
+    const body = req.body?.supervisionAppointment || req.body || {};
+    await supervisions.schedule(req.user, [req.params.id], body);
+    const [rows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
+    res.json({ success: true, message: 'บันทึกวันนัดหมายและอาจารย์นิเทศสำเร็จ', data: serializeRequestRow(rows[0]) });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 };
 
@@ -961,20 +857,17 @@ const parseDataUrl = (dataUrl) => {
   return { mime: match[1].toLowerCase(), buffer: Buffer.from(match[2], 'base64') };
 };
 
-const loadAppointment = async (requestId) => {
-  const [rows] = await pool.query('SELECT supervisionAppointment FROM requests WHERE id = ?', [requestId]);
-  if (!rows[0]) return null;
-  let appt = {};
-  try {
-    const raw = rows[0].supervisionAppointment;
-    appt = typeof raw === 'string' ? (JSON.parse(raw || '{}')) : (raw || {});
-  } catch (_) { appt = {}; }
-  if (!Array.isArray(appt.documents)) appt.documents = [];
-  return appt;
+// เอกสารนิเทศผูกกับนัดนิเทศล่าสุดของคำร้อง
+const latestSupervisionId = async (requestId) => {
+  const [rows] = await pool.query(
+    "SELECT id FROM coop.supervisions WHERE internship_id = $1 AND status <> 'cancelled' ORDER BY supervision_date DESC, id DESC LIMIT 1",
+    [requestId]
+  );
+  return rows[0]?.id || null;
 };
 
 // POST /api/requests/:id/supervision-documents - แนบเอกสารนิเทศ (PDF/PNG/JPG ≤10MB)
-router.post('/:id/supervision-documents', authenticate, async (req, res) => {
+router.post('/:id/supervision-documents', authenticate, requireVisibleInternship(), async (req, res) => {
   try {
     if (!['admin', 'advisor'].includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'เฉพาะอาจารย์หรือผู้ดูแลระบบเท่านั้น' });
@@ -992,25 +885,38 @@ router.post('/:id/supervision-documents', authenticate, async (req, res) => {
       return res.status(400).json({ success: false, message: 'ไฟล์ต้องมีขนาดไม่เกิน 10MB' });
     }
 
-    const appt = await loadAppointment(req.params.id);
-    if (!appt) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
+    const supervisionId = await latestSupervisionId(req.params.id);
+    if (!supervisionId) return res.status(409).json({ success: false, message: 'กรุณากำหนดวันนิเทศก่อนแนบเอกสาร' });
 
-    await fs.promises.mkdir(SUPERVISION_DOC_DIR, { recursive: true });
     const filename = `req${req.params.id}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
-    await fs.promises.writeFile(path.join(SUPERVISION_DOC_DIR, filename), parsed.buffer);
+    const origName = String(document_name).slice(0, 255);
+    const stored = await storeObjectWithFallback({
+      visibility: 'private',
+      folder: 'supervision',
+      originalFilename: origName,
+      contentType: parsed.mime,
+      buffer: parsed.buffer,
+      localDir: SUPERVISION_DOC_DIR,
+      localFilename: filename,
+      legacyUrlPrefix: '/uploads/supervision',
+    });
 
     const doc = {
       id: crypto.randomBytes(8).toString('hex'),
-      name: String(document_name).slice(0, 255),
+      name: origName,
       type: String(document_type || 'เอกสารนิเทศ').slice(0, 50),
-      url: `/uploads/supervision/${filename}`,
-      size: parsed.buffer.length,
-      mime: parsed.mime,
-      uploadedBy: req.user.username,
+      url: stored.url,
+      object_key: stored.object_key,
+      storage_provider: stored.storage_provider,
+      size: stored.file_size,
+      mime: stored.mime_type,
+      uploadedBy: req.user.name,
       uploadedAt: new Date().toISOString()
     };
-    appt.documents.push(doc);
-    await pool.query('UPDATE requests SET supervisionAppointment = ? WHERE id = ?', [JSON.stringify(appt), req.params.id]);
+    await pool.query(
+      `INSERT INTO coop.supervision_documents (id, supervision_id, name, type, url, mime, size, uploaded_by_account_id, uploaded_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [doc.id, supervisionId, doc.name, doc.type, doc.url, doc.mime, doc.size, req.user.id, doc.uploadedAt]
+    );
 
     res.status(201).json({ success: true, data: doc });
   } catch (error) {
@@ -1020,15 +926,15 @@ router.post('/:id/supervision-documents', authenticate, async (req, res) => {
 });
 
 // DELETE /api/requests/:id/supervision-documents/:docId - ลบเอกสารนิเทศ
-router.delete('/:id/supervision-documents/:docId', authenticate, async (req, res) => {
+router.delete('/:id/supervision-documents/:docId', authenticate, requireVisibleInternship(), async (req, res) => {
   try {
     if (!['admin', 'advisor'].includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'เฉพาะอาจารย์หรือผู้ดูแลระบบเท่านั้น' });
     }
-    const appt = await loadAppointment(req.params.id);
-    if (!appt) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
-
-    const doc = appt.documents.find((d) => d.id === req.params.docId);
+    const [[doc]] = await pool.query(
+      'SELECT d.id, d.url FROM coop.supervision_documents d JOIN coop.supervisions v ON v.id = d.supervision_id WHERE d.id = $1 AND v.internship_id = $2',
+      [req.params.docId, req.params.id]
+    );
     if (!doc) return res.status(404).json({ success: false, message: 'ไม่พบเอกสาร' });
 
     // ลบไฟล์เฉพาะที่อยู่ใต้ /uploads/supervision/ เท่านั้น (กัน path traversal)
@@ -1036,8 +942,7 @@ router.delete('/:id/supervision-documents/:docId', authenticate, async (req, res
       const filePath = path.join(SUPERVISION_DOC_DIR, path.basename(doc.url));
       await fs.promises.unlink(filePath).catch(() => {});
     }
-    appt.documents = appt.documents.filter((d) => d.id !== doc.id);
-    await pool.query('UPDATE requests SET supervisionAppointment = ? WHERE id = ?', [JSON.stringify(appt), req.params.id]);
+    await pool.query('DELETE FROM coop.supervision_documents WHERE id = $1', [doc.id]);
 
     res.json({ success: true });
   } catch (error) {
@@ -1047,9 +952,9 @@ router.delete('/:id/supervision-documents/:docId', authenticate, async (req, res
 });
 
 // PUT /api/requests/:id — นักศึกษาเจ้าของคำร้อง (จำกัดฟิลด์และสถานะ), อาจารย์, แอดมิน
-router.put('/:id', authenticate, requireActor, async (req, res) => {
+router.put('/:id', authenticate, requireActor, requireVisibleInternship(), async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'ไม่พบคำร้อง' });
 
     let input = req.body || {};
@@ -1060,6 +965,12 @@ router.put('/:id', authenticate, requireActor, async (req, res) => {
       const { error, body } = sanitizeStudentUpdate(input, rows[0]);
       if (error) return res.status(403).json({ success: false, message: error });
       input = body;
+    } else if (!isOffice(req.actor)) {
+      const denied = ADVISOR_FORBIDDEN_KEYS.filter((key) => input[key] !== undefined);
+      const message = denied.length > 0
+        ? `อาจารย์ที่ปรึกษาไม่มีสิทธิ์แก้ไข ${denied.join(', ')}`
+        : input.status !== undefined && input.status !== rows[0].status && advisorStatusError(rows[0].status, input.status);
+      if (message) return res.status(403).json({ success: false, message });
     }
 
     const {
@@ -1071,14 +982,15 @@ router.put('/:id', authenticate, requireActor, async (req, res) => {
     const updates = [];
     const params = [];
 
-    if (studentId !== undefined) { updates.push('studentId = ?'); params.push(studentId); }
-    if (studentName !== undefined) { updates.push('studentName = ?'); params.push(studentName); }
-    if (department !== undefined) { updates.push('department = ?'); params.push(department); }
-    if (company !== undefined) { updates.push('company = ?'); params.push(company); }
+    if (studentId !== undefined) await assertStudentVisible(req.user, studentId);
+    if (studentId !== undefined) { updates.push('student_id = ?'); params.push(await studentUuid(pool, studentId)); }
+    if (studentName !== undefined) { updates.push('student_name = ?'); params.push(studentName); }
+    if (department !== undefined) { updates.push('department_name = ?'); params.push(department); }
+    if (company !== undefined) { updates.push('company_name = ?'); params.push(company); }
     if (position !== undefined) { updates.push('position = ?'); params.push(position); }
     if (status !== undefined) { updates.push('status = ?'); params.push(status); }
-    if (internship_start_date !== undefined) { updates.push('internship_start_date = ?'); params.push(internship_start_date); }
-    if (internship_end_date !== undefined) { updates.push('internship_end_date = ?'); params.push(internship_end_date); }
+    if (internship_start_date !== undefined) { updates.push('internship_start_date = ?'); params.push(internship_start_date || null); }
+    if (internship_end_date !== undefined) { updates.push('internship_end_date = ?'); params.push(internship_end_date || null); }
 
     // อีเมลสถานประกอบการ
     const targetCompEmail = company_email !== undefined ? company_email : companyEmail;
@@ -1092,7 +1004,7 @@ router.put('/:id', authenticate, requireActor, async (req, res) => {
     // ตรวจการมีคีย์แยกจากค่า เพื่อให้ส่งค่าว่างมาเพื่อล้างอีเมลได้
     const hasEvalEmail = evaluator_email !== undefined || evaluatorEmail !== undefined;
     const targetEmail = evaluator_email !== undefined ? evaluator_email : evaluatorEmail;
-    if (hasEvalEmail && req.actor.role !== 'admin') {
+    if (hasEvalEmail && !isOffice(req.actor)) {
       return res.status(403).json({ success: false, message: 'เฉพาะเจ้าหน้าที่สำนักงานคณบดี (Admin) เท่านั้นที่แก้ไขอีเมลผู้ประเมินได้' });
     }
     if (hasEvalEmail) {
@@ -1114,7 +1026,7 @@ router.put('/:id', authenticate, requireActor, async (req, res) => {
         if (cleanCompEmail) detailsObj.contactEmail = cleanCompEmail;
       }
 
-      detailsObj = restoreDetailKeys(detailsObj, parseDetails(rows[0].details), TOKEN_DETAIL_KEYS);
+      detailsObj = restoreDetailKeys(detailsObj, parseDetails(rows[0].details), [...TOKEN_DETAIL_KEYS, ...(isOffice(req.actor) ? [] : STAFF_DETAIL_KEYS)]);
 
       if (hasEvalEmail) {
         detailsObj.evaluatorEmail = targetEmail || null;
@@ -1134,31 +1046,29 @@ router.put('/:id', authenticate, requireActor, async (req, res) => {
       params.push(JSON.stringify(detailsObj));
     }
     if (dispatchLetter !== undefined) {
-      updates.push('dispatchLetter = ?');
-      params.push(typeof dispatchLetter === 'object' ? JSON.stringify(dispatchLetter) : dispatchLetter);
+      updates.push('dispatch_letter = ?');
+      params.push(toJson(dispatchLetter));
     }
 
     if (updates.length > 0) {
       params.push(req.params.id);
-      await pool.query(`UPDATE requests SET ${updates.join(', ')} WHERE id = ?`, params);
+      await pool.query(numbered(`UPDATE coop.internships SET updated_at = now(), ${updates.join(', ')} WHERE id = ?`), params);
     }
 
-    const [updated] = await pool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
+    const [updated] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
     res.json({ success: true, message: 'แก้ไขคำร้องสำเร็จ', data: serializeRequestRow(updated[0]) });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 
 // DELETE /api/requests/:id (Admin)
 router.delete('/:id', authenticate, requireActorRole('admin'), async (req, res) => {
   try {
-    await pool.query('DELETE FROM advisor_evaluations WHERE requestId = ?', [req.params.id]);
-    await pool.query('DELETE FROM evaluations WHERE requestId = ?', [req.params.id]);
-    await pool.query('DELETE FROM requests WHERE id = ?', [req.params.id]);
+    await pool.transaction((db) => deleteInternships(db, [Number(req.params.id)]));
     res.json({ success: true, message: 'ลบคำร้องสำเร็จ' });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendError(res, error);
   }
 });
 

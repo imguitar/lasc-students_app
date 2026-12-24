@@ -1,4 +1,7 @@
 const prisma = require('../prismaClient');
+const { HttpError, updateStudent, sendError } = require('../utils/registry');
+const { saveNewsFile } = require('../utils/newsFiles');
+const { newsScope } = require('./newsEvent.controller');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -79,34 +82,9 @@ const projectUpload = multer({
   }
 }).single('file');
 
-// News image storage
-const newsImageStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, path.join(UPLOAD_DIR, 'news')),
-  filename: (req, file, cb) => cb(null, generateFileName(file.originalname))
-});
-
-const newsImageUpload = multer({
-  storage: newsImageStorage,
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    if (['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error('อนุญาตเฉพาะไฟล์รูปภาพ JPG, PNG, WebP, GIF เท่านั้น'));
-    }
-  }
-}).single('image');
-
-// News attachment storage
-const newsAttachmentStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, path.join(UPLOAD_DIR, 'news')),
-  filename: (req, file, cb) => cb(null, generateFileName(file.originalname))
-});
-
-const newsAttachmentUpload = multer({
-  storage: newsAttachmentStorage,
-  limits: { fileSize: 25 * 1024 * 1024 }
-}).single('file');
+// News files: ตรวจและเก็บใน utils/newsFiles.js (SeaweedFS หรือ /uploads/news)
+const newsImageUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } }).single('image');
+const newsAttachmentUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } }).single('file');
 
 // ============================================================
 // Helper: Check ownership
@@ -155,7 +133,7 @@ exports.uploadAvatar = (req, res) => {
         where: { profile_id: profileId }
       });
 
-      if (!profile) {
+      if (!profile?.student_id) {
         fs.unlinkSync(req.file.path);
         return res.status(404).json({ success: false, message: 'ไม่พบโปรไฟล์' });
       }
@@ -170,10 +148,7 @@ exports.uploadAvatar = (req, res) => {
 
       // Save new avatar URL
       const avatarUrl = `/uploads/avatars/${req.file.filename}`;
-      await prisma.profile.update({
-        where: { profile_id: profileId },
-        data: { avatar_url: avatarUrl }
-      });
+      await updateStudent(prisma, { studentId: profile.student_id, fields: { avatar_url: avatarUrl }, actorId: req.user.id });
 
       res.json({
         success: true,
@@ -185,8 +160,7 @@ exports.uploadAvatar = (req, res) => {
       if (req.file && fs.existsSync(req.file.path)) {
         fs.unlinkSync(req.file.path);
       }
-      console.error('Error uploading avatar:', error);
-      res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการอัปโหลดรูปโปรไฟล์', error: error.message });
+      sendError(res, error, 'เกิดข้อผิดพลาดในการอัปโหลดรูปโปรไฟล์');
     }
   });
 };
@@ -206,7 +180,7 @@ exports.deleteAvatar = async (req, res) => {
       where: { profile_id: profileId }
     });
 
-    if (!profile) {
+    if (!profile?.student_id) {
       return res.status(404).json({ success: false, message: 'ไม่พบโปรไฟล์' });
     }
 
@@ -219,15 +193,11 @@ exports.deleteAvatar = async (req, res) => {
     }
 
     // Clear avatar_url in database
-    await prisma.profile.update({
-      where: { profile_id: profileId },
-      data: { avatar_url: null }
-    });
+    await updateStudent(prisma, { studentId: profile.student_id, fields: {}, clear: ['avatar_url'], actorId: req.user.id });
 
     res.json({ success: true, message: 'ลบรูปโปรไฟล์สำเร็จ' });
   } catch (error) {
-    console.error('Error deleting avatar:', error);
-    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการลบรูปโปรไฟล์', error: error.message });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการลบรูปโปรไฟล์');
   }
 };
 
@@ -256,7 +226,8 @@ exports.uploadProjectFile = (req, res) => {
 
       // Check project exists and get owner
       const project = await prisma.studentProject.findUnique({
-        where: { id: projectId }
+        where: { id: projectId },
+        include: { profile: true }
       });
 
       if (!project) {
@@ -265,7 +236,7 @@ exports.uploadProjectFile = (req, res) => {
       }
 
       // Authorization check
-      if (!isOwnerOrAdmin(req, project.profile_id)) {
+      if (!isOwnerOrAdmin(req, project.profile.profile_id)) {
         fs.unlinkSync(req.file.path);
         return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์อัปโหลดไฟล์ให้ผลงานของผู้อื่น' });
       }
@@ -293,8 +264,7 @@ exports.uploadProjectFile = (req, res) => {
       if (req.file && fs.existsSync(req.file.path)) {
         fs.unlinkSync(req.file.path);
       }
-      console.error('Error uploading project file:', error);
-      res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการอัปโหลดไฟล์', error: error.message });
+      sendError(res, error, 'เกิดข้อผิดพลาดในการอัปโหลดไฟล์');
     }
   });
 };
@@ -311,7 +281,7 @@ exports.deleteProjectFile = async (req, res) => {
 
     const fileRecord = await prisma.studentProjectFile.findUnique({
       where: { id: fileId },
-      include: { project: true }
+      include: { project: { include: { profile: true } } }
     });
 
     if (!fileRecord) {
@@ -319,7 +289,7 @@ exports.deleteProjectFile = async (req, res) => {
     }
 
     // Authorization check
-    if (!isOwnerOrAdmin(req, fileRecord.project.profile_id)) {
+    if (!isOwnerOrAdmin(req, fileRecord.project.profile.profile_id)) {
       return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์ลบไฟล์ของผู้อื่น' });
     }
 
@@ -334,8 +304,7 @@ exports.deleteProjectFile = async (req, res) => {
 
     res.json({ success: true, message: 'ลบไฟล์สำเร็จ' });
   } catch (error) {
-    console.error('Error deleting project file:', error);
-    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการลบไฟล์', error: error.message });
+    sendError(res, error, 'เกิดข้อผิดพลาดในการลบไฟล์');
   }
 };
 
@@ -356,55 +325,30 @@ exports.getProjectFiles = async (req, res) => {
 
     res.json({ success: true, data: files });
   } catch (error) {
-    console.error('Error fetching project files:', error);
-    res.status(500).json({ success: false, message: 'Error fetching files', error: error.message });
+    sendError(res, error, 'Error fetching files');
   }
 };
 
-// @desc    Upload news image
-// @route   POST /api/upload/news-image
-// @access  Private
-exports.uploadNewsImage = (req, res) => {
-  newsImageUpload(req, res, async (err) => {
-    if (err) {
-      return res.status(400).json({ success: false, message: err.message });
+const uploadNewsFile = (upload, kind, maxMb) => async (req, res) => {
+  try {
+    if (!await newsScope(req.user)) throw new HttpError(403, 'คุณไม่มีสิทธิ์จัดการข่าวสาร');
+    await new Promise((resolve, reject) => { upload(req, res, (error) => (error ? reject(error) : resolve())); });
+    if (!req.file) throw new HttpError(400, kind === 'image' ? 'กรุณาเลือกไฟล์รูปภาพ' : 'กรุณาเลือกไฟล์แนบ');
+    res.status(200).json({ success: true, data: await saveNewsFile(req.file, kind) });
+  } catch (error) {
+    if (error instanceof multer.MulterError) {
+      return res.status(400).json({ success: false, message: error.code === 'LIMIT_FILE_SIZE' ? `ไฟล์มีขนาดเกิน ${maxMb} MB` : 'อัปโหลดไฟล์ไม่สำเร็จ' });
     }
-    if (!req.file) {
-      return res.status(400).json({ success: false, message: 'กรุณาเลือกไฟล์รูปภาพ' });
-    }
-    const relativePath = `/uploads/news/${req.file.filename}`;
-    return res.status(200).json({
-      success: true,
-      data: {
-        file_path: relativePath,
-        file_name: req.file.filename,
-        original_name: sanitizeOriginalName(req.file.originalname),
-        file_size: req.file.size
-      }
-    });
-  });
+    sendError(res, error, 'อัปโหลดไฟล์ไม่สำเร็จ');
+  }
 };
+
+// @desc    Upload news image (รูปปกและแกลเลอรี)
+// @route   POST /api/upload/news-image
+// @access  Private (ผู้มีสิทธิ์จัดการข่าว)
+exports.uploadNewsImage = uploadNewsFile(newsImageUpload, 'image', 10);
 
 // @desc    Upload news attachment
 // @route   POST /api/upload/news-attachment
-// @access  Private
-exports.uploadNewsAttachment = (req, res) => {
-  newsAttachmentUpload(req, res, async (err) => {
-    if (err) {
-      return res.status(400).json({ success: false, message: err.message });
-    }
-    if (!req.file) {
-      return res.status(400).json({ success: false, message: 'กรุณาเลือกไฟล์แนบ' });
-    }
-    const relativePath = `/uploads/news/${req.file.filename}`;
-    return res.status(200).json({
-      success: true,
-      data: {
-        file_path: relativePath,
-        file_name: req.file.filename,
-        original_name: sanitizeOriginalName(req.file.originalname),
-        file_size: req.file.size
-      }
-    });
-  });
-};
+// @access  Private (ผู้มีสิทธิ์จัดการข่าว)
+exports.uploadNewsAttachment = uploadNewsFile(newsAttachmentUpload, 'document', 25);

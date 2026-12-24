@@ -8,9 +8,93 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&family=Kanit:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <title>Professional Internship - LASC SSKRU</title>
+    <style>
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        transition: background-color 400ms ease, color 400ms ease;
+      }
+      html[data-theme="light"], html[data-theme="light"] body {
+        background: #ffffff;
+        color: #0f172a;
+      }
+      html[data-theme="dark"], html[data-theme="dark"] body {
+        background: #0f071f;
+        color: #f8fafc;
+      }
+      .coop-boot-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(420px 420px at 50% 46%, rgba(167, 139, 250, 0.2), transparent 70%), linear-gradient(160deg, #ffffff 0%, #f5f1fc 100%);
+      }
+      html[data-theme="dark"] .coop-boot-loader {
+        background: radial-gradient(420px 420px at 50% 46%, rgba(139, 92, 246, 0.24), transparent 70%), linear-gradient(160deg, #0f071f 0%, #160b30 55%, #24114a 100%);
+      }
+      /* Pre-React loader matches source app theme on frame 0; React CoopSplashScreen then cross-fades to destination theme. */
+      html[data-from-theme="light"] .coop-boot-loader {
+        background: radial-gradient(420px 420px at 50% 46%, rgba(167, 139, 250, 0.2), transparent 70%), linear-gradient(160deg, #ffffff 0%, #f5f1fc 100%);
+      }
+      html[data-from-theme="dark"] .coop-boot-loader {
+        background: radial-gradient(420px 420px at 50% 46%, rgba(139, 92, 246, 0.24), transparent 70%), linear-gradient(160deg, #0f071f 0%, #160b30 55%, #24114a 100%);
+      }
+      .coop-boot-ring {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: 3px solid rgba(76, 40, 137, 0.16);
+        border-top-color: #6d28d9;
+        animation: coop-boot-spin 0.85s linear infinite;
+      }
+      html[data-theme="dark"] .coop-boot-ring,
+      html[data-from-theme="dark"] .coop-boot-ring {
+        border-color: rgba(216, 180, 254, 0.18);
+        border-top-color: #c084fc;
+      }
+      html[data-from-theme="light"] .coop-boot-ring {
+        border-color: rgba(76, 40, 137, 0.16);
+        border-top-color: #6d28d9;
+      }
+      @keyframes coop-boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        html, body { transition: none; }
+        .coop-boot-ring { animation: none; }
+      }
+    </style>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        try {
+          var saved = localStorage.getItem('coop.theme');
+          var theme = saved === 'light' || saved === 'dark'
+            ? saved
+            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          root.dataset.theme = theme;
+          root.classList.toggle('dark', theme === 'dark');
+          root.style.colorScheme = theme;
+
+          var ft = new URLSearchParams(location.search).get('from_theme');
+          if (ft === 'light' || ft === 'dark') {
+            root.dataset.fromTheme = ft;
+          } else {
+            delete root.dataset.fromTheme;
+          }
+        } catch (e) {
+          root.dataset.theme = 'light';
+          root.classList.remove('dark');
+          root.style.colorScheme = 'light';
+        }
+      })();
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="coop-boot-loader" role="status" aria-label="กำลังโหลดระบบฝึกประสบการณ์วิชาชีพ">
+        <div class="coop-boot-ring" aria-hidden="true"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

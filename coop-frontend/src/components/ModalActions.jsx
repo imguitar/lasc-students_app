@@ -15,18 +15,18 @@ const BASE =
 
 const TONES = {
   approve: {
-    className: 'border-0 text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 shadow-sm',
+    className: 'border-0 text-white bg-[var(--coop-success-solid)] hover:bg-[var(--coop-success-solid-hover)] active:bg-[var(--coop-success-solid-hover)] shadow-sm',
   },
   confirm: {
     className: 'border-0 text-white bg-violet-600 hover:bg-violet-700 active:bg-violet-800 shadow-sm',
   },
   danger: {
-    className: 'border-0 text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 shadow-sm',
+    className: 'border-0 text-white bg-[var(--coop-danger-solid)] hover:bg-[var(--coop-danger-solid-hover)] active:bg-[var(--coop-danger-solid-hover)] shadow-sm',
   },
 };
 
 const CANCEL_CLASS =
-  'border border-solid border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100';
+  'border border-solid border-[var(--coop-border)] bg-[var(--coop-surface)] text-[var(--coop-text-secondary)] shadow-sm hover:bg-[var(--coop-surface-hover)] hover:text-[var(--coop-text)] active:bg-[var(--coop-surface-hover)]';
 
 export const ModalCancelButton = ({ children = 'ยกเลิก', className = '', ...props }) => (
   <button type="button" className={`${BASE} ${CANCEL_CLASS} ${className}`} {...props}>
@@ -52,7 +52,7 @@ export const ModalConfirmButton = ({ tone = 'confirm', loading = false, children
 /** กล่องจัดวางปุ่ม: children ควรเป็น [ปุ่มยกเลิก, ปุ่มยืนยัน] */
 export const ModalActions = ({ children, className = '' }) => (
   <div
-    className={`grid grid-cols-2 gap-3 w-full pt-4 mt-2 border-t border-slate-100 [&>:only-child]:col-span-2 md:flex md:w-auto md:ml-auto md:justify-end ${className}`}
+    className={`grid grid-cols-2 gap-3 w-full pt-4 mt-2 border-t border-[var(--coop-border)] [&>:only-child]:col-span-2 md:flex md:w-auto md:ml-auto md:justify-end ${className}`}
   >
     {children}
   </div>

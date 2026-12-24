@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { sendError } = require('../utils/registry');
 
 // @desc    Get all student semester projects across all students
 // @route   GET /api/student-projects
@@ -38,12 +39,12 @@ exports.getAllStudentProjects = async (req, res) => {
     if (search && search.trim() !== '') {
       const q = search.trim();
       where.OR = [
-        { title: { contains: q } },
-        { description: { contains: q } },
-        { course_name: { contains: q } },
-        { profile: { firstname: { contains: q } } },
-        { profile: { lastname: { contains: q } } },
-        { profile_id: { contains: q } }
+        { title: { contains: q, mode: 'insensitive' } },
+        { description: { contains: q, mode: 'insensitive' } },
+        { course_name: { contains: q, mode: 'insensitive' } },
+        { profile: { firstname: { contains: q, mode: 'insensitive' } } },
+        { profile: { lastname: { contains: q, mode: 'insensitive' } } },
+        { profile: { profile_id: { contains: q, mode: 'insensitive' } } }
       ];
     }
 
@@ -102,7 +103,6 @@ exports.getAllStudentProjects = async (req, res) => {
       data: formatted
     });
   } catch (error) {
-    console.error('Error in getAllStudentProjects:', error);
-    res.status(500).json({ success: false, message: 'Error fetching student projects', error: error.message });
+    sendError(res, error, 'Error fetching student projects');
   }
 };

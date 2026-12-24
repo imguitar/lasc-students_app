@@ -1,0 +1,357 @@
+/* Self-contained Redirect / Splash Screen for coop-frontend (Light & Dark cross-fade aware). */
+.coop-splash {
+  --coop-splash-fade: 650ms ease-in-out;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 24px 16px;
+  background-color: #0f071f;
+  color: #f8fafc;
+}
+.coop-splash::before,
+.coop-splash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.coop-splash::before {
+  background: radial-gradient(420px 420px at 50% 46%, rgba(167, 139, 250, 0.2), transparent 70%), linear-gradient(160deg, #ffffff 0%, #f5f1fc 100%);
+  opacity: 0;
+}
+.coop-splash::after {
+  background: radial-gradient(420px 420px at 50% 46%, rgba(139, 92, 246, 0.24), transparent 70%), linear-gradient(160deg, #0f071f 0%, #160b30 55%, #24114a 100%);
+  opacity: 1;
+}
+.coop-splash[data-splash-theme="light"],
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+.coop-splash[data-splash-theme="light"]::before,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"])::before { opacity: 1; }
+.coop-splash[data-splash-theme="light"]::after,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"])::after { opacity: 0; }
+.coop-splash[data-splash-theme="dark"]::before { opacity: 0; }
+.coop-splash[data-splash-theme="dark"]::after { opacity: 1; }
+/* Keyframe cross-fade (guaranteed to animate from frame 0, never snaps under React StrictMode) */
+@keyframes coop-bg-to-dark {
+  from { background-color: #ffffff; color: #0f172a; }
+  to { background-color: #0f071f; color: #f8fafc; }
+}
+@keyframes coop-bg-to-light {
+  from { background-color: #0f071f; color: #f8fafc; }
+  to { background-color: #ffffff; color: #0f172a; }
+}
+@keyframes coop-layer-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes coop-layer-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes coop-text-to-dark {
+  from { color: #475569; }
+  to { color: #ddd2f2; }
+}
+@keyframes coop-text-to-light {
+  from { color: #ddd2f2; }
+  to { color: #475569; }
+}
+@keyframes coop-logo-to-dark {
+  from { filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.9); }
+  to { filter: brightness(0) invert(1) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3)); }
+}
+@keyframes coop-logo-to-light {
+  from { filter: brightness(0) invert(1) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3)); }
+  to { filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.9); }
+}
+.coop-splash[data-crossfade="light-to-dark"] {
+  animation: coop-bg-to-dark 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"]::before {
+  animation: coop-layer-fade-out 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"]::after {
+  animation: coop-layer-fade-in 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"] .coop-splash-aura::before {
+  animation: coop-layer-fade-out 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"] .coop-splash-aura::after {
+  animation: coop-layer-fade-in 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"] .coop-splash-logo {
+  animation: coop-logo-to-dark 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"] .coop-splash-subtitle,
+.coop-splash[data-crossfade="light-to-dark"] .coop-splash-status {
+  animation: coop-text-to-dark 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"] {
+  animation: coop-bg-to-light 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"]::before {
+  animation: coop-layer-fade-in 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"]::after {
+  animation: coop-layer-fade-out 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"] .coop-splash-aura::before {
+  animation: coop-layer-fade-in 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"] .coop-splash-aura::after {
+  animation: coop-layer-fade-out 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"] .coop-splash-logo {
+  animation: coop-logo-to-light 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"] .coop-splash-subtitle,
+.coop-splash[data-crossfade="dark-to-light"] .coop-splash-status {
+  animation: coop-text-to-light 650ms ease-in-out both;
+}
+.coop-splash-center {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+}
+.coop-splash-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 168px;
+}
+@media (min-width: 640px) {
+  .coop-splash-emblem {
+    width: 196px;
+    height: 196px;
+  }
+}
+.coop-splash-orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.coop-splash-orbit-outer {
+  animation: coop-orbit-cw 6s linear infinite;
+}
+.coop-splash-orbit-inner {
+  animation: coop-orbit-ccw 4s linear infinite;
+}
+.coop-splash-track {
+  fill: none;
+  stroke: rgba(216, 180, 254, 0.16);
+  stroke-width: 1;
+}
+.coop-splash-arc {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px rgba(192, 132, 252, 0.7));
+}
+.coop-splash-stop-a { stop-color: #e9d5ff; }
+.coop-splash-stop-b { stop-color: #c084fc; }
+.coop-splash-stop-c { stop-color: #a855f7; }
+.coop-splash[data-splash-theme="light"] .coop-splash-track,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-track { stroke: rgba(76, 40, 137, 0.14); }
+.coop-splash[data-splash-theme="light"] .coop-splash-arc,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-arc { filter: none; }
+.coop-splash[data-splash-theme="light"] .coop-splash-stop-a,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-stop-a { stop-color: #a855f7; }
+.coop-splash[data-splash-theme="light"] .coop-splash-stop-b,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-stop-b { stop-color: #6d28d9; }
+.coop-splash[data-splash-theme="light"] .coop-splash-stop-c,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-stop-c { stop-color: #4c1d95; }
+.coop-splash-aura {
+  position: absolute;
+  width: 62%;
+  height: 62%;
+  border-radius: 50%;
+  animation: coop-aura-pulse 2.4s ease-in-out infinite;
+}
+.coop-splash-aura::before,
+.coop-splash-aura::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.coop-splash-aura::before {
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.25), rgba(124, 58, 237, 0) 70%);
+  opacity: 0;
+}
+.coop-splash-aura::after {
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.55), rgba(168, 85, 247, 0) 70%);
+  opacity: 1;
+}
+.coop-splash[data-splash-theme="light"] .coop-splash-aura::before,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-aura::before { opacity: 1; }
+.coop-splash[data-splash-theme="light"] .coop-splash-aura::after,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-aura::after { opacity: 0; }
+.coop-splash[data-splash-fading="true"] .coop-splash-aura::before,
+.coop-splash[data-splash-fading="true"] .coop-splash-aura::after {
+  transition: opacity var(--coop-splash-fade);
+}
+.coop-splash[data-splash-fading="true"] .coop-splash-track { transition: stroke var(--coop-splash-fade); }
+.coop-splash[data-splash-fading="true"] .coop-splash-arc { transition: filter var(--coop-splash-fade); }
+.coop-splash[data-splash-fading="true"] .coop-splash-stop-a,
+.coop-splash[data-splash-fading="true"] .coop-splash-stop-b,
+.coop-splash[data-splash-fading="true"] .coop-splash-stop-c { transition: stop-color var(--coop-splash-fade); }
+.coop-splash-logo {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  filter: brightness(0) invert(1) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
+}
+.coop-splash[data-splash-theme="light"] .coop-splash-logo,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-logo {
+  filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.9);
+}
+.coop-splash[data-splash-fading="true"] .coop-splash-logo { transition: filter var(--coop-splash-fade); }
+.coop-splash-title {
+  display: grid;
+  gap: 4px;
+}
+.coop-splash-wordmark {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+.coop-splash-subtitle {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(233, 213, 255, 0.78);
+}
+.coop-splash[data-splash-theme="light"] .coop-splash-subtitle,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-subtitle {
+  color: #5b4c7a;
+}
+.coop-splash-status {
+  margin: 0;
+  min-height: 1.7em;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #ddd2f2;
+  max-width: 320px;
+}
+.coop-splash[data-splash-theme="light"] .coop-splash-status,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-status {
+  color: #475569;
+}
+.coop-splash[data-splash-fading="true"] .coop-splash-wordmark,
+.coop-splash[data-splash-fading="true"] .coop-splash-subtitle,
+.coop-splash[data-splash-fading="true"] .coop-splash-status {
+  transition: color var(--coop-splash-fade);
+}
+.coop-splash-progress {
+  position: relative;
+  width: 12rem;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+@media (min-width: 640px) {
+  .coop-splash-progress { width: 14rem; }
+}
+.coop-splash[data-splash-theme="light"] .coop-splash-progress,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-progress {
+  background: rgba(76, 40, 137, 0.14);
+}
+.coop-splash[data-splash-fading="true"] .coop-splash-progress {
+  transition: background-color var(--coop-splash-fade);
+}
+.coop-splash-progress span {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #a855f7 40%, #e9d5ff 65%, transparent);
+  animation: coop-progress-sweep 1.25s ease-in-out infinite;
+}
+.coop-splash[data-splash-theme="light"] .coop-splash-progress span,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-progress span {
+  background: linear-gradient(90deg, transparent, #7c3aed 40%, #4c1d95 65%, transparent);
+}
+.coop-splash-btn {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 180, 254, 0.35);
+  background: rgba(124, 58, 237, 0.25);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.coop-splash[data-splash-theme="light"] .coop-splash-btn,
+html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-splash-btn {
+  border-color: rgba(124, 58, 237, 0.3);
+  background: #6d28d9;
+  color: #ffffff;
+}
+.coop-splash[data-splash-fading="true"] .coop-splash-btn {
+  transition: background-color var(--coop-splash-fade), color var(--coop-splash-fade), border-color var(--coop-splash-fade);
+}
+@keyframes coop-orbit-cw { to { transform: rotate(360deg); } }
+@keyframes coop-orbit-ccw { to { transform: rotate(-360deg); } }
+@keyframes coop-aura-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes coop-progress-sweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coop-splash,
+  .coop-splash::before,
+  .coop-splash::after,
+  .coop-splash-aura::before,
+  .coop-splash-aura::after,
+  .coop-splash-logo,
+  .coop-splash-subtitle,
+  .coop-splash-status,
+  .coop-splash-orbit-outer,
+  .coop-splash-orbit-inner,
+  .coop-splash-aura,
+  .coop-splash-progress span { animation: none !important; }
+  .coop-splash-progress span { width: 100%; transform: none; opacity: 0.65; }
+  .coop-splash,
+  .coop-splash::before,
+  .coop-splash::after,
+  .coop-splash-aura::before,
+  .coop-splash-aura::after,
+  .coop-splash-track,
+  .coop-splash-arc,
+  .coop-splash-stop-a,
+  .coop-splash-stop-b,
+  .coop-splash-stop-c,
+  .coop-splash-logo,
+  .coop-splash-wordmark,
+  .coop-splash-subtitle,
+  .coop-splash-status,
+  .coop-splash-progress,
+  .coop-splash-btn { transition: none !important; }
+}

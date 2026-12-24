@@ -1,86 +1,81 @@
-import React from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, LogIn, ShieldCheck } from 'lucide-react';
-import { redirectToProfileLogin } from '../utils/sso';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { CoopSplashScreen } from '../components/CoopSplashScreen';
+import { redirectToLogin } from '../utils/sso';
+import { roleHome } from '../utils/roles';
 
-const LINE_ERROR_MESSAGES = {
-  line_not_linked:
-    'บัญชี LINE นี้ยังไม่ได้เชื่อมต่อกับบัญชีในระบบ กรุณาเข้าสู่ระบบด้วยบัญชีมหาวิทยาลัย (SSO) แล้วไปที่เมนู "ตั้งค่าการแจ้งเตือน" เพื่อเชื่อมต่อ LINE ก่อนใช้งาน',
-  line_invalid_state:
-    'เซสชันการเข้าสู่ระบบด้วย LINE หมดอายุหรือไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง',
-  line_auth_cancelled:
-    'คุณได้ยกเลิกการเข้าสู่ระบบด้วย LINE',
-  line_not_configured:
-    'ระบบยังไม่ได้ตั้งค่า LINE Login กรุณาเข้าสู่ระบบด้วยบัญชีมหาวิทยาลัย (SSO)',
-  line_account_inactive:
-    'บัญชีผู้ใช้งานนี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ',
-  line_auth_failed:
-    'ไม่สามารถเข้าสู่ระบบด้วย LINE ได้ในขณะนี้ กรุณาลองใหม่อีกครั้งหรือใช้บัญชีมหาวิทยาลัย (SSO)',
+const signedInUser = () => {
+  try { return JSON.parse(localStorage.getItem('user')); } catch { return null; }
 };
 
+/** /login และลิงก์ SSO เดิม: ส่งต่อไปหน้าเข้าสู่ระบบส่วนกลางของ LASC ERP หรือกลับเข้าสู่ระบบฝึกประสบการณ์ */
 const LoginRedirect = () => {
   const [searchParams] = useSearchParams();
-  const errorCode = searchParams.get('error') || '';
-  const nextPath = searchParams.get('next') || '';
-  const errorMessage = LINE_ERROR_MESSAGES[errorCode] || (errorCode ? LINE_ERROR_MESSAGES.line_auth_failed : '');
+  const navigate = useNavigate();
+  const { key } = useLocation();
+  const steppedBackFrom = useRef(null);
+  const [slow, setSlow] = useState(false);
+  const next = searchParams.get('next') || '/';
+  const failed = searchParams.get('error') === 'session';
+  const hasUser = Boolean(signedInUser());
 
-  const handleProfileLogin = () => {
-    const customRedirect = nextPath
-      ? `${window.location.origin}/coop/sso-landing?next=${encodeURIComponent(nextPath)}`
-      : undefined;
-    redirectToProfileLogin(customRedirect);
-  };
+  useEffect(() => {
+    if (failed) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const delay = reduced ? 0 : 2000;
+    const user = signedInUser();
+    const timer = setTimeout(() => {
+      if (user && window.history.state?.idx > 0) navigate(roleHome(user.role), { replace: true });
+      else if (user) window.location.replace(`/coop${/^\/(?![/\\])/.test(next) ? next : '/'}`);
+      else if (/^\/login(?:[/?]|$)/.test(next) && window.history.state?.idx > 0) {
+        if (steppedBackFrom.current === key) return;
+        steppedBackFrom.current = key;
+        navigate(-1);
+      } else redirectToLogin(next);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [next, failed, key, navigate]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const statusText = hasUser
+    ? 'กำลังเข้าสู่ระบบฝึกประสบการณ์วิชาชีพ...'
+    : 'กำลังเข้าสู่ระบบส่วนกลาง...';
+
+  if (failed) {
+    return (
+      <CoopSplashScreen>
+        <p role="alert" className="coop-splash-status">
+          เข้าสู่ระบบแล้วแต่ระบบนี้ไม่ได้รับเซสชัน กรุณาลองใหม่ หากยังไม่ได้ให้แจ้งผู้ดูแลระบบ
+        </p>
+        <button
+          type="button"
+          onClick={() => redirectToLogin('/', { force: true })}
+          className="coop-splash-btn"
+        >
+          เข้าสู่ระบบอีกครั้ง
+        </button>
+      </CoopSplashScreen>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-xl shadow-purple-950/5 overflow-hidden">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-violet-700 via-purple-700 to-indigo-700 px-6 py-6 text-white">
-          <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/20 rounded-full px-3 py-1 text-[11px] font-semibold text-purple-100 mb-3">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            LASC SSKRU Co-op System
-          </div>
-          <h1 className="m-0 text-xl font-extrabold tracking-tight text-white">
-            เข้าสู่ระบบศูนย์ฝึกประสบการณ์วิชาชีพ
-          </h1>
-          <p className="m-0 mt-1 text-xs text-purple-100/90">
-            คณะศิลปศาสตร์และวิทยาศาสตร์ มหาวิทยาลัยราชภัฏศรีสะเกษ
-          </p>
-        </div>
-
-        {/* Body */}
-        <div className="p-6 space-y-4">
-          {errorMessage && (
-            <div
-              role="alert"
-              className="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 flex items-start gap-2.5 text-xs text-rose-700 leading-relaxed"
-            >
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={handleProfileLogin}
-            className="w-full min-h-[44px] rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold px-4 py-3 flex items-center justify-center gap-2 transition border-0 cursor-pointer shadow-sm"
-          >
-            <LogIn className="w-4 h-4" />
-            เข้าสู่ระบบด้วยบัญชีมหาวิทยาลัย (SSO)
-          </button>
-
-          <div className="pt-2 border-t border-slate-100 text-center">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-violet-700 no-underline transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              กลับหน้าหลัก
-            </Link>
-          </div>
-        </div>
-      </div>
-    </div>
+    <CoopSplashScreen statusText={statusText}>
+      <p role="status" className="coop-splash-status">{statusText}</p>
+      <div className="coop-splash-progress" aria-hidden="true"><span /></div>
+      {slow && (
+        <button
+          type="button"
+          onClick={() => redirectToLogin(/^\/login(?:[/?]|$)/.test(next) ? '/' : next, { force: true })}
+          className="coop-splash-btn"
+        >
+          ไปหน้าเข้าสู่ระบบ
+        </button>
+      )}
+    </CoopSplashScreen>
   );
 };
 

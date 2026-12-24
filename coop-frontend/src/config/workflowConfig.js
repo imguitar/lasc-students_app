@@ -13,7 +13,7 @@ export const WORKFLOW_CONFIG = {
     hasProject: false,
     supervisionRounds: 1,
     gradingType: 'SU', // S / U (ผ่าน / ไม่ผ่าน)
-    badgeStyle: 'bg-slate-100 text-slate-700 border-slate-200',
+    badgeStyle: 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border-[var(--coop-border)]',
     steps: [
       { id: 1, key: 'request', label: 'ยื่นคำขอฝึกงาน' },
       { id: 2, key: 'logbook', label: 'บันทึกเวลาและรายงานรายวัน' },
@@ -32,7 +32,7 @@ export const WORKFLOW_CONFIG = {
     hasProject: true,
     supervisionRounds: 2,
     gradingType: 'LETTER_GRADE', // A, B+, B, C+, C, D+, D, F
-    badgeStyle: 'bg-purple-950/10 text-purple-900 border-amber-400/40 font-semibold',
+    badgeStyle: 'bg-purple-950/10 text-[var(--coop-primary)] border-amber-400/40 font-semibold',
     steps: [
       { id: 1, key: 'request', label: 'ยื่นคำร้องและเสนอหัวข้อโครงงาน' },
       { id: 2, key: 'logbook', label: 'บันทึกการปฏิบัติงานรายวัน' },

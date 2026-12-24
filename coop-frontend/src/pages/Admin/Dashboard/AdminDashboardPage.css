@@ -3,15 +3,15 @@
   min-height: 100vh;
   min-height: 100dvh;
   min-height: 100dvh;
-  background: #f8f9fc;
+  background: var(--coop-surface-nested);
   padding-top: 60px;
 }
 
 /* Sidebar - reuse from DashboardPage */
 .sidebar {
   width: 260px;
-  background: #ffffff;
-  border-right: 1px solid #e5e7eb;
+  background: var(--coop-surface);
+  border-right: 1px solid var(--coop-border);
   display: flex;
   flex-direction: column;
   height: calc(100dvh - 60px);
@@ -23,11 +23,11 @@
 
 .sidebar-header {
   padding: 2rem 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--coop-border);
 }
 
 .sidebar-header h2 {
-  color: #111111;
+  color: var(--coop-text);
   font-size: 1.5rem;
 }
 
@@ -41,21 +41,21 @@
   align-items: center;
   gap: 1rem;
   padding: 0.875rem 1.5rem;
-  color: #111111;
+  color: var(--coop-text);
   text-decoration: none;
   transition: all 0.3s;
   border-left: 3px solid transparent;
 }
 
 .nav-item:hover {
-  background: #f3f4f6;
-  color: #111111;
+  background: var(--coop-surface-nested);
+  color: var(--coop-text);
 }
 
 .nav-item.active {
-  background: #f3f4f6;
-  color: #111111;
-  border-left-color: #111111;
+  background: var(--coop-surface-nested);
+  color: var(--coop-text);
+  border-left-color: var(--coop-primary-solid);
   font-weight: 600;
 }
 
@@ -65,16 +65,16 @@
 
 .sidebar-footer {
   padding: 1.5rem;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--coop-border);
 }
 
 .logout-btn {
   width: 100%;
   padding: 0.875rem;
-  background: #f3f4f6;
+  background: var(--coop-surface-nested);
   border: none;
   border-radius: 8px;
-  color: #111111;
+  color: var(--coop-text);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.3s;
@@ -106,7 +106,7 @@
 }
 
 .admin-header h1 {
-  color: #0f172a;
+  color: var(--coop-text);
   font-size: 1.75rem;
   font-weight: 800;
   letter-spacing: -0.025em;
@@ -115,23 +115,23 @@
 }
 
 .admin-header p {
-  color: #94a3b8;
+  color: var(--coop-muted);
   font-size: 0.875rem;
 }
 
 .home-link {
   padding: 0.75rem 1.5rem;
-  background: #ffffff;
-  color: #111111;
+  background: var(--coop-surface);
+  color: var(--coop-text);
   text-decoration: none;
   border-radius: 8px;
   font-weight: 500;
-  border: 2px solid #111111;
+  border: 2px solid var(--coop-primary-solid);
   transition: all 0.3s;
 }
 
 .home-link:hover {
-  background: #111111;
+  background: var(--coop-primary-solid);
   color: #ffffff;
 }
 
@@ -139,7 +139,7 @@
 
 /* Content Section */
 .content-section {
-  background: #ffffff;
+  background: var(--coop-surface);
   border-radius: 12px;
   padding: 2rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
@@ -152,11 +152,11 @@
   align-items: center;
   margin-bottom: 2rem;
   padding-bottom: 1rem;
-  border-bottom: 2px solid #e5e7eb;
+  border-bottom: 2px solid var(--coop-border);
 }
 
 .section-header h2 {
-  color: #111111;
+  color: var(--coop-text);
   font-size: 1.5rem;
 }
 
@@ -166,12 +166,12 @@
   user-select: none;
 }
 .sortable:hover {
-  color: #111111;
+  color: var(--coop-text);
 }
 
 /* advisor student list overrides for gradient container */
 .content-section[style] {
-  color: #07122b; /* ensure text contrast on gradient */
+  color: var(--coop-text); /* ensure text contrast on gradient */
 }
 
 /* Requests Table */
@@ -217,34 +217,34 @@ table {
 
 thead,
 .compact-table thead {
-  background: rgba(248, 250, 252, 0.8) !important;
+  background: var(--coop-surface-nested) !important;
 }
 
 th,
 .compact-table th {
   padding: 0.875rem 1rem !important;
   text-align: left;
-  color: #94a3b8 !important;
+  color: var(--coop-muted) !important;
   font-size: 0.75rem !important;
   font-weight: 600 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.05em !important;
-  border-bottom: 1px solid #f1f5f9 !important;
+  border-bottom: 1px solid var(--coop-border) !important;
   white-space: nowrap;
 }
 
 td,
 .compact-table td {
   padding: 0.875rem 1rem !important;
-  border-bottom: 1px solid #f1f5f9 !important;
-  color: #334155 !important;
+  border-bottom: 1px solid var(--coop-border) !important;
+  color: var(--coop-text-secondary) !important;
   font-size: 0.8125rem !important;
   white-space: nowrap;
 }
 
 tr:hover,
 .compact-table tr:hover {
-  background-color: rgba(248, 250, 252, 0.6) !important;
+  background-color: var(--coop-surface-nested) !important;
 }
 
 .modal-overlay {
@@ -258,7 +258,7 @@ tr:hover,
 }
 
 .modal-content {
-  background: #fff;
+  background: var(--coop-surface);
   border-radius: 12px;
   width: min(520px, 92vw);
   padding: 20px;
@@ -275,7 +275,7 @@ tr:hover,
 .modal-header h2 {
   margin: 0;
   font-size: 1.25rem;
-  color: #1f2937;
+  color: var(--coop-text);
 }
 
 .close-btn {
@@ -283,20 +283,20 @@ tr:hover,
   border: none;
   font-size: 1.5rem;
   cursor: pointer;
-  color: #64748b;
+  color: var(--coop-muted);
 }
 
 .modal-content .form-group label {
   display: block;
   margin-bottom: 6px;
-  color: #111111;
+  color: var(--coop-text);
 }
 
 .modal-content textarea {
   width: 100%;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #111111;
+  border: 1px solid var(--coop-border);
+  background: var(--coop-surface);
+  color: var(--coop-text);
   resize: vertical;
   font-size: 0.95rem;
   border-radius: 8px;
@@ -311,18 +311,18 @@ tr:hover,
 }
 
 .modal-content .btn-cancel {
-  background: #ffffff;
-  color: #111111;
-  border: 2px solid #111111;
+  background: var(--coop-surface);
+  color: var(--coop-text);
+  border: 2px solid var(--coop-primary-solid);
   padding: 8px 16px;
   border-radius: 8px;
   cursor: pointer;
 }
 
 .modal-content .btn-submit {
-  background: #111111;
+  background: var(--coop-primary-solid);
   color: #ffffff;
-  border: 2px solid #111111;
+  border: 2px solid var(--coop-primary-solid);
   padding: 8px 16px;
   border-radius: 8px;
   cursor: pointer;
@@ -333,12 +333,12 @@ tbody tr {
 }
 
 tbody tr:hover {
-  background: #f3f4f6;
+  background: var(--coop-surface-nested);
 }
 
 .status-badge {
-  background: #f3f4f6;
-  color: #111111;
+  background: var(--coop-surface-nested);
+  color: var(--coop-text);
   font-weight: 600;
   display: inline-block;
 }
@@ -360,27 +360,27 @@ tbody tr:hover {
 }
 
 .btn-view {
-  background: #111111;
+  background: var(--coop-primary-solid);
 }
 
 .btn-view:hover {
-  background: #000000;
+  background: #6d28d9;
 }
 
 .btn-approve {
-  background: #15803d;
+  background: var(--coop-success-solid);
 }
 
 .btn-approve:hover {
-  background: #166534;
+  background: var(--coop-success-solid-hover);
 }
 
 .btn-reject {
-  background: #b91c1c;
+  background: var(--coop-danger-solid);
 }
 
 .btn-reject:hover {
-  background: #991b1b;
+  background: var(--coop-danger-solid-hover);
 }
 
 /* Responsive */
@@ -436,11 +436,11 @@ tbody tr:hover {
   background: transparent;
 }
 .filter-buttons::-webkit-scrollbar-thumb {
-  background: #e5e7eb;
+  background: var(--coop-surface-hover);
   border-radius: 999px;
 }
 .filter-buttons::-webkit-scrollbar-thumb:hover {
-  background: #cbd5e1;
+  background: var(--coop-border-strong);
 }
 
 .requests-table::-webkit-scrollbar {
@@ -546,8 +546,8 @@ tbody tr:hover {
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  background: #ffffff;
-  border-bottom: 1px solid #f1f5f9;
+  background: var(--coop-surface);
+  border-bottom: 1px solid var(--coop-border);
   z-index: 1080;
 }
 
@@ -559,14 +559,14 @@ tbody tr:hover {
   display: none;
   position: static;
   background: white;
-  border: 1px solid #ddd;
+  border: 1px solid var(--coop-border);
   border-radius: 8px;
   width: 40px;
   height: 40px;
   box-shadow: 0 2px 5px rgba(0,0,0,0.1);
   cursor: pointer;
   font-size: 1.5rem;
-  color: #333;
+  color: var(--coop-text);
   align-items: center;
   justify-content: center;
   line-height: 1;
@@ -624,9 +624,9 @@ tbody tr:hover {
     z-index: 1050;
     transition: left 0.3s ease;
     flex-direction: column !important;
-    border-right: 1px solid #e5e7eb !important;
+    border-right: 1px solid var(--coop-border) !important;
     box-shadow: none;
-    background: #ffffff;
+    background: var(--coop-surface);
   }
 
   .sidebar.open {
@@ -651,7 +651,7 @@ tbody tr:hover {
   }
   
   .nav-item.active {
-    border-left-color: #111111 !important;
+    border-left-color: var(--coop-primary-solid) !important;
     border-bottom-color: transparent !important;
   }
 
@@ -701,7 +701,7 @@ tbody tr:hover {
   .data-table td {
     display: table-cell !important;
     padding: 0.75rem 0.5rem;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--coop-border);
     text-align: left;
     white-space: nowrap;
   }

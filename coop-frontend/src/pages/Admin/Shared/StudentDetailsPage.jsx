@@ -133,25 +133,25 @@ const StudentDetailsPage = () => {
 
   const getStatusBadge = (status) => {
     const statusStyles = {
-      'ยังไม่ได้ยื่นคำร้อง': { bg: '#f1f5f9', color: '#64748b' },
-      'รออาจารย์ที่ปรึกษาอนุมัติ': { bg: '#fff3cd', color: '#856404' },
-      'รอผู้ดูแลระบบตรวจสอบ': { bg: '#c3dafe', color: '#434190' },
-      'รอสถานประกอบการตอบรับ': { bg: '#e2e8f0', color: '#2d3748' },
-      'สถานประกอบการตอบรับแล้ว (รอผู้ดูแลระบบกำหนดวัน)': { bg: '#e0e7ff', color: '#4338ca', label: 'รอแอดมินออกใบส่งตัว' },
-      'COMPANY_ACCEPTED': { bg: '#e0e7ff', color: '#4338ca', label: 'รอแอดมินออกใบส่งตัว' },
-      'รอแอดมินออกใบส่งตัว': { bg: '#e0e7ff', color: '#4338ca', label: 'รอแอดมินออกใบส่งตัว' },
-      'ตอบรับแล้ว': { bg: '#e0e7ff', color: '#4338ca', label: 'รอแอดมินออกใบส่งตัว' },
-      'รออาจารย์อนุมัติเริ่มฝึกงาน': { bg: '#d1fae5', color: '#065f46', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
-      'รอแอดมินอนุมัติเริ่มฝึกงาน': { bg: '#d1fae5', color: '#065f46', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
-      'อนุมัติแล้ว': { bg: '#d1fae5', color: '#065f46', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
-      'ออกฝึกงาน': { bg: '#c4f1f9', color: '#0c4a6e' },
-      'ประเมินเสร็จแล้ว': { bg: '#ddd6fe', color: '#4c1d95' },
-      'ฝึกงานเสร็จแล้ว': { bg: '#fbcfe8', color: '#9d174d' },
-      'ไม่อนุมัติ (อาจารย์)': { bg: '#f8d7da', color: '#721c24' },
-      'ไม่อนุมัติ (Admin)': { bg: '#f8d7da', color: '#721c24' },
-      'ปฏิเสธ': { bg: '#f8d7da', color: '#721c24' }
+      'ยังไม่ได้ยื่นคำร้อง': { bg: 'var(--coop-surface-nested)', color: 'var(--coop-muted)' },
+      'รออาจารย์ที่ปรึกษาอนุมัติ': { bg: 'var(--coop-warning-bg)', color: 'var(--coop-warning)' },
+      'รอผู้ดูแลระบบตรวจสอบ': { bg: 'var(--coop-info-bg)', color: 'var(--coop-primary)' },
+      'รอสถานประกอบการตอบรับ': { bg: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' },
+      'สถานประกอบการตอบรับแล้ว (รอผู้ดูแลระบบกำหนดวัน)': { bg: 'var(--coop-info-bg)', color: 'var(--coop-primary)', label: 'รอแอดมินออกใบส่งตัว' },
+      'COMPANY_ACCEPTED': { bg: 'var(--coop-info-bg)', color: 'var(--coop-primary)', label: 'รอแอดมินออกใบส่งตัว' },
+      'รอแอดมินออกใบส่งตัว': { bg: 'var(--coop-info-bg)', color: 'var(--coop-primary)', label: 'รอแอดมินออกใบส่งตัว' },
+      'ตอบรับแล้ว': { bg: 'var(--coop-info-bg)', color: 'var(--coop-primary)', label: 'รอแอดมินออกใบส่งตัว' },
+      'รออาจารย์อนุมัติเริ่มฝึกงาน': { bg: 'var(--coop-success-bg)', color: 'var(--coop-success)', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
+      'รอแอดมินอนุมัติเริ่มฝึกงาน': { bg: 'var(--coop-success-bg)', color: 'var(--coop-success)', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
+      'อนุมัติแล้ว': { bg: 'var(--coop-success-bg)', color: 'var(--coop-success)', label: 'รอแอดมินอนุมัติการออกฝึกงาน' },
+      'ออกฝึกงาน': { bg: 'var(--coop-info-bg)', color: 'var(--coop-info)' },
+      'ประเมินเสร็จแล้ว': { bg: 'var(--coop-primary-soft)', color: 'var(--coop-primary)' },
+      'ฝึกงานเสร็จแล้ว': { bg: 'var(--coop-danger-bg)', color: 'var(--coop-danger)' },
+      'ไม่อนุมัติ (อาจารย์)': { bg: 'var(--coop-danger-bg)', color: 'var(--coop-danger)' },
+      'ไม่อนุมัติ (Admin)': { bg: 'var(--coop-danger-bg)', color: 'var(--coop-danger)' },
+      'ปฏิเสธ': { bg: 'var(--coop-danger-bg)', color: 'var(--coop-danger)' }
     };
-    const style = statusStyles[status] || { bg: '#e2e3e5', color: '#383d41' };
+    const style = statusStyles[status] || { bg: 'var(--coop-surface-hover)', color: 'var(--coop-text-secondary)' };
     return { ...style, label: style.label || status || 'ยังไม่ได้ยื่นคำร้อง' };
   };
 
@@ -187,7 +187,7 @@ const StudentDetailsPage = () => {
         <header className="details-header" style={{ position: 'relative', minHeight: '140px', paddingRight: details.studentPhoto?.dataUrl ? '130px' : '20px' }}>
           <div>
             <h2>รายละเอียดคำร้องฝึกงาน</h2>
-            <p style={{ color: '#718096', marginTop: '5px' }}>
+            <p style={{ color: 'var(--coop-muted)', marginTop: '5px' }}>
               {request.id && request.id !== '-' ? `เลขที่คำร้อง: ${request.id}` : 'ยังไม่มีเลขที่คำร้อง'}{' '}
               {request.submittedDate ? `(ยื่นเมื่อ: ${new Date(request.submittedDate).toLocaleDateString('th-TH')})` : ''}
             </p>
@@ -204,7 +204,7 @@ const StudentDetailsPage = () => {
               <img 
                 src={details.studentPhoto.dataUrl} 
                 alt="รูปนักศึกษา" 
-                style={{ width: '100px', height: '120px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #cbd5e1', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }} 
+                style={{ width: '100px', height: '120px', objectFit: 'cover', borderRadius: '4px', border: '1px solid var(--coop-border)', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }} 
               />
             </div>
           )}
@@ -217,7 +217,7 @@ const StudentDetailsPage = () => {
 
         {request.supervisionAppointment && (
           <section className="detail-section">
-            <h3 style={{ color: '#0ea5e9' }}>กำหนดการนิเทศ (โดยอาจารย์ที่ปรึกษา)</h3>
+            <h3 style={{ color: 'var(--coop-info)' }}>กำหนดการนิเทศ (โดยอาจารย์ที่ปรึกษา)</h3>
             <div className="detail-grid">
               <div className="detail-item">
                 <span className="detail-label">วันที่นิเทศ</span>
@@ -231,7 +231,7 @@ const StudentDetailsPage = () => {
                 <span className="detail-label">สถานะการประเมิน</span>
                 <span className="detail-value" style={{ 
                   fontWeight: 'bold', 
-                  color: (request.supervisionReport || request.hasAdvisorEval) ? '#10b981' : '#f59e0b' 
+                  color: (request.supervisionReport || request.hasAdvisorEval) ? 'var(--coop-success)' : 'var(--coop-warning)' 
                 }}>
                   {(request.supervisionReport || request.hasAdvisorEval) ? 'นิเทศและประเมินเรียบร้อยแล้ว' : 'รอนิเทศงาน'}
                 </span>
@@ -247,9 +247,9 @@ const StudentDetailsPage = () => {
         )}
 
         {evaluation && (userRole === 'admin' || userRole === 'advisor') && (
-          <section className="detail-section" style={{ marginTop: '30px', padding: '24px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <section className="detail-section" style={{ marginTop: '30px', padding: '24px', backgroundColor: 'var(--coop-surface-nested)', borderRadius: '12px', border: '1px solid var(--coop-border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-               <h3 style={{ color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.2rem', fontWeight: 700, margin: 0 }}>
+               <h3 style={{ color: 'var(--coop-text)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.2rem', fontWeight: 700, margin: 0 }}>
                  <span style={{display: 'flex', alignItems: 'center', gap: '8px'}}><ChartBarIcon style={{width: 20, height: 20}}/> ผลการประเมินจากสถานประกอบการ</span>
                </h3>
             </div>
@@ -273,10 +273,10 @@ const StudentDetailsPage = () => {
               return (
                 <div style={{ marginBottom: '24px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', alignItems: 'flex-end' }}>
-                    <span style={{ fontWeight: '600', color: '#475569', fontSize: '1rem' }}>คะแนนรวม (Automated Grading)</span>
-                    <span style={{ fontWeight: '800', color: gradeColor, fontSize: '1.5rem' }}>{score} <span style={{ fontSize: '1rem', color: '#94a3b8' }}>/ {maxScore}</span> ({percent}%)</span>
+                    <span style={{ fontWeight: '600', color: 'var(--coop-text-secondary)', fontSize: '1rem' }}>คะแนนรวม (Automated Grading)</span>
+                    <span style={{ fontWeight: '800', color: gradeColor, fontSize: '1.5rem' }}>{score} <span style={{ fontSize: '1rem', color: 'var(--coop-muted)' }}>/ {maxScore}</span> ({percent}%)</span>
                   </div>
-                  <div style={{ height: '12px', backgroundColor: '#e2e8f0', borderRadius: '6px', overflow: 'hidden' }}>
+                  <div style={{ height: '12px', backgroundColor: 'var(--coop-divider)', borderRadius: '6px', overflow: 'hidden' }}>
                      <div style={{ height: '100%', width: `${percent}%`, backgroundColor: gradeColor, transition: 'width 1s ease-in-out' }}></div>
                   </div>
                 </div>
@@ -284,24 +284,24 @@ const StudentDetailsPage = () => {
             })()}
             
             <div className="detail-grid" style={{ gridTemplateColumns: '1fr', gap: '16px' }}>
-               <div className="detail-item" style={{ backgroundColor: '#fff', padding: '12px 16px', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
-                  <span className="detail-label" style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>จุดเด่นของนักศึกษา</span>
-                  <span className="detail-value" style={{ display: 'block', lineHeight: 1.5 }}>{evaluation.strengths || '-'}</span>
+               <div className="detail-item" style={{ backgroundColor: 'var(--coop-surface)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--coop-border)' }}>
+                  <span className="detail-label" style={{ color: 'var(--coop-muted)', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>จุดเด่นของนักศึกษา</span>
+                  <span className="detail-value" style={{ display: 'block', lineHeight: 1.5, color: 'var(--coop-text)' }}>{evaluation.strengths || '-'}</span>
                </div>
-               <div className="detail-item" style={{ backgroundColor: '#fff', padding: '12px 16px', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
-                  <span className="detail-label" style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>ข้อควรปรับปรุง</span>
-                  <span className="detail-value" style={{ display: 'block', lineHeight: 1.5 }}>{evaluation.improvements || '-'}</span>
+               <div className="detail-item" style={{ backgroundColor: 'var(--coop-surface)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--coop-border)' }}>
+                  <span className="detail-label" style={{ color: 'var(--coop-muted)', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>ข้อควรปรับปรุง</span>
+                  <span className="detail-value" style={{ display: 'block', lineHeight: 1.5, color: 'var(--coop-text)' }}>{evaluation.improvements || '-'}</span>
                </div>
                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                 <div className="detail-item" style={{ backgroundColor: '#fff', padding: '12px 16px', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
-                    <span className="detail-label" style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>ความสนใจรับเข้าทำงานต่อ</span>
+                 <div className="detail-item" style={{ backgroundColor: 'var(--coop-surface)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--coop-border)' }}>
+                    <span className="detail-label" style={{ color: 'var(--coop-muted)', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>ความสนใจรับเข้าทำงานต่อ</span>
                     <span className="detail-value" style={{ display: 'block', fontWeight: '700', color: evaluation.hireFuture === 'รับ' ? '#10b981' : (evaluation.hireFuture === 'ไม่รับ' ? '#ef4444' : '#f59e0b') }}>
                        {evaluation.hireFuture || '-'}
                     </span>
                  </div>
-                 <div className="detail-item" style={{ backgroundColor: '#fff', padding: '12px 16px', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
-                    <span className="detail-label" style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>ภาพรวมคุณภาพ</span>
-                    <span className="detail-value" style={{ display: 'block', fontWeight: '600' }}>{evaluation.overallScore || '-'}</span>
+                 <div className="detail-item" style={{ backgroundColor: 'var(--coop-surface)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--coop-border)' }}>
+                    <span className="detail-label" style={{ color: 'var(--coop-muted)', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>ภาพรวมคุณภาพ</span>
+                    <span className="detail-value" style={{ display: 'block', fontWeight: '600', color: 'var(--coop-text)' }}>{evaluation.overallScore || '-'}</span>
                  </div>
                </div>
             </div>
@@ -309,14 +309,14 @@ const StudentDetailsPage = () => {
         )}
 
         {advisorEvaluation && (userRole === 'admin' || userRole === 'advisor') && (
-          <section className="detail-section" style={{ marginTop: '30px', padding: '24px', backgroundColor: '#f0fdf4', borderRadius: '12px', border: '1px solid #bbf7d0' }}>
+          <section className="detail-section" style={{ marginTop: '30px', padding: '24px', backgroundColor: 'var(--coop-success-bg)', borderRadius: '12px', border: '1px solid var(--coop-success-border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h3 style={{ color: '#166534', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.2rem', fontWeight: 700, margin: 0 }}>
+              <h3 style={{ color: 'var(--coop-success)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.2rem', fontWeight: 700, margin: 0 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <ChartBarIcon style={{ width: 20, height: 20 }} /> ผลการนิเทศและประเมิน (โดยอาจารย์ที่ปรึกษา)
                 </span>
               </h3>
-              <span style={{ fontSize: '0.85rem', color: '#15803d', fontWeight: 600, backgroundColor: '#dcfce7', padding: '4px 12px', borderRadius: '999px' }}>
+              <span style={{ fontSize: '0.85rem', color: 'var(--coop-success)', fontWeight: 600, backgroundColor: 'var(--coop-surface)', border: '1px solid var(--coop-success-border)', padding: '4px 12px', borderRadius: '999px' }}>
                 ผู้ประเมิน: {advisorEvaluation.advisorName || 'อาจารย์ที่ปรึกษา'}
               </span>
             </div>
@@ -345,12 +345,12 @@ const StudentDetailsPage = () => {
               return (
                 <div style={{ marginBottom: '24px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', alignItems: 'flex-end' }}>
-                    <span style={{ fontWeight: '600', color: '#166534', fontSize: '1rem' }}>คะแนนรวมการนิเทศงาน (Advisor Supervision Grading)</span>
+                    <span style={{ fontWeight: '600', color: 'var(--coop-success)', fontSize: '1rem' }}>คะแนนรวมการนิเทศงาน (Advisor Supervision Grading)</span>
                     <span style={{ fontWeight: '800', color: gradeColor, fontSize: '1.5rem' }}>
-                      {totalScore} <span style={{ fontSize: '1rem', color: '#64748b' }}>/ {maxTotal}</span> ({percent}%)
+                      {totalScore} <span style={{ fontSize: '1rem', color: 'var(--coop-muted)' }}>/ {maxTotal}</span> ({percent}%)
                     </span>
                   </div>
-                  <div style={{ height: '12px', backgroundColor: '#dcfce7', borderRadius: '6px', overflow: 'hidden' }}>
+                  <div style={{ height: '12px', backgroundColor: 'var(--coop-divider)', borderRadius: '6px', overflow: 'hidden' }}>
                     <div style={{ height: '100%', width: `${percent}%`, backgroundColor: gradeColor, transition: 'width 1s ease-in-out' }}></div>
                   </div>
                 </div>
@@ -359,15 +359,15 @@ const StudentDetailsPage = () => {
 
             <div className="detail-grid" style={{ gridTemplateColumns: '1fr', gap: '16px' }}>
               {advisorEvaluation.companyComments && (
-              <div className="detail-item" style={{ backgroundColor: '#fff', padding: '12px 16px', borderRadius: '8px', border: '1px solid #dcfce7' }}>
-                  <span className="detail-label" style={{ color: '#166534', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>ความคิดเห็นต่อสถานประกอบการ</span>
-                  <span className="detail-value" style={{ display: 'block', lineHeight: 1.5 }}>{advisorEvaluation.companyComments}</span>
+              <div className="detail-item" style={{ backgroundColor: 'var(--coop-surface)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--coop-success-border)' }}>
+                  <span className="detail-label" style={{ color: 'var(--coop-success)', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>ความคิดเห็นต่อสถานประกอบการ</span>
+                  <span className="detail-value" style={{ display: 'block', lineHeight: 1.5, color: 'var(--coop-text)' }}>{advisorEvaluation.companyComments}</span>
                 </div>
               )}
               {advisorEvaluation.studentComments && (
-                <div className="detail-item" style={{ backgroundColor: '#fff', padding: '12px 16px', borderRadius: '8px', border: '1px solid #dcfce7' }}>
-                  <span className="detail-label" style={{ color: '#166534', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>ข้อเสนอแนะต่อนักศึกษา</span>
-                  <span className="detail-value" style={{ display: 'block', lineHeight: 1.5 }}>{advisorEvaluation.studentComments}</span>
+                <div className="detail-item" style={{ backgroundColor: 'var(--coop-surface)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--coop-success-border)' }}>
+                  <span className="detail-label" style={{ color: 'var(--coop-success)', fontSize: '0.9rem', marginBottom: '4px', display: 'block' }}>ข้อเสนอแนะต่อนักศึกษา</span>
+                  <span className="detail-value" style={{ display: 'block', lineHeight: 1.5, color: 'var(--coop-text)' }}>{advisorEvaluation.studentComments}</span>
                 </div>
               )}
             </div>
@@ -376,7 +376,7 @@ const StudentDetailsPage = () => {
 
         {Boolean(evaluation || request?.hasCompanyEval) && userRole === 'student' && (
           <section className="detail-section">
-            <h3 style={{ color: '#10b981' }}>การประเมินผลจากสถานประกอบการ</h3>
+            <h3 style={{ color: 'var(--coop-success)' }}>การประเมินผลจากสถานประกอบการ</h3>
             <div className="detail-grid">
               <div className="detail-item">
                 <span className="detail-label">สถานประกอบการ</span>
@@ -388,7 +388,7 @@ const StudentDetailsPage = () => {
               </div>
               <div className="detail-item">
                 <span className="detail-label">สถานะการประเมิน</span>
-                <span className="detail-value" style={{ fontWeight: 'bold', color: '#10b981' }}>
+                <span className="detail-value" style={{ fontWeight: 'bold', color: 'var(--coop-success)' }}>
                   ประเมินเสร็จแล้ว
                 </span>
               </div>
@@ -404,7 +404,7 @@ const StudentDetailsPage = () => {
           disableScrollLock={true}
           PaperProps={{ sx: { borderRadius: 3, p: 0.5, overflow: 'hidden' } }}
         >
-          <DialogContent style={{ padding: '16px', backgroundColor: '#f8fafc', textAlign: 'center' }}>
+          <DialogContent style={{ padding: '16px', backgroundColor: 'var(--coop-surface-nested)', textAlign: 'center' }}>
             {details.studentPhoto?.dataUrl && (
               <img 
                 src={details.studentPhoto.dataUrl} 

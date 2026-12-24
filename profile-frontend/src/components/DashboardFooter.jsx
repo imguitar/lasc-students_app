@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Mail, Clock, Globe } from 'lucide-react';
-import { coopSsoService, dashboardService } from '../services';
+import { COOP_URL, dashboardService } from '../services';
+import { BASE_PATH } from '../services/api';
+import { withFromTheme } from '../utils/themeTransition';
 
 const FacebookIcon = ({ className = 'w-4 h-4' }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -22,7 +24,6 @@ const DEFAULT_CONTACT_INFO = {
 
 const DashboardFooter = () => {
   const [contactInfo, setContactInfo] = useState(DEFAULT_CONTACT_INFO);
-  const [isOpeningCoop, setIsOpeningCoop] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -41,21 +42,6 @@ const DashboardFooter = () => {
     return () => { isMounted = false; };
   }, []);
 
-  const handleOpenCoop = async (e) => {
-    e?.preventDefault?.();
-    if (isOpeningCoop) return;
-    setIsOpeningCoop(true);
-    try {
-      const url = await coopSsoService.openCoopSystem();
-      window.open(url, '_blank', 'noopener,noreferrer');
-    } catch {
-      const fallbackUrl = (import.meta.env.VITE_COOP_URL || 'http://localhost:5173/coop').replace(/\/+$/, '');
-      window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
-    } finally {
-      setIsOpeningCoop(false);
-    }
-  };
-
   const facebookHref = (() => {
     const raw = (contactInfo.facebook_url || '').trim();
     if (!raw) return 'https://www.facebook.com';
@@ -71,11 +57,11 @@ const DashboardFooter = () => {
             <div className="flex items-center gap-3 mb-2.5">
               <div className="bg-white/95 rounded-lg p-1 shadow-sm shrink-0 flex items-center justify-center">
                 <img
-                  src="/LASC-SSKRU-1.png"
+                  src={`${BASE_PATH}/LASC-SSKRU-1.png`}
                   alt="LASC SSKRU"
                   className="h-8 w-auto object-contain"
                   onError={(e) => {
-                    e.currentTarget.src = '/logo.png';
+                    e.currentTarget.src = `${BASE_PATH}/logo.png`;
                   }}
                 />
               </div>
@@ -99,15 +85,9 @@ const DashboardFooter = () => {
             <h4 className="text-xs font-bold m-0 mb-2.5 text-white tracking-wide">ลิงก์ด่วน</h4>
             <ul className="m-0 p-0 list-none flex flex-col gap-1.5 text-[11px]">
               <li>
-                <button
-                  type="button"
-                  onClick={handleOpenCoop}
-                  disabled={isOpeningCoop}
-                  className="text-purple-200/80 hover:text-white transition-colors no-underline text-left bg-transparent border-0 p-0 cursor-pointer text-[11px] flex items-center gap-1.5"
-                >
-                  <span>หน้าแรกระบบฝึกงาน</span>
-                  {isOpeningCoop && <span className="text-[9px] text-purple-400">(กำลังเชื่อมต่อ...)</span>}
-                </button>
+                <a href={withFromTheme(COOP_URL)} onClick={(e) => { e.currentTarget.href = withFromTheme(COOP_URL); }} target="_blank" rel="noopener noreferrer" className="text-purple-200/80 hover:text-white transition-colors no-underline">
+                  หน้าแรกระบบฝึกงาน
+                </a>
               </li>
               <li>
                 <Link
