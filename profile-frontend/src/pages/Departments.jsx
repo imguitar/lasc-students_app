@@ -3,7 +3,6 @@ import { departmentService, facultyService } from '../services';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
 import { useToast } from '../components/ui/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { 
@@ -34,12 +33,8 @@ const Departments = () => {
   const [facultiesList, setFacultiesList] = useState([]);
 
   // Modals
-  const [isAssignHeadOpen, setIsAssignHeadOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [currentDept, setCurrentDept] = useState(null);
-  const [eligibleAdvisors, setEligibleAdvisors] = useState([]);
-  const [selectedHeadId, setSelectedHeadId] = useState('');
-  const [assigning, setAssigning] = useState(false);
 
   // Detail stats state
   const [deptStats, setDeptStats] = useState(null);
@@ -78,50 +73,6 @@ const Departments = () => {
       });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleOpenAssignHead = async (dept) => {
-    setCurrentDept(dept);
-    setSelectedHeadId(dept.department_head_id ? dept.department_head_id.toString() : '');
-    setIsAssignHeadOpen(true);
-    
-    // Fetch eligible advisors for this department
-    try {
-      const res = await departmentService.getById(dept.id);
-      if (res.success && res.data?.eligible_advisors) {
-        setEligibleAdvisors(res.data.eligible_advisors);
-      }
-    } catch (err) {
-      console.error('Failed to load eligible advisors:', err);
-    }
-  };
-
-  const handleSaveHead = async (e) => {
-    e.preventDefault();
-    if (!currentDept) return;
-    setAssigning(true);
-
-    try {
-      const headIdVal = selectedHeadId === '' ? null : parseInt(selectedHeadId);
-      const res = await departmentService.updateHead(currentDept.id, headIdVal);
-
-      if (res.success) {
-        toast({
-          title: "บันทึกประธานสาขาสำเร็จ",
-          description: res.message || "ปรับปรุงข้อมูลประธานสาขาวิชาเรียบร้อยแล้ว"
-        });
-        setIsAssignHeadOpen(false);
-        fetchDepartments();
-      }
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "ไม่สามารถแต่งตั้งประธานสาขาได้",
-        description: error.response?.data?.message || "โปรดตรวจสอบความถูกต้องของข้อมูลอาจารย์"
-      });
-    } finally {
-      setAssigning(false);
     }
   };
 
@@ -299,14 +250,13 @@ const Departments = () => {
                   </Button>
 
                   {user?.role === 'admin' && (
-                    <Button
-                      size="sm"
-                      onClick={() => handleOpenAssignHead(dept)}
+                    <a
+                      href={user.staff_admin_url}
                       className="flex-1 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs h-9 shadow-sm flex items-center justify-center gap-1"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      <span>{hasHead ? 'เปลี่ยนประธาน' : 'กำหนดประธาน'}</span>
-                    </Button>
+                      <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{hasHead ? 'เปลี่ยนประธานใน ERP' : 'กำหนดประธานใน ERP'}</span>
+                    </a>
                   )}
                 </div>
               </Card>
@@ -319,71 +269,6 @@ const Departments = () => {
           <p className="text-sm font-semibold">ไม่พบข้อมูลสาขาวิชาที่ตรงกับเงื่อนไขการค้นหา</p>
         </div>
       )}
-
-      {/* ================================================================= */}
-      {/* 11.1 Dialog: กำหนด / เปลี่ยนประธานสาขา (Assign Head Modal) */}
-      {/* ================================================================= */}
-      <Dialog open={isAssignHeadOpen} onOpenChange={setIsAssignHeadOpen}>
-        <DialogContent className="sm:max-w-md bg-white rounded-2xl p-6 shadow-xl border border-purple-100/60">
-          <DialogHeader className="pb-3 border-b border-purple-50">
-            <DialogTitle className="text-lg font-bold text-gray-900 flex items-center gap-2">
-              <UserCheck className="w-5 h-5 text-purple-600" />
-              กำหนดประธานสาขาวิชา
-            </DialogTitle>
-            <DialogDescription className="text-xs text-gray-500 mt-1">
-              {currentDept?.department_name} ({currentDept?.faculty_name})
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSaveHead} className="space-y-4 pt-3">
-            <div className="space-y-1.5">
-              <Label className="text-gray-700 text-xs font-semibold">
-                เลือกอาจารย์ผู้ดำรงตำแหน่งประธานสาขา *
-              </Label>
-              <select
-                value={selectedHeadId}
-                onChange={(e) => setSelectedHeadId(e.target.value)}
-                className="flex h-11 w-full rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-purple-500 focus:outline-none"
-              >
-                <option value="">-- ยังไม่ได้กำหนดประธานสาขา (ยกเลิกการแต่งตั้ง) --</option>
-                {eligibleAdvisors.map(adv => (
-                  <option key={adv.id} value={adv.id}>
-                    {adv.name} (รหัสอาจารย์: {adv.profile_id})
-                  </option>
-                ))}
-              </select>
-              <p className="text-[11px] text-gray-400">
-                * แสดงเฉพาะอาจารย์ที่สังกัดในสาขาวิชานี้และมีสถานะเปิดใช้งานในระบบเท่านั้น (ห้ามเลือกอาจารย์ข้ามสาขา)
-              </p>
-            </div>
-
-            {currentDept?.department_head && selectedHeadId && (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
-                <span className="font-bold">หมายเหตุ:</span> ประธานสาขาคนเดิม ({currentDept.department_head.name}) จะถูกเปลี่ยนเป็นตำแหน่งอาจารย์ตามปกติ ข้อมูลประวัติเดิมจะไม่สูญหาย
-              </div>
-            )}
-
-            <DialogFooter className="pt-3 gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setIsAssignHeadOpen(false)}
-                className="text-gray-500 hover:bg-gray-100 rounded-xl"
-                disabled={assigning}
-              >
-                ยกเลิก
-              </Button>
-              <Button
-                type="submit"
-                className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl shadow-md"
-                disabled={assigning}
-              >
-                {assigning ? 'กำลังบันทึก...' : 'บันทึกการแต่งตั้ง'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       {/* ================================================================= */}
       {/* 11.2 & 11.6 Dialog: รายละเอียดสาขา & รายงานสถิติ (Detail Modal) */}

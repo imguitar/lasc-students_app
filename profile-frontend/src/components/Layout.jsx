@@ -1,7 +1,7 @@
 import React from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { coopSsoService } from '../services';
+import { COOP_URL } from '../services';
 import { Button } from '../components/ui/button';
 import NotificationBell from './NotificationBell';
 import {
@@ -29,27 +29,17 @@ const Layout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
-  const [openingCoop, setOpeningCoop] = React.useState(false);
-  const [coopError, setCoopError] = React.useState('');
+  const [logoutError, setLogoutError] = React.useState('');
 
-  // เปิดระบบศูนย์ฝึกโดยไม่ต้องล็อกอินใหม่ — ขอตั๋วอายุสั้นจาก backend ก่อนแล้วค่อยพาไป
-  const handleOpenCoop = async () => {
-    setCoopError('');
-    setOpeningCoop(true);
+  const handleOpenCoop = () => window.location.assign(COOP_URL);
+
+  const handleLogout = async () => {
+    setLogoutError('');
     try {
-      const url = await coopSsoService.openCoopSystem();
-      setSidebarOpen(false);
-      window.location.assign(url);
+      await logout();
     } catch (error) {
-      setCoopError(error.response?.data?.message || error.message || 'ไม่สามารถเปิดระบบศูนย์ฝึกได้');
-    } finally {
-      setOpeningCoop(false);
+      setLogoutError(error.response?.data?.message || 'ออกจากระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
     }
-  };
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
   };
 
   const menuItems = [
@@ -225,17 +215,16 @@ const Layout = () => {
               <button
                 type="button"
                 onClick={handleOpenCoop}
-                disabled={openingCoop}
-                className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 group text-purple-950/80 hover:text-purple-700 hover:bg-purple-100/30 disabled:opacity-60 disabled:cursor-wait"
+                className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 group text-purple-950/80 hover:text-purple-700 hover:bg-purple-100/30"
               >
                 <Building size={18} className="text-purple-950/60 group-hover:text-purple-700 transition-transform duration-200 group-hover:scale-110" />
                 <span className="text-sm text-left flex-1">
-                  {openingCoop ? 'กำลังเปิดระบบ...' : 'ระบบศูนย์ฝึกประสบการณ์'}
+                  ระบบศูนย์ฝึกประสบการณ์
                 </span>
                 <ExternalLink size={14} className="text-purple-950/40 group-hover:text-purple-700" />
               </button>
-              {coopError && (
-                <p className="px-4 pt-1 text-xs text-rose-600">{coopError}</p>
+              {logoutError && (
+                <p className="px-4 pt-1 text-xs text-rose-600">{logoutError}</p>
               )}
             </div>
           </nav>

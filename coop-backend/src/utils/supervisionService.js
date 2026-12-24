@@ -130,7 +130,7 @@ const schedule = async (user, internshipIds, body) => {
       assertInPeriod(internship, fields.supervision_date);
       if (await evaluated(db, internship.id)) throw fail(409, 'คำร้องนี้บันทึกผลการนิเทศแล้ว ไม่สามารถเปลี่ยนนัดหมายหรืออาจารย์นิเทศได้');
       const [[latest]] = await db.query(
-        "SELECT id, status, supervision_date FROM coop.supervisions WHERE internship_id = $1 AND status <> 'cancelled' ORDER BY supervision_date DESC, id DESC LIMIT 1 FOR UPDATE",
+        "SELECT id, status, supervision_date, advisor_account_id FROM coop.supervisions WHERE internship_id = $1 AND status <> 'cancelled' ORDER BY supervision_date DESC, id DESC LIMIT 1 FOR UPDATE",
         [internship.id]
       );
       if (latest?.status === 'confirmed' && latest.supervision_date === fields.supervision_date) {
@@ -138,7 +138,9 @@ const schedule = async (user, internshipIds, body) => {
       }
       const row = { ...fields, assigned_by_account_id: user.id, assigned_at: new Date(), ...(group ? { visit_group_id: group } : {}) };
       if (latest?.status === 'scheduled') {
-        await write(db, latest.id, row);
+        // ย้ายนัดคนเดียวออกจากกลุ่มเดิม
+        const moved = !group && (latest.supervision_date !== fields.supervision_date || (row.advisor_account_id && row.advisor_account_id !== latest.advisor_account_id));
+        await write(db, latest.id, { ...row, ...(moved ? { visit_group_id: null } : {}) });
         result.push(latest.id);
         continue;
       }
@@ -189,7 +191,7 @@ const update = (user, id, body) => pool.transaction(async (db) => {
     if (moved && !manager) throw fail(403, 'เฉพาะประธานสาขาวิชาเท่านั้นที่เปลี่ยนวันนิเทศหรืออาจารย์นิเทศได้');
     if (moved && await evaluated(db, row.internship_id)) throw fail(409, 'คำร้องนี้บันทึกผลการนิเทศแล้ว ไม่สามารถเปลี่ยนนัดหมายหรืออาจารย์นิเทศได้');
     if (visit.supervision_date) assertInPeriod(row, visit.supervision_date);
-    await write(db, row.id, { ...visit, ...(row.status === 'confirmed' ? { confirmed_by_account_id: user.id, confirmed_at: new Date() } : {}) });
+    await write(db, row.id, { ...visit, ...(moved && !body.applyToGroup ? { visit_group_id: null } : {}), ...(row.status === 'confirmed' ? { confirmed_by_account_id: user.id, confirmed_at: new Date() } : {}) });
   }
   const ids = rows.map((row) => row.id);
   const [incomplete] = await db.query("SELECT 1 FROM coop.supervisions WHERE id = ANY($1) AND status = 'confirmed' AND hours IS NULL", [ids]);

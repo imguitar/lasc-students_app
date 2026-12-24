@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const { authenticate, signOut } = require('../middlewares/auth');
-const { loginUrl } = require('../config/erp');
+const { erpUrl, loginUrl } = require('../config/erp');
 const { toFrontendUser, USER_SELECT_SQL, sendError } = require('../utils/helpers');
 
 // บัญชี รหัสผ่าน Google และ LINE Login อยู่ที่ lasc-erp ที่เดียว ระบบนี้ใช้เซสชันเดียวกัน (ดู middlewares/auth.js)
@@ -14,7 +14,7 @@ router.get('/login', (req, res) => res.redirect(302, loginUrl(req.query.next)));
 router.get('/me', authenticate, async (req, res) => {
   try {
     const [rows] = await pool.query(`${USER_SELECT_SQL} WHERE u.id = $1`, [req.user.id]);
-    res.json({ success: true, user: toFrontendUser(rows[0]) });
+    res.json({ success: true, user: { ...toFrontendUser(rows[0]), account_url: erpUrl('/account') } });
   } catch (error) {
     sendError(res, error);
   }

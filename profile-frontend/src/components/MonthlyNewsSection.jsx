@@ -74,6 +74,8 @@ const getImageUrl = (url) => {
   return `${baseUrl}${cleanPath}`;
 };
 
+const creatorName = (creator) => [creator?.first_name, creator?.last_name].filter(Boolean).join(' ');
+
 const MonthlyNewsSection = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -236,7 +238,7 @@ const MonthlyNewsSection = () => {
           >
             {newsEvents.map((item) => {
               const isPinned = item.is_pinned === true || item.is_pinned === 1;
-              const authorName = item.creator?.username || item.author || 'admin';
+              const authorName = creatorName(item.creator) || item.author || 'ผู้ดูแลระบบ';
               const formattedDate = formatThaiDate(item.event_date || item.created_at);
               const imgUrl = getImageUrl(item.image_url);
 
@@ -486,7 +488,7 @@ const MonthlyNewsSection = () => {
             {/* Modal Footer */}
             <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
               <span>
-                {selectedItem.creator?.username ? `โพสต์โดย: ${selectedItem.creator.username}` : ''}
+                {creatorName(selectedItem.creator) ? `โพสต์โดย: ${creatorName(selectedItem.creator)}` : ''}
               </span>
               <button
                 type="button"

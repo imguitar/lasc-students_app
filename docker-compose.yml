@@ -68,7 +68,7 @@ services:
     environment:
       VITE_API_URL: ${PROFILE_API_URL}
       # ปลายทางของเมนู "ระบบศูนย์ฝึกประสบการณ์"
-      VITE_COOP_URL: ${COOP_PUBLIC_URL}
+      VITE_COOP_URL: ${COOP_PUBLIC_URL:-http://127.0.0.1:5173/coop}
       # ใช้เมื่อเรียกผ่าน vite proxy (/api) ภายใน network ของ docker
       VITE_PROXY_TARGET: http://profile-backend:5000
       CHOKIDAR_USEPOLLING: "true"
@@ -135,6 +135,7 @@ services:
       - coop-backend
     environment:
       VITE_API_BASE_URL: ${COOP_API_URL}
+      VITE_PROFILE_URL: ${PROFILE_PUBLIC_URL:-http://127.0.0.1:3000}
       CHOKIDAR_USEPOLLING: "true"
     ports:
       - "${COOP_FRONTEND_PORT:-5173}:5173"

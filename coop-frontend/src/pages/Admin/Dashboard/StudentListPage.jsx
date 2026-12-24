@@ -181,20 +181,6 @@ const StudentListPage = () => {
 
   const closeActionMenu = () => setActionMenu({ id: null, top: 0, left: 0 });
 
-  const getToken = () => {
-    try {
-      const user = JSON.parse(localStorage.getItem('user'));
-      return user?.token || '';
-    } catch {
-      return '';
-    }
-  };
-
-  const authHeaders = () => ({
-    'Content-Type': 'application/json',
-    'Authorization': `Bearer ${getToken()}`,
-  });
-
   const filterParams = () => {
     const params = new URLSearchParams();
     if (selectedYear !== 'all') params.set('year', selectedYear);
@@ -211,7 +197,7 @@ const StudentListPage = () => {
       const params = filterParams();
       params.set('page', String(targetPage));
       params.set('limit', String(PAGE_SIZE));
-      const res = await fetch(`${API_BASE}/users/students/paged?${params}`, { headers: authHeaders() });
+      const res = await fetch(`${API_BASE}/users/students/paged?${params}`, { credentials: 'include' });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message || 'ไม่สามารถโหลดรายชื่อนักศึกษาได้');
       if (seq !== requestSeqRef.current) return; // มีคำขอใหม่กว่าแล้ว ทิ้งผลเก่า
@@ -239,7 +225,7 @@ const StudentListPage = () => {
     if (scope === 'selected') params.set('codes', selectedStudentCodes.join(','));
     params.set('limit', 'all');
     params.set('includeSlip', '1');
-    const res = await fetch(`${API_BASE}/users/students/paged?${params}`, { headers: authHeaders() });
+    const res = await fetch(`${API_BASE}/users/students/paged?${params}`, { credentials: 'include' });
     const json = await res.json();
     if (!res.ok || !json.success) throw new Error(json.message || 'โหลดข้อมูลสำหรับ Export ไม่สำเร็จ');
     return json.data || [];
@@ -261,7 +247,7 @@ const StudentListPage = () => {
 
   // รูปสลิปเต็มโหลดเมื่อกดดูเท่านั้น (หน้ารายการไม่แนบรูปมาให้เพื่อความเร็ว)
   const fetchSlipDataUrl = async (paymentId) => {
-    const res = await fetch(`${API_BASE}/payments/${paymentId}`, { headers: authHeaders() });
+    const res = await fetch(`${API_BASE}/payments/${paymentId}`, { credentials: 'include' });
     const json = await res.json();
     if (!res.ok || !json.success) throw new Error(json.message || 'ไม่สามารถโหลดสลิปได้');
     return json.data?.slipDataUrl || null;
@@ -412,10 +398,8 @@ const StudentListPage = () => {
     try {
       const res = await fetch(`${API_BASE}/admin/delete-student-data`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${getToken()}`,
-        },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           studentIds: targetCodes,
           deleteRequests: deleteModal.deleteRequests,
@@ -536,10 +520,8 @@ const StudentListPage = () => {
     try {
       const res = await fetch(`${API_BASE}/payments/${slipModal.paymentId}/${action}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${getToken()}`,
-        }
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
       });
       if (!res.ok) throw new Error('เกิดข้อผิดพลาดในการอัปเดต');
       

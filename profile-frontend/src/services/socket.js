@@ -3,9 +3,6 @@ import { io } from 'socket.io-client';
 let socket = null;
 
 export const getSocket = () => {
-  const token = localStorage.getItem('token');
-  if (!token) return null;
-
   if (!socket) {
     let socketUrl = window.location.origin;
     const apiUrl = import.meta.env.VITE_API_URL;
@@ -19,7 +16,7 @@ export const getSocket = () => {
     }
 
     socket = io(socketUrl, {
-      auth: { token },
+      withCredentials: true,
       transports: ['websocket', 'polling'],
       autoConnect: true,
       reconnection: true,

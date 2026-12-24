@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPinIcon, EnvelopeIcon, ClockIcon, GlobeAltIcon } from '@heroicons/react/24/outline';
 import FacebookIcon from '../icons/FacebookIcon';
-import { getProfileLoginUrl } from '../../utils/sso';
+import { getProfileUrl } from '../../utils/sso';
 import logo from '../../assets/LASC-SSKRU-1.png';
 
 const HomeFooter = ({ contactInfo = {}, facebookHref = '' }) => (
@@ -31,7 +31,7 @@ const HomeFooter = ({ contactInfo = {}, facebookHref = '' }) => (
             <li><Link to="/" className="text-purple-200/80 hover:text-white transition-colors no-underline">หน้าแรกระบบฝึกงาน</Link></li>
             <li><Link to="/dashboard/my-requests" className="text-purple-200/80 hover:text-white transition-colors no-underline">ตรวจสอบสถานะคำร้อง</Link></li>
             <li>
-              <a href={getProfileLoginUrl()} className="text-purple-200/80 hover:text-white transition-colors no-underline inline-flex items-center gap-1.5">
+              <a href={getProfileUrl()} className="text-purple-200/80 hover:text-white transition-colors no-underline inline-flex items-center gap-1.5">
                 <GlobeAltIcon className="w-3.5 h-3.5" /> ระบบฐานข้อมูลนักศึกษา (Profile Portal)
               </a>
             </li>

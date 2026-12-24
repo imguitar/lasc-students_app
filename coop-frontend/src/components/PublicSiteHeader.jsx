@@ -6,7 +6,7 @@ import MobileNavDrawer from './MobileNavDrawer';
 import MobileTabBar from './MobileTabBar';
 import NotificationBell from './NotificationBell';
 import UserProfileMenu from './UserProfileMenu';
-import { redirectToProfileLogin } from '../utils/sso';
+import { redirectToLogin } from '../utils/sso';
 
 const readUser = () => {
   try {
@@ -78,7 +78,7 @@ const PublicSiteHeader = () => {
 
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
             {!user ? (
-              <button type="button" onClick={() => redirectToProfileLogin()} className="site-nav-cta rounded-xl text-xs font-bold px-5 py-2.5 text-white">
+              <button type="button" onClick={() => redirectToLogin()} className="site-nav-cta rounded-xl text-xs font-bold px-5 py-2.5 text-white">
                 เข้าสู่ระบบ
               </button>
             ) : (
@@ -102,7 +102,7 @@ const PublicSiteHeader = () => {
         subline={user && role === 'student' ? (user.studentId || user.student_id || user.username || '') : ''}
         items={drawerItems}
         onLogout={() => window.dispatchEvent(new CustomEvent('request-logout-confirm'))}
-        onLogin={() => redirectToProfileLogin()}
+        onLogin={() => redirectToLogin()}
       />
 
       <MobileTabBar items={tabItems} />

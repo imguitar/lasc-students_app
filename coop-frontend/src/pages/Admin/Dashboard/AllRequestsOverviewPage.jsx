@@ -75,7 +75,7 @@ const AllRequestsOverviewPage = () => {
   const [approveModal, setApproveModal] = useState({ open: false, request: null, file: null, comment: '', submitting: false, error: '' });
   const approveFileRef = useRef(null);
   const [rejectModal, setRejectModal] = useState({ open: false, request: null, reason: '', submitting: false, error: '' });
-  const [assignModal, setAssignModal] = useState({ open: false, request: null, advisors: [], advisorId: '', loading: false, submitting: false, error: '' });
+  const [assignModal, setAssignModal] = useState({ open: false, request: null, advisors: [], advisorId: '', date: '', loading: false, submitting: false, error: '' });
   const [qrModal, setQrModal] = useState({ open: false, request: null, link: '', loading: false, error: '', copied: false, expiresAt: '' });
   const EVAL_LINK_INITIAL = { open: false, request: null, link: '', recipientEmail: '', emailInput: '', evaluated: false, endDate: '', roundMessage: '', lastEmailSentAt: '', loading: false, resending: false, error: '', copied: false };
   const [evalLinkModal, setEvalLinkModal] = useState(EVAL_LINK_INITIAL);
@@ -463,7 +463,7 @@ const AllRequestsOverviewPage = () => {
   };
 
   const handleOpenAssignModal = async (request) => {
-    setAssignModal({ open: true, request, advisors: [], advisorId: '', loading: true, submitting: false, error: '' });
+    setAssignModal({ open: true, request, advisors: [], advisorId: request.supervisionAppointment?.advisorId || '', date: request.supervisionAppointment?.date || '', loading: true, submitting: false, error: '' });
     try {
       const res = await api.get('/users', { params: { role: 'advisor' } });
       setAssignModal((prev) => ({ ...prev, advisors: res.data.data || [], loading: false }));
@@ -479,14 +479,18 @@ const AllRequestsOverviewPage = () => {
       setAssignModal((prev) => ({ ...prev, error: 'กรุณาเลือกอาจารย์นิเทศ' }));
       return;
     }
+    if (!assignModal.date) {
+      setAssignModal((prev) => ({ ...prev, error: 'กรุณาเลือกวันที่นิเทศ' }));
+      return;
+    }
     setAssignModal((prev) => ({ ...prev, submitting: true, error: '' }));
     try {
       const advisorName = advisor.name || advisor.username;
-      await api.patch(`/requests/${request.id}/appointment`, { advisorId: advisor.id, advisorName });
+      await api.patch(`/requests/${request.id}/appointment`, { advisorId: advisor.id, date: assignModal.date });
       updateRequestInList(request.id, {
-        supervisionAppointment: { advisorId: advisor.id, advisorName },
+        supervisionAppointment: { ...(request.supervisionAppointment || {}), advisorId: advisor.id, advisorName, date: assignModal.date },
       });
-      setAssignModal({ open: false, request: null, advisors: [], advisorId: '', loading: false, submitting: false, error: '' });
+      setAssignModal({ open: false, request: null, advisors: [], advisorId: '', date: '', loading: false, submitting: false, error: '' });
       setToast({ open: true, message: `มอบหมาย ${advisorName} เป็นอาจารย์นิเทศเรียบร้อยแล้ว`, severity: 'success' });
     } catch (err) {
       setAssignModal((prev) => ({ ...prev, submitting: false, error: err.response?.data?.message || 'มอบหมายอาจารย์นิเทศไม่สำเร็จ' }));
@@ -1310,7 +1314,7 @@ const AllRequestsOverviewPage = () => {
 
       {/* Assign Advisor Modal */}
       {assignModal.open && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onMouseDown={() => !assignModal.submitting && setAssignModal({ open: false, request: null, advisors: [], advisorId: '', loading: false, submitting: false, error: '' })}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onMouseDown={() => !assignModal.submitting && setAssignModal({ open: false, request: null, advisors: [], advisorId: '', date: '', loading: false, submitting: false, error: '' })}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6" onMouseDown={(e) => e.stopPropagation()}>
             <div className="w-12 h-12 rounded-2xl bg-violet-50 flex items-center justify-center mx-auto mb-4">
               <UserCheck className="w-6 h-6 text-violet-500" />
@@ -1338,12 +1342,22 @@ const AllRequestsOverviewPage = () => {
                 <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             )}
+            <label className="block mt-3 text-xs font-semibold text-slate-600">
+              วันที่นิเทศ
+              <input
+                type="date"
+                value={assignModal.date}
+                onChange={(e) => setAssignModal((prev) => ({ ...prev, date: e.target.value, error: '' }))}
+                className="w-full box-border h-11 mt-1.5 px-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80 text-sm font-normal text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-500"
+              />
+            </label>
+            <p className="text-[11px] text-slate-500 mt-1.5 mb-0">เวลาและชั่วโมงกรอกได้ที่เมนู ตารางนิเทศงาน</p>
             {assignModal.error && <p className="text-xs text-red-500 mt-2 mb-0">{assignModal.error}</p>}
             <div className="flex gap-2.5 mt-4">
               <button
                 type="button"
                 disabled={assignModal.submitting}
-                onClick={() => setAssignModal({ open: false, request: null, advisors: [], advisorId: '', loading: false, submitting: false, error: '' })}
+                onClick={() => setAssignModal({ open: false, request: null, advisors: [], advisorId: '', date: '', loading: false, submitting: false, error: '' })}
                 className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer bg-white"
               >
                 ยกเลิก

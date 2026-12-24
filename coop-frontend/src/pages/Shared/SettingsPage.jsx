@@ -169,6 +169,11 @@ const SettingsPage = () => {
                               <AlertCircle className="w-3 h-3" /> ยังไม่ได้เชื่อมต่อ
                             </span>
                           )}
+                          {!settings.line_linked && settings.line_link_url && (
+                            <a href={settings.line_link_url} className="text-xs font-semibold text-violet-700 underline underline-offset-2">
+                              เชื่อมต่อใน LASC ERP
+                            </a>
+                          )}
                         </div>
                         <p className="m-0 mt-0.5 text-sm text-slate-500 leading-relaxed">
                           รับข้อความแจ้งเตือนผ่าน LINE Official Account แบบเรียลไทม์ (LINE Messaging API)

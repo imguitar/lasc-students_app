@@ -272,7 +272,7 @@ const Students = () => {
       const data = { ...form, year: parseInt(form.year) };
       let response;
       if (currentStudent) {
-        response = await studentService.update(currentStudent.id, data);
+        response = await studentService.update(currentStudent.id, { ...data, expected_updated_at: currentStudent.updated_at });
       } else {
         response = await studentService.create(data);
       }

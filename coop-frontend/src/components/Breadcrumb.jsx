@@ -121,6 +121,10 @@ const ROUTE_CONFIG = {
     parent: { label: 'นักศึกษา', path: '/advisor-dashboard/students' },
     current: 'นักศึกษาในความดูแล',
   },
+  '/admin-dashboard/supervision': {
+    root: { label: 'หน้าหลัก', path: '/admin-dashboard' },
+    current: 'ตารางนิเทศงาน',
+  },
   '/advisor-dashboard/supervision': {
     root: { label: 'หน้าหลัก', path: '/advisor-dashboard' },
     parent: { label: 'นิเทศการฝึกงาน', path: '/advisor-dashboard/supervision' },

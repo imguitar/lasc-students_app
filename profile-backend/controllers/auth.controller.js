@@ -46,7 +46,8 @@ exports.getMe = async (req, res) => {
         name: [profile?.prefix, profile?.firstname, profile?.lastname].filter(Boolean).join(' '),
         is_department_head: !!headDepartment,
         head_department: headDepartment || null,
-        account_url: erpUrl('/')
+        account_url: erpUrl('/account'),
+        staff_admin_url: erpUrl('/personnel-admin')
       }
     });
   } catch (error) {

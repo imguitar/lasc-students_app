@@ -1486,7 +1486,7 @@ const NewsEvents = () => {
             </div>
 
             <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
-              <span>{selectedEvent.creator ? `สร้างโดย: ${selectedEvent.creator.username}` : ''}</span>
+              <span>{selectedEvent.creator ? `สร้างโดย: ${[selectedEvent.creator.first_name, selectedEvent.creator.last_name].filter(Boolean).join(' ')}` : ''}</span>
               <div className="flex items-center gap-2">
                 {isAdmin && (
                   <Button
@@ -2217,7 +2217,7 @@ const NewsEvents = () => {
                             <tr key={i} className="hover:bg-purple-50/20">
                               <td className="p-2.5 pl-3">
                                 <div className="font-semibold text-gray-800">{r.name}</div>
-                                <div className="text-[10px] text-gray-400">{r.username} ({r.role})</div>
+                                <div className="text-[10px] text-gray-400">{r.role === 'student' || r.role === 'alumni' ? r.username : 'บุคลากร'}</div>
                               </td>
                               <td className="p-2.5 text-gray-600">
                                 <div>{r.departmentName || '-'}</div>

@@ -2,12 +2,10 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import DashboardLayout from './layouts/DashboardLayout';
 import HomePage from './pages/Home/HomePage';
 import LoginRedirect from './pages/LoginRedirect';
-import SsoLandingPage from './pages/SsoLandingPage';
 import DashboardPage from './pages/Student/Dashboard/DashboardPage';
 import ProfilePage from './pages/Student/Dashboard/ProfilePage';
 import MyRequestsPage from './pages/Student/Dashboard/MyRequestsPage';
 import AdvisorDashboardPage from './pages/Advisor/AdvisorDashboardPage';
-import AdvisorProfilePage from './pages/Advisor/AdvisorProfilePage';
 import NewRequestPage from './pages/Student/NewRequestPage';
 import AdminDashboardPage from './pages/Admin/Dashboard/AdminDashboardPage';
 import AllRequestsOverviewPage from './pages/Admin/Dashboard/AllRequestsOverviewPage';
@@ -17,7 +15,8 @@ import PaymentProofPage from './pages/Student/Dashboard/PaymentProofPage';
 import AdminReportsPage from './pages/Admin/Dashboard/AdminReportsPage';
 import AdminHomeEditorPage from './pages/Admin/Dashboard/AdminHomeEditorPage';
 import AdminSchedulesPage from './pages/Admin/Dashboard/AdminSchedulesPage';
-import AdminProfilePage from './pages/Admin/Dashboard/AdminProfilePage';
+import AdminSupervisionPage from './pages/Admin/Dashboard/AdminSupervisionPage';
+import StaffProfilePage from './pages/Shared/StaffProfilePage';
 import SettingsPage from './pages/Shared/SettingsPage';
 import AdminCompanyManagementPage from './pages/Admin/Dashboard/AdminCompanyManagementPage';
 import AdvisorStudentListPage from './pages/Advisor/AdvisorStudentListPage';
@@ -48,9 +47,9 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<LoginRedirect />} />
-      {/* ปลายทาง SSO จากระบบฐานข้อมูลนักศึกษา (Profile) */}
-      <Route path="/sso" element={<SsoLandingPage />} />
-      <Route path="/sso-landing" element={<SsoLandingPage />} />
+      {/* ลิงก์ SSO เดิม */}
+      <Route path="/sso" element={<LoginRedirect />} />
+      <Route path="/sso-landing" element={<LoginRedirect />} />
 
       {/* Pages ที่มี chrome ของตัวเอง (ไม่อยู่ใน Layout กลาง) */}
       <Route path="/dashboard/relocation-request" element={<RelocationRequestPage />} />
@@ -75,7 +74,7 @@ const AppRoutes = () => {
 
         {/* Admin */}
         <Route path="/admin-dashboard" element={<AdminDashboardPage />} />
-        <Route path="/admin-dashboard/profile" element={<AdminProfilePage />} />
+        <Route path="/admin-dashboard/profile" element={<StaffProfilePage role="admin" />} />
         <Route path="/admin-dashboard/students" element={<StudentListPage />} />
         <Route path="/admin-dashboard/requests" element={<AllRequestsOverviewPage />} />
         <Route path="/admin-dashboard/notifications" element={<AdminNotificationsPage />} />
@@ -84,6 +83,7 @@ const AppRoutes = () => {
         <Route path="/admin-dashboard/checkins" element={<AdminCheckInPage />} />
         <Route path="/admin-dashboard/attendance-overview" element={<Navigate to="/admin-dashboard/checkins" replace />} />
         <Route path="/admin-dashboard/reports" element={<AdminReportsPage />} />
+        <Route path="/admin-dashboard/supervision" element={<AdminSupervisionPage />} />
         <Route path="/admin-dashboard/relocations" element={<AdminRelocationsPage />} />
         <Route path="/admin-dashboard/relocations/:id" element={<AdminRelocationDetailPage />} />
         <Route path="/admin-dashboard/announcements" element={<Navigate to="/admin-dashboard/home-editor" replace />} />
@@ -98,7 +98,7 @@ const AppRoutes = () => {
         <Route path="/advisor-dashboard/supervision" element={<AdvisorSupervisionPage />} />
         <Route path="/advisor-dashboard/relocations" element={<AdvisorRelocationsPage />} />
         <Route path="/advisor-dashboard/progress" element={<AdvisorProgressCheckPage />} />
-        <Route path="/advisor-dashboard/profile" element={<AdvisorProfilePage />} />
+        <Route path="/advisor-dashboard/profile" element={<StaffProfilePage role="advisor" />} />
         <Route path="/advisor-dashboard/settings" element={<SettingsPage />} />
       </Route>
 

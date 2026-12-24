@@ -1,38 +1,13 @@
 import api from './api';
 
 export const authService = {
-  login: async (username, password) => {
-    const response = await api.post('/auth/login', { username, password });
-    if (response.data.success) {
-      localStorage.setItem('token', response.data.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.data.user));
-    }
-    return response.data;
+  // ผู้ใช้ของเซสชันปัจจุบัน หรือ null เมื่อยังไม่เข้าสู่ระบบ
+  getSessionUser: async () => {
+    const response = await api.get('/auth/me', { validateStatus: (status) => status === 200 || status === 401 });
+    return response.status === 200 ? response.data.data : null;
   },
 
-  register: async (userData) => {
-    const response = await api.post('/auth/register', userData);
-    if (response.data.success) {
-      localStorage.setItem('token', response.data.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.data.user));
-    }
-    return response.data;
-  },
-
-  logout: () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-  },
-
-  getCurrentUser: () => {
-    const user = localStorage.getItem('user');
-    return user ? JSON.parse(user) : null;
-  },
-
-  getMe: async () => {
-    const response = await api.get('/auth/me');
-    return response.data;
-  }
+  logout: () => api.post('/auth/logout')
 };
 
 export const studentService = {
@@ -357,26 +332,6 @@ export const advisorService = {
   getById: async (id) => {
     const response = await api.get(`/advisors/${id}`);
     return response.data;
-  },
-
-  create: async (data) => {
-    const response = await api.post('/advisors', data);
-    return response.data;
-  },
-
-  update: async (id, data) => {
-    const response = await api.put(`/advisors/${id}`, data);
-    return response.data;
-  },
-
-  delete: async (id) => {
-    const response = await api.delete(`/advisors/${id}`);
-    return response.data;
-  },
-
-  generateNextId: async () => {
-    const response = await api.get('/advisors/next-id/generate');
-    return response.data;
   }
 };
 
@@ -444,17 +399,8 @@ export { newsEventService } from './newsEvent.service';
 export { chatBoardService } from './chatBoard.service';
 
 // เข้าระบบศูนย์ฝึกประสบการณ์โดยไม่ต้องล็อกอินใหม่
-export const coopSsoService = {
-  // ขอตั๋วอายุสั้นจากระบบนี้ แล้วเปิดระบบศูนย์ฝึกพร้อมตั๋ว
-  openCoopSystem: async () => {
-    const response = await api.post('/auth/sso-ticket');
-    const ticket = response.data?.data?.ticket;
-    if (!ticket) throw new Error('ไม่ได้รับตั๋วเข้าใช้งานจากเซิร์ฟเวอร์');
-
-    const base = (import.meta.env.VITE_COOP_URL || 'http://localhost:5173/coop').replace(/\/+$/, '');
-    return `${base}/sso?ticket=${encodeURIComponent(ticket)}`;
-  }
-};
+// ระบบศูนย์ฝึกประสบการณ์ใช้เซสชันเดียวกัน จึงเปิดได้ทันที
+export const COOP_URL = `${(import.meta.env.VITE_COOP_URL || 'http://127.0.0.1:5173/coop').replace(/\/+$/, '')}/`;
 
 export const promotionService = {
   preview: async (data) => {

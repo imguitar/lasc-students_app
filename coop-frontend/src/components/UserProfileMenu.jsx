@@ -96,19 +96,6 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
 
   const handleConfirmLogout = () => {
     setIsLogoutModalOpen(false);
-    try {
-      localStorage.clear();
-      sessionStorage.clear();
-      if (typeof document !== 'undefined') {
-        document.cookie.split(';').forEach((c) => {
-          document.cookie = c
-            .replace(/^ +/, '')
-            .replace(/=.*/, `=;expires=${new Date(0).toUTCString()};path=/`);
-        });
-      }
-    } catch (e) {
-      console.error('Error clearing storage on logout:', e);
-    }
     logout();
   };
 

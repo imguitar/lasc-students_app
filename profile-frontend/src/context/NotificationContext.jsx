@@ -15,8 +15,7 @@ export const NotificationProvider = ({ children }) => {
 
   // โหลดรายการแจ้งเตือนจาก API
   const fetchNotifications = useCallback(async (params = { limit: 50 }) => {
-    const token = localStorage.getItem('token');
-    if (!token || !user) return;
+    if (!user) return;
 
     try {
       setLoading(true);
@@ -34,8 +33,7 @@ export const NotificationProvider = ({ children }) => {
 
   // โหลดเฉพาะจำนวนที่ยังไม่อ่านแบบ lightweight
   const fetchUnreadCount = useCallback(async () => {
-    const token = localStorage.getItem('token');
-    if (!token || !user) return;
+    if (!user) return;
 
     try {
       const res = await notificationService.getUnreadCount();

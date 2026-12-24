@@ -1,23 +1,13 @@
-import { ModalActions, ModalCancelButton, ModalConfirmButton } from '../../../components/ModalActions';
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  TextField,
   Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  InputAdornment,
-  IconButton,
   Box,
   Typography,
   Alert
 } from '@mui/material';
 import {
   KeyIcon,
-  EyeIcon,
-  EyeSlashIcon,
   LockClosedIcon,
   CameraIcon,
   AcademicCapIcon,
@@ -60,15 +50,6 @@ const ProfilePage = () => {
   const [avatarPreview, setAvatarPreview] = useState(() => initialUser?.avatar || null);
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
-
-  const [passModal, setPassModal] = useState({
-    open: false,
-    newPassword: '',
-    confirmPassword: '',
-    showPass: false,
-    submitting: false,
-    error: ''
-  });
 
   const loadProfile = useCallback(async (userId) => {
     setLoadState('loading');
@@ -203,51 +184,6 @@ const ProfilePage = () => {
     }
   };
 
-  const getPasswordStrength = (pass) => {
-    if (!pass) return { score: 0, label: '', color: '#e2e8f0', percent: 0 };
-    let score = 0;
-    if (pass.length >= 6) score += 25;
-    if (pass.length >= 8) score += 15;
-    if (/[a-z]/.test(pass) && /[A-Z]/.test(pass)) score += 20;
-    if (/\d/.test(pass)) score += 20;
-    if (/[!@#$%^&*(),.?":{}|<>]/.test(pass)) score += 20;
-
-    if (score <= 30) {
-      return { score, label: 'อ่อนมาก (เสี่ยงโดนคาดเดา)', color: '#ef4444', percent: Math.max(score, 15) };
-    } else if (score <= 55) {
-      return { score, label: 'ปานกลาง (พอใช้)', color: '#f59e0b', percent: score };
-    } else if (score <= 75) {
-      return { score, label: 'ดี (ปลอดภัย)', color: '#0284c7', percent: score };
-    } else {
-      return { score, label: 'สตรองมาก (ปลอดภัยสูง)', color: '#10b981', percent: Math.min(score, 100) };
-    }
-  };
-
-  const handleSavePassword = async () => {
-    if (!passModal.newPassword) {
-      setPassModal(prev => ({ ...prev, error: 'กรุณากรอกรหัสผ่านใหม่' }));
-      return;
-    }
-    if (passModal.newPassword !== passModal.confirmPassword) {
-      setPassModal(prev => ({ ...prev, error: 'รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน' }));
-      return;
-    }
-
-    setPassModal(prev => ({ ...prev, submitting: true, error: '' }));
-    try {
-      if (user && user.id) {
-        await api.put(`/users/${user.id}`, {
-          password: passModal.newPassword
-        });
-      }
-      alert('เปลี่ยนรหัสผ่านสำเร็จเรียบร้อยแล้ว');
-      setPassModal({ open: false, newPassword: '', confirmPassword: '', showPass: false, submitting: false, error: '' });
-    } catch (err) {
-      console.error("Failed to update password:", err);
-      setPassModal(prev => ({ ...prev, submitting: false, error: 'เกิดข้อผิดพลาดในการเปลี่ยนรหัสผ่าน' }));
-    }
-  };
-
   if (!user) {
     return (
       <>
@@ -375,13 +311,12 @@ const ProfilePage = () => {
                   <div className="h-1 w-10 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full mt-1.5" />
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPassModal({ open: true, newPassword: '', confirmPassword: '', showPass: false, submitting: false, error: '' })}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-solid border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 !shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                  <a
+                    href={user.account_url}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-solid border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 !shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 disabled:opacity-50 cursor-pointer no-underline"
                   >
                     <KeyIcon className="w-4 h-4 text-slate-500" /> เปลี่ยนรหัสผ่าน
-                  </button>
+                  </a>
                   {!editing ? (
                     <button
                       type="button"
@@ -495,125 +430,6 @@ const ProfilePage = () => {
           </div>
         </div>
 
-        {/* Password Change Modal */}
-        <Dialog
-          open={passModal.open}
-          onClose={() => !passModal.submitting && setPassModal(prev => ({ ...prev, open: false }))}
-          maxWidth="xs"
-          fullWidth
-          disableScrollLock={true}
-          ModalProps={{ disableScrollLock: true }}
-          PaperProps={{
-            sx: {
-              borderRadius: 3.5,
-              p: 1,
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.2)'
-            }
-          }}
-        >
-          <DialogTitle sx={{ fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 1.25, pb: 1 }}>
-            <Box sx={{ width: 38, height: 38, borderRadius: 2, bgcolor: '#ede9fe', color: '#7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <LockClosedIcon style={{ width: 20, height: 20 }} />
-            </Box>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.1rem', lineHeight: 1.2 }}>
-                เปลี่ยนรหัสผ่าน
-              </Typography>
-              <Typography variant="caption" sx={{ color: '#64748b' }}>
-                ตั้งรหัสผ่านใหม่สำหรับเข้าสู่ระบบ
-              </Typography>
-            </Box>
-          </DialogTitle>
-
-          <DialogContent sx={{ pt: 2 }}>
-            {passModal.error && (
-              <Alert severity="error" sx={{ mb: 2, borderRadius: 2, fontSize: '0.85rem' }}>
-                {passModal.error}
-              </Alert>
-            )}
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-              <TextField
-                fullWidth
-                label="รหัสผ่านใหม่"
-                type={passModal.showPass ? 'text' : 'password'}
-                value={passModal.newPassword}
-                onChange={(e) => setPassModal(prev => ({ ...prev, newPassword: e.target.value }))}
-                placeholder="ระบุรหัสผ่านใหม่ที่ต้องการ"
-                autoComplete="new-password"
-                inputProps={{ autoComplete: 'new-password' }}
-                InputLabelProps={{ shrink: true, sx: { fontWeight: 700 } }}
-                sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px' } }}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setPassModal(prev => ({ ...prev, showPass: !prev.showPass }))}
-                        edge="end"
-                      >
-                        {passModal.showPass ? (
-                          <EyeSlashIcon style={{ width: 18, height: 18, color: '#64748b' }} />
-                        ) : (
-                          <EyeIcon style={{ width: 18, height: 18, color: '#64748b' }} />
-                        )}
-                      </IconButton>
-                    </InputAdornment>
-                  )
-                }}
-              />
-
-              {/* Real-time Password Strength Gauge Bar */}
-              {passModal.newPassword && (() => {
-                const strength = getPasswordStrength(passModal.newPassword);
-                return (
-                  <Box sx={{ mt: -0.5, px: 0.5 }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                      <Typography variant="caption" sx={{ fontWeight: 700, color: '#475569' }}>
-                        ความปลอดภัยรหัสผ่าน:
-                      </Typography>
-                      <Typography variant="caption" sx={{ fontWeight: 800, color: strength.color }}>
-                        {strength.label}
-                      </Typography>
-                    </Box>
-                    <Box sx={{ height: 6, width: '100%', bgcolor: '#e2e8f0', borderRadius: 3, overflow: 'hidden' }}>
-                      <Box
-                        sx={{
-                          height: '100%',
-                          width: `${strength.percent}%`,
-                          bgcolor: strength.color,
-                          borderRadius: 3,
-                          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-                        }}
-                      />
-                    </Box>
-                  </Box>
-                );
-              })()}
-
-              <TextField
-                fullWidth
-                label="ยืนยันรหัสผ่านใหม่"
-                type={passModal.showPass ? 'text' : 'password'}
-                value={passModal.confirmPassword}
-                onChange={(e) => setPassModal(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
-                autoComplete="new-password"
-                inputProps={{ autoComplete: 'new-password' }}
-                InputLabelProps={{ shrink: true, sx: { fontWeight: 700 } }}
-                sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px' } }}
-              />
-            </Box>
-          </DialogContent>
-
-          <DialogActions sx={{ p: 2, pt: 1 }}>
-            <ModalActions className="!pt-0 !mt-0 !border-0 w-full">
-              <ModalCancelButton onClick={() => setPassModal(prev => ({ ...prev, open: false }))} disabled={passModal.submitting}>ยกเลิก</ModalCancelButton>
-              <ModalConfirmButton tone="confirm" onClick={handleSavePassword} loading={passModal.submitting}>
-                {passModal.submitting ? 'กำลังบันทึก...' : 'บันทึกรหัสผ่านใหม่'}
-              </ModalConfirmButton>
-            </ModalActions>
-          </DialogActions>
-        </Dialog>
           </div>
         </div>
         </div>

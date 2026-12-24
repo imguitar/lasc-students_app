@@ -73,6 +73,7 @@ const MENU_CONFIG = {
       { path: '/admin-dashboard/companies', label: 'สถานประกอบการ', icon: BuildingOffice2Icon },
       { path: '/admin-dashboard/checkins', label: 'รายงานและการเข้าฝึกงาน', icon: CalendarDaysIcon },
       { path: '/admin-dashboard/reports', label: 'รายงาน', icon: DocumentTextIcon },
+      { path: '/admin-dashboard/supervision', label: 'ตารางนิเทศงาน', icon: CheckCircleIcon },
       { path: '/admin-dashboard/relocations', label: 'คำร้องย้ายที่ฝึกงาน', icon: ArrowPathIcon },
       { path: '/admin-dashboard/home-editor', label: 'จัดการหน้าแรก', icon: HomeModernIcon },
       { path: '/admin-dashboard/schedules', label: 'จัดการกำหนดการ', icon: CalendarRange },
@@ -84,6 +85,7 @@ const MENU_CONFIG = {
 
 // ไอคอน Lucide สำหรับ Drawer เต็มจอบนมือถือ (เมนู Desktop ยังใช้ชุดเดิมด้านบน)
 const MOBILE_ICONS = {
+  '/admin-dashboard/supervision': CalendarDays,
   '/dashboard': Home,
   '/dashboard/new-request': FilePlus2,
   '/dashboard/my-requests': ClipboardList,

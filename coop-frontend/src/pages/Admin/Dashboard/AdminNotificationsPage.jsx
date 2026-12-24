@@ -52,19 +52,6 @@ const formatDateThai = (dateStr) => {
   return date.toLocaleDateString('th-TH');
 };
 
-const getAuthToken = () => {
-  try {
-    const rawUser = localStorage.getItem('user');
-    if (rawUser) {
-      const parsed = JSON.parse(rawUser);
-      if (parsed.token) return parsed.token;
-    }
-  } catch (e) {
-    // ignore
-  }
-  return localStorage.getItem('token') || '';
-};
-
 const openDataUrlInNewTab = (dataUrl, fileName = 'evidence.pdf') => {
   if (!dataUrl) return;
   openDocumentInNewTab(dataUrl);
@@ -156,10 +143,8 @@ const AdminNotificationsPage = () => {
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   const loadNotifications = async () => {
-    const token = getAuthToken();
     try {
       const res = await api.get('/notifications', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       setNotifications(res.data?.data || []);
     } catch (err) {
@@ -184,12 +169,9 @@ const AdminNotificationsPage = () => {
   }, [navigate]);
 
   const markAsRead = async (noticeId) => {
-    const token = getAuthToken();
     try {
       await api.patch(
-        `/notifications/${noticeId}/read`,
-        {},
-        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+        `/notifications/${noticeId}/read`
       );
     } catch (err) {
       console.error('Failed to mark notification read:', err.response?.data?.message || err.message);
@@ -200,13 +182,10 @@ const AdminNotificationsPage = () => {
   };
 
   const handleMarkAllRead = async () => {
-    const token = getAuthToken();
     setMarkingAll(true);
     try {
       await api.patch(
-        '/notifications/read-all',
-        {},
-        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+        '/notifications/read-all'
       );
       setNotifications((prev) => prev.map((item) => ({ ...item, is_read: 1 })));
     } catch (err) {
@@ -226,9 +205,7 @@ const AdminNotificationsPage = () => {
     if (notice.request_id) {
       setRequestLoading(true);
       try {
-        const token = getAuthToken();
         const res = await api.get(`/requests/${notice.request_id}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         setSelectedRequest(res.data?.data || null);
       } catch (err) {

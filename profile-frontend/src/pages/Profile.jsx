@@ -183,10 +183,7 @@ const Profile = () => {
     attachment_url: ''
   });
 
-  const [passwordForm, setPasswordForm] = useState({
-    password: '',
-    confirmPassword: ''
-  });
+
 
   const [profileLoading, setProfileLoading] = useState(false);
 
@@ -352,48 +349,13 @@ const Profile = () => {
     }
   };
 
-  // Password update
-  const handleSubmitPassword = async (e) => {
-    e.preventDefault();
-    if (passwordForm.password && passwordForm.password !== passwordForm.confirmPassword) {
-      toast({
-        variant: "destructive",
-        title: "เกิดข้อผิดพลาด",
-        description: "รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน"
-      });
-      return;
-    }
-
-    setProfileLoading(true);
-    try {
-      const response = await api.put('/auth/profile', {
-        password: passwordForm.password
-      });
-
-      if (response.data.success) {
-        toast({
-          title: "สำเร็จ",
-          description: "อัปเดตรหัสผ่านเรียบร้อยแล้ว"
-        });
-        setPasswordForm({ password: '', confirmPassword: '' });
-      }
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "เกิดข้อผิดพลาด",
-        description: error.response?.data?.message || "ไม่สามารถอัปเดตรหัสผ่านได้"
-      });
-    } finally {
-      setProfileLoading(false);
-    }
-  };
-
   // Resume / Bio update
   const handleSubmitResumeInfo = async (e) => {
     e.preventDefault();
     setResumeSubmitLoading(true);
     try {
       const response = await studentService.updateResume(studentIdentifier, {
+        expected_updated_at: resumeData?.updated_at,
         phone: resumeForm.phone,
         first_name_en: resumeForm.first_name_en,
         last_name_en: resumeForm.last_name_en,
@@ -955,6 +917,7 @@ const Profile = () => {
           title: "อัปโหลดรูปโปรไฟล์สำเร็จ",
           description: "เปลี่ยนรูปประจำตัวเรียบร้อยแล้ว"
         });
+        fetchFullStudentData();
         if (resumeData?.profile) {
           setResumeData(prev => ({
             ...prev,
@@ -998,6 +961,7 @@ const Profile = () => {
           title: "ลบรูปโปรไฟล์สำเร็จ",
           description: "รีเซ็ตรูปประจำตัวเป็นรูปเริ่มต้นแล้ว"
         });
+        fetchFullStudentData();
         if (resumeData?.profile) {
           setResumeData(prev => ({
             ...prev,
@@ -1351,7 +1315,7 @@ const Profile = () => {
                 <div>
                   <span className="text-gray-400 block mb-1">ปีที่เข้าศึกษา</span>
                   <span className="font-semibold text-gray-700">
-                    {resumeData?.education?.entry_year || (user?.username ? '25' + user.username.substring(0,2) : '-')}
+                    {resumeData?.education?.entry_year || (/^\d{2}/.test(user?.student_id ? user.username : '') ? '25' + user.username.substring(0,2) : '-')}
                   </span>
                 </div>
                 <div>
@@ -1367,45 +1331,12 @@ const Profile = () => {
             <div className="bg-white rounded-2xl border border-purple-100/50 p-6 shadow-sm">
               <h3 className="text-sm font-bold text-purple-950 uppercase tracking-wider mb-4 flex items-center gap-2">
                 <KeyRound className="w-4 h-4 text-purple-600" />
-                ความปลอดภัยบัญชี (เปลี่ยนรหัสผ่าน)
+                ความปลอดภัยบัญชี
               </h3>
-              <form onSubmit={handleSubmitPassword} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="password" className="text-xs text-gray-600">รหัสผ่านใหม่</Label>
-                    <Input 
-                      id="password" 
-                      type="password" 
-                      autoComplete="new-password"
-                      value={passwordForm.password} 
-                      onChange={(e) => setPasswordForm({ ...passwordForm, password: e.target.value })} 
-                      className="border-purple-100 rounded-xl text-xs h-9"
-                      placeholder="กรอกรหัสผ่านใหม่ (หากต้องการเปลี่ยน)"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="confirmPassword" className="text-xs text-gray-600">ยืนยันรหัสผ่านใหม่</Label>
-                    <Input 
-                      id="confirmPassword" 
-                      type="password" 
-                      autoComplete="new-password"
-                      value={passwordForm.confirmPassword} 
-                      onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })} 
-                      className="border-purple-100 rounded-xl text-xs h-9"
-                      placeholder="ยืนยันรหัสผ่านใหม่อีกครั้ง"
-                    />
-                  </div>
-                </div>
-                <div className="flex justify-end pt-2">
-                  <Button 
-                    type="submit" 
-                    disabled={profileLoading || !passwordForm.password}
-                    className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs px-5 h-9"
-                  >
-                    {profileLoading ? 'กำลังบันทึก...' : 'บันทึกรหัสผ่านใหม่'}
-                  </Button>
-                </div>
-              </form>
+              <p className="text-sm text-gray-600 mb-3">รหัสผ่านและการเชื่อมต่อ LINE ใช้ร่วมกันทุกระบบ จัดการได้ที่ LASC ERP</p>
+              <a href={user?.account_url} className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium">
+                <KeyRound className="w-4 h-4" aria-hidden="true" /> จัดการบัญชีและรหัสผ่าน
+              </a>
             </div>
           </div>
         </div>

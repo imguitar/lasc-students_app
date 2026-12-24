@@ -9,7 +9,7 @@ import {
   ShieldCheckIcon,
   AcademicCapIcon,
 } from '@heroicons/react/24/outline';
-import { redirectToProfileLogin } from '../utils/sso';
+import { redirectToLogin } from '../utils/sso';
 
 /**
  * แถบทางลัดหน้าแรก (ธีม Deep Violet & Gold)
@@ -60,7 +60,7 @@ const QuickActionBar = () => {
   const handleActionClick = (path, requiresAuth) => {
     const isLoggedIn = !!localStorage.getItem('user');
     if (requiresAuth && !isLoggedIn) {
-      redirectToProfileLogin();
+      redirectToLogin(path);
       return;
     }
     navigate(path);

@@ -393,7 +393,7 @@ const Alumni = () => {
     try {
       let response;
       if (currentAlumni) {
-        response = await alumniService.update(currentAlumni.id, formattedData);
+        response = await alumniService.update(currentAlumni.id, { ...formattedData, expected_updated_at: currentAlumni.updated_at });
       } else {
         response = await alumniService.create(formattedData);
       }

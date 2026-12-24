@@ -29,6 +29,10 @@ import {
 import { Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, ChevronDown, ClipboardCheck, MoreVertical, Users, Video, MapPin, X, FileText, Upload, Trash2, ExternalLink } from 'lucide-react';
 import '../Admin/Dashboard/AdminDashboardPage.css';
 import StatCard from '../../components/StatCard';
+import SupervisionVisits, { VisitTimeFields } from '../../components/SupervisionVisits';
+import { SUPERVISABLE_STATUSES } from '../../utils/supervision';
+
+const EMPTY_APPOINTMENT = { open: false, requestId: null, date: '', startTime: '', endTime: '', hours: '', mode: 'Online', note: '', advisorName: '', advisorId: '' };
 
 const AdvisorSupervisionPage = () => {
     const navigate = useNavigate();
@@ -38,15 +42,9 @@ const AdvisorSupervisionPage = () => {
     const [currentUserId, setCurrentUserId] = useState(null);
     const [departmentAdvisors, setDepartmentAdvisors] = useState([]);
     const [supervisionRows, setSupervisionRows] = useState([]);
-    const [appointmentDialog, setAppointmentDialog] = useState({
-        open: false,
-        requestId: null,
-        date: '',
-        mode: 'Online',
-        note: '',
-        advisorName: '',
-        advisorId: ''
-    });
+    const [appointmentDialog, setAppointmentDialog] = useState(EMPTY_APPOINTMENT);
+    // เปลี่ยนค่าเพื่อโหลดรายการเวลานิเทศใหม่หลังบันทึกนัดรายคน
+    const [visitsVersion, setVisitsVersion] = useState(0);
     const [toast, setToast] = useState({ open: false, message: '', severity: 'success' });
     const [actionMenu, setActionMenu] = useState({ anchor: null, request: null });
 
@@ -106,13 +104,7 @@ const AdvisorSupervisionPage = () => {
     const isAssignedToMe = (request, me) => {
         const appt = request?.supervisionAppointment;
         if (!appt || !me) return false;
-        const assignedId = appt.advisorId ? Number(appt.advisorId) : null;
-        const assignedName = String(appt.advisorName || '').trim();
-        const myName = String(me.name || '').trim();
-        return Boolean(
-            (assignedId && assignedId === Number(me.id)) ||
-            (assignedName && myName && assignedName === myName)
-        );
+        return String(appt.advisorId || '') === String(me.id);
     };
 
     // โหลดรายการนิเทศ + ข้อมูลผู้ใช้สด + รายชื่ออาจารย์ในสาขา ในคำขอชุดเดียว
@@ -147,19 +139,10 @@ const AdvisorSupervisionPage = () => {
         const me = { id: user.id, name: myName, isDepartmentHead: isHead };
 
         const allRequests = reqRes.value.data.data || [];
-        const activeStatuses = [
-                'อนุมัติแล้ว', 'อนุมัติแล้ว (รอออกฝึกงาน)',
-                'รออาจารย์อนุมัติเริ่มฝึกงาน', 'รอแอดมินอนุมัติเริ่มฝึกงาน',
-                'สถานประกอบการตอบรับแล้ว', 'ตอบรับแล้ว',
-                'ออกฝึกงาน', 'กำลังออกฝึกงาน',
-                'สิ้นสุดการฝึกงาน (รอประเมิน)', 'ประเมินเสร็จแล้ว', 'ฝึกงานเสร็จแล้ว',
-                // enum ภาษาอังกฤษที่อาจเจอในฐานข้อมูล
-                'INTERNING', 'IN_PROGRESS', 'TRAINING', 'START_INTERNSHIP', 'APPROVED', 'COMPLETED'
-            ];
         const deptKey = normalizeDept(dept);
         const rows = allRequests.filter((request) => {
             const sameDept = deptKey ? normalizeDept(request.department) === deptKey : true;
-            if (!sameDept || !activeStatuses.includes(request.status)) return false;
+            if (!sameDept || !SUPERVISABLE_STATUSES.includes(request.status)) return false;
             // อาจารย์ทั่วไปเห็นเฉพาะนักศึกษาที่ตนได้รับมอบหมาย, ประธานสาขาเห็นภาพรวมทั้งหมด
             if (!me.isDepartmentHead) return isAssignedToMe(request, me);
             return true;
@@ -196,6 +179,9 @@ const AdvisorSupervisionPage = () => {
             open: true,
             requestId: request.id,
             date: request.supervisionAppointment?.date || '',
+            startTime: request.supervisionAppointment?.startTime || '',
+            endTime: request.supervisionAppointment?.endTime || '',
+            hours: request.supervisionAppointment?.hoursSource === 'manual' ? String(request.supervisionAppointment.hours) : '',
             mode: request.supervisionAppointment?.mode || 'Online',
             note: request.supervisionAppointment?.note || '',
             advisorName: request.supervisionAppointment?.advisorName || '',
@@ -204,15 +190,7 @@ const AdvisorSupervisionPage = () => {
     };
 
     const closeAppointmentDialog = () => {
-        setAppointmentDialog({
-            open: false,
-            requestId: null,
-            date: '',
-            mode: 'Online',
-            note: '',
-            advisorName: '',
-            advisorId: ''
-        });
+        setAppointmentDialog(EMPTY_APPOINTMENT);
     };
 
     const fileToDataUrl = (file) =>
@@ -377,17 +355,9 @@ const AdvisorSupervisionPage = () => {
             const currentReq = supervisionRows.find((r) => r.id === appointmentDialog.requestId);
             const currentDocList = currentReq?.supervisionAppointment?.documents || [];
 
-            // ส่งเฉพาะข้อมูลการนัดหมายตาม Requirement ของอาจารย์ที่ปรึกษา ({ advisor_id, supervision_date, supervision_type, note })
-            await api.patch(`/requests/${appointmentDialog.requestId}/appointment`, {
-                advisor_id: appointmentDialog.advisorId,
-                supervision_date: appointmentDialog.date,
-                supervision_type: appointmentDialog.mode,
-                note: appointmentDialog.note,
-                date: appointmentDialog.date,
-                mode: appointmentDialog.mode,
-                advisorName: appointmentDialog.advisorName,
-                advisorId: appointmentDialog.advisorId
-            });
+            const { date, startTime, endTime, hours, mode, note, advisorId } = appointmentDialog;
+            await api.patch(`/requests/${appointmentDialog.requestId}/appointment`, { date, startTime, endTime, hours, mode, note, advisorId });
+            setVisitsVersion((version) => version + 1);
 
             persistRequests((allRequests) =>
                 allRequests.map((request) =>
@@ -398,6 +368,10 @@ const AdvisorSupervisionPage = () => {
                                     // คงเอกสารแนบและเมทาดาทาการมอบหมายเดิมไว้
                                     ...(request.supervisionAppointment || {}),
                                     date: appointmentDialog.date,
+                                    startTime: appointmentDialog.startTime,
+                                    endTime: appointmentDialog.endTime,
+                                    hours: appointmentDialog.hours === '' ? null : Number(appointmentDialog.hours),
+                                    hoursSource: appointmentDialog.hours === '' ? 'computed' : 'manual',
                                     mode: appointmentDialog.mode,
                                     note: appointmentDialog.note,
                                     advisorName: appointmentDialog.advisorName,
@@ -480,6 +454,16 @@ const AdvisorSupervisionPage = () => {
                             color={item.color}
                         />
                     ))}
+                </Box>
+
+                <Box sx={{ mb: 3 }}>
+                    <SupervisionVisits
+                        key={visitsVersion}
+                        showHours
+                        students={isDepartmentHead ? supervisionRows : []}
+                        advisors={departmentAdvisors}
+                        onChanged={reload}
+                    />
                 </Box>
 
                 <Paper className="content-section" elevation={0} sx={{ width: '100%' }}>
@@ -798,28 +782,23 @@ const AdvisorSupervisionPage = () => {
                         <div>
                             <label className="text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-2">
                                 อาจารย์ผู้รับผิดชอบนิเทศ
-                                {departmentAdvisors.find((a) => (a.name || a.username) === appointmentDialog.advisorName)?.isDepartmentHead && (
+                                {departmentAdvisors.find((a) => a.id === appointmentDialog.advisorId)?.isDepartmentHead && (
                                     <span className="text-[10px] font-semibold text-violet-600 bg-violet-50 border border-violet-100 rounded-full px-2 py-0.5">ประธานสาขา</span>
                                 )}
                             </label>
                             <div className="relative">
                                 <select
-                                    value={appointmentDialog.advisorName}
+                                    value={appointmentDialog.advisorId}
                                     onChange={(event) => {
-                                        const selectedName = event.target.value;
-                                        const found = departmentAdvisors.find((a) => a.name === selectedName || a.username === selectedName);
-                                        setAppointmentDialog((prev) => ({
-                                            ...prev,
-                                            advisorName: selectedName,
-                                            advisorId: found ? found.id : ''
-                                        }));
+                                        const found = departmentAdvisors.find((a) => a.id === event.target.value);
+                                        setAppointmentDialog((prev) => ({ ...prev, advisorId: event.target.value, advisorName: found?.name || '' }));
                                     }}
                                     className="w-full appearance-none h-11 pl-3.5 pr-10 text-base md:text-sm text-slate-700 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-400 transition cursor-pointer"
                                 >
                                     <option value="">— เลือกอาจารย์ผู้นิเทศ —</option>
                                     {departmentAdvisors.map((adv) => (
-                                        <option key={adv.id} value={adv.name || adv.username}>
-                                            {adv.name || adv.username}{adv.isDepartmentHead ? ' (ประธานสาขา)' : ''}
+                                        <option key={adv.id} value={adv.id}>
+                                            {adv.name}{adv.isDepartmentHead ? ' (ประธานสาขา)' : ''}
                                         </option>
                                     ))}
                                 </select>
@@ -829,15 +808,12 @@ const AdvisorSupervisionPage = () => {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label className="text-xs font-semibold text-slate-600 mb-1.5 block">วันที่นิเทศ</label>
-                                <input
-                                    type="date"
-                                    value={appointmentDialog.date}
-                                    min={internshipRange.min || undefined}
-                                    max={internshipRange.max || undefined}
-                                    onChange={(event) => setAppointmentDialog((prev) => ({ ...prev, date: event.target.value }))}
-                                    className="w-full box-border h-11 px-3.5 text-base md:text-sm text-slate-700 bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/15 focus:border-violet-400 transition"
+                            <div className="sm:col-span-2">
+                                <VisitTimeFields
+                                    form={appointmentDialog}
+                                    onChange={(values) => setAppointmentDialog((prev) => ({ ...prev, ...values }))}
+                                    minDate={internshipRange.min || undefined}
+                                    maxDate={internshipRange.max || undefined}
                                 />
                             </div>
                             <div>

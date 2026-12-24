@@ -20,7 +20,7 @@ import {
   Search, HelpCircle, ClipboardList, FilePlus2, Bell, User,
 } from 'lucide-react';
 import MobileNavDrawer from '../../components/MobileNavDrawer';
-import { redirectToProfileLogin } from '../../utils/sso';
+import { redirectToLogin } from '../../utils/sso';
 import NotificationBell from '../../components/NotificationBell';
 import UserProfileMenu from '../../components/UserProfileMenu';
 import UtilityBar from '../../components/UtilityBar';
@@ -359,7 +359,7 @@ const HomePage = () => {
 
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
             {!user ? (
-              <button type="button" onClick={() => redirectToProfileLogin()} className={navButtonClass}>
+              <button type="button" onClick={() => redirectToLogin()} className={navButtonClass}>
                 <span>{navAction.label}</span>
                 <ArrowRightIcon className="w-3.5 h-3.5" />
               </button>
@@ -386,7 +386,7 @@ const HomePage = () => {
         subline={user && normalizedRole === 'student' ? (user.studentId || user.student_id || user.username || '') : ''}
         items={drawerItems}
         onLogout={() => window.dispatchEvent(new CustomEvent('request-logout-confirm'))}
-        onLogin={() => redirectToProfileLogin()}
+        onLogin={() => redirectToLogin()}
       />
 
       <SubNav />

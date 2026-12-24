@@ -42,28 +42,12 @@ const NotificationBell = () => {
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
-  const getAuthToken = () => {
-    try {
-      const rawUser = localStorage.getItem('user');
-      if (rawUser) {
-        const parsed = JSON.parse(rawUser);
-        if (parsed.token) return parsed.token;
-      }
-    } catch (e) {
-      // ignore
-    }
-    return localStorage.getItem('token') || '';
-  };
-
   const loadNotifications = async () => {
-    const token = getAuthToken();
-    if (!token) return;
+    if (!localStorage.getItem('user')) return;
 
     try {
       setLoading(true);
-      const res = await api.get('/notifications', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await api.get('/notifications');
       setNotifications(res.data?.data || []);
     } catch (err) {
       console.error('Failed to load notifications:', err.response?.data?.message || err.message);
@@ -111,12 +95,9 @@ const NotificationBell = () => {
 
   const handleMarkAllRead = async (event) => {
     event?.stopPropagation?.();
-    const token = getAuthToken();
     try {
       await api.patch(
-        '/notifications/read-all',
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
+        '/notifications/read-all'
       );
       setNotifications((prev) => prev.map((item) => ({ ...item, is_read: 1 })));
     } catch (err) {
@@ -126,12 +107,9 @@ const NotificationBell = () => {
 
   const handleNotificationClick = async (notice) => {
     if (!notice.is_read) {
-      const token = getAuthToken();
       try {
         await api.patch(
-          `/notifications/${notice.id}/read`,
-          {},
-          { headers: { Authorization: `Bearer ${token}` } }
+          `/notifications/${notice.id}/read`
         );
         setNotifications((prev) =>
           prev.map((item) => (item.id === notice.id ? { ...item, is_read: 1 } : item))

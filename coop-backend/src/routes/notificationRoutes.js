@@ -17,7 +17,7 @@ const settingsResponse = (prefs) => ({
   line_configured: isLineConfigured(),
   line_oa_add_friend_url: getLineAddFriendUrl() || null,
   // การผูก/ยกเลิกบัญชี LINE ทำที่บัญชีกลางของ lasc-erp ที่เดียว
-  line_link_url: erpUrl('/account/security'),
+  line_link_url: erpUrl('/account'),
 });
 
 // GET /api/notifications/settings — การตั้งค่าแจ้งเตือนของผู้ใช้ปัจจุบัน (ไม่เปิดเผย LINE user id)
