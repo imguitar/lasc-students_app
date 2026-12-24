@@ -15,9 +15,14 @@ import {
 } from '@heroicons/react/24/outline';
 
 const categoryPill = {
+  'ประชาสัมพันธ์': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]',
+  'ฝึกประสบการณ์วิชาชีพ': 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)]',
   'รับสมัคร': 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)]',
   'ประกาศ': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]',
-  'กิจกรรม': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]',
+  'กิจกรรม': 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border border-[var(--coop-info-border)]',
+  'วิชาการ': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]',
+  'ศิษย์เก่า': 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border border-[var(--coop-warning-border)]',
+  'ด่วน': 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)]',
   'ทั่วไป': 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)]',
 };
 
@@ -78,16 +83,22 @@ const AnnouncementDetailPage = () => {
   );
 
   const catClass = categoryPill[news.category] || categoryPill['ทั่วไป'];
-  const dateStr = new Date(news.created_at).toLocaleDateString('th-TH', {
+  const dateSource = news.published_at || news.created_at;
+  const dateStr = dateSource ? new Date(dateSource).toLocaleDateString('th-TH', {
     year: 'numeric', month: 'long', day: 'numeric',
-  });
-  const timeStr = new Date(news.created_at).toLocaleTimeString('th-TH', {
+  }) : '';
+  const timeStr = dateSource ? new Date(dateSource).toLocaleTimeString('th-TH', {
     hour: '2-digit', minute: '2-digit',
-  });
+  }) : '';
   const authorName = news.author && news.author.toLowerCase() !== 'admin'
     ? news.author
     : 'งานฝึกประสบการณ์วิชาชีพ';
-  const attachment = news.attachment_url || news.attachment || null;
+  const coverImage = news.cover_image || news.coverImage || null;
+  const gallery = Array.isArray(news.gallery) ? news.gallery : [];
+  const attachments = Array.isArray(news.attachments) && news.attachments.length > 0
+    ? news.attachments
+    : (news.attachment_url || news.attachment ? [{ url: news.attachment_url || news.attachment, download_url: news.attachment_url || news.attachment, name: (news.attachment_url || news.attachment).split('/').pop() }] : []);
+  const isHtmlContent = typeof news.content === 'string' && /<[a-z][\s\S]*>/i.test(news.content);
 
   return (
     <div className="min-h-screen bg-[var(--coop-surface-nested)]">
@@ -112,10 +123,10 @@ const AnnouncementDetailPage = () => {
         {/* Article Card */}
         <article className="bg-[var(--coop-surface)] rounded-3xl shadow-xl shadow-purple-950/5 border border-[var(--coop-primary-soft-border)] overflow-hidden">
           {/* Cover / Placeholder Banner */}
-          {news.coverImage ? (
+          {coverImage ? (
             <div className="rounded-none overflow-hidden">
               <img
-                src={news.coverImage}
+                src={coverImage}
                 referrerPolicy="no-referrer"
                 alt={news.title}
                 className="w-full h-auto max-h-[480px] object-cover"
@@ -165,36 +176,95 @@ const AnnouncementDetailPage = () => {
               </div>
             </div>
 
-            {/* Body */}
-            <div className="text-[var(--coop-text-secondary)] text-base sm:text-lg leading-relaxed font-normal min-h-[160px] py-4 whitespace-pre-wrap">
-              {news.content ? news.content.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
-                part.match(/(https?:\/\/[^\s]+)/g)
-                  ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-[var(--coop-primary)] hover:text-[var(--coop-primary)] underline underline-offset-2 break-all">{part}</a>
-                  : part
-              ) : null}
-            </div>
+            {/* Summary */}
+            {news.summary && (
+              <p className="mt-4 mb-2 rounded-2xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] px-4 py-3 text-sm sm:text-base font-medium text-[var(--coop-text)] leading-relaxed">
+                {news.summary}
+              </p>
+            )}
 
-            {/* Attachment Card */}
-            {attachment && (
-              <a
-                href={attachment}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-4 rounded-2xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] hover:bg-[var(--coop-primary-soft)] p-5 mt-4 no-underline transition-all"
-              >
-                <div className="w-12 h-12 rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-primary-soft-border)] text-[var(--coop-primary)] flex items-center justify-center shrink-0 shadow-sm">
-                  <DocumentArrowDownIcon className="w-6 h-6" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold text-[var(--coop-text)] group-hover:text-[var(--coop-primary)] transition-colors">
-                    เอกสารแนบประกอบประกาศ
-                  </div>
-                  <div className="text-xs text-[var(--coop-muted)] mt-0.5 truncate">{attachment.split('/').pop()}</div>
-                </div>
-                <span className="shrink-0 text-xs font-bold text-[var(--coop-primary)] bg-[var(--coop-surface)] border border-[var(--coop-primary-soft-border)] group-hover:bg-purple-600 group-hover:text-white group-hover:border-purple-600 px-4 py-2 rounded-xl transition-all">
-                  ดาวน์โหลดเอกสาร (PDF)
-                </span>
-              </a>
+            {/* Body (sanitized HTML from profile-backend or plain text fallback) */}
+            {isHtmlContent ? (
+              <div
+                className="text-[var(--coop-text-secondary)] text-base sm:text-lg leading-relaxed font-normal min-h-[120px] py-4 space-y-3 [&_a]:text-[var(--coop-primary)] [&_a]:underline [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[var(--coop-primary-soft-border)] [&_blockquote]:pl-4 [&_blockquote]:italic"
+                dangerouslySetInnerHTML={{ __html: news.content }}
+              />
+            ) : (
+              <div className="text-[var(--coop-text-secondary)] text-base sm:text-lg leading-relaxed font-normal min-h-[120px] py-4 whitespace-pre-wrap">
+                {news.content ? news.content.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
+                  part.match(/(https?:\/\/[^\s]+)/g)
+                    ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-[var(--coop-primary)] hover:text-[var(--coop-primary)] underline underline-offset-2 break-all">{part}</a>
+                    : part
+                ) : null}
+              </div>
+            )}
+
+            {/* Gallery */}
+            {gallery.length > 0 && (
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                {gallery.map((img, idx) => (
+                  <a
+                    key={img.url || idx}
+                    href={img.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block rounded-2xl overflow-hidden border border-[var(--coop-border)] bg-[var(--coop-surface-nested)]"
+                  >
+                    <img
+                      src={img.url}
+                      alt={img.name || `รูปประกอบ ${idx + 1}`}
+                      className="w-full h-44 object-cover hover:scale-105 transition-transform duration-300"
+                    />
+                  </a>
+                ))}
+              </div>
+            )}
+
+            {/* External CTA link */}
+            {news.external_url && (
+              <div className="mt-5">
+                <a
+                  href={news.external_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[var(--coop-primary)] text-white text-sm font-semibold no-underline hover:opacity-90 transition"
+                >
+                  <LinkIcon className="w-4 h-4" />
+                  <span>{news.cta_label || 'เปิดลิงก์เพิ่มเติม'}</span>
+                </a>
+              </div>
+            )}
+
+            {/* Attachment Cards (mobile download friendly via download_url) */}
+            {attachments.length > 0 && (
+              <div className="mt-5 space-y-3">
+                {attachments.map((file, idx) => {
+                  const href = file.download_url || file.url;
+                  const label = file.name || (file.url || '').split('/').pop() || 'เอกสารแนบ';
+                  return (
+                    <a
+                      key={href || idx}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group flex items-center gap-4 rounded-2xl border border-[var(--coop-primary-soft-border)] bg-[var(--coop-primary-soft)] p-4 sm:p-5 no-underline transition-all"
+                    >
+                      <div className="w-11 h-11 rounded-xl bg-[var(--coop-surface)] border border-[var(--coop-primary-soft-border)] text-[var(--coop-primary)] flex items-center justify-center shrink-0 shadow-sm">
+                        <DocumentArrowDownIcon className="w-6 h-6" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-bold text-[var(--coop-text)] group-hover:text-[var(--coop-primary)] transition-colors truncate">
+                          {label}
+                        </div>
+                        <div className="text-xs text-[var(--coop-muted)] mt-0.5">เอกสารแนบประกอบประกาศ</div>
+                      </div>
+                      <span className="shrink-0 text-xs font-bold text-[var(--coop-primary)] bg-[var(--coop-surface)] border border-[var(--coop-primary-soft-border)] group-hover:bg-[var(--coop-primary)] group-hover:text-white px-3.5 py-2 rounded-xl transition-all">
+                        ดาวน์โหลด
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
             )}
 
             {/* Footer Actions */}
@@ -230,8 +300,8 @@ const AnnouncementDetailPage = () => {
                   onClick={() => navigate(`/news/${item.id}`)}
                   className="group rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface)] hover:border-[var(--coop-primary-soft-border)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer"
                 >
-                  {item.coverImage ? (
-                    <img src={item.coverImage} alt={item.title} referrerPolicy="no-referrer" className="w-full h-32 object-cover" />
+                  {(item.cover_image || item.coverImage) ? (
+                    <img src={item.cover_image || item.coverImage} alt={item.title} referrerPolicy="no-referrer" className="w-full h-32 object-cover" />
                   ) : (
                     <div className="w-full h-32 bg-gradient-to-br from-[var(--coop-primary-soft)] via-[var(--coop-primary-soft)] to-[var(--coop-primary-soft)] flex items-center justify-center text-purple-400">
                       <MegaphoneIcon className="w-8 h-8" />
@@ -243,7 +313,7 @@ const AnnouncementDetailPage = () => {
                         {item.category}
                       </span>
                       <span className="text-[11px] text-[var(--coop-muted)]">
-                        {new Date(item.created_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {new Date(item.published_at || item.created_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </span>
                     </div>
                     <h3 className="m-0 text-sm font-bold text-[var(--coop-text)] group-hover:text-[var(--coop-primary)] line-clamp-2 leading-snug transition-colors">

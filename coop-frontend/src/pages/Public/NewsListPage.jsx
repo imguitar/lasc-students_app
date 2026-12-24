@@ -35,9 +35,14 @@ const ALL_DEPARTMENTS = [
 ];
 
 const categoryPill = {
+  'ประชาสัมพันธ์': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]',
+  'ฝึกประสบการณ์วิชาชีพ': 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)]',
   'รับสมัคร': 'bg-[var(--coop-success-bg)] text-[var(--coop-success)] border border-[var(--coop-success-border)]',
   'ประกาศ': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]',
-  'กิจกรรม': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]',
+  'กิจกรรม': 'bg-[var(--coop-info-bg)] text-[var(--coop-info)] border border-[var(--coop-info-border)]',
+  'วิชาการ': 'bg-[var(--coop-primary-soft)] text-[var(--coop-primary)] border border-[var(--coop-primary-soft-border)]',
+  'ศิษย์เก่า': 'bg-[var(--coop-warning-bg)] text-[var(--coop-warning)] border border-[var(--coop-warning-border)]',
+  'ด่วน': 'bg-[var(--coop-danger-bg)] text-[var(--coop-danger)] border border-[var(--coop-danger-border)]',
   'ทั่วไป': 'bg-[var(--coop-surface-nested)] text-[var(--coop-text-secondary)] border border-[var(--coop-border)]',
 };
 
@@ -79,6 +84,7 @@ const NewsListPage = () => {
     let list = news.filter(n => {
       const matchesSearch = !q
         || (n.title || '').toLowerCase().includes(q)
+        || (n.summary || '').toLowerCase().includes(q)
         || (n.content || '').toLowerCase().includes(q);
       const matchesCategory = category === 'all' || n.category === category;
       const newsDept = normalizeDept(n.department || n.major || '');
@@ -90,10 +96,12 @@ const NewsListPage = () => {
     });
 
     list = [...list].sort((a, b) => {
-      if (sortBy === 'pinned') return (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0);
-      const da = new Date(a.created_at).getTime();
-      const db = new Date(b.created_at).getTime();
-      return sortBy === 'oldest' ? da - db : db - da;
+      const pinDiff = (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0);
+      if (sortBy === 'pinned') return pinDiff;
+      const da = new Date(a.published_at || a.created_at).getTime();
+      const db = new Date(b.published_at || b.created_at).getTime();
+      if (sortBy === 'oldest') return da - db;
+      return pinDiff || (db - da);
     });
 
     return list;
@@ -250,10 +258,10 @@ const NewsListPage = () => {
                     onClick={() => navigate(`/news/${item.id}`)}
                     className="group rounded-2xl border border-[var(--coop-border)] bg-[var(--coop-surface)] hover:border-[var(--coop-primary-soft-border)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer"
                   >
-                    {item.coverImage ? (
+                    {(item.cover_image || item.coverImage) ? (
                       <div className="aspect-[16/9] overflow-hidden">
                         <img
-                          src={item.coverImage}
+                          src={item.cover_image || item.coverImage}
                           alt={item.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
@@ -281,7 +289,7 @@ const NewsListPage = () => {
                       <div className="flex items-center gap-3 text-[11px] text-[var(--coop-muted)]">
                         <span className="inline-flex items-center gap-1">
                           <CalendarIcon className="w-3.5 h-3.5" />
-                          {new Date(item.created_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {new Date(item.published_at || item.created_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <UserCircleIcon className="w-3.5 h-3.5" />
@@ -294,7 +302,7 @@ const NewsListPage = () => {
                       </h3>
 
                       <p className="m-0 line-clamp-2 text-[var(--coop-muted)] text-sm leading-relaxed flex-1">
-                        {item.content}
+                        {item.summary || item.content}
                       </p>
 
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--coop-primary)] group-hover:text-[var(--coop-primary)] mt-1 transition-colors">

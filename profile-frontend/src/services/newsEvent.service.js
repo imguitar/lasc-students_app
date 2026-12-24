@@ -7,6 +7,12 @@ export const newsEventService = {
     return response.data;
   },
 
+  // Get managed news (admin / advisor / staff scope)
+  getManaged: async (params = {}) => {
+    const response = await api.get('/news-events/manage', { params });
+    return response.data;
+  },
+
   // Get single news/event by ID
   getById: async (id) => {
     const response = await api.get(`/news-events/${id}`);

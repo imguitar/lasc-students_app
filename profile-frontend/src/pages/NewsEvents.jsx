@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { newsEventService, uploadService, departmentService, facultyService } from '../services';
+import UnifiedNewsManager from '../components/UnifiedNewsManager';
 import { fileUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ui/use-toast';
@@ -911,6 +912,14 @@ const NewsEvents = () => {
           )}
         </div>
       </div>
+
+      {canManage && (
+        <UnifiedNewsManager
+          canCoop={isAdmin}
+          autoOpenCreate={searchParams.get('manage') === '1'}
+          onChanged={fetchEvents}
+        />
+      )}
 
       {/* Filter and Control Bar */}
       <Card className="border border-purple-100/60 shadow-xs rounded-2xl bg-white p-4">
