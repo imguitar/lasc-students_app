@@ -3,6 +3,7 @@ import { BrowserRouter as Router } from 'react-router-dom';
 import AppRoutes from './AppRoutes';
 import { loadHolidaysFromServer } from './utils/thaiHolidays';
 import { loadSessionUser } from './utils/sso';
+import { clearFromThemeFromUrl } from './utils/themeTransition';
 import { CoopSplashScreen } from './components/CoopSplashScreen';
 import './App.css';
 
@@ -24,20 +25,36 @@ function App() {
     const hasMismatch = (fromTheme === 'light' || fromTheme === 'dark') && fromTheme !== document.documentElement.dataset.theme;
     const minWait = hasMismatch && !reduced ? 700 : 0;
     let timer = null;
+    let settled = false;
     const finish = () => {
-      if (!active) return;
-      delete document.documentElement.dataset.fromTheme;
+      if (!active || settled) return;
+      settled = true;
+      if (timer) window.clearTimeout(timer);
+      clearFromThemeFromUrl();
       setReady(true);
     };
+    // กันหน้าจอค้าง spinner ตลอดไปหากคำขอเช็กเซสชันช้าหรือเกิดข้อผิดพลาด
+    const safetyTimer = window.setTimeout(finish, 6500);
     loadSessionUser()
-      .then(() => {
+      .catch(() => {
+        if (!active) return;
+        localStorage.removeItem('user');
+        // หน้า /login หรือหน้าสาธารณะต้องเปิดต่อได้ ไม่ค้าง spinner
+        if (!window.location.pathname.startsWith('/coop/login')) {
+          setFailed(true);
+        }
+      })
+      .finally(() => {
         if (!active) return;
         const wait = Math.max(0, minWait - (performance.now() - started));
         if (wait > 0) timer = window.setTimeout(finish, wait);
         else finish();
-      })
-      .catch(() => { if (active) setFailed(true); });
-    return () => { active = false; if (timer) window.clearTimeout(timer); };
+      });
+    return () => {
+      active = false;
+      if (timer) window.clearTimeout(timer);
+      window.clearTimeout(safetyTimer);
+    };
   }, []);
 
   // วันหยุดนักขัตฤกษ์จากฐานข้อมูล (ใช้ทั้งปฏิทินและการคำนวณวันทำการ)

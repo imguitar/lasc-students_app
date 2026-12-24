@@ -45,14 +45,17 @@ export const getErpUrl = () => {
  * สิทธิ์จริงตรวจที่ backend ทุกคำขอ
  */
 export const loadSessionUser = async () => {
-  const res = await api.get('/auth/me', { validateStatus: (status) => status === 200 || status === 401 });
+  const res = await api.get('/auth/me', {
+    timeout: 6000,
+    validateStatus: (status) => status === 200 || status === 401,
+  });
   localStorage.removeItem('token');
-  if (res.status === 200) localStorage.setItem('user', JSON.stringify(res.data.user));
+  if (res.status === 200 && res.data?.user) localStorage.setItem('user', JSON.stringify(res.data.user));
   else localStorage.removeItem('user');
 };
 
 /** ออกจากระบบทุกแอปที่ใช้เซสชันนี้ */
-export const logout = async ({ minDelayMs = 0, redirectTo = '/coop/' } = {}) => {
+export const logout = async ({ minDelayMs = 0, redirectTo = '/coop/login' } = {}) => {
   const started = typeof performance === 'undefined' ? 0 : performance.now();
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   try {
@@ -68,6 +71,7 @@ export const logout = async ({ minDelayMs = 0, redirectTo = '/coop/' } = {}) => 
   // hostname เดียวกับ lasc-erp: ล้างเฉพาะของระบบนี้ ห้าม clear() เพราะจะลบฉบับร่างและการตั้งค่าของ ERP
   for (const key of ['user', 'userRole', 'role', 'token']) localStorage.removeItem(key);
   sessionStorage.removeItem(ATTEMPT_KEY);
-  window.location.assign(withFromTheme(redirectTo));
+  leaving = false;
+  window.location.replace(withFromTheme(redirectTo));
   return true;
 };
