@@ -1,5 +1,5 @@
 import api, { API_BASE } from '../api/axios';
-import { getCurrentTheme } from './themeTransition';
+import { getCurrentTheme, withFromTheme } from './themeTransition';
 
 /**
  * เข้าสู่ระบบ/ออกจากระบบกลางของ LASC ERP (บัญชีและเซสชันเดียวกับ ERP และระบบฐานข้อมูลนักศึกษา)
@@ -46,15 +46,22 @@ export const loadSessionUser = async () => {
 };
 
 /** ออกจากระบบทุกแอปที่ใช้เซสชันนี้ */
-export const logout = async () => {
+export const logout = async ({ minDelayMs = 0, redirectTo = '/coop/' } = {}) => {
+  const started = typeof performance === 'undefined' ? 0 : performance.now();
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   try {
     await api.post('/auth/logout');
   } catch (error) {
     alert(error.response?.data?.message || 'ออกจากระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
-    return;
+    return false;
+  }
+  if (minDelayMs > 0 && !reduced) {
+    const wait = Math.max(0, minDelayMs - (performance.now() - started));
+    if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
   }
   // hostname เดียวกับ lasc-erp: ล้างเฉพาะของระบบนี้ ห้าม clear() เพราะจะลบฉบับร่างและการตั้งค่าของ ERP
   for (const key of ['user', 'userRole', 'role', 'token']) localStorage.removeItem(key);
   sessionStorage.removeItem(ATTEMPT_KEY);
-  window.location.assign('/coop/');
+  window.location.assign(withFromTheme(redirectTo));
+  return true;
 };

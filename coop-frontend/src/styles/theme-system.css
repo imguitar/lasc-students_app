@@ -1620,9 +1620,8 @@ html[data-theme="light"] .coop-theme-switch-row:hover {
     background-color: var(--coop-overlay) !important;
   }
   html[data-theme="dark"] body :is(
-    [role="dialog"]:not(.m-drawer),
+    [role="dialog"]:not(.m-drawer):not(.logout-modal-card),
     .modal-content,
-    .logout-modal-card,
     .checkin-modal-card,
     .rec-modal,
     .profile-dropdown-menu,

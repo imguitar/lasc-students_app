@@ -43,15 +43,28 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
   });
   const [open, setOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     const handleExternalLogoutConfirm = () => {
       setOpen(false);
+      setIsLoggingOut(false);
       setIsLogoutModalOpen(true);
     };
     window.addEventListener('request-logout-confirm', handleExternalLogoutConfirm);
     return () => window.removeEventListener('request-logout-confirm', handleExternalLogoutConfirm);
   }, []);
+
+  useEffect(() => {
+    if (!isLogoutModalOpen) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !isLoggingOut) {
+        setIsLogoutModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isLogoutModalOpen, isLoggingOut]);
 
   useEffect(() => {
     if (propUser) {
@@ -91,15 +104,19 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
 
   const handleLogoutClick = () => {
     setOpen(false);
+    setIsLoggingOut(false);
     setIsLogoutModalOpen(true);
   };
 
-  const handleConfirmLogout = () => {
-    setIsLogoutModalOpen(false);
-    logout();
+  const handleConfirmLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    const ok = await logout({ minDelayMs: 900 });
+    if (!ok) setIsLoggingOut(false);
   };
 
   const handleCancelLogout = () => {
+    if (isLoggingOut) return;
     setIsLogoutModalOpen(false);
   };
 
@@ -342,35 +359,77 @@ const UserProfileMenu = ({ user: propUser, compact = false } = {}) => {
         </div>
       )}
 
-      {/* Logout Confirmation Dialog (ธีมโมเดิร์นคลีน ม่วง-ขาว / Rose) — portal ไป body เพื่อไม่ให้ fixed ถูกยึดกับ header ที่มี backdrop-blur */}
+      {/* Logout Confirmation Dialog (รองรับ Light/Dark เต็มรูปแบบ + วงแหวนหมุนคู่แบบ LASC ERP) */}
       {isLogoutModalOpen && createPortal(
         <div className="logout-modal-backdrop" onClick={handleCancelLogout}>
           <div
-            className="logout-modal-card"
+            className={`logout-modal-card${isLoggingOut ? ' is-logging-out' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="logout-modal-title"
+            aria-busy={isLoggingOut}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="logout-modal-accent" aria-hidden="true">
-              <span className="logout-modal-accent-purple" />
-              <span className="logout-modal-accent-gold" />
+            <div className="logout-modal-accent" aria-hidden="true" />
+
+            <div className={`logout-modal-icon-stage${isLoggingOut ? ' is-spinning' : ''}`} aria-hidden="true">
+              {isLoggingOut && (
+                <>
+                  <svg className="logout-modal-orbit logout-modal-orbit-outer" viewBox="0 0 120 120" focusable="false">
+                    <defs>
+                      <linearGradient id="logout-arc-outer" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" className="logout-arc-stop-a" />
+                        <stop offset="55%" className="logout-arc-stop-b" />
+                        <stop offset="100%" className="logout-arc-stop-c" />
+                      </linearGradient>
+                    </defs>
+                    <circle className="logout-modal-track" cx="60" cy="60" r="54" />
+                    <circle className="logout-modal-arc" cx="60" cy="60" r="54" stroke="url(#logout-arc-outer)" pathLength="100" strokeDasharray="30 70" />
+                  </svg>
+                  <svg className="logout-modal-orbit logout-modal-orbit-inner" viewBox="0 0 120 120" focusable="false">
+                    <defs>
+                      <linearGradient id="logout-arc-inner" x1="1" y1="0" x2="0" y2="1">
+                        <stop offset="0%" className="logout-arc-stop-a" />
+                        <stop offset="60%" className="logout-arc-stop-b" />
+                        <stop offset="100%" className="logout-arc-stop-c" />
+                      </linearGradient>
+                    </defs>
+                    <circle className="logout-modal-track" cx="60" cy="60" r="43" />
+                    <circle className="logout-modal-arc" cx="60" cy="60" r="43" stroke="url(#logout-arc-inner)" pathLength="100" strokeDasharray="20 80" />
+                  </svg>
+                </>
+              )}
+              <div className="logout-modal-icon">
+                <LogOut className="w-6 h-6" strokeWidth={2.1} />
+              </div>
             </div>
 
-            <div className="logout-modal-icon" aria-hidden="true">
-              <LogOut className="w-6 h-6" strokeWidth={2.2} />
-            </div>
-
-            <h3 id="logout-modal-title" className="logout-modal-title">ยืนยันการออกจากระบบ</h3>
-            <p className="logout-modal-desc">คุณต้องการออกจากระบบการฝึกประสบการณ์วิชาชีพใช่หรือไม่?</p>
+            <h3 id="logout-modal-title" className="logout-modal-title">
+              {isLoggingOut ? 'กำลังออกจากระบบ...' : 'ยืนยันการออกจากระบบ'}
+            </h3>
+            <p className="logout-modal-desc" role={isLoggingOut ? 'status' : undefined}>
+              {isLoggingOut
+                ? 'กรุณารอสักครู่ ระบบกำลังล้างเซสชันของคุณ'
+                : 'คุณต้องการออกจากระบบการฝึกประสบการณ์วิชาชีพใช่หรือไม่?'}
+            </p>
 
             <div className="logout-modal-actions">
-              <button type="button" onClick={handleCancelLogout} className="logout-btn-cancel">
+              <button
+                type="button"
+                onClick={handleCancelLogout}
+                disabled={isLoggingOut}
+                className="logout-btn-cancel"
+              >
                 ยกเลิก
               </button>
-              <button type="button" onClick={handleConfirmLogout} className="logout-btn-confirm">
-                <LogOut className="w-4 h-4" strokeWidth={2.2} />
-                <span>ออกจากระบบ</span>
+              <button
+                type="button"
+                onClick={handleConfirmLogout}
+                disabled={isLoggingOut}
+                className="logout-btn-confirm"
+              >
+                <LogOut className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
+                <span>{isLoggingOut ? 'กำลังออก...' : 'ออกจากระบบ'}</span>
               </button>
             </div>
           </div>
