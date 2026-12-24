@@ -13,22 +13,26 @@ function App() {
   const [ready, setReady] = useState(isPublicPage);
   const [failed, setFailed] = useState(false);
 
-  // ลบ flag กันกระพริบตอนโหลดครั้งแรกหลัง React mount เสร็จ
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      document.documentElement.classList.remove('coop-no-transition');
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  // หน้าต่าง ๆ อ่านผู้ใช้จาก localStorage ตั้งแต่ render แรก จึงรอผลเซสชันก่อน (ไม่หน่วงเวลาเทียม)
+  // หน้าต่าง ๆ อ่านผู้ใช้จาก localStorage ตั้งแต่ render แรก จึงรอผลเซสชันก่อน
+  // หากข้ามระบบด้วยธีมที่ต่างกัน (from_theme != data-theme) ให้รอแอนิเมชัน cross-fade (650ms) จบก่อนเข้าหน้าแอป
   useEffect(() => {
     if (isPublicPage()) return undefined;
     let active = true;
+    const started = performance.now();
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const fromTheme = document.documentElement.dataset.fromTheme;
+    const hasMismatch = (fromTheme === 'light' || fromTheme === 'dark') && fromTheme !== document.documentElement.dataset.theme;
+    const minWait = hasMismatch && !reduced ? 900 : 0;
+    let timer = null;
     loadSessionUser()
-      .then(() => { if (active) setReady(true); })
+      .then(() => {
+        if (!active) return;
+        const wait = Math.max(0, minWait - (performance.now() - started));
+        if (wait > 0) timer = window.setTimeout(() => { if (active) setReady(true); }, wait);
+        else setReady(true);
+      })
       .catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
+    return () => { active = false; if (timer) window.clearTimeout(timer); };
   }, []);
 
   // วันหยุดนักขัตฤกษ์จากฐานข้อมูล (ใช้ทั้งปฏิทินและการคำนวณวันทำการ)
