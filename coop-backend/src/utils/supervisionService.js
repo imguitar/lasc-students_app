@@ -1,5 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const pool = require('../config/db');
+const { COOP_USERS } = require('../config/sources');
 const { createNotification, findUserIdByUsername } = require('./notificationService');
 
 /**
@@ -70,7 +71,7 @@ const parseVisit = (body = {}) => {
 const withAdvisor = async (db, visit) => {
   if (!visit.advisor_account_id) return visit;
   const [rows] = await db.query(
-    `SELECT a.person_id, btrim(concat_ws(' ', u.first_name, u.last_name)) AS name FROM student_app.users u JOIN iam.accounts a ON a.id = u.id
+    `SELECT a.person_id, btrim(concat_ws(' ', u.first_name, u.last_name)) AS name FROM ${COOP_USERS} u JOIN iam.accounts a ON a.id = u.id
      WHERE u.id = $1 AND u.is_active AND u.role IN ('admin', 'advisor')`,
     [visit.advisor_account_id]
   );

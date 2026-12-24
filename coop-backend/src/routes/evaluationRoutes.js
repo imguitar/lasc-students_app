@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const { numbered } = pool;
-const { EVALUATION_ROUNDS, REQUESTS, EVALUATIONS, ADVISOR_EVALUATIONS, HAS_EVALUATIONS } = require('../config/sources');
+const { EVALUATION_ROUNDS, REQUESTS, EVALUATIONS, ADVISOR_EVALUATIONS, HAS_EVALUATIONS, COOP_USERS } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
 const { parseRequestRow, requireNumericId, sendError } = require('../utils/helpers');
 const { sendCompanyEvaluationEmail } = require('../utils/emailService');
@@ -192,7 +192,7 @@ router.post('/public/evaluate/:requestId', requireEvaluationToken('requestId'), 
       // 2) อีเมลถึง ADMIN_EMAIL + อีเมล admin ทุกคนในระบบ
       const adminEmails = new Set();
       if (process.env.ADMIN_EMAIL) adminEmails.add(process.env.ADMIN_EMAIL.trim());
-      const [adminRows] = await pool.query(`SELECT email FROM student_app.users WHERE role = 'admin' AND is_active AND email IS NOT NULL AND email != ''`);
+      const [adminRows] = await pool.query(`SELECT email FROM ${COOP_USERS} u WHERE role = 'admin' AND is_active AND email IS NOT NULL AND email != ''`);
       adminRows.forEach((r) => r.email && adminEmails.add(String(r.email).trim()));
 
       for (const adminEmail of adminEmails) {

@@ -12,7 +12,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["public", "student_app", "notification"]
+  schemas  = ["public", "student_app", "notification", "profile"]
 }
 
 // ==========================================
@@ -86,6 +86,7 @@ model Profile {
   faculty           Faculty?     @relation(fields: [faculty_id], references: [id])
   department        Department?  @relation("DepartmentMembers", fields: [department_id], references: [id])
   headOfDepartments Department[] @relation("DepartmentHead")
+  user              User?        @relation(fields: [account_id], references: [id])
 
   // Resume / Portfolio
   addresses         StudentAddress[]
@@ -232,12 +233,13 @@ model User {
   createdAt  DateTime @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime @map("updated_at") @db.Timestamptz(6)
 
+  profile            Profile?
   newsEvents         NewsEvent[]
   promotionBatches   PromotionBatch[]
   emailNotifications EventEmailNotification[]
 
   @@map("users")
-  @@schema("student_app")
+  @@schema("profile")
 }
 
 model StudentAddress {

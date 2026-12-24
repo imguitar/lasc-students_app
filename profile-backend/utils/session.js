@@ -36,7 +36,7 @@ const findSessionUser = async (token) => {
   const [row] = await prisma.$queryRaw`
     SELECT u.id, u.username, u.email, u.role, u.is_active AS "isActive", u.student_id, u.person_id,
       u.created_at AS "createdAt", u.updated_at AS "updatedAt", s.updated_at < now() - interval '1 hour' AS stale
-    FROM iam.sessions s JOIN student_app.users u ON u.id = s.user_id
+    FROM iam.sessions s JOIN profile.users u ON u.id = s.user_id
     WHERE s.token = ${token} AND s.expires_at > now() AND u.is_active`;
   if (!row) return null;
   const { stale, ...user } = row;

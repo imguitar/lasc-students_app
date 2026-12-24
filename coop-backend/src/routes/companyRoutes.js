@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
-const { REQUESTS, RELOCATIONS, COMPANIES } = require('../config/sources');
+const { REQUESTS, RELOCATIONS, COMPANIES, COOP_USERS } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
 const { normalizeCompanyName, addCompanyEntry, numericIds, requireNumericId } = require('../utils/helpers');
 
@@ -466,7 +466,7 @@ router.get('/contact', async (req, res) => {
     }
 
     const [rows] = await pool.query(
-      "SELECT username, email, phone, first_name AS firstname, last_name AS lastname FROM student_app.users WHERE role = 'admin' AND is_active ORDER BY created_at, id LIMIT 1"
+      `SELECT username, email, phone, first_name AS firstname, last_name AS lastname FROM ${COOP_USERS} u WHERE role = 'admin' AND is_active ORDER BY created_at, id LIMIT 1`
     );
 
     if (rows.length > 0) {

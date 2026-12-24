@@ -3,6 +3,7 @@ const path = require('path');
 const nodemailer = require('nodemailer');
 const { google } = require('googleapis');
 const pool = require('../config/db');
+const { COOP_USERS } = require('../config/sources');
 const { dispatchByRecipientEmail } = require('./notificationDispatcher');
 
 const GMAIL_USER = process.env.GMAIL_USER;
@@ -554,7 +555,7 @@ const findStudentEmail = async (studentId) => {
   const fallback = `stu${studentId}@sskru.ac.th`;
   try {
     const [rows] = await pool.query(
-      'SELECT email FROM student_app.users WHERE student_code = $1 LIMIT 1',
+      `SELECT email FROM ${COOP_USERS} u WHERE student_code = $1 LIMIT 1`,
       [String(studentId)]
     );
     const email = rows[0]?.email || null;
@@ -838,7 +839,7 @@ const findAdminEmails = async () => {
   if (process.env.ADMIN_EMAIL) emails.add(process.env.ADMIN_EMAIL.trim());
   try {
     const [rows] = await pool.query(
-      `SELECT email FROM student_app.users WHERE role = 'admin' AND is_active AND email IS NOT NULL AND email != ''`
+      `SELECT email FROM ${COOP_USERS} u WHERE role = 'admin' AND is_active AND email IS NOT NULL AND email != ''`
     );
     rows.forEach((r) => r.email && emails.add(String(r.email).trim()));
   } catch (err) {
@@ -851,7 +852,7 @@ const findAdminEmails = async () => {
 const findAdvisorEmails = async (department) => {
   try {
     const [rows] = await pool.query(
-      `SELECT email FROM student_app.users
+      `SELECT email FROM ${COOP_USERS} u
        WHERE role = 'advisor' AND is_active AND email IS NOT NULL AND email != ''
          AND (department_name IS NULL OR department_name = $1)`,
       [department || '']

@@ -67,11 +67,26 @@ const COMPANIES = `(SELECT id, name, business_type AS "businessType", address, p
 
 const ANNOUNCEMENTS = `(SELECT id, title, content, category, cover_image AS "coverImage", link_url, is_pinned, is_active, author, created_at, updated_at FROM coop.announcements)`;
 
-// บัญชีกลางของ lasc-erp (iam.accounts + core.persons + public.students) — บทบาทคำนวณจากสิทธิ์จริงใน ERP
+// บัญชีกลางของ lasc-erp (student_app.users) โดยคง view กลางไว้เหมือนเดิมเพื่อไม่ให้กระทบ ERP และ profile
+// แต่สำหรับ coop จะยึด role จากตาราง coop.staff_roles (active = revoked_at IS NULL) เป็นหลัก
+// หากเป็นผู้ถือสิทธิ์ admin ของ ERP แต่ไม่มีแถว active ใน coop.staff_roles ให้เป็น 'advisor' ใน coop
+const COOP_USERS = `(SELECT su.id, su.username, su.email, su.is_active, su.created_at, su.updated_at, su.person_id,
+    su.student_id, su.student_code, su.student_status, su.prefix, su.first_name, su.last_name,
+    su.phone, su.address, su.avatar_url,
+    CASE
+      WHEN su.role IN ('student', 'alumni') THEN su.role
+      WHEN sr.role IS NOT NULL THEN sr.role
+      WHEN su.role = 'admin' THEN 'advisor'
+      ELSE su.role
+    END AS role,
+    su.organization_id, su.department_id, su.department_name, su.is_program_chair, su.chair_department_name, su.student_updated_at
+  FROM student_app.users su
+  LEFT JOIN coop.staff_roles sr ON sr.account_id = su.id AND sr.revoked_at IS NULL)`;
+
 const USERS = `(SELECT id, username, email, role, is_active AS "isActive", created_at AS "createdAt", updated_at AS "updatedAt", student_id, student_code AS "studentId", student_code AS profile_id,
     first_name AS firstname, last_name AS lastname, phone, address, avatar_url AS avatar, department_id, department_name AS department, organization_id,
-    prefix, student_status, student_updated_at, is_program_chair AS "isDepartmentHead", chair_department_name AS "headOfDepartment" FROM student_app.users)`;
+    prefix, student_status, student_updated_at, is_program_chair AS "isDepartmentHead", chair_department_name AS "headOfDepartment" FROM ${COOP_USERS} coop_u)`;
 
 module.exports = {
-  ANNOUNCEMENTS, USERS, APPOINTMENT, REQUESTS, HAS_EVALUATIONS, CHECKINS, PAYMENTS, EVALUATIONS, ADVISOR_EVALUATIONS, EVALUATION_ROUNDS, INTERNSHIP_ROUNDS, RELOCATIONS, COMPANIES, range,
+  ANNOUNCEMENTS, COOP_USERS, USERS, APPOINTMENT, REQUESTS, HAS_EVALUATIONS, CHECKINS, PAYMENTS, EVALUATIONS, ADVISOR_EVALUATIONS, EVALUATION_ROUNDS, INTERNSHIP_ROUNDS, RELOCATIONS, COMPANIES, range,
 };
