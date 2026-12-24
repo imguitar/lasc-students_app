@@ -526,7 +526,7 @@ const AllRequestsOverviewPage = () => {
       setEvalLinkModal((prev) => ({
         ...prev,
         loading: false,
-        link: `${base}/public/evaluate/${request.id}`,
+        link: d.url ? `${base}/public/evaluate/${request.id}${new URL(d.url).search}` : '',
         recipientEmail: d.recipientEmail || '',
         evaluated: Boolean(d.evaluated),
         endDate: d.internshipEndDate || '',

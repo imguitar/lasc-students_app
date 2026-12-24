@@ -199,6 +199,29 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     assert.equal(audited, 2);
   });
 
+  test('ห้ามยืนยันชั่วโมงนิเทศของตัวเอง แต่ยืนยันของอาจารย์คนอื่นได้', async () => {
+    const book = async (advisor, date) => (await ok(201, 'POST', '/supervisions', 'chair', { requestIds: [requests.s1], date, startTime: '09:00', endTime: '12:00', mode: 'Onsite', advisorId: users[advisor].id })).data[0].id;
+    const status = (code, id, as, value) => ok(code, 'PATCH', `/supervisions/${id}/status`, as, { status: value });
+    const own = await book('chair', day(-2));
+    await status(403, own, 'chair', 'approved');
+    await ok(403, 'PATCH', `/supervisions/${own}/status`, 'chair', { status: 'approved', applyToGroup: true });
+    const shown = (await ok(200, 'GET', '/supervisions', 'chair')).data.find((visit) => visit.id === own);
+    assert.deepEqual([shown.status, shown.canManage, shown.canConfirm], ['scheduled', true, false]);
+    await ok(200, 'PATCH', `/supervisions/${own}`, 'chair', { hours: 2 }); // ก่อนยืนยันยังแก้ของตัวเองได้
+    await status(200, own, 'admin', 'approved');
+    await ok(403, 'PATCH', `/supervisions/${own}`, 'chair', { hours: 9 }); // แก้หลังยืนยัน = ยืนยันค่าใหม่เอง
+    assert.equal((await ok(200, 'GET', '/supervisions/hours', 'chair')).data.hours, 2);
+
+    const other = await book('advisor', day(-1));
+    await status(200, other, 'chair', 'approved');
+    await ok(403, 'PATCH', `/supervisions/${other}`, 'chair', { advisorId: users.chair.id }); // โอนรายการที่ยืนยันแล้วมาเป็นของตัวเอง
+    const byAdmin = await book('admin', day(0));
+    await status(403, byAdmin, 'admin', 'approved');
+    await status(200, byAdmin, 'chair', 'approved');
+    await assert.rejects(pool.query('UPDATE coop.supervisions SET confirmed_by_account_id = advisor_account_id WHERE id = $1', [byAdmin]), /supervisions_not_self_confirmed/);
+    for (const id of [own, other, byAdmin]) { await status(200, id, 'admin', 'scheduled'); await status(200, id, 'admin', 'cancelled'); }
+  });
+
   test('หน้าเดิมยังนัดนิเทศผ่านคำร้องได้ และแนบ/ลบเอกสารนิเทศได้', async () => {
     const path = `/requests/${requests.s3}`;
     await ok(400, 'PATCH', `${path}/appointment`, 'admin', { advisorId: users.other.id });
@@ -222,10 +245,33 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     assert.equal((await ok(200, 'GET', '/evaluation-rounds/active')).data.title, 'รอบทดสอบ 2');
     await ok(200, 'GET', '/evaluation-rounds');
     const company = { studentId: users.s3.code, evaluatorName: 'ผู้ประเมิน สมมติ', q1: 5, q2: 4, hireFuture: 'รับ', overallScore: 90, strengths: 'ดี' };
-    await ok(400, 'POST', `/public/evaluate/${id}`, null, company); // ยังไม่ถึงวันสิ้นสุดฝึกงาน
+    const linkOf = async (request) => new URL((await ok(200, 'GET', `/admin/requests/${request}/evaluation-link`, 'admin')).data.url);
+    const link = await linkOf(id);
+    const otherToken = (await linkOf(requests.s1)).searchParams.get('token');
+    const token = link.searchParams.get('token');
+    assert.ok(link.pathname.endsWith(`/public/evaluate/${id}`) && token.length >= 43 && token !== otherToken);
+    assert.equal((await linkOf(id)).href, link.href); // เปิดดูซ้ำต้องไม่ทำให้ลิงก์ที่ส่งไปแล้วใช้ไม่ได้
+    const read = (suffix = '', request = id) => `/public/evaluate/request/${request}${suffix}`;
+    const send = (suffix = '', request = id) => `/public/evaluate/${request}${suffix}`;
+    for (const [method, path] of [['GET', read], ['POST', send]]) {
+      const body = method === 'POST' ? company : undefined;
+      for (const missing of ['', '?token=']) await ok(401, method, path(missing), null, body);
+      for (const wrong of ['?token=wrong', `?token=${otherToken}`, `?token=${token}x`, `?token=${token}&token=${token}`]) await ok(403, method, path(wrong), null, body);
+      await ok(403, method, path(`?token=${token}`, 999999), null, body); // เลขคำร้องที่ไม่มีต้องตอบเหมือน token ผิด
+      await ok(401, method, path(), 'admin', body); // เข้าสู่ระบบอยู่ก็ยังต้องใช้ลิงก์เต็ม
+    }
+    for (const as of ['s3', 'other', 'chair']) await ok(403, 'GET', `/admin/requests/${id}/evaluation-link`, as);
+    for (const as of ['s3', 'other', 'admin']) assert.ok(!JSON.stringify(await ok(200, 'GET', `/requests/${id}`, as)).includes(token));
+    const logged = []; const print = console.log; console.log = (...args) => logged.push(args.join(' '));
+    try { await call('POST', `/admin/requests/${id}/evaluation-link/resend`, 'admin', { email: 'mentor@example.test' }); } finally { console.log = print; }
+    assert.ok(logged.join().includes('token=***') && !logged.join().includes(token));
+    await ok(400, 'POST', send(`?token=${token}`), null, company); // ยังไม่ถึงวันสิ้นสุดฝึกงาน
     await ok(200, 'PATCH', `/requests/${id}/internship-period`, 'admin', { startDate: day(-30), endDate: day(0), internship_start_date: day(-30), internship_end_date: day(0) });
-    await ok(200, 'GET', `/public/evaluate/request/${id}`);
-    await ok(201, 'POST', `/public/evaluate/${id}`, null, company);
+    const { data: form } = await ok(200, 'GET', read(`?token=${token}`));
+    assert.deepEqual([form.studentId, form.internship_end_date, Object.keys(form.details)], [users.s3.code, day(0), ['endDate']]);
+    const sent = await Promise.all([1, 2].map(() => call('POST', send(`?token=${token}`), null, company)));
+    assert.deepEqual(sent.map((res) => res.status).sort(), [201, 409]); // กดส่งซ้ำพร้อมกันบันทึกครั้งเดียว
+    assert.equal((await ok(200, 'GET', read(`?token=${token}`))).evaluated, true);
     await ok(403, 'GET', `/evaluations/request/${id}`, 's3');
     await ok(200, 'GET', `/evaluations/request/${id}`, 'other');
     await ok(403, 'POST', `/advisor-evaluations/request/${id}`, 'advisor', { c1: 5 });

@@ -127,8 +127,8 @@ npm start
 - `PATCH /api/payments/:id/reject` — ปฏิเสธสลิปชำระเงิน (Admin)
 
 ### 📊 Evaluations (การประเมินผล)
-- `GET /api/public/evaluate/request/:id` — ข้อมูลคำร้องสำหรับแบบประเมินบริษัท (Public)
-- `POST /api/public/evaluate/:id` — บันทึกแบบประเมินจากบริษัท (Public)
+- `GET /api/public/evaluate/request/:id?token=` — ข้อมูลคำร้องสำหรับแบบประเมินบริษัท (ไม่ต้องมีบัญชี แต่ต้องมี token ของลิงก์)
+- `POST /api/public/evaluate/:id?token=` — บันทึกแบบประเมินจากบริษัท (ไม่ต้องมีบัญชี แต่ต้องมี token ของลิงก์)
 - `GET /api/advisor-evaluations/request/:id` — ดึงแบบประเมินของอาจารย์
 - `POST /api/advisor-evaluations/request/:id` — บันทึกแบบประเมินของอาจารย์
 - `GET /api/evaluations/analytics` — รายงานสรุปคะแนนประเมินและสถิติการรับเข้าทำงาน (Admin)

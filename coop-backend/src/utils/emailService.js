@@ -7,13 +7,8 @@ const {
   buildCompanyEvaluationRequestHtml,
 } = require('./mailer');
 
-// สร้างลิงก์แบบประเมิน — อ่านจาก env เสมอ ไม่ hardcode localhost ในโค้ดจริง
-// รองรับทั้ง FRONTEND_URL=https://domain.com (ไม่มี /coop) และ COOP_PUBLIC_URL=https://domain.com/coop
-const buildEvaluationUrl = (requestId) => {
-  let base = (process.env.COOP_PUBLIC_URL || process.env.FRONTEND_URL || 'http://localhost:5173/coop').replace(/\/+$/, '');
-  if (!base.endsWith('/coop')) base += '/coop';
-  return `${base}/public/evaluate/${requestId}`;
-};
+// ลิงก์มี token ของผู้ประเมิน จึงห้ามเขียนลง log
+const withoutToken = (url) => String(url || '').replace(/\?.*$/, '?token=***');
 
 /**
  * ส่งลิงก์แบบประเมินให้ผู้ประเมินฝั่งสถานประกอบการ
@@ -27,7 +22,7 @@ const sendCompanyEvaluationEmail = async ({ to, studentName, studentId, companyN
   const url = evaluationUrl || evalUrl;
   const provider = getEmailProvider() || 'auto';
   console.log('[EmailService] sendCompanyEvaluationEmail called →', JSON.stringify({
-    to, studentName, studentId, companyName, advisorName, startDate, endDate, evaluationUrl: url,
+    to, studentName, studentId, companyName, advisorName, startDate, endDate, evaluationUrl: withoutToken(url),
     provider, smtpConfigured: isSmtpConfigured(), gmailConfigured: isGmailConfigured(),
   }));
 
@@ -65,7 +60,7 @@ const sendCompanyEvaluationEmail = async ({ to, studentName, studentId, companyN
   console.log('[EmailService] ยังไม่ได้ตั้งค่า SMTP/Gmail — ไม่ได้ส่งอีเมลจริง');
   console.log(`ผู้รับ: ${to}`);
   console.log(`หัวข้อ: ${subject}`);
-  console.log(`ลิงก์แบบประเมิน: ${url}`);
+  console.log(`ลิงก์แบบประเมิน: ${withoutToken(url)} (คัดลอกลิงก์เต็มได้จากหน้าคำร้องของผู้ดูแลระบบ)`);
   console.log('================================================================');
 
   return { success: false, simulated: true, reason: 'mail_not_configured', to, evalUrl: url };
@@ -78,6 +73,5 @@ const sendEvaluationEmail = ({ to, studentName, companyName, evalUrl }) =>
 module.exports = {
   sendCompanyEvaluationEmail,
   sendEvaluationEmail,
-  buildEvaluationUrl,
   isSmtpConfigured,
 };

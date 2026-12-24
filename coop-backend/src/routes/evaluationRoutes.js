@@ -5,7 +5,8 @@ const { numbered } = pool;
 const { EVALUATION_ROUNDS, REQUESTS, EVALUATIONS, ADVISOR_EVALUATIONS, HAS_EVALUATIONS } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
 const { parseRequestRow, requireNumericId, sendError } = require('../utils/helpers');
-const { sendCompanyEvaluationEmail, buildEvaluationUrl } = require('../utils/emailService');
+const { sendCompanyEvaluationEmail } = require('../utils/emailService');
+const { buildEvaluationUrl, requireEvaluationToken } = require('../utils/evaluationLinkService');
 const { sendAdminEvaluationAlertEmail, sendStudentEvaluationNoticeEmail, findStudentEmail, notifyStudentStatusChange } = require('../utils/mailer');
 const { createNotification, findUserIdByUsername, findUserIdsByRole } = require('../utils/notificationService');
 const { LATEST_COMPLETED_RELOC_JOIN } = require('../utils/activeCompany');
@@ -73,8 +74,8 @@ const maybeMarkInternshipCompleted = async (requestId) => {
 // Company Evaluations (Public & Analytics)
 // =============================================
 
-// GET /api/public/evaluate/request/:id
-router.get('/public/evaluate/request/:id', async (req, res) => {
+// GET /api/public/evaluate/request/:id?token=
+router.get('/public/evaluate/request/:id', requireEvaluationToken('id'), async (req, res) => {
   try {
     const closed = await checkEvaluationRoundClosed();
     if (closed) {
@@ -88,14 +89,16 @@ router.get('/public/evaluate/request/:id', async (req, res) => {
     if (evalRows.length > 0) {
       return res.json({ success: true, evaluated: true, message: 'นักศึกษาคนนี้ได้รับการประเมินแล้ว' });
     }
-    res.json({ success: true, evaluated: false, data: parseRequestRow(rows[0]) });
+    // ส่งเฉพาะที่แบบประเมินแสดง: แถวเต็มมีเบอร์โทร ที่อยู่ และ token ของลิงก์อื่น
+    const { id, studentId, studentName, company, position, internship_start_date, internship_end_date, details } = parseRequestRow(rows[0]);
+    res.json({ success: true, evaluated: false, data: { id, studentId, studentName, company, position, internship_start_date, internship_end_date, details: { endDate: details?.endDate || null } } });
   } catch (error) {
     sendError(res, error);
   }
 });
 
-// POST /api/public/evaluate/:requestId
-router.post('/public/evaluate/:requestId', async (req, res) => {
+// POST /api/public/evaluate/:requestId?token=
+router.post('/public/evaluate/:requestId', requireEvaluationToken('requestId'), async (req, res) => {
   try {
     // ปิดกั้นที่ฝั่งเซิร์ฟเวอร์ด้วย ไม่ใช่แค่ซ่อนหน้าจอ
     const closed = await checkEvaluationRoundClosed();
@@ -135,18 +138,26 @@ router.post('/public/evaluate/:requestId', async (req, res) => {
       strengths, improvements, hireFuture, overallScore, projectUsage, otherComments, signature
     } = req.body;
 
-    await pool.query(
-      `INSERT INTO coop.company_evaluations (
-        internship_id, evaluator_name, evaluator_position, evaluator_department,
-        q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20,
-        strengths, improvements, hire_future, overall_score, project_usage, other_comments, signature
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)`,
-      [
-        reqId, evaluatorName, evaluatorPosition, evaluatorDepartment,
-        q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20,
-        strengths, improvements, hireFuture, overallScore, projectUsage, otherComments, signature || null
-      ]
-    );
+    const saved = await pool.transaction(async (db) => {
+      // ล็อกลิงก์ก่อน เพื่อให้กดส่งซ้ำพร้อมกันบันทึกได้ครั้งเดียว
+      await db.query('SELECT 1 FROM coop.evaluation_links WHERE internship_id = $1 FOR UPDATE', [reqId]);
+      const [done] = await db.query('SELECT 1 FROM coop.company_evaluations WHERE internship_id = $1 LIMIT 1', [reqId]);
+      if (done.length) return false;
+      await db.query(
+        `INSERT INTO coop.company_evaluations (
+          internship_id, evaluator_name, evaluator_position, evaluator_department,
+          q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20,
+          strengths, improvements, hire_future, overall_score, project_usage, other_comments, signature
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)`,
+        [
+          reqId, evaluatorName, evaluatorPosition, evaluatorDepartment,
+          q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20,
+          strengths, improvements, hireFuture, overallScore, projectUsage, otherComments, signature || null
+        ]
+      );
+      return true;
+    });
+    if (!saved) return res.status(409).json({ success: false, message: 'นักศึกษาคนนี้ได้รับการประเมินแล้ว' });
 
     // ถ้าอาจารย์นิเทศประเมินไว้แล้ว → ครบ 2 ฝ่าย ปิดงานเป็น "ฝึกงานเสร็จแล้ว" ทันที
     const bothEvaluated = await maybeMarkInternshipCompleted(reqId);
@@ -452,7 +463,7 @@ router.post('/advisor-evaluations/request/:requestId', authenticate, async (req,
             advisorName,
             startDate: fmtThai(startDateRaw),
             endDate: fmtThai(endDateRaw),
-            evaluationUrl: buildEvaluationUrl(reqId),
+            evaluationUrl: await buildEvaluationUrl(reqId),
           });
 
           emailSent = result.success && !result.simulated;
@@ -555,7 +566,7 @@ const parseDetails = (raw) => {
 const resolveEvaluatorRecipient = (reqItem, detailsObj) =>
   reqItem.evaluator_email || detailsObj.evaluatorEmail || reqItem.company_email || detailsObj.contactEmail || null;
 
-// GET /api/admin/requests/:id/evaluation-link — ลิงก์แบบประเมินเป็นแบบ public ผูกกับเลขคำร้อง ไม่มี token แยก
+// GET /api/admin/requests/:id/evaluation-link — ลิงก์แบบประเมินพร้อม token (เปิดได้โดยไม่ต้องมีบัญชี จึงให้เฉพาะผู้ดูแลระบบเห็น)
 router.get('/admin/requests/:id/evaluation-link', authenticate, authorize('admin'), async (req, res) => {
   try {
     const [rows] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
@@ -570,7 +581,7 @@ router.get('/admin/requests/:id/evaluation-link', authenticate, authorize('admin
       success: true,
       data: {
         requestId: reqItem.id,
-        url: buildEvaluationUrl(reqItem.id),
+        url: await buildEvaluationUrl(reqItem.id),
         recipientEmail: resolveEvaluatorRecipient(reqItem, detailsObj),
         evaluated: evalRows.length > 0,
         internshipEndDate: reqItem.internship_end_date || detailsObj.endDate || null,
@@ -609,7 +620,7 @@ router.post('/admin/requests/:id/evaluation-link/resend', authenticate, authoriz
       companyName: reqItem.company,
       startDate: fmtThai(reqItem.internship_start_date || detailsObj.startDate || null),
       endDate: fmtThai(reqItem.internship_end_date || detailsObj.endDate || null),
-      evaluationUrl: buildEvaluationUrl(reqItem.id),
+      evaluationUrl: await buildEvaluationUrl(reqItem.id),
     });
 
     const sent = Boolean(result.success && !result.simulated);

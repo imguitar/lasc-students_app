@@ -25,6 +25,11 @@ const managedOrganizations = async (db, user) => {
   return { has: (organizationId) => owned.has(organizationId), all: false, list: [...owned] };
 };
 
+// ห้ามยืนยันชั่วโมงของตนเองทุกบทบาท ต้องเป็นผู้มีสิทธิ์คนอื่น (ฐานข้อมูลมี constraint เดียวกัน)
+const assertNotOwn = (user, ...advisorIds) => {
+  if (advisorIds.includes(user.id)) throw fail(403, 'ยืนยันหรือแก้ชั่วโมงที่ยืนยันแล้วของตนเองไม่ได้ ต้องให้ผู้ดูแลระบบหรือผู้มีสิทธิ์คนอื่นดำเนินการ');
+};
+
 const text = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
 const has = (body, ...keys) => keys.some((key) => body[key] !== undefined);
 const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
@@ -186,6 +191,8 @@ const update = (user, id, body) => pool.transaction(async (db) => {
     const manager = managed.has(row.department_id);
     if (!manager && row.advisor_account_id !== user.id) throw fail(403, 'แก้ไขได้เฉพาะรายการนิเทศของตนเอง');
     if (!manager && row.status === 'confirmed') throw fail(409, 'รายการนี้ยืนยันชั่วโมงแล้ว ต้องให้ประธานสาขาหรือผู้ดูแลระบบแก้ไข');
+    // แก้รายการที่ยืนยันแล้ว = ยืนยันค่าใหม่
+    if (row.status === 'confirmed') assertNotOwn(user, row.advisor_account_id, visit.advisor_account_id);
     const moved = (visit.supervision_date && visit.supervision_date !== row.supervision_date)
       || (visit.advisor_account_id && visit.advisor_account_id !== row.advisor_account_id);
     if (moved && !manager) throw fail(403, 'เฉพาะประธานสาขาวิชาเท่านั้นที่เปลี่ยนวันนิเทศหรืออาจารย์นิเทศได้');
@@ -206,6 +213,7 @@ const setStatus = (user, id, body) => pool.transaction(async (db) => {
   const rows = await lockVisits(db, id, body);
   const managed = await managedOrganizations(db, user);
   if (!rows.every((row) => managed.has(row.department_id))) throw fail(403, 'เฉพาะผู้ดูแลระบบหรือประธานสาขาของนักศึกษาเท่านั้นที่ยืนยันการนิเทศได้');
+  if (status === 'confirmed') assertNotOwn(user, ...rows.map((row) => row.advisor_account_id));
   for (const row of rows) {
     if (row.status === status) continue;
     if (status === 'confirmed' && (row.hours === null || !row.advisor_account_id)) throw fail(400, 'ต้องระบุอาจารย์นิเทศและเวลาหรือจำนวนชั่วโมงก่อนยืนยัน');
@@ -228,7 +236,11 @@ const list = async (user, { status, from, to } = {}) => {
      ORDER BY date DESC, id DESC LIMIT 1000`,
     [managed.all, user.id, managed.list, text(status), text(from), text(to)]
   );
-  return rows.map(({ organization_id: organizationId, ...row }) => ({ ...row, canConfirm: managed.has(organizationId) }));
+  return rows.map(({ organization_id: organizationId, ...row }) => ({
+    ...row,
+    canManage: managed.has(organizationId),
+    canConfirm: managed.has(organizationId) && row.advisorId !== user.id,
+  }));
 };
 
 // ชั่วโมงที่ยืนยันแล้วของอาจารย์ — แหล่งเดียวกับที่ lasc-erp ใช้ประเมิน

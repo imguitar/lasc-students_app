@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import SignatureCanvas from 'react-signature-canvas';
 import {
   AlertCircle,
@@ -122,6 +122,8 @@ const textareaCls =
 
 const PublicEvaluationPage = () => {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token') || '';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [evaluated, setEvaluated] = useState(false);
@@ -142,7 +144,7 @@ const PublicEvaluationPage = () => {
   const [roundClosedMessage, setRoundClosedMessage] = useState('');
 
   useEffect(() => {
-    api.get(`/public/evaluate/request/${id}`)
+    api.get(`/public/evaluate/request/${id}`, { params: { token } })
       .then((res) => {
         if (res.data.roundClosed) {
           setRoundClosedMessage(res.data.roundMessage || 'ขณะนี้อยู่นอกรอบเวลาการประเมินนักศึกษา (กำหนดโดยผู้ดูแลระบบ)');
@@ -155,11 +157,11 @@ const PublicEvaluationPage = () => {
         }
         setLoading(false);
       })
-      .catch(() => {
-        setError('ไม่พบข้อมูลคำร้อง หรือลิงก์ไม่ถูกต้อง');
+      .catch((failure) => {
+        setError(failure.response?.data?.message || 'ไม่พบข้อมูลคำร้อง หรือลิงก์ไม่ถูกต้อง');
         setLoading(false);
       });
-  }, [id]);
+  }, [id, token]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -238,7 +240,7 @@ const PublicEvaluationPage = () => {
     }
 
     try {
-      await api.post(`/public/evaluate/${id}`, payload);
+      await api.post(`/public/evaluate/${id}`, payload, { params: { token } });
       setSuccess(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {

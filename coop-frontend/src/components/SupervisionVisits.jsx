@@ -135,7 +135,7 @@ const SupervisionVisits = ({ students = [], advisors = [], showHours = false, on
   const saveEdit = () => run(() => {
     const { visit, form } = dialog;
     return api.patch(`/supervisions/${visit.id}`, {
-      ...(visit.canConfirm ? { date: form.date } : {}),
+      ...(visit.canManage ? { date: form.date } : {}),
       startTime: form.startTime, endTime: form.endTime, hours: form.hours, note: form.note,
       applyToGroup: visit.students.length > 1, expectedUpdatedAt: visit.updatedAt,
     });
@@ -154,7 +154,10 @@ const SupervisionVisits = ({ students = [], advisors = [], showHours = false, on
   });
 
   const actions = (visit) => (
-    <div className="flex flex-wrap gap-2 md:justify-end">
+    <div className="flex flex-wrap items-center gap-2 md:justify-end">
+      {visit.canManage && !visit.canConfirm && visit.status === 'scheduled' && (
+        <span className="text-xs text-slate-600">ชั่วโมงของคุณ ต้องให้ผู้อื่นยืนยัน</span>
+      )}
       {(visit.canConfirm || visit.status === 'scheduled') && (
         <button type="button" className={ICON_BUTTON} disabled={submitting} onClick={() => open({ kind: 'edit', visit, form: editForm(visit) })}>
           <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> แก้เวลา
@@ -165,7 +168,7 @@ const SupervisionVisits = ({ students = [], advisors = [], showHours = false, on
           <Check className="w-3.5 h-3.5" aria-hidden="true" /> ยืนยันชั่วโมง
         </button>
       )}
-      {visit.canConfirm && visit.status === 'approved' && (
+      {visit.canManage && visit.status === 'approved' && (
         <button type="button" className={ICON_BUTTON} disabled={submitting} onClick={() => setStatus(visit, 'scheduled')}>
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> ยกเลิกการยืนยัน
         </button>
@@ -225,7 +228,7 @@ const SupervisionVisits = ({ students = [], advisors = [], showHours = false, on
       {dialog?.kind === 'edit' && (
         <FormDialog title="แก้ไขเวลานิเทศ" onClose={() => setDialog(null)} onSubmit={saveEdit} submitting={submitting} error={error} submitLabel="บันทึกเวลา">
           <p className="m-0 text-sm text-slate-700">{names(dialog.visit)}</p>
-          <VisitTimeFields form={dialog.form} onChange={patchForm} dateDisabled={!dialog.visit.canConfirm} />
+          <VisitTimeFields form={dialog.form} onChange={patchForm} dateDisabled={!dialog.visit.canManage} />
           <label className="block">
             <span className={LABEL}>หมายเหตุ</span>
             <input className={INPUT} value={dialog.form.note} onChange={(event) => patchForm({ note: event.target.value })} />
