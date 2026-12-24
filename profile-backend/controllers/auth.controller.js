@@ -40,6 +40,8 @@ exports.getMe = async (req, res) => {
       success: true,
       data: {
         ...req.user,
+        // API ทุกตัวใช้รหัสนักศึกษาเป็น student_id ไม่ใช่ uuid ของทะเบียนกลาง
+        student_id: profile?.student_id ? profile.profile_id : null,
         profile,
         firstName: profile?.firstname || '',
         lastName: profile?.lastname || '',

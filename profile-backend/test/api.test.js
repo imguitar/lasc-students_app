@@ -45,6 +45,11 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
       assert.equal(data.profile.profile_id, data.username);
       assert.ok(data.firstName);
     }
+    // หน้าเว็บใช้ student_id นี้เรียก /students/:id/... ของตัวเอง
+    const me = (await ok('GET', '/auth/me', 'student')).data;
+    assert.equal(me.student_id, users.student.code);
+    for (const page of ['resume', 'projects']) await ok('GET', `/students/${me.student_id}/${page}`, 'student');
+    assert.equal((await ok('GET', '/auth/me', 'chair')).data.student_id, null);
     assert.equal((await ok('GET', '/auth/me', 'chair')).data.is_department_head, true);
     assert.equal((await ok('GET', '/auth/me', 'advisor')).data.is_department_head, false);
 
