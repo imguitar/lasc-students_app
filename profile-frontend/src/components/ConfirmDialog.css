@@ -1,0 +1,204 @@
+@keyframes pf-confirm-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pf-confirm-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pf-confirm-spin {
+  to { transform: rotate(360deg); }
+}
+
+.pf-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: pf-confirm-fade 0.18s ease-out;
+}
+html[data-theme="dark"] .pf-confirm-backdrop {
+  background: rgba(7, 3, 18, 0.68);
+}
+
+.pf-confirm-card {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 24px 24px;
+  border-radius: 22px;
+  border: 1px solid var(--pf-border, #e2d8f5);
+  background: var(--pf-surface, #ffffff);
+  color: var(--pf-text, #1e1038);
+  box-shadow: 0 24px 50px -12px rgba(76, 29, 149, 0.22);
+  text-align: center;
+  overflow: hidden;
+  animation: pf-confirm-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html[data-theme="dark"] .pf-confirm-card {
+  background: var(--pf-surface, #160b2c);
+  border-color: var(--pf-border, rgba(196, 181, 253, 0.2));
+  color: var(--pf-text, #f8fafc);
+  box-shadow: 0 28px 60px -14px rgba(0, 0, 0, 0.65);
+}
+
+.pf-confirm-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #7c3aed 0%, #a855f7 55%, #eab308 100%);
+}
+
+.pf-confirm-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pf-muted, #64748b);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.pf-confirm-close:hover:not(:disabled) {
+  background: var(--pf-soft, #f5f1fc);
+  color: var(--pf-text, #1e1038);
+}
+.pf-confirm-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pf-confirm-icon {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--pf-soft, #f5f1fc);
+  color: var(--pf-primary, #6d28d9);
+  border: 1px solid var(--pf-soft-border, #e2d8f5);
+}
+.pf-confirm-icon.is-danger {
+  background: rgba(244, 63, 94, 0.1);
+  color: #e11d48;
+  border-color: rgba(244, 63, 94, 0.25);
+  box-shadow: 0 0 0 6px rgba(244, 63, 94, 0.06);
+}
+html[data-theme="dark"] .pf-confirm-icon.is-danger {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+  border-color: rgba(251, 113, 133, 0.3);
+}
+
+.pf-confirm-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--pf-text, #1e1038);
+}
+
+.pf-confirm-message {
+  margin: 8px auto 0;
+  max-width: 300px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--pf-text-secondary, #5b4c7a);
+}
+
+.pf-confirm-error {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(244, 63, 94, 0.1);
+  color: #be123c;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pf-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.pf-confirm-btn-cancel,
+.pf-confirm-btn-confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease, opacity 0.18s ease;
+}
+.pf-confirm-btn-cancel:active:not(:disabled),
+.pf-confirm-btn-confirm:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.pf-confirm-btn-cancel:disabled,
+.pf-confirm-btn-confirm:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pf-confirm-btn-cancel {
+  border: 1px solid var(--pf-border, #e2d8f5);
+  background: var(--pf-surface, #ffffff);
+  color: var(--pf-text-secondary, #4c1d95);
+}
+.pf-confirm-btn-cancel:hover:not(:disabled) {
+  background: var(--pf-soft, #f5f1fc);
+  border-color: var(--pf-soft-border, #c4b5fd);
+}
+html[data-theme="dark"] .pf-confirm-btn-cancel {
+  background: rgba(139, 92, 246, 0.12);
+  border-color: rgba(196, 181, 253, 0.24);
+  color: #f3effb;
+}
+
+.pf-confirm-btn-confirm {
+  border: 0;
+  background: var(--pf-primary, #6d28d9);
+  color: #ffffff;
+}
+.pf-confirm-btn-confirm.is-danger {
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35);
+}
+.pf-confirm-btn-confirm:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.pf-confirm-spin {
+  animation: pf-confirm-spin 0.8s linear infinite;
+}
+
+@media (max-width: 479px) {
+  .pf-confirm-card { padding: 28px 20px 20px; }
+  .pf-confirm-actions { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-confirm-backdrop,
+  .pf-confirm-card,
+  .pf-confirm-spin { animation: none; }
+}

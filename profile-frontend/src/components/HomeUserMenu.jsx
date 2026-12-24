@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Home, LayoutDashboard, LogOut, Settings, UserCircle } from 'lucide-react';
+import ConfirmDialog from './ConfirmDialog';
 
 const ROLE_LABELS = {
   admin: 'ผู้ดูแลระบบ',
@@ -40,6 +41,7 @@ export const initialsOf = (user) => {
 /** เมนูผู้ใช้กลาง ใช้ร่วมกันทั้งหน้า Home และ Dashboard */
 export default function HomeUserMenu({ user, onLogout }) {
   const [open, setOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const rootRef = useRef(null);
@@ -66,13 +68,22 @@ export default function HomeUserMenu({ user, onLogout }) {
   const roleLabel = roleLabelOf(user);
   const studentCode = user?.student_id || (['student', 'alumni'].includes(user?.role) ? user?.username : '');
 
-  const handleLogout = async () => {
+  const handleOpenLogoutConfirm = () => {
+    setOpen(false);
+    setError('');
+    setConfirmOpen(true);
+  };
+
+  const handleConfirmLogout = async () => {
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
       await onLogout();
+      setConfirmOpen(false);
     } catch (failure) {
       setError(failure.response?.data?.message || 'ออกจากระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+    } finally {
       setBusy(false);
     }
   };
@@ -115,12 +126,25 @@ export default function HomeUserMenu({ user, onLogout }) {
           <Link to="/dashboard" onClick={() => setOpen(false)}><LayoutDashboard aria-hidden="true" />แดชบอร์ด</Link>
           <Link to="/profile" onClick={() => setOpen(false)}><UserCircle aria-hidden="true" />โปรไฟล์ของฉัน</Link>
           {user.account_url && !['student', 'alumni'].includes(user.role) && <a href={user.account_url}><Settings aria-hidden="true" />ตั้งค่าบัญชี</a>}
-          <button type="button" className="pf-user-logout" onClick={handleLogout} disabled={busy}>
-            <LogOut aria-hidden="true" />{busy ? 'กำลังออกจากระบบ...' : 'ออกจากระบบ'}
+          <button type="button" className="pf-user-logout" onClick={handleOpenLogoutConfirm} disabled={busy}>
+            <LogOut aria-hidden="true" />ออกจากระบบ
           </button>
           {error && <p role="alert">{error}</p>}
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="ยืนยันการออกจากระบบ"
+        message="คุณต้องการออกจากระบบฐานข้อมูลนักศึกษาใช่หรือไม่?"
+        confirmLabel="ออกจากระบบ"
+        cancelLabel="ยกเลิก"
+        danger
+        busy={busy}
+        error={error}
+        onConfirm={handleConfirmLogout}
+        onClose={() => { if (!busy) setConfirmOpen(false); }}
+      />
     </div>
   );
 }
