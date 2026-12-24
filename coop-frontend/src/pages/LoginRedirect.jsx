@@ -22,14 +22,19 @@ const LoginRedirect = () => {
 
   useEffect(() => {
     if (failed) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const delay = reduced ? 0 : 2000;
     const user = signedInUser();
-    if (user && window.history.state?.idx > 0) navigate(ROLE_HOME[user.role] || '/', { replace: true });
-    else if (user) window.location.replace(`/coop${/^\/(?![/\\])/.test(next) ? next : '/'}`);
-    else if (/^\/login(?:[/?]|$)/.test(next) && window.history.state?.idx > 0) {
-      if (steppedBackFrom.current === key) return;
-      steppedBackFrom.current = key;
-      navigate(-1);
-    } else redirectToLogin(next);
+    const timer = setTimeout(() => {
+      if (user && window.history.state?.idx > 0) navigate(ROLE_HOME[user.role] || '/', { replace: true });
+      else if (user) window.location.replace(`/coop${/^\/(?![/\\])/.test(next) ? next : '/'}`);
+      else if (/^\/login(?:[/?]|$)/.test(next) && window.history.state?.idx > 0) {
+        if (steppedBackFrom.current === key) return;
+        steppedBackFrom.current = key;
+        navigate(-1);
+      } else redirectToLogin(next);
+    }, delay);
+    return () => clearTimeout(timer);
   }, [next, failed, key, navigate]);
 
   useEffect(() => {

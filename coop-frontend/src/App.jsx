@@ -15,8 +15,20 @@ function App() {
 
   // หน้าต่าง ๆ อ่านผู้ใช้จาก localStorage ตั้งแต่ render แรก จึงรอผลเซสชันก่อน
   useEffect(() => {
-    if (isPublicPage()) return;
-    loadSessionUser().then(() => setReady(true)).catch(() => setFailed(true));
+    if (isPublicPage()) return undefined;
+    let active = true;
+    const started = performance.now();
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let timer = null;
+    loadSessionUser()
+      .then(() => {
+        if (!active) return;
+        const wait = reduced ? 0 : Math.max(0, 2000 - (performance.now() - started));
+        if (wait > 0) timer = window.setTimeout(() => { if (active) setReady(true); }, wait);
+        else setReady(true);
+      })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; if (timer) window.clearTimeout(timer); };
   }, []);
 
   // วันหยุดนักขัตฤกษ์จากฐานข้อมูล (ใช้ทั้งปฏิทินและการคำนวณวันทำการ)

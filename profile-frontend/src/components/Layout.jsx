@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { COOP_URL, ERP_URL } from '../services';
 import ProfileNavbar from './ProfileNavbar';
+import CentralLoginRedirect from './CentralLoginRedirect';
 import { initialsOf, displayNameOf, roleLabelOf } from './HomeUserMenu';
 import {
   LayoutDashboard,
@@ -27,8 +28,13 @@ const Layout = () => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [logoutError, setLogoutError] = React.useState('');
+  const [leavingToCoop, setLeavingToCoop] = React.useState(false);
 
-  const handleOpenCoop = () => window.location.assign(COOP_URL);
+  const handleOpenCoop = () => {
+    setLeavingToCoop(true);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.setTimeout(() => window.location.assign(COOP_URL), reduced ? 0 : 2000);
+  };
 
   const handleLogout = async () => {
     setLogoutError('');
@@ -61,6 +67,10 @@ const Layout = () => {
   const initials = initialsOf(user);
   const userDisplayName = displayNameOf(user);
   const roleLabel = roleLabelOf(user);
+
+  if (leavingToCoop) {
+    return <CentralLoginRedirect statusText="กำลังเข้าสู่ระบบฝึกประสบการณ์วิชาชีพ..." />;
+  }
 
   return (
     <div className="pf-shell">

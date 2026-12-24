@@ -25,8 +25,19 @@ function RootGate() {
   const { isAuthenticated, loading, error, reload } = useAuth();
   const { pathname } = useLocation();
   const isHomePath = pathname === '/' || pathname === '';
+  const startedRef = React.useRef(typeof performance === 'undefined' ? 0 : performance.now());
+  const [holdSplash, setHoldSplash] = React.useState(true);
 
-  if (loading) {
+  React.useEffect(() => {
+    if (loading) return undefined;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const wait = reduced ? 0 : Math.max(0, 1500 - (performance.now() - startedRef.current));
+    if (wait <= 0) { setHoldSplash(false); return undefined; }
+    const timer = window.setTimeout(() => setHoldSplash(false), wait);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+
+  if (loading || holdSplash) {
     return <CentralLoginRedirect statusText="กำลังโหลดระบบฐานข้อมูลนักศึกษา..." />;
   }
 

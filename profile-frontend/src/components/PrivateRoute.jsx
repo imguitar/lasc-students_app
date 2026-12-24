@@ -9,7 +9,10 @@ const PrivateRoute = ({ children, allowedRoles }) => {
   const mustSignIn = !loading && !error && !isAuthenticated;
 
   useEffect(() => {
-    if (mustSignIn) redirectToLogin();
+    if (!mustSignIn) return undefined;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const timer = setTimeout(() => redirectToLogin(), reduced ? 0 : 2000);
+    return () => clearTimeout(timer);
   }, [mustSignIn]);
 
   if (error) {
