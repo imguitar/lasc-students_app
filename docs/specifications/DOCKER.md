@@ -11,7 +11,7 @@ URL สำหรับ production:
 
 | แอป | ส่วน | โฟลเดอร์ | URL |
 |---|---|---|---|
-| ระบบฐานข้อมูลนักศึกษา | Frontend | `profile-frontend` | http://localhost:3000 |
+| ระบบฐานข้อมูลนักศึกษา | Frontend | `profile-frontend` | http://localhost:3000/student-profile |
 | ระบบฐานข้อมูลนักศึกษา | Backend API | `profile-backend` | http://localhost:5001 |
 | ระบบศูนย์ฝึกนักศึกษา | Frontend | `coop-frontend` | http://localhost:5173/coop |
 | ระบบศูนย์ฝึกนักศึกษา | Backend API | `coop-backend` | http://localhost:5002 |
@@ -67,7 +67,7 @@ docker compose logs -f
 
 หน้าเข้าสู่ระบบสำหรับทดสอบ:
 
-- ระบบฐานข้อมูลนักศึกษา: http://localhost:3000/login
+- ระบบฐานข้อมูลนักศึกษา: http://localhost:3000/student-profile/login
 - ระบบศูนย์ฝึกนักศึกษา: http://localhost:5173/coop/login
 
 > บัญชีเหล่านี้ใช้สำหรับ local/testing เท่านั้น ห้ามนำรหัสผ่านตัวอย่างไปใช้บน production

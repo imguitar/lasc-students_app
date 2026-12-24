@@ -2,6 +2,7 @@ import React from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { COOP_URL } from '../services';
+import { BASE_PATH } from '../services/api';
 import { Button } from '../components/ui/button';
 import NotificationBell from './NotificationBell';
 import {
@@ -107,7 +108,7 @@ const Layout = () => {
                 {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
               </button>
               <div className="flex items-center space-x-2">
-                <img src="/logo.png" alt="Logo" className="h-10 w-10 object-contain" />
+                <img src={`${BASE_PATH}/logo.png`} alt="Logo" className="h-10 w-10 object-contain" />
                 <h1 className="text-lg font-bold text-slate-900">
                   ระบบฐานข้อมูล<span className="text-purple-600 font-extrabold">นักศึกษา</span>
                 </h1>

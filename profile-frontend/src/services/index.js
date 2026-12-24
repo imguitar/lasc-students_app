@@ -400,7 +400,7 @@ export { chatBoardService } from './chatBoard.service';
 
 // เข้าระบบศูนย์ฝึกประสบการณ์โดยไม่ต้องล็อกอินใหม่
 // ระบบศูนย์ฝึกประสบการณ์ใช้เซสชันเดียวกัน จึงเปิดได้ทันที
-export const COOP_URL = `${(import.meta.env.VITE_COOP_URL || 'http://127.0.0.1:5173/coop').replace(/\/+$/, '')}/`;
+export const COOP_URL = `${(import.meta.env.VITE_COOP_URL || (import.meta.env.DEV ? 'http://127.0.0.1:5173/coop' : '/coop')).replace(/\/+$/, '')}/`;
 
 export const promotionService = {
   preview: async (data) => {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Mail, Clock, Globe } from 'lucide-react';
 import { COOP_URL, dashboardService } from '../services';
+import { BASE_PATH } from '../services/api';
 
 const FacebookIcon = ({ className = 'w-4 h-4' }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -55,11 +56,11 @@ const DashboardFooter = () => {
             <div className="flex items-center gap-3 mb-2.5">
               <div className="bg-white/95 rounded-lg p-1 shadow-sm shrink-0 flex items-center justify-center">
                 <img
-                  src="/LASC-SSKRU-1.png"
+                  src={`${BASE_PATH}/LASC-SSKRU-1.png`}
                   alt="LASC SSKRU"
                   className="h-8 w-auto object-contain"
                   onError={(e) => {
-                    e.currentTarget.src = '/logo.png';
+                    e.currentTarget.src = `${BASE_PATH}/logo.png`;
                   }}
                 />
               </div>

@@ -17,6 +17,7 @@ import { studentService, skillService, uploadService, projectService } from '../
 import { 
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter 
 } from '../components/ui/dialog';
+import { fileUrl } from '../services/api';
 
 const SKILL_LEVEL_BADGES = {
   beginner: { label: 'เริ่มต้น (Beginner)', color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -45,13 +46,6 @@ const PORTFOLIO_CATEGORIES = [
   'ผลงานด้าน AI',
   'ผลงานอื่น ๆ'
 ];
-
-const getFileUrl = (filePath) => {
-  if (!filePath) return '';
-  if (filePath.startsWith('http://') || filePath.startsWith('https://')) return filePath;
-  const backendBase = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : '';
-  return `${backendBase}${filePath.startsWith('/') ? filePath : '/' + filePath}`;
-};
 
 const Profile = () => {
   const { user, updateUser } = useAuth();
@@ -1014,7 +1008,7 @@ const Profile = () => {
               <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-white/10 backdrop-blur-md border-2 border-white/30 flex items-center justify-center overflow-hidden shadow-xl text-3xl font-extrabold text-purple-200 relative">
                 {currentAvatarUrl ? (
                   <img 
-                    src={getFileUrl(currentAvatarUrl)} 
+                    src={fileUrl(currentAvatarUrl)} 
                     alt={userFullName} 
                     className="w-full h-full object-cover"
                     onError={(e) => { e.target.style.display = 'none'; }}
@@ -2141,7 +2135,7 @@ const Profile = () => {
                   <div className="border-b border-purple-100 pb-3 flex items-start gap-3">
                     <div className="w-12 h-14 rounded-xl bg-gradient-to-tr from-purple-700 via-indigo-600 to-purple-800 text-white font-black text-sm flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
                       {currentAvatarUrl ? (
-                        <img src={getFileUrl(currentAvatarUrl)} alt={userFullName} className="w-full h-full object-cover" />
+                        <img src={fileUrl(currentAvatarUrl)} alt={userFullName} className="w-full h-full object-cover" />
                       ) : avatarInitials}
                     </div>
                     <div className="min-w-0 flex-1 space-y-0.5">
@@ -3269,7 +3263,7 @@ const Profile = () => {
                         <div className="w-20 h-24 rounded-2xl overflow-hidden shrink-0 shadow-sm border-2 border-purple-200 bg-purple-50 flex items-center justify-center">
                           {currentAvatarUrl ? (
                             <img
-                              src={getFileUrl(currentAvatarUrl)}
+                              src={fileUrl(currentAvatarUrl)}
                               alt={userFullName}
                               className="w-full h-full object-cover"
                               onError={(e) => { e.target.style.display = 'none'; }}
@@ -3635,7 +3629,7 @@ const Profile = () => {
               {avatarPreview ? (
                 <img src={avatarPreview} alt="Preview" className="w-full h-full object-cover" />
               ) : currentAvatarUrl ? (
-                <img src={getFileUrl(currentAvatarUrl)} alt="Current" className="w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
+                <img src={fileUrl(currentAvatarUrl)} alt="Current" className="w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
               ) : (
                 <div className="flex flex-col items-center justify-center text-purple-300">
                   <User size={48} />

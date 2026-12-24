@@ -9,13 +9,7 @@ import {
   BookOpen, Star, ChevronDown, ChevronRight, CheckCircle2, Bot, Building2, Layers, 
   LayoutGrid, Table, ArrowLeft, ArrowRight, User
 } from 'lucide-react';
-
-const getFileUrl = (filePath) => {
-  if (!filePath) return '';
-  if (filePath.startsWith('http://') || filePath.startsWith('https://')) return filePath;
-  const backendBase = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : '';
-  return `${backendBase}${filePath.startsWith('/') ? filePath : '/' + filePath}`;
-};
+import { fileUrl } from '../services/api';
 
 const getUniqueFaculties = (departmentsList) => {
   const faculties = new Set(departmentsList.map(d => d.faculty_name).filter(Boolean));
@@ -440,7 +434,7 @@ const Advisors = () => {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                   {advisors.map((adv) => {
-                    const avatarUrl = getFileUrl(adv.avatar_url);
+                    const avatarUrl = fileUrl(adv.avatar_url);
                     const initials = (adv.first_name || adv.name || 'A').charAt(0).toUpperCase();
 
                     return (
@@ -631,7 +625,7 @@ const Advisors = () => {
                   </thead>
                   <tbody className="divide-y divide-purple-50/50 text-sm text-gray-700">
                     {advisors.map((adv) => {
-                      const avatarUrl = getFileUrl(adv.avatar_url);
+                      const avatarUrl = fileUrl(adv.avatar_url);
                       const initials = (adv.first_name || adv.name || 'A').charAt(0).toUpperCase();
 
                       return (

@@ -1,1 +1,2 @@
-/* /index.html 200
+/student-profile/assets/* /assets/:splat 200
+/student-profile/* /index.html 200

@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { PROFILE_WEB_URL } = require('../utils/erp');
 let nodemailer = null;
 try {
   nodemailer = require('nodemailer');
@@ -318,7 +319,7 @@ ${eventUrl}
  * @param {string} options.to - อีเมลผู้รับ
  * @param {string} options.recipientName - ชื่อผู้รับ
  * @param {Object} options.event - ข้อมูลกิจกรรม NewsEvent
- * @param {string} options.clientUrl - Base URL ของระบบ Frontend เช่น http://localhost:3000
+ * @param {string} options.clientUrl - Base URL ของระบบ Frontend เช่น http://127.0.0.1:3000/student-profile
  * @returns {Promise<{success: boolean, simulated: boolean, messageId?: string, error?: string}>}
  */
 const sendNewsEventEmail = async ({ to, recipientName, event, clientUrl }) => {
@@ -332,7 +333,7 @@ const sendNewsEventEmail = async ({ to, recipientName, event, clientUrl }) => {
 
   const cleanEmail = to.trim();
   const subject = `แจ้งเตือนกิจกรรม: ${event.title}`;
-  const baseClientUrl = (clientUrl || process.env.PROFILE_PUBLIC_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  const baseClientUrl = (clientUrl || PROFILE_WEB_URL).replace(/\/+$/, '');
   const eventUrl = `${baseClientUrl}/news-events?id=${event.id}`;
   const html = buildEmailHtml({ recipientName, event, eventUrl });
   const text = buildEmailText({ recipientName, event, eventUrl });

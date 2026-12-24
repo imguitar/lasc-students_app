@@ -50,7 +50,7 @@ docker compose logs -f
 
 | Service | URL |
 |---|---|
-| Profile frontend | http://127.0.0.1:3000 |
+| Profile frontend | http://127.0.0.1:3000/student-profile |
 | Profile API | http://127.0.0.1:5001/api |
 | Co-op frontend | http://127.0.0.1:5173/coop |
 | Co-op API | http://127.0.0.1:5002/api |
@@ -65,12 +65,12 @@ docker compose logs -f
 | `DATABASE_URL` | ทั้งสอง backend | PostgreSQL ของ lasc-erp |
 | `DB_POOL_MAX` | coop | จำนวน connection สูงสุด (ค่าเริ่มต้น 10); profile ใช้ `?connection_limit=` ใน `DATABASE_URL` |
 | `ERP_WEB_URL` | ทั้งสอง backend | ที่อยู่หน้าเว็บ lasc-erp (หน้าเข้าสู่ระบบ) |
-| `PROFILE_PUBLIC_URL`, `COOP_PUBLIC_URL` | ทั้งสอง backend | ที่อยู่ที่ผู้ใช้เปิด ใช้กลับมาหลังเข้าสู่ระบบและทำลิงก์ในอีเมล |
+| `PROFILE_PUBLIC_URL`, `COOP_PUBLIC_URL` | ทั้งสอง backend | ที่อยู่ที่ผู้ใช้เปิด รวม path `/student-profile` หรือ `/coop` ใช้กลับมาหลังเข้าสู่ระบบและทำลิงก์ในอีเมล |
 | `AUTH_COOKIE_PREFIX`, `AUTH_COOKIE_DOMAIN` | ทั้งสอง backend | ต้องตรงกับที่ lasc-erp ใช้ (ค่าเริ่มต้น `lasc` และไม่ระบุ domain) |
-| `CORS_ORIGIN` | ทั้งสอง backend | เว็บที่เรียก API ได้ คั่นด้วยจุลภาค |
+| `CORS_ORIGIN` | ทั้งสอง backend | เว็บที่เรียก API ได้ (origin เท่านั้น ไม่มี path) คั่นด้วยจุลภาค |
 | `LINE_MESSAGING_ACCESS_TOKEN`, `LINE_OA_ADD_FRIEND_URL` | coop | LINE OA ตัวเดียวกับ lasc-erp |
 | `SMTP_*`, `GMAIL_*`, `EMAIL_*`, `ADMIN_EMAIL` | ทั้งสอง backend | ส่งอีเมล (เหมือนเดิม) |
-| `VITE_API_URL`, `VITE_COOP_URL` | profile-frontend | ที่อยู่ API และหน้าเว็บ coop |
+| `VITE_API_URL`, `VITE_COOP_URL` | profile-frontend | ที่อยู่ API และหน้าเว็บ coop ไม่ตั้ง = `/student-profile/api` และ `/coop` บน hostname เดียวกัน |
 | `VITE_API_BASE_URL`, `VITE_PROFILE_URL` | coop-frontend | ที่อยู่ API และหน้าเว็บ profile |
 
 ## คำสั่งที่ใช้บ่อย

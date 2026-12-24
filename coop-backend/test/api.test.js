@@ -44,7 +44,7 @@ describe('coop API บน PostgreSQL กลาง', { skip, concurrency: false }
     }
     const login = await call('GET', '/auth/login?next=/dashboard');
     assert.equal(login.status, 302);
-    assert.match(login.headers.get('location'), /\/api\/student-apps\/open\?to=/);
+    assert.match(login.headers.get('location'), /\/api\/student-apps\/open\?to=http.*%2Fcoop%2Fdashboard$/);
   });
 
   test('เซสชันหมดอายุ บัญชีถูกปิด หรือออกจากระบบแล้ว ใช้ไม่ได้ทันที', async () => {

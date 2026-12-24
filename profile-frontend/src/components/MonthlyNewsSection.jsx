@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { newsEventService } from '../services';
+import { fileUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -64,14 +65,6 @@ export const formatThaiShortDate = (dateString) => {
     month: shortMonths[d.getMonth()],
     year: d.getFullYear() + 543
   };
-};
-
-const getImageUrl = (url) => {
-  if (!url) return null;
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
-  const cleanPath = url.startsWith('/') ? url : `/${url}`;
-  return `${baseUrl}${cleanPath}`;
 };
 
 const creatorName = (creator) => [creator?.first_name, creator?.last_name].filter(Boolean).join(' ');
@@ -240,7 +233,7 @@ const MonthlyNewsSection = () => {
               const isPinned = item.is_pinned === true || item.is_pinned === 1;
               const authorName = creatorName(item.creator) || item.author || 'ผู้ดูแลระบบ';
               const formattedDate = formatThaiDate(item.event_date || item.created_at);
-              const imgUrl = getImageUrl(item.image_url);
+              const imgUrl = fileUrl(item.image_url);
 
               return (
                 <div
@@ -417,7 +410,7 @@ const MonthlyNewsSection = () => {
               {selectedItem.image_url && (
                 <div className="rounded-xl overflow-hidden bg-gray-50 border border-gray-100 max-h-72 flex items-center justify-center">
                   <img
-                    src={getImageUrl(selectedItem.image_url)}
+                    src={fileUrl(selectedItem.image_url)}
                     alt={selectedItem.title}
                     className="w-full h-full object-contain max-h-72"
                   />
@@ -470,7 +463,7 @@ const MonthlyNewsSection = () => {
                 <div className="space-y-2">
                   <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider">เอกสารแนบ</h4>
                   <a
-                    href={selectedItem.attachment_url.startsWith('http') ? selectedItem.attachment_url : `${import.meta.env.VITE_API_URL?.replace('/api', '') || ''}${selectedItem.attachment_url}`}
+                    href={fileUrl(selectedItem.attachment_url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-between p-3 rounded-xl border border-purple-100 bg-purple-50/30 hover:bg-purple-50 transition-colors text-xs font-semibold text-purple-900 group"

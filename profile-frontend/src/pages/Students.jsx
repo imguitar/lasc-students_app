@@ -17,13 +17,7 @@ import AITrackModal from '../components/AITrackModal';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter
 } from '../components/ui/dialog';
-
-const getFileUrl = (filePath) => {
-  if (!filePath) return '';
-  if (filePath.startsWith('http://') || filePath.startsWith('https://')) return filePath;
-  const backendBase = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : '';
-  return `${backendBase}${filePath.startsWith('/') ? filePath : '/' + filePath}`;
-};
+import { fileUrl } from '../services/api';
 
 const FACULTIES_DEPARMENTS = {
   'คณะศิลปศาสตร์และวิทยาศาสตร์': [
@@ -1010,7 +1004,7 @@ const Students = () => {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                   {displayedStudents.map((student) => {
-                    const avatarUrl = getFileUrl(student.avatar_url);
+                    const avatarUrl = fileUrl(student.avatar_url);
                     const initials = ((student.first_name || 'U').charAt(0) + (student.last_name || '').charAt(0)).toUpperCase() || 'U';
                     const fullName = `${student.prefix || ''}${student.first_name || ''} ${student.last_name || ''}`.trim();
 
@@ -1204,7 +1198,7 @@ const Students = () => {
                 {/* 1. Mobile Cards Layout (เฉพาะหน้าจอโทรศัพท์ < sm) */}
                 <div className="block sm:hidden divide-y divide-purple-100/60">
                   {displayedStudents.map((student) => {
-                    const avatarUrl = getFileUrl(student.avatar_url);
+                    const avatarUrl = fileUrl(student.avatar_url);
                     const fullName = `${student.prefix || student.title_th || ''}${student.first_name || student.first_name_th || ''} ${student.last_name || student.last_name_th || ''}`.trim();
                     const initials = student.first_name ? student.first_name[0] : (student.first_name_th ? student.first_name_th[0] : 'S');
 
@@ -1324,7 +1318,7 @@ const Students = () => {
                     </thead>
                     <tbody className="divide-y divide-purple-50/60">
                       {displayedStudents.map((student) => {
-                        const avatarUrl = getFileUrl(student.avatar_url);
+                        const avatarUrl = fileUrl(student.avatar_url);
                         return (
                           <tr key={student.id} className="hover:bg-purple-50/20 transition-colors">
                             <td 
@@ -1932,7 +1926,7 @@ const Students = () => {
         <DialogContent className="w-[calc(100%-2rem)] max-w-md mx-auto bg-white rounded-3xl p-0 shadow-2xl border border-purple-100 overflow-hidden max-h-[90vh] overflow-y-auto [&>button]:text-white [&>button]:bg-white/20 [&>button]:hover:bg-white/30 [&>button]:rounded-full [&>button]:p-1.5 [&>button]:top-3.5 [&>button]:right-3.5">
           {selectedStudentProfile && (() => {
             const s = selectedStudentProfile;
-            const avatarUrl = getFileUrl(s.avatar_url);
+            const avatarUrl = fileUrl(s.avatar_url);
             const fullName = `${s.prefix || ''}${s.first_name || ''} ${s.last_name || ''}`.trim();
             const initials = ((s.first_name || 'U').charAt(0) + (s.last_name || '').charAt(0)).toUpperCase() || 'U';
 

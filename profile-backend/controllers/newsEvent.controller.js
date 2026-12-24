@@ -1,5 +1,6 @@
 const prisma = require('../prismaClient');
 const { sendError } = require('../utils/registry');
+const { PROFILE_WEB_URL } = require('../utils/erp');
 const emailService = require('../services/email.service');
 const notificationService = require('../services/notification.service');
 
@@ -956,7 +957,6 @@ exports.sendNewsEventEmailBatch = async (req, res) => {
     }
 
     const batchId = `batch_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const clientUrl = req.headers.origin || process.env.PROFILE_PUBLIC_URL || 'http://localhost:3000';
 
     let sentCount = 0;
     let failedCount = 0;
@@ -1007,7 +1007,7 @@ exports.sendNewsEventEmailBatch = async (req, res) => {
           to: r.email,
           recipientName: r.name,
           event,
-          clientUrl
+          clientUrl: PROFILE_WEB_URL
         });
 
         if (sendResult.success) {
@@ -1152,7 +1152,6 @@ exports.retryFailedNewsEventEmail = async (req, res) => {
       });
     }
 
-    const clientUrl = req.headers.origin || process.env.PROFILE_PUBLIC_URL || 'http://localhost:3000';
     let sentCount = 0;
     let failedCount = 0;
 
@@ -1162,7 +1161,7 @@ exports.retryFailedNewsEventEmail = async (req, res) => {
           to: log.recipient_email,
           recipientName: log.recipient_name,
           event,
-          clientUrl
+          clientUrl: PROFILE_WEB_URL
         });
 
         if (sendResult.success) {

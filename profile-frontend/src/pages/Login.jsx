@@ -2,7 +2,7 @@ import React from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { redirectToLogin } from '../services/api';
+import { BASE_PATH, redirectToLogin } from '../services/api';
 import { Button } from '../components/ui/button';
 
 /** บัญชีและรหัสผ่านอยู่ที่ LASC ERP ที่เดียว หน้านี้เป็นทางเข้าเท่านั้น */
@@ -12,9 +12,9 @@ const Login = () => {
   if (!loading && isAuthenticated) return <Navigate to="/" replace />;
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-800 bg-cover bg-center p-4" style={{ backgroundImage: 'linear-gradient(rgb(15 23 42 / .5), rgb(15 23 42 / .5)), url("/login-bg.jpg")' }}>
+    <main className="min-h-screen flex items-center justify-center bg-slate-800 bg-cover bg-center p-4" style={{ backgroundImage: `linear-gradient(rgb(15 23 42 / .5), rgb(15 23 42 / .5)), url("${BASE_PATH}/login-bg.jpg")` }}>
       <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 text-center">
-        <img src="/logo.png" alt="" className="mx-auto h-24 w-auto object-contain" />
+        <img src={`${BASE_PATH}/logo.png`} alt="" className="mx-auto h-24 w-auto object-contain" />
         <h1 className="mt-3 text-xl font-bold text-gray-900">ระบบฐานข้อมูลนักศึกษา</h1>
         <p className="mt-1 text-sm text-gray-600">คณะศิลปศาสตร์และวิทยาศาสตร์</p>
         {params.get('error') === 'session' && (

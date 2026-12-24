@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import { authService } from '../services';
+import { BASE_PATH } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -21,15 +22,12 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    // ข้อมูลเข้าสู่ระบบแบบเดิมที่ค้างในเครื่อง
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
     loadUser();
   }, [loadUser]);
 
   const logout = async () => {
     await authService.logout();
-    window.location.assign('/login');
+    window.location.assign(`${BASE_PATH}/login`);
   };
 
   const updateUser = (updatedUserData) => setUser((prev) => ({ ...prev, ...updatedUserData }));

@@ -4,10 +4,10 @@ const COOP_WEB_URL = (process.env.COOP_PUBLIC_URL || process.env.FRONTEND_URL ||
 
 const erpUrl = (path = '/') => `${ERP_WEB_URL}${path}`;
 
-// lasc-erp ตรวจปลายทางกับ STUDENT_APP_ORIGINS อีกชั้น; ที่นี่รับเฉพาะ path ภายใน coop
+// lasc-erp ตรวจปลายทางกับ COOP_PUBLIC_URL ของตัวเองอีกชั้น; ที่นี่รับเฉพาะ path ภายใน coop (ไม่รวม /coop)
 const loginUrl = (path) => {
   const safe = typeof path === 'string' && /^\/(?![/\\])/.test(path) ? path : '/';
-  return erpUrl(`/api/student-apps/open?to=${encodeURIComponent(new URL(safe, `${COOP_WEB_URL}/`).href)}`);
+  return erpUrl(`/api/student-apps/open?to=${encodeURIComponent(COOP_WEB_URL + safe)}`);
 };
 
 module.exports = { erpUrl, loginUrl, COOP_WEB_URL };

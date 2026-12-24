@@ -60,7 +60,7 @@
                         Browser
           ┌──────────────────┴───────────────────┐
           ▼                                      ▼
- profile-frontend (React/Vite :3000)    coop-frontend (React/Vite :5173, base /coop)
+ profile-frontend (:3000 /student-profile)  coop-frontend (React/Vite :5173, base /coop)
           │  REST + Socket.IO                    │  REST
           ▼                                      ▼
  profile-backend (Express+Prisma :5001)  coop-backend (Express+mysql2 :5002)
@@ -593,7 +593,7 @@ docker compose ps                  # รอ lasc-mysql เป็น healthy
 
 | Service | URL |
 |---|---|
-| Profile frontend | http://localhost:3000 |
+| Profile frontend | http://localhost:3000/student-profile |
 | Profile API | http://localhost:5001/api |
 | Co-op frontend | http://localhost:5173/coop |
 | Co-op API | http://localhost:5002/api |

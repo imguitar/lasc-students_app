@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { studentService, studentProjectService, uploadService } from '../services';
-import api from '../services/api';
+import api, { fileUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -32,13 +32,6 @@ export const getCategoryLabel = (cat) => {
   if (!cat) return 'ผลงานอื่น ๆ';
   const found = CATEGORIES.find(c => c.value === cat || c.label === cat || (c.aliases && c.aliases.includes(cat)));
   return found ? found.label : cat;
-};
-
-export const getFileUrl = (filePath) => {
-  if (!filePath) return '';
-  if (filePath.startsWith('http://') || filePath.startsWith('https://')) return filePath;
-  const backendBase = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : '';
-  return `${backendBase}${filePath.startsWith('/') ? filePath : '/' + filePath}`;
 };
 
 export const formatFileSize = (bytes) => {
@@ -367,7 +360,7 @@ const Portfolio = () => {
     const isOwner = canEdit(project);
     const hasFiles = project.files && project.files.length > 0;
     const firstImageFile = project.files?.find(f => f.file_type?.startsWith('image/'));
-    const bannerImage = project.image_url || (firstImageFile ? getFileUrl(firstImageFile.file_path) : null);
+    const bannerImage = fileUrl(project.image_url) || (firstImageFile ? fileUrl(firstImageFile.file_path) : null);
 
     return (
       <div key={project.id} className="border border-purple-100/70 rounded-2xl bg-white shadow-sm hover:shadow-md transition-all p-5 flex flex-col justify-between group">
@@ -840,7 +833,7 @@ const Portfolio = () => {
                         </div>
                         <div className="flex items-center gap-1">
                           <a 
-                            href={getFileUrl(file.file_path)} 
+                            href={fileUrl(file.file_path)} 
                             target="_blank" 
                             rel="noopener noreferrer" 
                             className="text-purple-600 hover:text-purple-800 p-1"
@@ -962,7 +955,7 @@ const Portfolio = () => {
               {/* Optional Banner Image */}
               {detailProject.image_url && (
                 <div className="w-full max-h-60 rounded-xl overflow-hidden bg-purple-50 border border-purple-100">
-                  <img src={detailProject.image_url} alt={detailProject.title} className="w-full h-full object-cover" />
+                  <img src={fileUrl(detailProject.image_url)} alt={detailProject.title} className="w-full h-full object-cover" />
                 </div>
               )}
 
@@ -1033,7 +1026,7 @@ const Portfolio = () => {
                             </div>
                           </div>
                           <a 
-                            href={getFileUrl(file.file_path)} 
+                            href={fileUrl(file.file_path)} 
                             target="_blank" 
                             rel="noopener noreferrer" 
                             download 

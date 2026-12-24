@@ -55,7 +55,7 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
 
     const login = await call('GET', '/auth/login?to=/projects');
     assert.equal(login.status, 302);
-    assert.match(login.headers.get('location'), /\/api\/student-apps\/open\?to=http.*%2Fprojects$/);
+    assert.match(login.headers.get('location'), /\/api\/student-apps\/open\?to=http.*%2Fstudent-profile%2Fprojects$/);
     for (const to of ['//evil.test', 'https://evil.test', '/\\evil.test']) {
       assert.ok(!(await call('GET', `/auth/login?to=${encodeURIComponent(to)}`)).headers.get('location').includes('evil'));
     }
@@ -237,6 +237,13 @@ describe('profile API บน PostgreSQL กลาง', { skip }, () => {
     assert.equal(sent.total, 1);
     assert.equal((await ok('GET', `/news-events/${event.id}/email-history`, 'admin')).data.logs.length, 1);
     await ok('POST', `/news-events/${event.id}/retry-failed-email`, 'admin', {});
+    // hostname เดียวกับ lasc-erp: ลิงก์ในอีเมลต้องมาจาก PROFILE_PUBLIC_URL ไม่ใช่ Origin ซึ่งไม่มี /student-profile
+    const emailService = require('../services/email.service'), send = emailService.sendNewsEventEmail, links = [];
+    emailService.sendNewsEventEmail = async ({ clientUrl }) => { links.push(clientUrl); return { success: true }; };
+    try {
+      await call('POST', `/news-events/${event.id}/send-email`, 'admin', { target_type: 'specific', specific_user_ids: [users.advisor.id] }, { Origin: 'http://127.0.0.1:3000' });
+    } finally { emailService.sendNewsEventEmail = send; }
+    assert.deepEqual(links, ['http://127.0.0.1:3000/student-profile']);
     await ok('PATCH', `/news-events/${event.id}/publish`, 'advisor');
     assert.equal(await sees('student'), false);
     await ok('DELETE', `/news-events/${event.id}`, 'advisor');

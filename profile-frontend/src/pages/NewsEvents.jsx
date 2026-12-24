@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { newsEventService, uploadService, departmentService, facultyService } from '../services';
+import { fileUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ui/use-toast';
 import { Card, CardContent } from '../components/ui/card';
@@ -1040,9 +1041,7 @@ const NewsEvents = () => {
             const typeStyle = EVENT_TYPE_COLORS[item.type] || EVENT_TYPE_COLORS['อื่น ๆ'];
             const canManageItem = isAdmin || (canManage && item.created_by === user?.id);
             const imgUrl = item.image_url
-              ? (item.image_url.startsWith('http')
-                  ? item.image_url
-                  : `${(import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '')}${item.image_url.startsWith('/') ? '' : '/'}${item.image_url}`)
+              ? fileUrl(item.image_url)
               : null;
 
             return (
@@ -1415,7 +1414,7 @@ const NewsEvents = () => {
               {selectedEvent.image_url && (
                 <div className="rounded-xl overflow-hidden bg-gray-50 border border-gray-100 max-h-80 flex items-center justify-center">
                   <img
-                    src={selectedEvent.image_url.startsWith('http') ? selectedEvent.image_url : `${import.meta.env.VITE_API_URL?.replace('/api', '') || ''}${selectedEvent.image_url}`}
+                    src={fileUrl(selectedEvent.image_url)}
                     alt={selectedEvent.title}
                     className="w-full h-full object-contain max-h-80"
                   />
@@ -1470,7 +1469,7 @@ const NewsEvents = () => {
                 <div className="space-y-2">
                   <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider">เอกสารแนบ</h4>
                   <a
-                    href={selectedEvent.attachment_url.startsWith('http') ? selectedEvent.attachment_url : `${import.meta.env.VITE_API_URL?.replace('/api', '') || ''}${selectedEvent.attachment_url}`}
+                    href={fileUrl(selectedEvent.attachment_url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-between p-3 rounded-xl border border-purple-100 bg-purple-50/30 hover:bg-purple-50 transition-colors text-xs font-semibold text-purple-900 group"
@@ -1714,7 +1713,7 @@ const NewsEvents = () => {
               {formData.image_url ? (
                 <div className="relative h-28 w-full rounded-lg overflow-hidden border border-gray-200 bg-white">
                   <img
-                    src={formData.image_url.startsWith('http') ? formData.image_url : `${import.meta.env.VITE_API_URL?.replace('/api', '') || ''}${formData.image_url}`}
+                    src={fileUrl(formData.image_url)}
                     alt="Preview"
                     className="w-full h-full object-contain"
                   />
