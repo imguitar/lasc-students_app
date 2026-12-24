@@ -34,6 +34,12 @@ export const getProfileUrl = () => {
   return import.meta.env.DEV ? 'http://127.0.0.1:3000/student-profile/' : '/student-profile/';
 };
 
+/** ระบบส่วนกลาง (LASC ERP) */
+export const getErpUrl = () => {
+  if (import.meta.env.VITE_ERP_URL) return `${import.meta.env.VITE_ERP_URL.replace(/\/+$/, '')}/`;
+  return import.meta.env.DEV ? 'http://127.0.0.1:5199/' : '/';
+};
+
 /**
  * โหลดผู้ใช้จากเซสชันปัจจุบันเก็บไว้ให้หน้าต่าง ๆ อ่าน (ข้อมูลแสดงผลเท่านั้น ไม่มี token)
  * สิทธิ์จริงตรวจที่ backend ทุกคำขอ

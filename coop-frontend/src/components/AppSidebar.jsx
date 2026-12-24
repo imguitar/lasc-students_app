@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
@@ -16,11 +16,17 @@ import {
   Bell,
   CalendarRange,
   Settings,
+  ExternalLink,
+  ShieldCheck,
+  Database,
 } from 'lucide-react';
 import MobileNavDrawer from './MobileNavDrawer';
 import UtilityBar from './UtilityBar';
 import SubNav from './SubNav';
 import MobileTabBar from './MobileTabBar';
+import CoopSplashScreen from './CoopSplashScreen';
+import { getErpUrl, getProfileUrl } from '../utils/sso';
+import { withFromTheme } from '../utils/themeTransition';
 import {
   HomeIcon,
   DocumentPlusIcon,
@@ -176,6 +182,52 @@ const AppSidebar = ({
   const activeRole = pathRole === 'admin' && readRole() === 'staff' ? 'staff' : pathRole;
   const roleConfig = MENU_CONFIG[activeRole] || MENU_CONFIG.student;
   const activePath = currentPath || location.pathname;
+  const showCrossAppLinks = activeRole === 'advisor' || activeRole === 'admin';
+
+  const [redirectStatus, setRedirectStatus] = useState(null);
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (redirectTimerRef.current) window.clearTimeout(redirectTimerRef.current);
+  }, []);
+
+  const handleOpenExternal = (url, statusText, e) => {
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) {
+      return;
+    }
+    if (e) e.preventDefault();
+    setIsMenuOpen(false);
+    const target = withFromTheme(url);
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setRedirectStatus(statusText);
+    if (redirectTimerRef.current) window.clearTimeout(redirectTimerRef.current);
+    redirectTimerRef.current = window.setTimeout(() => {
+      window.location.assign(target);
+    }, reduced ? 0 : 900);
+  };
+
+  const crossAppItems = showCrossAppLinks
+    ? [
+        {
+          key: 'lasc-erp',
+          label: 'ระบบส่วนกลาง (LASC ERP)',
+          Icon: ShieldCheck,
+          href: withFromTheme(getErpUrl()),
+          onClick: (e) => handleOpenExternal(getErpUrl(), 'กำลังเข้าสู่ระบบส่วนกลาง (LASC ERP)...', e),
+        },
+        {
+          key: 'student-profile',
+          label: 'ระบบฐานข้อมูลนักศึกษา',
+          Icon: Database,
+          href: withFromTheme(getProfileUrl()),
+          onClick: (e) => handleOpenExternal(getProfileUrl(), 'กำลังเข้าสู่ระบบฐานข้อมูลนักศึกษา...', e),
+        },
+      ]
+    : [];
+
+  const crossAppSection = crossAppItems.length > 0
+    ? { title: 'ระบบอื่น ๆ', items: crossAppItems }
+    : undefined;
 
   const onLogout = (e) => {
     e.preventDefault();
@@ -236,8 +288,11 @@ const AppSidebar = ({
         roleLabel={roleConfig.title}
         subline={drawerSubline}
         items={drawerItems}
+        extraSection={crossAppSection}
         onLogout={onLogout}
       />
+
+      {redirectStatus && <CoopSplashScreen statusText={redirectStatus} />}
 
       <div
         className={`sidebar-overlay ${isMenuOpen ? 'open' : ''}`}
@@ -300,6 +355,57 @@ const AppSidebar = ({
             );
           })}
         </nav>
+        {crossAppSection && (
+          <div
+            className="sidebar-cross-apps"
+            style={{
+              padding: '0.625rem 0.625rem 0.5rem',
+              borderTop: '1px solid rgba(255, 255, 255, 0.14)',
+            }}
+          >
+            <p
+              className="m-0 px-3.5 pb-1.5 text-[11px] font-bold tracking-wide"
+              style={{ color: 'var(--lav-2)', opacity: 0.9 }}
+            >
+              {crossAppSection.title}
+            </p>
+            <div className="flex flex-col gap-0.5">
+              {crossAppSection.items.map((item) => {
+                const Icon = item.Icon;
+                return (
+                  <a
+                    key={item.key}
+                    href={item.href}
+                    onClick={item.onClick}
+                    className="nav-item flex items-center justify-between px-3.5 py-2.5 my-0.5 rounded-xl transition-all duration-200 text-sm font-medium"
+                    style={{
+                      textDecoration: 'none',
+                      padding: '10px 14px',
+                    }}
+                  >
+                    <div
+                      className="flex items-center gap-3 min-w-0"
+                      style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
+                    >
+                      <Icon
+                        style={{ width: 18, height: 18, flexShrink: 0, strokeWidth: 2 }}
+                        className="shrink-0"
+                      />
+                      <span className="truncate text-sm">
+                        {item.label}
+                      </span>
+                    </div>
+                    <ExternalLink
+                      style={{ width: 14, height: 14, flexShrink: 0, opacity: 0.75 }}
+                      className="shrink-0 ml-2"
+                      aria-hidden="true"
+                    />
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <div className="sidebar-footer" style={{ padding: '1rem 0.75rem', borderTop: '1px solid var(--coop-divider)' }}>
           <button
             onClick={onLogout}
