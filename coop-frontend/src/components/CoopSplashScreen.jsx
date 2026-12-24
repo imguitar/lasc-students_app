@@ -1,42 +1,38 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import lascLogo from '../assets/LASC-SSKRU-1.png';
-import { clearFromThemeFromUrl, getCurrentTheme, readInitialFromTheme } from '../utils/themeTransition';
+import { getCurrentTheme, readInitialFromTheme } from '../utils/themeTransition';
 import '../pages/LoginRedirect.css';
 
-/** Self-contained minimalist Splash / Redirect Screen for coop-frontend (cross-fades when from_theme differs). */
+/** Self-contained minimalist Splash / Redirect Screen for coop-frontend (CSS keyframe cross-fade when from_theme differs). */
 export function CoopSplashScreen({ statusText = 'กำลังโหลดระบบฝึกประสบการณ์วิชาชีพ...', children }) {
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [plan] = useState(() => {
     const destTheme = getCurrentTheme();
     const fromTheme = readInitialFromTheme();
-    return { destTheme, fromTheme, mismatch: Boolean(fromTheme && fromTheme !== destTheme) };
+    const mismatch = Boolean(fromTheme && fromTheme !== destTheme);
+    const crossfade = mismatch && !reduced ? `${fromTheme}-to-${destTheme}` : 'none';
+    return { destTheme, fromTheme, mismatch, crossfade };
   });
-  const [splashTheme, setSplashTheme] = useState(() => (plan.mismatch && !reduced && plan.fromTheme ? plan.fromTheme : plan.destTheme));
-  const [fading, setFading] = useState(false);
 
+  // Only clean up `from_theme` from URL after mount without mutating dataset during StrictMode re-runs.
   useEffect(() => {
-    if (plan.fromTheme) clearFromThemeFromUrl();
-    if (!plan.mismatch || reduced) return undefined;
-    let raf1 = 0;
-    let raf2 = 0;
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        setFading(true);
-        setSplashTheme(plan.destTheme);
-      });
-    });
-    return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
-    };
-  }, [plan, reduced]);
+    if (!plan.fromTheme || typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has('from_theme')) return;
+      url.searchParams.delete('from_theme');
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore history API restrictions.
+    }
+  }, [plan.fromTheme]);
 
   const node = (
     <main
       className="coop-splash"
-      data-splash-theme={splashTheme}
-      data-splash-fading={fading ? 'true' : 'false'}
+      data-splash-theme={plan.destTheme}
+      data-crossfade={plan.crossfade}
       aria-busy={!children}
     >
       <div className="coop-splash-center">

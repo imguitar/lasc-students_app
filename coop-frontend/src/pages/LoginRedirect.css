@@ -39,12 +39,82 @@ html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"])::before { 
 html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"])::after { opacity: 0; }
 .coop-splash[data-splash-theme="dark"]::before { opacity: 0; }
 .coop-splash[data-splash-theme="dark"]::after { opacity: 1; }
-.coop-splash[data-splash-fading="true"] {
-  transition: background-color var(--coop-splash-fade), color var(--coop-splash-fade);
+/* Keyframe cross-fade (guaranteed to animate from frame 0, never snaps under React StrictMode) */
+@keyframes coop-bg-to-dark {
+  from { background-color: #ffffff; color: #0f172a; }
+  to { background-color: #0f071f; color: #f8fafc; }
 }
-.coop-splash[data-splash-fading="true"]::before,
-.coop-splash[data-splash-fading="true"]::after {
-  transition: opacity var(--coop-splash-fade);
+@keyframes coop-bg-to-light {
+  from { background-color: #0f071f; color: #f8fafc; }
+  to { background-color: #ffffff; color: #0f172a; }
+}
+@keyframes coop-layer-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes coop-layer-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes coop-text-to-dark {
+  from { color: #475569; }
+  to { color: #ddd2f2; }
+}
+@keyframes coop-text-to-light {
+  from { color: #ddd2f2; }
+  to { color: #475569; }
+}
+@keyframes coop-logo-to-dark {
+  from { filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.9); }
+  to { filter: brightness(0) invert(1) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3)); }
+}
+@keyframes coop-logo-to-light {
+  from { filter: brightness(0) invert(1) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3)); }
+  to { filter: brightness(0) saturate(100%) invert(14%) sepia(44%) saturate(3600%) hue-rotate(255deg) brightness(0.9); }
+}
+.coop-splash[data-crossfade="light-to-dark"] {
+  animation: coop-bg-to-dark 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"]::before {
+  animation: coop-layer-fade-out 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"]::after {
+  animation: coop-layer-fade-in 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"] .coop-splash-aura::before {
+  animation: coop-layer-fade-out 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"] .coop-splash-aura::after {
+  animation: coop-layer-fade-in 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"] .coop-splash-logo {
+  animation: coop-logo-to-dark 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="light-to-dark"] .coop-splash-subtitle,
+.coop-splash[data-crossfade="light-to-dark"] .coop-splash-status {
+  animation: coop-text-to-dark 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"] {
+  animation: coop-bg-to-light 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"]::before {
+  animation: coop-layer-fade-in 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"]::after {
+  animation: coop-layer-fade-out 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"] .coop-splash-aura::before {
+  animation: coop-layer-fade-in 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"] .coop-splash-aura::after {
+  animation: coop-layer-fade-out 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"] .coop-splash-logo {
+  animation: coop-logo-to-light 650ms ease-in-out both;
+}
+.coop-splash[data-crossfade="dark-to-light"] .coop-splash-subtitle,
+.coop-splash[data-crossfade="dark-to-light"] .coop-splash-status {
+  animation: coop-text-to-light 650ms ease-in-out both;
 }
 .coop-splash-center {
   position: relative;
@@ -257,10 +327,18 @@ html[data-from-theme="light"] body { background: #ffffff; }
   to { transform: translateX(250%); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .coop-splash,
+  .coop-splash::before,
+  .coop-splash::after,
+  .coop-splash-aura::before,
+  .coop-splash-aura::after,
+  .coop-splash-logo,
+  .coop-splash-subtitle,
+  .coop-splash-status,
   .coop-splash-orbit-outer,
   .coop-splash-orbit-inner,
   .coop-splash-aura,
-  .coop-splash-progress span { animation: none; }
+  .coop-splash-progress span { animation: none !important; }
   .coop-splash-progress span { width: 100%; transform: none; opacity: 0.65; }
   .coop-splash,
   .coop-splash::before,
