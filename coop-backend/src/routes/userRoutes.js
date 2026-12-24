@@ -180,6 +180,11 @@ router.get('/:id/student-profile', selfOrStaff, async (req, res) => {
     if (!row) return res.status(404).json({ success: false, message: 'ไม่พบผู้ใช้' });
     const base = toFrontendUser(row);
     const code = String(base.student_code || base.username || '').trim();
+    // ตรงกับหน้า Profile (/student-profile/students): แสดง stu<code>@sskru.ac.th เมื่ออีเมลในทะเบียนกลางเป็นค่าเริ่มต้น @student.sskru.ac.th
+    const rawEmail = String(base.email || '').trim();
+    const displayEmail = rawEmail && !rawEmail.includes('@student.sskru.ac.th')
+      ? rawEmail
+      : (code ? `stu${code}@sskru.ac.th` : rawEmail);
 
     const [[facts]] = await pool.query(
       `SELECT (SELECT f.name FROM core.organizations d JOIN core.organizations f ON f.id = d.parent_id WHERE d.id = $2) AS faculty,
@@ -220,7 +225,7 @@ router.get('/:id/student-profile', selfOrStaff, async (req, res) => {
       data: {
         id: base.id,
         username: base.username,
-        email: base.email,
+        email: displayEmail,
         phone: base.phone,
         is_active: base.is_active,
         student_code: code,

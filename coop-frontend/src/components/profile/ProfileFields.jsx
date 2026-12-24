@@ -53,13 +53,13 @@ export const ProfileField = ({ label, locked = false, editing = false, className
   const id = React.useId();
   return (
     <div className={`min-w-0 ${className}`}>
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mb-1.5">
-        <label htmlFor={id} className={`text-xs font-bold ${locked ? 'text-[var(--coop-muted)]' : 'text-[var(--coop-text-secondary)]'}`}>
+      <div className="flex flex-nowrap items-center justify-between gap-2 mb-1.5 min-h-[22px]">
+        <label htmlFor={id} className={`text-xs font-bold whitespace-nowrap truncate ${locked ? 'text-[var(--coop-muted)]' : 'text-[var(--coop-text-secondary)]'}`}>
           {label}
         </label>
         {!locked && (
-          <span className="text-[11px] font-semibold text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-full px-2 py-0.5 inline-flex items-center gap-1">
-            <Pencil className="w-3 h-3" aria-hidden="true" /> แก้ไขได้
+          <span className="text-[11px] font-semibold text-[var(--coop-primary)] bg-[var(--coop-primary-soft)] border border-[var(--coop-primary-soft-border)] rounded-full px-2 py-0.5 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+            <Pencil className="w-3 h-3 shrink-0" aria-hidden="true" /> แก้ไขได้
           </span>
         )}
       </div>

@@ -35,6 +35,13 @@ const readStoredStudent = () => {
 
 const ADDRESS_KEYS = ['house_no', 'village_no', 'road', 'subdistrict', 'district', 'province', 'postal_code'];
 const hasStructuredAddress = (addr) => Boolean(addr && ADDRESS_KEYS.some((k) => String(addr[k] || '').trim() !== ''));
+// ตรงกับหน้า Profile (/student-profile/students): แสดง stu<code>@sskru.ac.th เมื่ออีเมลในทะเบียนกลางเป็นค่าเริ่มต้น @student.sskru.ac.th
+const displayStudentEmail = (email, studentCode) => {
+  const trimmed = String(email || '').trim();
+  if (trimmed && !trimmed.includes('@student.sskru.ac.th')) return trimmed;
+  const code = String(studentCode || '').trim();
+  return code ? `stu${code}@sskru.ac.th` : trimmed;
+};
 
 // นักศึกษาแก้ได้เฉพาะข้อมูลติดต่อ (อีเมล เบอร์โทรศัพท์ ที่อยู่ปัจจุบันแบบแยกช่อง) และรูป
 // ชื่อ-นามสกุล คำนำหน้า รหัส และสาขาวิชาเป็นของทะเบียนกลาง จึงเป็น Read-Only
@@ -72,7 +79,12 @@ const ProfilePage = () => {
       if (!d) throw new Error('empty');
       setData(d);
       const mergedAddr = own.currentAddress || d.current_address || null;
-      const shown = { ...own, address: own.address || d.address, currentAddress: mergedAddr };
+      const shown = {
+        ...own,
+        email: displayStudentEmail(own.email || d.email, d.student_code),
+        address: own.address || d.address,
+        currentAddress: mergedAddr,
+      };
       setContact(shown);
       setForm(buildForm(shown));
       setLoadState('ready');
@@ -157,10 +169,11 @@ const ProfilePage = () => {
       }
       const saved = await saveContact(payload, contact.version);
       const updatedUser = readStoredStudent() || user;
+      const shownSaved = { ...saved, email: displayStudentEmail(saved.email, data?.student_code || updatedUser?.student_code || updatedUser?.username) };
       setUser(updatedUser);
-      setContact(saved);
-      setForm(buildForm(saved));
-      setData((prev) => (prev ? { ...prev, address: saved.address || prev.address, current_address: saved.currentAddress || prev.current_address } : prev));
+      setContact(shownSaved);
+      setForm(buildForm(shownSaved));
+      setData((prev) => (prev ? { ...prev, email: shownSaved.email, address: shownSaved.address || prev.address, current_address: shownSaved.currentAddress || prev.current_address } : prev));
 
       // ซิงก์เบอร์โทรลงคำร้องที่ยื่นไว้ (ไม่ให้ความล้มเหลวตรงนี้ทำให้การบันทึกโปรไฟล์ล้มเหลว)
       const code = data?.student_code || updatedUser.student_code || updatedUser.username;
@@ -416,10 +429,10 @@ const ProfilePage = () => {
                       </p>
                     </div>
                   )}
-                  <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-6 gap-x-4 gap-y-3.5">
+                  <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-6 gap-x-4 gap-y-3.5 items-end">
                     <ProfileField
                       editing={editing}
-                      className="col-span-1 sm:col-span-2"
+                      className="sm:col-span-2"
                       label="บ้านเลขที่"
                       name="house_no"
                       value={form.house_no}
@@ -429,7 +442,7 @@ const ProfilePage = () => {
                     />
                     <ProfileField
                       editing={editing}
-                      className="col-span-1 sm:col-span-1"
+                      className="sm:col-span-2"
                       label="หมู่"
                       name="village_no"
                       value={form.village_no}
@@ -439,7 +452,7 @@ const ProfilePage = () => {
                     />
                     <ProfileField
                       editing={editing}
-                      className="col-span-2 sm:col-span-3"
+                      className="sm:col-span-2"
                       label="ถนน"
                       name="road"
                       value={form.road}
@@ -449,7 +462,7 @@ const ProfilePage = () => {
                     />
                     <ProfileField
                       editing={editing}
-                      className="col-span-1 sm:col-span-3"
+                      className="sm:col-span-3"
                       label="ตำบล / แขวง"
                       name="subdistrict"
                       value={form.subdistrict}
@@ -459,7 +472,7 @@ const ProfilePage = () => {
                     />
                     <ProfileField
                       editing={editing}
-                      className="col-span-1 sm:col-span-3"
+                      className="sm:col-span-3"
                       label="อำเภอ / เขต"
                       name="district"
                       value={form.district}
@@ -469,7 +482,7 @@ const ProfilePage = () => {
                     />
                     <ProfileField
                       editing={editing}
-                      className="col-span-1 sm:col-span-4"
+                      className="sm:col-span-4"
                       label="จังหวัด"
                       name="province"
                       value={form.province}
@@ -479,7 +492,7 @@ const ProfilePage = () => {
                     />
                     <ProfileField
                       editing={editing}
-                      className="col-span-1 sm:col-span-2"
+                      className="sm:col-span-2"
                       label="รหัสไปรษณีย์"
                       name="postal_code"
                       value={form.postal_code}
