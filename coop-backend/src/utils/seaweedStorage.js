@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
@@ -120,6 +121,49 @@ const setDownloadHeaders = (res, { filename, mimeType, disposition = 'attachment
   if (fileSize != null && Number.isFinite(Number(fileSize))) res.setHeader('Content-Length', String(fileSize));
 };
 
+/**
+ * Store a file in SeaweedFS when `SEAWEED_FILER_URL` is configured, falling back to local `/uploads`
+ * with a clear warning log when not yet configured or temporarily unreachable.
+ */
+const storeObjectWithFallback = async ({
+  visibility = 'private',
+  folder,
+  originalFilename,
+  contentType,
+  buffer,
+  localDir,
+  localFilename,
+  legacyUrlPrefix,
+}) => {
+  const key = buildObjectKey({ visibility, folder, originalFilename: originalFilename || localFilename });
+  if (isSeaweedConfigured()) {
+    try {
+      const meta = await putObject({ key, buffer, contentType, originalFilename: originalFilename || localFilename });
+      return {
+        ...meta,
+        url: visibility === 'public'
+          ? `/api/files/download?key=${encodeURIComponent(meta.object_key)}&name=${encodeURIComponent(meta.original_filename)}&disposition=inline`
+          : `/api/files/download?key=${encodeURIComponent(meta.object_key)}&name=${encodeURIComponent(meta.original_filename)}&disposition=inline`,
+      };
+    } catch (error) {
+      console.warn(`[seaweedStorage] Upload to SeaweedFS failed; falling back to ${legacyUrlPrefix}:`, error.message);
+    }
+  } else {
+    console.warn(`[seaweedStorage] SEAWEED_FILER_URL is not configured; falling back to ${legacyUrlPrefix}`);
+  }
+  await fs.promises.mkdir(localDir, { recursive: true });
+  const fname = localFilename || path.basename(key);
+  await fs.promises.writeFile(path.join(localDir, fname), buffer);
+  return {
+    storage_provider: 'local',
+    object_key: `${legacyUrlPrefix}/${fname}`,
+    original_filename: originalFilename || fname,
+    mime_type: contentType || mimeFromFilename(originalFilename || fname),
+    file_size: buffer.length,
+    url: `${legacyUrlPrefix}/${fname}`,
+  };
+};
+
 module.exports = {
   SEAWEED_FILER_URL,
   SEAWEED_BUCKET_PREFIX,
@@ -130,6 +174,7 @@ module.exports = {
   putObject,
   getObject,
   deleteObject,
+  storeObjectWithFallback,
   buildContentDisposition,
   setDownloadHeaders,
 };

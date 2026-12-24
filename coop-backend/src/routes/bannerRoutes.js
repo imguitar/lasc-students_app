@@ -78,23 +78,34 @@ const fetchRemoteImage = async (url) => {
   }
 };
 
-// เขียน buffer ลง uploads/banners/ คืน path สำหรับ image_url
-const writeImageFile = (buffer, ext) => {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const { storeObjectWithFallback } = require('../utils/seaweedStorage');
+
+// เขียนรูปลง SeaweedFS (public/banners/...) หรือ fallback ลง uploads/banners/ เมื่อยังไม่ได้ตั้งค่า
+const writeImageFile = async (buffer, ext, contentType) => {
   const filename = `banner-${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`;
-  fs.writeFileSync(path.join(UPLOAD_DIR, filename), buffer);
-  return `/uploads/banners/${filename}`;
+  const stored = await storeObjectWithFallback({
+    visibility: 'public',
+    folder: 'banners',
+    originalFilename: filename,
+    contentType,
+    buffer,
+    localDir: UPLOAD_DIR,
+    localFilename: filename,
+    legacyUrlPrefix: '/uploads/banners',
+  });
+  return stored.url;
 };
 
-// บันทึกรูป base64 (data URL) ลง uploads/banners/ แล้วคืน path สำหรับเก็บใน image_url
-const saveBase64Image = (dataUrl) => {
+// บันทึกรูป base64 (data URL) ลง SeaweedFS (public/banners/) หรือ fallback ลง uploads/banners/
+const saveBase64Image = async (dataUrl) => {
   const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl || '');
   if (!match) throw new Error('รูปแบบไฟล์รูปภาพไม่ถูกต้อง');
-  const ext = ALLOWED_MIME[match[1]];
+  const mime = match[1];
+  const ext = ALLOWED_MIME[mime];
   if (!ext) throw new Error('รองรับเฉพาะไฟล์ JPG, PNG, WEBP, GIF');
   const buffer = Buffer.from(match[2], 'base64');
   if (buffer.length > MAX_IMAGE_BYTES) throw new Error('ไฟล์รูปภาพต้องไม่เกิน 5MB');
-  return writeImageFile(buffer, ext);
+  return writeImageFile(buffer, ext, mime);
 };
 
 // ลบไฟล์รูปในเครื่อง (เฉพาะที่อยู่ใต้ /uploads/banners/ เท่านั้น)
@@ -121,13 +132,13 @@ const sanitizeOpacity = (value) => {
 const resolveImageInput = async ({ url, base64, fetchRemote }) => {
   let final = url || null;
   if (base64) {
-    final = saveBase64Image(base64);
+    final = await saveBase64Image(base64);
   } else if (fetchRemote && /^https?:\/\//.test(final || '')) {
     // ดึงรูปจากลิงก์ภายนอก (เช่น Facebook CDN ที่ URL หมดอายุ) มาเก็บในระบบถาวร
     const { buffer, contentType } = await fetchRemoteImage(final);
     const ext = ALLOWED_MIME[contentType] || '.jpg';
     if (buffer.length > MAX_IMAGE_BYTES) throw new Error('ไฟล์รูปภาพต้องไม่เกิน 5MB');
-    final = writeImageFile(buffer, ext);
+    final = await writeImageFile(buffer, ext, contentType);
   }
   return final;
 };

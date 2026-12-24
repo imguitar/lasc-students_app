@@ -10,6 +10,7 @@ const { REQUESTS, HAS_EVALUATIONS } = require('../config/sources');
 const { authenticate, authorize } = require('../middlewares/auth');
 const { parseRequestRow, DEPARTMENT_NAME_TO_ID, numericIds, requireNumericId, sendError, studentUuid, toJson } = require('../utils/helpers');
 const supervisions = require('../utils/supervisionService');
+const { storeObjectWithFallback } = require('../utils/seaweedStorage');
 const { visibleStudents, assertStudentVisible, requireVisibleInternship } = require('../utils/oversight');
 const { createNotification, findUserIdByUsername, findUserIdsByRole } = require('../utils/notificationService');
 const {
@@ -129,6 +130,21 @@ const requireActor = (req, res, next) => {
 // เจ้าหน้าที่สำนักงาน: ผู้ดูแลระบบ หรือเจ้าหน้าที่จัดการคำร้อง
 const OFFICE_ROLES = ['admin', 'staff'];
 const isOffice = (user) => OFFICE_ROLES.includes(user?.role);
+
+// ขั้นที่เป็นของอาจารย์ที่ปรึกษาเท่านั้น: สถานะปัจจุบัน → สถานะที่เปลี่ยนไปได้ (ขั้นอื่นเป็นของเจ้าหน้าที่ สถานประกอบการ หรือระบบ)
+const ADVISOR_DECISIONS = ['รอผู้ดูแลระบบอนุมัติ', 'รอผู้ดูแลระบบตรวจสอบ', 'ไม่อนุมัติ (อาจารย์)'];
+const ADVISOR_TRANSITIONS = {
+  [INITIAL_STATUS]: ADVISOR_DECISIONS,
+  'รออนุมัติ': ADVISOR_DECISIONS,
+  'ประเมินเสร็จแล้ว': ['ฝึกงานเสร็จแล้ว'],
+};
+const ADVISOR_STATUS_KEYS = ['status', 'comment', 'advisor_comment'];
+// วันฝึกงานและหนังสือส่งตัวเป็นขั้นของเจ้าหน้าที่สำนักงาน
+const ADVISOR_FORBIDDEN_KEYS = ['dispatchLetter', 'internship_start_date', 'internship_end_date'];
+
+const advisorStatusError = (current, next) => (ADVISOR_TRANSITIONS[String(current || '').trim()]?.includes(next)
+  ? null
+  : `อาจารย์ที่ปรึกษาเปลี่ยนสถานะจาก "${current}" เป็น "${next}" ไม่ได้`);
 
 const requireActorRole = (...roles) => [requireActor, (req, res, next) => (roles.includes(req.actor.role)
   ? next()
@@ -352,7 +368,7 @@ router.post('/', authenticate, requireActor, async (req, res) => {
       try { detailsObj = JSON.parse(details); } catch (_) {}
     }
     if (detailsObj && typeof detailsObj === 'object') {
-      detailsObj = restoreDetailKeys(detailsObj, {}, [...TOKEN_DETAIL_KEYS, ...(isStudent ? STAFF_DETAIL_KEYS : [])]);
+      detailsObj = restoreDetailKeys(detailsObj, {}, [...TOKEN_DETAIL_KEYS, ...(isOffice(req.actor) ? [] : STAFF_DETAIL_KEYS)]);
     }
     if (!initialCompanyEmail && detailsObj?.contactEmail) {
       initialCompanyEmail = detailsObj.contactEmail;
@@ -506,6 +522,13 @@ const updateStatusHandler = async (req, res) => {
         return res.status(403).json({ success: false, message: 'ลิงก์ตอบรับไม่ถูกต้อง หมดอายุ หรือถูกใช้งานไปแล้ว' });
       }
 
+      const byAdvisor = !isPublic && req.user.role === 'advisor';
+      if (byAdvisor) {
+        const denied = Object.keys(req.body).filter((key) => !ADVISOR_STATUS_KEYS.includes(key));
+        const message = denied.length > 0 ? `อาจารย์ที่ปรึกษาไม่มีสิทธิ์แก้ไข ${denied.join(', ')}` : advisorStatusError(rows[0].status, status);
+        if (message) return res.status(403).json({ success: false, message });
+      }
+
       const updates = ['status = ?'];
       const params = [status];
 
@@ -590,14 +613,25 @@ const updateStatusHandler = async (req, res) => {
         if (!parsed || !ACCEPTANCE_DOC_MIME[parsed.mime] || parsed.buffer.length > MAX_ACCEPTANCE_DOC_BYTES) {
           return res.status(400).json({ success: false, message: 'ไฟล์หลักฐานการตอบรับไม่ถูกต้อง รองรับเฉพาะ PDF, JPG, PNG ขนาดไม่เกิน 10MB' });
         }
-        fs.mkdirSync(ACCEPTANCE_DOC_DIR, { recursive: true });
         const filename = `acceptance-${req.params.id}-${Date.now()}${ACCEPTANCE_DOC_MIME[parsed.mime]}`;
-        fs.writeFileSync(path.join(ACCEPTANCE_DOC_DIR, filename), parsed.buffer);
+        const origName = String(doc.fileName || `เอกสารตอบรับ${ACCEPTANCE_DOC_MIME[parsed.mime]}`).slice(0, 255);
+        const stored = await storeObjectWithFallback({
+          visibility: 'private',
+          folder: 'acceptance',
+          originalFilename: origName,
+          contentType: parsed.mime,
+          buffer: parsed.buffer,
+          localDir: ACCEPTANCE_DOC_DIR,
+          localFilename: filename,
+          legacyUrlPrefix: '/uploads/acceptance',
+        });
         details.acceptanceDocument = {
-          fileName: String(doc.fileName || `เอกสารตอบรับ${ACCEPTANCE_DOC_MIME[parsed.mime]}`).slice(0, 255),
-          url: `/uploads/acceptance/${filename}`,
-          size: parsed.buffer.length,
-          mime: parsed.mime,
+          fileName: origName,
+          url: stored.url,
+          object_key: stored.object_key,
+          storage_provider: stored.storage_provider,
+          size: stored.file_size,
+          mime: stored.mime_type,
           uploadedAt: new Date().toISOString()
         };
         if (details.companyResponse) details.companyResponse.acceptanceDocument = details.acceptanceDocument;
@@ -639,7 +673,10 @@ const updateStatusHandler = async (req, res) => {
       }
 
       params.push(req.params.id);
-      await pool.query(numbered(`UPDATE coop.internships SET updated_at = now(), ${updates.join(', ')} WHERE id = ?`), params);
+      // อาจารย์: เขียนเฉพาะเมื่อคำร้องยังอยู่ขั้นเดิมที่ตรวจไว้ กันทับขั้นที่เจ้าหน้าที่เพิ่งเปลี่ยน
+      if (byAdvisor) params.push(rows[0].status);
+      const [, written] = await pool.query(numbered(`UPDATE coop.internships SET updated_at = now(), ${updates.join(', ')} WHERE id = ?${byAdvisor ? ' AND status = ?' : ''}`), params);
+      if (!written.rowCount) return res.status(409).json({ success: false, message: 'สถานะคำร้องเพิ่งถูกเปลี่ยน กรุณาโหลดข้อมูลใหม่' });
 
       const [updated] = await pool.query(`SELECT * FROM ${REQUESTS} requests WHERE id = $1`, [req.params.id]);
 
@@ -851,17 +888,28 @@ router.post('/:id/supervision-documents', authenticate, requireVisibleInternship
     const supervisionId = await latestSupervisionId(req.params.id);
     if (!supervisionId) return res.status(409).json({ success: false, message: 'กรุณากำหนดวันนิเทศก่อนแนบเอกสาร' });
 
-    await fs.promises.mkdir(SUPERVISION_DOC_DIR, { recursive: true });
     const filename = `req${req.params.id}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
-    await fs.promises.writeFile(path.join(SUPERVISION_DOC_DIR, filename), parsed.buffer);
+    const origName = String(document_name).slice(0, 255);
+    const stored = await storeObjectWithFallback({
+      visibility: 'private',
+      folder: 'supervision',
+      originalFilename: origName,
+      contentType: parsed.mime,
+      buffer: parsed.buffer,
+      localDir: SUPERVISION_DOC_DIR,
+      localFilename: filename,
+      legacyUrlPrefix: '/uploads/supervision',
+    });
 
     const doc = {
       id: crypto.randomBytes(8).toString('hex'),
-      name: String(document_name).slice(0, 255),
+      name: origName,
       type: String(document_type || 'เอกสารนิเทศ').slice(0, 50),
-      url: `/uploads/supervision/${filename}`,
-      size: parsed.buffer.length,
-      mime: parsed.mime,
+      url: stored.url,
+      object_key: stored.object_key,
+      storage_provider: stored.storage_provider,
+      size: stored.file_size,
+      mime: stored.mime_type,
       uploadedBy: req.user.name,
       uploadedAt: new Date().toISOString()
     };
@@ -917,6 +965,12 @@ router.put('/:id', authenticate, requireActor, requireVisibleInternship(), async
       const { error, body } = sanitizeStudentUpdate(input, rows[0]);
       if (error) return res.status(403).json({ success: false, message: error });
       input = body;
+    } else if (!isOffice(req.actor)) {
+      const denied = ADVISOR_FORBIDDEN_KEYS.filter((key) => input[key] !== undefined);
+      const message = denied.length > 0
+        ? `อาจารย์ที่ปรึกษาไม่มีสิทธิ์แก้ไข ${denied.join(', ')}`
+        : input.status !== undefined && input.status !== rows[0].status && advisorStatusError(rows[0].status, input.status);
+      if (message) return res.status(403).json({ success: false, message });
     }
 
     const {
@@ -972,7 +1026,7 @@ router.put('/:id', authenticate, requireActor, requireVisibleInternship(), async
         if (cleanCompEmail) detailsObj.contactEmail = cleanCompEmail;
       }
 
-      detailsObj = restoreDetailKeys(detailsObj, parseDetails(rows[0].details), TOKEN_DETAIL_KEYS);
+      detailsObj = restoreDetailKeys(detailsObj, parseDetails(rows[0].details), [...TOKEN_DETAIL_KEYS, ...(isOffice(req.actor) ? [] : STAFF_DETAIL_KEYS)]);
 
       if (hasEvalEmail) {
         detailsObj.evaluatorEmail = targetEmail || null;

@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Readable } = require('node:stream');
 const express = require('express');
+const pool = require('../config/db');
 const { authenticate } = require('../middlewares/auth');
 const {
   getObject,
@@ -17,6 +18,37 @@ const PRIVATE_LEGACY_FOLDERS = new Set(['acceptance', 'supervision', 'relocation
 
 const isPrivateKey = (key) => key.startsWith('private/');
 const isPrivateLegacy = (rel) => PRIVATE_LEGACY_FOLDERS.has(rel.split('/')[0]);
+
+/**
+ * Per-file authorization check for private documents.
+ * - admin / advisor: allowed
+ * - student / alumni: allowed ONLY if the referenced record belongs to this student
+ */
+const authorizePrivateFile = async (user, fileRef) => {
+  if (!user) return false;
+  if (user.role === 'admin' || user.role === 'advisor') return true;
+  if (!['student', 'alumni'].includes(user.role)) return false;
+
+  const pattern = `%${fileRef}%`;
+  const [rows] = await pool.query(
+    `SELECT 1 AS ok FROM coop.internships i
+       WHERE i.student_id = $1::uuid AND i.details::text LIKE $2
+     UNION ALL
+     SELECT 1 AS ok FROM coop.supervision_documents d
+       JOIN coop.supervisions s ON s.id = d.supervision_id
+       JOIN coop.internships i ON i.id = s.internship_id
+       WHERE i.student_id = $1::uuid AND d.url LIKE $2
+     UNION ALL
+     SELECT 1 AS ok FROM coop.relocation_requests r
+       WHERE r.student_id = $1::uuid AND to_jsonb(r)::text LIKE $2
+     UNION ALL
+     SELECT 1 AS ok FROM coop.payment_proofs p
+       WHERE p.student_id = $1::uuid AND to_jsonb(p)::text LIKE $2
+     LIMIT 1`,
+    [user.student_id || null, pattern]
+  );
+  return rows.length > 0;
+};
 
 const streamLocalFile = (req, res, { relPath, filename, disposition, isPrivate }) => {
   const fullPath = path.resolve(uploadsDir, relPath);
@@ -65,10 +97,6 @@ const streamLocalFile = (req, res, { relPath, filename, disposition, isPrivate }
 
 /**
  * GET /api/files/download?key=<seaweed_object_key_or_legacy_uploads_path>&name=<original_filename>&disposition=inline|attachment
- * - Default disposition: `attachment` (forces download on iOS Safari & Android Chrome)
- * - `inline`: preview PDF/image inside browser
- * - Supports HTTP Range requests for iOS/iPadOS Safari PDF streaming
- * - Enforces session authentication for private objects & legacy private folders
  */
 router.get('/download', async (req, res) => {
   const rawKey = typeof req.query.key === 'string' ? req.query.key : '';
@@ -83,7 +111,16 @@ router.get('/download', async (req, res) => {
     if (!safeRel) return res.status(400).json({ success: false, message: 'เส้นทางไฟล์ไม่ถูกต้อง' });
     const priv = isPrivateLegacy(safeRel);
     if (priv) {
-      return authenticate(req, res, () => streamLocalFile(req, res, { relPath: safeRel, filename, disposition, isPrivate: true }));
+      return authenticate(req, res, async () => {
+        try {
+          const allowed = await authorizePrivateFile(req.user, safeRel);
+          if (!allowed) return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์เข้าถึงไฟล์นี้' });
+          return streamLocalFile(req, res, { relPath: safeRel, filename, disposition, isPrivate: true });
+        } catch (err) {
+          console.error('[fileRoutes] auth check failed:', err.message);
+          return res.status(500).json({ success: false, message: 'ตรวจสอบสิทธิ์ไฟล์ไม่สำเร็จ' });
+        }
+      });
     }
     return streamLocalFile(req, res, { relPath: safeRel, filename, disposition, isPrivate: false });
   }
@@ -123,7 +160,16 @@ router.get('/download', async (req, res) => {
   };
 
   if (isPrivateKey(safeKey)) {
-    return authenticate(req, res, serveSeaweed);
+    return authenticate(req, res, async () => {
+      try {
+        const allowed = await authorizePrivateFile(req.user, safeKey);
+        if (!allowed) return res.status(403).json({ success: false, message: 'คุณไม่มีสิทธิ์เข้าถึงไฟล์นี้' });
+        return serveSeaweed();
+      } catch (err) {
+        console.error('[fileRoutes] auth check failed:', err.message);
+        return res.status(500).json({ success: false, message: 'ตรวจสอบสิทธิ์ไฟล์ไม่สำเร็จ' });
+      }
+    });
   }
   return serveSeaweed();
 });

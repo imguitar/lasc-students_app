@@ -16,6 +16,7 @@ const { visibleStudents, assertInternshipVisible, findAdvisorsOfInternship } = r
 router.param('id', requireNumericId);
 
 // ==================== อัปโหลดไฟล์ (แพทเทิร์นเดียวกับเอกสารนิเทศ) ====================
+const { storeObjectWithFallback } = require('../utils/seaweedStorage');
 const DOC_MIME = { 'application/pdf': '.pdf', 'image/png': '.png', 'image/jpeg': '.jpg' };
 const DOC_DIR = path.join(__dirname, '..', '..', 'uploads', 'relocations');
 const MAX_DOC_BYTES = 10 * 1024 * 1024;
@@ -23,14 +24,29 @@ const MAX_DOC_BYTES = 10 * 1024 * 1024;
 const saveDataUrlFile = async (dataUrl, prefix) => {
   const match = /^data:([^;,]+);base64,(.+)$/s.exec(dataUrl || '');
   if (!match) return { error: 'รองรับเฉพาะไฟล์ PDF, PNG, JPG เท่านั้น' };
-  const ext = DOC_MIME[match[1].toLowerCase()];
+  const mime = match[1].toLowerCase();
+  const ext = DOC_MIME[mime];
   if (!ext) return { error: 'รองรับเฉพาะไฟล์ PDF, PNG, JPG เท่านั้น' };
   const buffer = Buffer.from(match[2], 'base64');
   if (buffer.length > MAX_DOC_BYTES) return { error: 'ไฟล์ต้องมีขนาดไม่เกิน 10MB' };
-  await fs.promises.mkdir(DOC_DIR, { recursive: true });
   const filename = `${prefix}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
-  await fs.promises.writeFile(path.join(DOC_DIR, filename), buffer);
-  return { url: `/uploads/relocations/${filename}` };
+  const stored = await storeObjectWithFallback({
+    visibility: 'private',
+    folder: 'relocations',
+    originalFilename: filename,
+    contentType: mime,
+    buffer,
+    localDir: DOC_DIR,
+    localFilename: filename,
+    legacyUrlPrefix: '/uploads/relocations',
+  });
+  return {
+    url: stored.url,
+    object_key: stored.object_key,
+    storage_provider: stored.storage_provider,
+    mime_type: stored.mime_type,
+    file_size: stored.file_size,
+  };
 };
 
 // base URL ฝั่ง frontend สำหรับลิงก์สาธารณะในอีเมล (ตรงกับ mailer.buildRequestDetailUrl)
