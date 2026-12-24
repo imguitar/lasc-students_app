@@ -22,7 +22,7 @@ function App() {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const fromTheme = document.documentElement.dataset.fromTheme;
     const hasMismatch = (fromTheme === 'light' || fromTheme === 'dark') && fromTheme !== document.documentElement.dataset.theme;
-    const minWait = hasMismatch && !reduced ? 900 : 0;
+    const minWait = hasMismatch && !reduced ? 700 : 0;
     let timer = null;
     loadSessionUser()
       .then(() => {
