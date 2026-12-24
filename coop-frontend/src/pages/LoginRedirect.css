@@ -314,8 +314,6 @@ html[data-theme="light"] .coop-splash:not([data-splash-theme="dark"]) .coop-spla
 .coop-splash[data-splash-fading="true"] .coop-splash-btn {
   transition: background-color var(--coop-splash-fade), color var(--coop-splash-fade), border-color var(--coop-splash-fade);
 }
-html[data-from-theme="dark"] body { background: #0f071f; }
-html[data-from-theme="light"] body { background: #ffffff; }
 @keyframes coop-orbit-cw { to { transform: rotate(360deg); } }
 @keyframes coop-orbit-ccw { to { transform: rotate(-360deg); } }
 @keyframes coop-aura-pulse {

@@ -275,8 +275,6 @@ html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"])
 html[data-theme="dark"] .central-login-redirect:not([data-splash-theme="light"]) .central-login-progress span {
   background: linear-gradient(90deg, transparent, #a855f7 40%, #e9d5ff 65%, transparent);
 }
-html[data-from-theme="dark"] body { background: #0f071f; }
-html[data-from-theme="light"] body { background: #ffffff; }
 @keyframes pf-orbit-cw { to { transform: rotate(360deg); } }
 @keyframes pf-orbit-ccw { to { transform: rotate(-360deg); } }
 @keyframes pf-aura-pulse {

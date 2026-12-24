@@ -24,12 +24,17 @@ function App() {
     const hasMismatch = (fromTheme === 'light' || fromTheme === 'dark') && fromTheme !== document.documentElement.dataset.theme;
     const minWait = hasMismatch && !reduced ? 700 : 0;
     let timer = null;
+    const finish = () => {
+      if (!active) return;
+      delete document.documentElement.dataset.fromTheme;
+      setReady(true);
+    };
     loadSessionUser()
       .then(() => {
         if (!active) return;
         const wait = Math.max(0, minWait - (performance.now() - started));
-        if (wait > 0) timer = window.setTimeout(() => { if (active) setReady(true); }, wait);
-        else setReady(true);
+        if (wait > 0) timer = window.setTimeout(finish, wait);
+        else finish();
       })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; if (timer) window.clearTimeout(timer); };
