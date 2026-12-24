@@ -12,6 +12,12 @@ const ATTEMPT_KEY = 'coop.login-redirect-at';
 let leaving = false;
 window.addEventListener('pageshow', (event) => { if (event.persisted) leaving = false; });
 
+/** URL หน้าเข้าสู่ระบบกลาง (SSO) ของ LASC ERP โดยแนบธีมต้นทาง */
+export const getSsoLoginUrl = (next = '/') => {
+  const path = typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : currentPath();
+  return `${API_BASE}/auth/login?next=${encodeURIComponent(path)}&from_theme=${getCurrentTheme()}`;
+};
+
 /** ไปหน้าเข้าสู่ระบบของ LASC ERP แล้วกลับมาที่หน้าเดิม (หรือ path ที่ระบุ) */
 export const redirectToLogin = (next, { force = false } = {}) => {
   if (leaving && !force) return;
@@ -24,8 +30,7 @@ export const redirectToLogin = (next, { force = false } = {}) => {
     return;
   }
   sessionStorage.setItem(ATTEMPT_KEY, String(Date.now()));
-  const path = typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : currentPath();
-  window.location.assign(`${API_BASE}/auth/login?next=${encodeURIComponent(path)}&from_theme=${getCurrentTheme()}`);
+  window.location.assign(getSsoLoginUrl(next));
 };
 
 /** ระบบฐานข้อมูลนักศึกษา (Profile) */
@@ -54,8 +59,8 @@ export const loadSessionUser = async () => {
   else localStorage.removeItem('user');
 };
 
-/** ออกจากระบบทุกแอปที่ใช้เซสชันนี้ */
-export const logout = async ({ minDelayMs = 0, redirectTo = '/coop/login' } = {}) => {
+/** ออกจากระบบทุกแอปที่ใช้เซสชันนี้ แล้วส่งตรงไปหน้าล็อกอินกลาง (SSO) */
+export const logout = async ({ minDelayMs = 0, redirectTo } = {}) => {
   const started = typeof performance === 'undefined' ? 0 : performance.now();
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   try {
@@ -72,6 +77,7 @@ export const logout = async ({ minDelayMs = 0, redirectTo = '/coop/login' } = {}
   for (const key of ['user', 'userRole', 'role', 'token']) localStorage.removeItem(key);
   sessionStorage.removeItem(ATTEMPT_KEY);
   leaving = false;
-  window.location.replace(withFromTheme(redirectTo));
+  const target = redirectTo ? withFromTheme(redirectTo) : getSsoLoginUrl('/');
+  window.location.replace(target);
   return true;
 };
