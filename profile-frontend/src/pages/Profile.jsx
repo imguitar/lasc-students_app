@@ -22,6 +22,10 @@ import {
 } from '../components/ui/dialog';
 import { fileUrl } from '../services/api';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (val) => typeof val === 'string' && UUID_RE.test(val.trim());
+const cleanEmail = (val) => (typeof val === 'string' && val.trim() && !/@accounts\.lasc\.invalid$/i.test(val.trim()) ? val.trim() : '');
+
 const SKILL_LEVEL_BADGES = {
   beginner: { label: 'เริ่มต้น (Beginner)', color: 'bg-blue-50 text-blue-700 border-blue-200' },
   intermediate: { label: 'ปานกลาง (Intermediate)', color: 'bg-purple-50 text-purple-700 border-purple-200' },
@@ -196,6 +200,10 @@ const Profile = () => {
   const [profileLoading, setProfileLoading] = useState(false);
 
   const studentIdentifier = user?.student_id || user?.username;
+  const rawDisplayId = isStaff
+    ? (user?.staff_code || user?.employee_code || user?.username)
+    : (user?.student_id || user?.username);
+  const displayIdentifier = rawDisplayId && !isUuid(rawDisplayId) ? rawDisplayId : '-';
 
   useEffect(() => {
     if (user) {
@@ -874,11 +882,29 @@ const Profile = () => {
     }
   };
 
+  const staffRoleTitle = (() => {
+    const base = user?.role === 'admin'
+      ? 'ผู้ดูแลระบบ'
+      : (user?.role === 'advisor' || user?.role === 'teacher' ? 'อาจารย์' : getRoleLabel(user?.role));
+    const extras = [];
+    if (user?.is_department_head || user?.is_program_chair) {
+      extras.push('ประธานสาขาวิชา');
+    }
+    return extras.length > 0 ? `${base} / ${extras.join(', ')}` : base;
+  })();
+
+  const displayFaculty = resumeData?.education?.faculty || user?.profile?.faculty?.faculty_name || '';
+  const displayDepartment = resumeData?.education?.department
+    || user?.profile?.department?.department_name
+    || user?.department_name
+    || user?.chair_department_name
+    || '';
+
   const userFullName = resumeData?.profile?.full_name_th
     || (user?.profile?.firstname ? `${user.profile.prefix ? user.profile.prefix + ' ' : ''}${user.profile.firstname} ${user.profile.lastname || ''}`.trim() : '')
     || (user?.firstName || user?.lastName ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : '')
     || user?.name
-    || user?.username
+    || (!isUuid(user?.username) ? user?.username : '')
     || '-';
 
   const avatarInitials = ((user?.profile?.firstname || user?.firstName || user?.username || 'U').charAt(0) +
@@ -1068,12 +1094,12 @@ const Profile = () => {
               )}
 
               <div className="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs text-purple-200/90 mt-2">
-                <span>รหัส: <strong>{studentIdentifier}</strong></span>
-                {resumeData?.education?.department && (
-                  <span>สาขาวิชา: <strong>{resumeData.education.department}</strong></span>
+                <span>{isStaff ? 'รหัสบุคลากร' : 'รหัส'}: <strong>{displayIdentifier}</strong></span>
+                {displayDepartment && (
+                  <span>สาขาวิชา: <strong>{displayDepartment}</strong></span>
                 )}
-                {resumeData?.education?.faculty && (
-                  <span>คณะ: <strong>{resumeData.education.faculty}</strong></span>
+                {displayFaculty && (
+                  <span>คณะ: <strong>{displayFaculty}</strong></span>
                 )}
               </div>
             </div>
@@ -1243,7 +1269,7 @@ const Profile = () => {
               <div className="space-y-3 text-xs">
                 <div className="flex items-center text-gray-700">
                   <Mail className="w-4 h-4 text-purple-600 mr-2.5 shrink-0" />
-                  <span className="font-medium truncate">{contact?.email || user?.email || '-'}</span>
+                  <span className="font-medium truncate">{cleanEmail(contact?.email) || cleanEmail(user?.email) || '-'}</span>
                 </div>
                 <div className="flex items-center text-gray-700">
                   <Phone className="w-4 h-4 text-purple-600 mr-2.5 shrink-0" />
@@ -1273,7 +1299,7 @@ const Profile = () => {
                     <span className="text-gray-600 text-[11px]">
                       {(() => {
                         const cur = resumeData?.addresses?.current || resumeData?.address;
-                        if (!cur) return contact?.address || 'ยังไม่ได้ระบุที่อยู่';
+                        if (!cur) return contact?.address || user?.address || 'ยังไม่ได้ระบุที่อยู่';
                         const parts = [
                           cur.house_no ? `บ้านเลขที่ ${cur.house_no}` : '',
                           cur.village_no ? `หมู่ ${cur.village_no}` : '',
@@ -1283,7 +1309,7 @@ const Profile = () => {
                           cur.province ? `จ.${cur.province}` : '',
                           cur.postal_code || ''
                         ].filter(Boolean);
-                        return parts.length > 0 ? parts.join(' ') : (cur.address_line || contact?.address || 'ยังไม่ได้ระบุที่อยู่');
+                        return parts.length > 0 ? parts.join(' ') : (cur.address_line || contact?.address || user?.address || 'ยังไม่ได้ระบุที่อยู่');
                       })()}
                     </span>
                   </div>
@@ -1309,11 +1335,11 @@ const Profile = () => {
           </div>
 
           <div className="md:col-span-2 space-y-6">
-            {/* Academic Detail Card */}
+            {/* Academic / Staff Detail Card */}
             <div className="bg-white rounded-2xl border border-purple-100/50 p-6 shadow-sm">
               <h3 className="text-sm font-bold text-purple-950 uppercase tracking-wider mb-1 flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-purple-600" />
-                ข้อมูลสังกัดและสถานะทางการศึกษา
+                {isStaff ? 'ข้อมูลสังกัดและตำแหน่ง' : 'ข้อมูลสังกัดและสถานะทางการศึกษา'}
               </h3>
               <p className="text-xs text-gray-500 mb-4 flex items-start gap-1.5">
                 <Lock className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
@@ -1321,8 +1347,8 @@ const Profile = () => {
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
-                  <span className="text-gray-400 block mb-1">รหัสประจำตัว</span>
-                  <span className="font-bold text-gray-800 text-sm">{studentIdentifier}</span>
+                  <span className="text-gray-400 block mb-1">{isStaff ? 'รหัสประจำตัว' : 'รหัสนักศึกษา'}</span>
+                  <span className="font-bold text-gray-800 text-sm">{displayIdentifier}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block mb-1">ชื่อ-นามสกุล</span>
@@ -1332,22 +1358,31 @@ const Profile = () => {
                 </div>
                 <div>
                   <span className="text-gray-400 block mb-1">คณะ</span>
-                  <span className="font-semibold text-gray-700">{resumeData?.education?.faculty || user?.profile?.faculty?.faculty_name || '-'}</span>
+                  <span className="font-semibold text-gray-700">{displayFaculty || '-'}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block mb-1">สาขาวิชา</span>
-                  <span className="font-semibold text-gray-700">{resumeData?.education?.department || user?.profile?.department?.department_name || '-'}</span>
+                  <span className="font-semibold text-gray-700">{displayDepartment || '-'}</span>
                 </div>
-                <div>
-                  <span className="text-gray-400 block mb-1">ปีที่เข้าศึกษา</span>
-                  <span className="font-semibold text-gray-700">
-                    {resumeData?.education?.entry_year || (/^\d{2}/.test(user?.student_id ? user.username : '') ? '25' + user.username.substring(0,2) : '-')}
-                  </span>
-                </div>
+                {isStaff ? (
+                  <div>
+                    <span className="text-gray-400 block mb-1">ตำแหน่ง / บทบาท</span>
+                    <span className="font-semibold text-gray-700">{staffRoleTitle}</span>
+                  </div>
+                ) : (
+                  <div>
+                    <span className="text-gray-400 block mb-1">ปีที่เข้าศึกษา</span>
+                    <span className="font-semibold text-gray-700">
+                      {resumeData?.education?.entry_year || (/^\d{2}/.test(user?.student_id ? user.username : '') ? '25' + user.username.substring(0,2) : '-')}
+                    </span>
+                  </div>
+                )}
                 <div>
                   <span className="text-gray-400 block mb-1">สถานะปัจจุบัน</span>
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                    {user?.isActive ? 'ปกติ / กำลังศึกษา (Active)' : 'พ้นสภาพ (Inactive)'}
+                    {user?.isActive
+                      ? (isStaff ? 'ปฏิบัติงาน (Active)' : 'ปกติ / กำลังศึกษา (Active)')
+                      : 'พ้นสภาพ (Inactive)'}
                   </span>
                 </div>
               </div>
