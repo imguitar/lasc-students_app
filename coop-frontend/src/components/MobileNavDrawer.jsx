@@ -8,7 +8,7 @@ import { useContactInfo, normalizeFacebookHref } from '../utils/useContactInfo';
 
 /**
  * Drawer เมนูเต็มจอสำหรับจอ < 1024px (เลื่อนเข้าจากขวา) — ใช้ร่วมกันทั้งหน้า Home และ Dashboard
- * ธีม Deep Violet + Gold Accent (สไตล์อยู่ใน index.css ส่วน .m-drawer)
+ * รองรับทั้ง Light/Dark Mode ด้วย CSS Variables ของ coop-frontend (--coop-*)
  * items: [{ key, label, Icon, to?, active?, onClick? }]
  * extraSection?: { title: string, items: [{ key, label, Icon, href, onClick? }] }
  */
@@ -46,43 +46,48 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
       aria-label="เมนูนำทาง"
       aria-hidden={!isOpen}
     >
-      <div className="m-drawer-head flex items-center justify-between h-16 px-4 shrink-0">
-        <span className="m-drawer-title text-base font-extrabold">เมนู</span>
+      <div className="m-drawer-head flex items-center justify-between h-14 px-4 shrink-0">
+        <span className="m-drawer-title text-base font-bold tracking-tight">เมนู</span>
         <button type="button" onClick={onClose} className="m-drawer-close" aria-label="ปิดเมนู">
-          <X className="w-5 h-5" />
+          <X className="w-[18px] h-[18px]" strokeWidth={2} />
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-4">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-4 space-y-4">
         {user && (
-          <div className="m-drawer-card flex items-center gap-3 p-4 min-w-0">
-            <div className="m-drawer-avatar w-12 h-12 min-w-[48px] text-lg flex items-center justify-center shrink-0">
+          <div className="m-drawer-card flex items-center gap-3.5 p-3.5 min-w-0">
+            <div className="m-drawer-avatar w-11 h-11 min-w-[44px] text-base flex items-center justify-center shrink-0">
               {initial}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="m-0 text-sm font-bold truncate m-drawer-name">{name || 'ผู้ใช้งาน'}</p>
-              {roleLabel && <span className="m-drawer-role inline-block mt-1 px-2.5 py-0.5 text-[11px] font-semibold">{roleLabel}</span>}
+              <p className="m-0 text-sm font-semibold truncate m-drawer-name">{name || 'ผู้ใช้งาน'}</p>
+              {roleLabel && (
+                <span className="m-drawer-role inline-flex items-center mt-1 px-2 py-0.5 text-[11px] font-medium">
+                  {roleLabel}
+                </span>
+              )}
               {subline && <p className="m-0 mt-1 text-xs truncate m-drawer-sub">{subline}</p>}
             </div>
           </div>
         )}
 
-        <div className={user ? 'mt-3' : ''}>
-          <DateTimeIndicator className="w-full justify-center py-2" />
+        <div className="m-drawer-controls overflow-hidden">
+          <div className="px-3.5 py-2.5 flex items-center justify-center">
+            <DateTimeIndicator className="w-full justify-center" />
+          </div>
+          <div className="m-drawer-controls-divider">
+            <ThemeSwitchRow />
+          </div>
         </div>
 
-        <div className="mt-3">
-          <ThemeSwitchRow />
-        </div>
-
-        <nav className="mt-4 flex flex-col gap-2">
+        <nav className="flex flex-col gap-1" aria-label="เมนูหลัก">
           {items.map((item) => {
             const { key, label, to, active, onClick } = item;
             const Icon = item.Icon;
-            const className = `m-drawer-link ${active ? 'is-active' : ''} w-full flex items-center gap-3 min-h-[48px] px-4 no-underline text-sm min-w-0 text-left cursor-pointer`;
+            const className = `m-drawer-link ${active ? 'is-active' : ''} w-full flex items-center gap-3 min-h-[46px] px-3.5 no-underline text-sm min-w-0 text-left cursor-pointer`;
             return to ? (
-              <Link key={key} to={to} onClick={onClose} className={className}>
-                <Icon className="w-5 h-5 shrink-0" />
+              <Link key={key} to={to} onClick={onClose} className={className} aria-current={active ? 'page' : undefined}>
+                <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
                 <span className="truncate">{label}</span>
               </Link>
             ) : (
@@ -95,7 +100,7 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
                 }}
                 className={className}
               >
-                <Icon className="w-5 h-5 shrink-0" />
+                <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
                 <span className="truncate">{label}</span>
               </button>
             );
@@ -103,12 +108,11 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
         </nav>
 
         {extraSection?.items?.length > 0 && (
-          <div
-            className="mt-4 pt-3"
-            style={{ borderTop: '1px solid rgba(255, 255, 255, 0.14)' }}
-          >
-            <p className="m-0 mb-2 px-2 text-xs font-bold m-drawer-sub">{extraSection.title}</p>
-            <div className="flex flex-col gap-2">
+          <div className="m-drawer-section pt-4">
+            <p className="m-0 mb-2 px-3.5 text-[11px] font-semibold tracking-wide m-drawer-section-title">
+              {extraSection.title}
+            </p>
+            <div className="flex flex-col gap-1">
               {extraSection.items.map((item) => {
                 const { key, label, href, onClick } = item;
                 const Icon = item.Icon;
@@ -121,13 +125,13 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
                       if (!isModified) onClose();
                       if (onClick) onClick(e);
                     }}
-                    className="m-drawer-link w-full flex items-center justify-between gap-3 min-h-[48px] px-4 no-underline text-sm min-w-0 text-left cursor-pointer"
+                    className="m-drawer-link w-full flex items-center justify-between gap-3 min-h-[46px] px-3.5 no-underline text-sm min-w-0 text-left cursor-pointer"
                   >
                     <span className="flex items-center gap-3 min-w-0">
-                      <Icon className="w-5 h-5 shrink-0" />
-                      <span className="whitespace-nowrap">{label}</span>
+                      <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                      <span className="truncate">{label}</span>
                     </span>
-                    <ExternalLink className="w-4 h-4 shrink-0 opacity-75" aria-hidden="true" />
+                    <ExternalLink className="w-4 h-4 shrink-0 m-drawer-sub" strokeWidth={1.75} aria-hidden="true" />
                   </a>
                 );
               })}
@@ -135,15 +139,15 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
           </div>
         )}
 
-        <div className="m-drawer-card mt-5 p-4">
-          <p className="m-0 mb-2 text-xs font-bold m-drawer-sub">ติดต่อคณะ</p>
-          <div className="flex flex-col gap-2 text-sm min-w-0 m-drawer-contact">
+        <div className="m-drawer-card p-3.5">
+          <p className="m-0 mb-2 text-[11px] font-semibold tracking-wide m-drawer-section-title">ติดต่อคณะ</p>
+          <div className="flex flex-col gap-2 text-xs min-w-0 m-drawer-contact">
             <span className="inline-flex items-center gap-2 min-w-0">
-              <Phone className="w-4 h-4 shrink-0 m-drawer-gold" />
+              <Phone className="w-3.5 h-3.5 shrink-0 m-drawer-accent" aria-hidden="true" />
               <span className="truncate">{contact.phone || '02-XXX-XXXX'}</span>
             </span>
             <span className="inline-flex items-center gap-2 min-w-0">
-              <Mail className="w-4 h-4 shrink-0 m-drawer-gold" />
+              <Mail className="w-3.5 h-3.5 shrink-0 m-drawer-accent" aria-hidden="true" />
               <span className="truncate">{contact.email || 'contact@example.com'}</span>
             </span>
             {facebookHref && (
@@ -153,7 +157,7 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 min-w-0 no-underline"
               >
-                <FacebookIcon className="w-4 h-4 shrink-0 m-drawer-gold" />
+                <FacebookIcon className="w-3.5 h-3.5 shrink-0 m-drawer-accent" />
                 <span className="truncate">{contact.facebook_name || 'Facebook'}</span>
               </a>
             )}
@@ -161,24 +165,24 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
         </div>
       </div>
 
-      <div className="m-drawer-foot shrink-0 px-4 pt-3" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
+      <div className="m-drawer-foot sticky bottom-0 shrink-0 px-4 pt-3" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
         {user ? (
           <button
             type="button"
             onClick={onLogout}
             data-skip-logout-confirm="1"
-            className="m-drawer-logout w-full min-h-[48px] flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
+            className="m-drawer-logout w-full min-h-[44px] flex items-center justify-center gap-2 text-sm font-medium cursor-pointer"
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
             ออกจากระบบ
           </button>
         ) : (
           <button
             type="button"
             onClick={onLogin}
-            className="m-drawer-login w-full min-h-[48px] flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
+            className="m-drawer-login w-full min-h-[44px] flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
           >
-            <LogIn className="w-5 h-5" />
+            <LogIn className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
             เข้าสู่ระบบ
           </button>
         )}

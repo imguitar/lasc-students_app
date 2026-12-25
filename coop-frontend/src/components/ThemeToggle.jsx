@@ -51,9 +51,9 @@ export function ThemeSwitchRow() {
     >
       <span className="inline-flex items-center gap-3 min-w-0">
         {isDark ? (
-          <Sun className="w-5 h-5 shrink-0 m-drawer-gold" aria-hidden="true" />
+          <Sun className="w-[18px] h-[18px] shrink-0 text-[var(--coop-primary)]" strokeWidth={1.85} aria-hidden="true" />
         ) : (
-          <Moon className="w-5 h-5 shrink-0 m-drawer-gold" aria-hidden="true" />
+          <Moon className="w-[18px] h-[18px] shrink-0 text-[var(--coop-primary)]" strokeWidth={1.85} aria-hidden="true" />
         )}
         <span className="text-sm font-medium truncate">
           {isDark ? 'ธีมมืด (Dark Mode)' : 'ธีมสว่าง (Light Mode)'}
