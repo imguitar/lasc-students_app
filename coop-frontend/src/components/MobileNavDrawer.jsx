@@ -8,7 +8,7 @@ import { useContactInfo, normalizeFacebookHref } from '../utils/useContactInfo';
 
 /**
  * Drawer เมนูเต็มจอสำหรับจอ < 1024px (เลื่อนเข้าจากขวา) — ใช้ร่วมกันทั้งหน้า Home และ Dashboard
- * ธีม Deep Violet + Gold Accent (สไตล์อยู่ใน index.css ส่วน .m-drawer)
+ * ธีม LASC Coop (Light/Dark ผ่าน CSS Variables `--coop-*`, สไตล์อยู่ใน index.css ส่วน .m-drawer)
  * items: [{ key, label, Icon, to?, active?, onClick? }]
  * extraSection?: { title: string, items: [{ key, label, Icon, href, onClick? }] }
  */
@@ -67,11 +67,9 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
           </div>
         )}
 
-        <div className={user ? 'mt-3' : ''}>
-          <DateTimeIndicator className="w-full justify-center py-2" />
-        </div>
-
-        <div className="mt-3">
+        <div className={`m-drawer-utility-group ${user ? 'mt-3' : ''}`}>
+          <DateTimeIndicator className="m-drawer-datetime w-full justify-start" />
+          <div className="m-drawer-utility-divider" aria-hidden="true" />
           <ThemeSwitchRow />
         </div>
 
@@ -103,10 +101,7 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
         </nav>
 
         {extraSection?.items?.length > 0 && (
-          <div
-            className="mt-4 pt-3"
-            style={{ borderTop: '1px solid rgba(255, 255, 255, 0.14)' }}
-          >
+          <div className="m-drawer-extra mt-4 pt-3">
             <p className="m-0 mb-2 px-2 text-xs font-bold m-drawer-sub">{extraSection.title}</p>
             <div className="flex flex-col gap-2">
               {extraSection.items.map((item) => {
@@ -139,11 +134,11 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
           <p className="m-0 mb-2 text-xs font-bold m-drawer-sub">ติดต่อคณะ</p>
           <div className="flex flex-col gap-2 text-sm min-w-0 m-drawer-contact">
             <span className="inline-flex items-center gap-2 min-w-0">
-              <Phone className="w-4 h-4 shrink-0 m-drawer-gold" />
+              <Phone className="w-4 h-4 shrink-0 m-drawer-accent-icon" />
               <span className="truncate">{contact.phone || '02-XXX-XXXX'}</span>
             </span>
             <span className="inline-flex items-center gap-2 min-w-0">
-              <Mail className="w-4 h-4 shrink-0 m-drawer-gold" />
+              <Mail className="w-4 h-4 shrink-0 m-drawer-accent-icon" />
               <span className="truncate">{contact.email || 'contact@example.com'}</span>
             </span>
             {facebookHref && (
@@ -153,7 +148,7 @@ const MobileNavDrawer = ({ isOpen, onClose, user, roleLabel, subline, items, ext
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 min-w-0 no-underline"
               >
-                <FacebookIcon className="w-4 h-4 shrink-0 m-drawer-gold" />
+                <FacebookIcon className="w-4 h-4 shrink-0 m-drawer-accent-icon" />
                 <span className="truncate">{contact.facebook_name || 'Facebook'}</span>
               </a>
             )}

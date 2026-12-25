@@ -726,75 +726,7 @@ html[data-theme="light"] .coop-theme-switch-row:hover {
     font-weight: 700 !important;
   }
 
-  /* Mobile Drawer in Light mode: white + purple */
-  html[data-theme="light"] body .m-drawer {
-    background: #ffffff !important;
-    color: var(--coop-text) !important;
-  }
-  html[data-theme="light"] body .m-drawer::before {
-    display: none !important;
-  }
-  html[data-theme="light"] body .m-drawer-head {
-    background: #ffffff !important;
-    border-bottom: 1px solid var(--coop-border) !important;
-    border-image: none !important;
-  }
-  html[data-theme="light"] body .m-drawer-title,
-  html[data-theme="light"] body .m-drawer-name {
-    color: #3b0764 !important;
-  }
-  html[data-theme="light"] body .m-drawer-close {
-    background: #ffffff !important;
-    border: 1px solid var(--coop-border) !important;
-    color: var(--coop-primary) !important;
-  }
-  html[data-theme="light"] body .m-drawer-card {
-    background: var(--coop-surface-nested) !important;
-    border: 1px solid var(--coop-border) !important;
-    color: var(--coop-text) !important;
-  }
-  html[data-theme="light"] body .m-drawer-sub,
-  html[data-theme="light"] body .m-drawer-contact,
-  html[data-theme="light"] body .m-drawer-contact a {
-    color: var(--coop-text-secondary) !important;
-  }
-  html[data-theme="light"] body .m-drawer-gold {
-    color: var(--coop-primary-bright) !important;
-  }
-  html[data-theme="light"] body .m-drawer-role {
-    background: var(--coop-primary-soft) !important;
-    border: 1px solid var(--coop-primary-soft-border) !important;
-    color: var(--coop-primary) !important;
-  }
-  html[data-theme="light"] body .m-drawer-link {
-    color: var(--coop-text-secondary) !important;
-  }
-  html[data-theme="light"] body .m-drawer-link:hover {
-    background: var(--coop-surface-hover) !important;
-    color: var(--coop-primary) !important;
-  }
-  html[data-theme="light"] body .m-drawer-link.is-active {
-    background: var(--coop-primary-soft) !important;
-    color: #3b0764 !important;
-    border-left-color: #7c3aed !important;
-  }
-  html[data-theme="light"] body .m-drawer-foot {
-    background: #ffffff !important;
-    border-top: 1px solid var(--coop-border) !important;
-  }
-  html[data-theme="light"] body .m-drawer-logout {
-    background: #ffffff !important;
-    border: 1px solid var(--coop-border) !important;
-    color: var(--coop-danger) !important;
-  }
-  html[data-theme="light"] body .m-drawer [aria-label^="วันเวลาปัจจุบัน"] {
-    background: var(--coop-surface-nested) !important;
-    border-color: var(--coop-border) !important;
-    color: var(--coop-text-secondary) !important;
-  }
-  html[data-theme="light"] body .m-drawer [aria-label^="วันเวลาปัจจุบัน"] svg {
-    color: var(--coop-primary-bright) !important;
-  }
+  /* Mobile Drawer in Light mode inherits clean --coop-* tokens defined in index.css */
 
   /* Light Mode Form Controls: white background, soft purple border, crisp focus */
   html[data-theme="light"] body select {

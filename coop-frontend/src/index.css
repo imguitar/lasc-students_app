@@ -362,7 +362,8 @@ code {
     height: 100vh;
     height: 100dvh;
     z-index: 1200;
-    background: var(--vio-grad-v);
+    background: var(--coop-bg);
+    color: var(--coop-text);
     overflow: hidden;
     transform: translateX(100%);
     visibility: hidden;
@@ -894,64 +895,159 @@ footer.footer p, footer.footer { color: var(--lav) !important; }
   footer.site-footer .flex.items-center { justify-content: center; }
 }
 
-/* ============ Drawer & Tab Bar บนมือถือ: Deep Violet + Gold ============ */
-.m-drawer::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: var(--dot-grid);
-  background-size: 14px 14px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 55%);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 55%);
-}
+/* ============ Drawer บนมือถือ: Clean LASC Coop Theme (Light / Dark) ============ */
+.m-drawer::before { display: none; }
 .m-drawer > * { position: relative; z-index: 1; }
-.m-drawer-head { border-bottom: 3px solid transparent; border-image: var(--gold-grad) 1; }
-.m-drawer-title, .m-drawer-name { color: #ffffff; }
+.m-drawer-head {
+  background: var(--coop-surface);
+  border-bottom: 1px solid var(--coop-divider);
+}
+.m-drawer-title, .m-drawer-name { color: var(--coop-text); }
 .m-drawer-close {
-  width: 40px; height: 40px; min-width: 40px; min-height: 40px;
+  width: 38px; height: 38px; min-width: 38px; min-height: 38px;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 12px; cursor: pointer; color: #ffffff;
-  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  border-radius: 10px; cursor: pointer;
+  color: var(--coop-text-secondary);
+  background: transparent;
+  border: 1px solid var(--coop-border);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.m-drawer-close:hover {
+  background: var(--coop-surface-hover);
+  color: var(--coop-primary);
+  border-color: var(--coop-border-strong);
 }
 .m-drawer-card {
-  border-radius: 16px;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  border-radius: 14px;
+  background: var(--coop-surface);
+  border: 1px solid var(--coop-border);
 }
 .m-drawer-avatar {
-  border-radius: 16px; color: #ffffff; font-weight: 700;
-  background: linear-gradient(135deg, #7c3aed 0%, #d946ef 100%);
-  box-shadow: 0 0 0 2px #fbbf24;
+  border-radius: 14px;
+  color: #ffffff;
+  font-weight: 700;
+  background: linear-gradient(135deg, #4c1d95 0%, var(--coop-primary-bright) 100%);
 }
 .m-drawer-role {
-  border-radius: 999px; color: #3b0764; background: #fde047;
+  border-radius: 999px;
+  color: var(--coop-primary);
+  background: var(--coop-primary-soft);
+  border: 1px solid var(--coop-primary-soft-border);
 }
-.m-drawer-sub { color: var(--lav-2); }
-.m-drawer-contact, .m-drawer-contact a { color: var(--lav); }
-.m-drawer-gold { color: #fbbf24; }
-.m-drawer [aria-label^="วันเวลาปัจจุบัน"] {
-  background: var(--glass-bg) !important;
-  border-color: var(--glass-border) !important;
-  color: #ffffff !important;
+.m-drawer-sub { color: var(--coop-muted); }
+.m-drawer-contact, .m-drawer-contact a { color: var(--coop-text-secondary); }
+.m-drawer-contact a:hover { color: var(--coop-primary); }
+.m-drawer-accent-icon, .m-drawer-gold { color: var(--coop-primary); }
+
+/* กลุ่มวันที่-เวลา + สวิตช์ธีม รวมกรอบเดียว ลดกรอบซ้อน */
+.m-drawer-utility-group {
+  border-radius: 14px;
+  background: var(--coop-surface);
+  border: 1px solid var(--coop-border);
+  overflow: hidden;
 }
-.m-drawer [aria-label^="วันเวลาปัจจุบัน"] svg { color: #fde047 !important; }
+.m-drawer-utility-divider {
+  height: 1px;
+  background: var(--coop-divider);
+  margin: 0 12px;
+}
+.m-drawer-utility-group .m-drawer-datetime,
+.m-drawer-utility-group [aria-label^="วันเวลาปัจจุบัน"] {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: var(--coop-text-secondary) !important;
+  padding: 12px 16px !important;
+  min-height: 44px;
+}
+.m-drawer-utility-group [aria-label^="วันเวลาปัจจุบัน"] svg {
+  color: var(--coop-primary) !important;
+}
+.m-drawer-utility-group .coop-theme-switch-row {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: var(--coop-text) !important;
+  padding: 10px 16px !important;
+  min-height: 46px;
+}
+.m-drawer-utility-group .coop-theme-switch-row:hover {
+  background: var(--coop-surface-hover) !important;
+}
+
+.m-drawer-extra { border-top: 1px solid var(--coop-divider); }
+
 .m-drawer-link {
-  border-radius: 12px; color: var(--lav); background: transparent;
-  border: 0; border-left: 3px solid transparent; font-weight: 500;
+  border-radius: 12px;
+  color: var(--coop-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
-.m-drawer-link:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
+.m-drawer-link svg { color: var(--coop-muted); transition: color 0.15s ease; }
+.m-drawer-link:hover {
+  background: var(--coop-surface-hover);
+  color: var(--coop-primary);
+}
+.m-drawer-link:hover svg { color: var(--coop-primary); }
 .m-drawer-link.is-active {
-  background: rgba(255, 255, 255, 0.14); color: #ffffff; font-weight: 700; border-left-color: #fbbf24;
+  background: var(--coop-primary-soft);
+  color: var(--coop-primary);
+  font-weight: 600;
+  border-color: var(--coop-primary-soft-border);
 }
-.m-drawer-foot { background: rgba(46, 16, 101, 0.55); border-top: 1px solid rgba(255, 255, 255, 0.14); }
-.m-drawer-logout, .m-drawer-login { border-radius: 12px; color: #ffffff; }
-.m-drawer-logout { background: var(--glass-bg); border: 1px solid rgba(255, 255, 255, 0.25); }
-.m-drawer-logout:hover { background: rgba(251, 146, 60, 0.16); border-color: rgba(251, 146, 60, 0.55); }
-.m-drawer-login { background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%); border: 1px solid rgba(234, 179, 8, 0.5); }
+.m-drawer-link.is-active svg { color: var(--coop-primary); }
+
+.m-drawer-foot {
+  position: sticky;
+  bottom: 0;
+  background: var(--coop-surface);
+  border-top: 1px solid var(--coop-divider);
+}
+.m-drawer-logout, .m-drawer-login {
+  border-radius: 12px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+.m-drawer-logout {
+  background: transparent;
+  border: 1px solid var(--coop-border);
+  color: var(--coop-danger);
+}
+.m-drawer-logout:hover {
+  background: var(--coop-danger-bg);
+  border-color: var(--coop-danger-border);
+}
+.m-drawer-login {
+  background: var(--coop-primary-solid);
+  color: #ffffff;
+  border: 1px solid var(--coop-primary-soft-border);
+}
+.m-drawer-login:hover { opacity: 0.92; }
+
+html[data-theme="dark"] .m-drawer {
+  background: #120926;
+}
+html[data-theme="dark"] .m-drawer-head,
+html[data-theme="dark"] .m-drawer-foot {
+  background: #170d30;
+}
+html[data-theme="dark"] .m-drawer-card,
+html[data-theme="dark"] .m-drawer-utility-group {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: var(--coop-border);
+}
+html[data-theme="dark"] .m-drawer-link.is-active {
+  background: rgba(168, 85, 247, 0.16);
+  border-color: rgba(216, 180, 254, 0.28);
+  color: #f3e8ff;
+}
+html[data-theme="dark"] .m-drawer-link.is-active svg { color: var(--coop-primary); }
+html[data-theme="dark"] .m-drawer-login {
+  background: var(--coop-primary-solid);
+  border-color: rgba(216, 180, 254, 0.35);
+  color: #ffffff;
+}
 
 /* ============ Content: ปุ่มหลัก / แท็บตัวกรองที่เลือก ============ */
 :is(button, a, label).bg-violet-600,
